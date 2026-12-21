@@ -58,8 +58,9 @@ public class OgreEntity extends BossEntity
     private static final int[] COMBO_CH = {5, 3};      // charge → headbutt
 
     // ---------- État ----------
-    private long lastHiddenEyeTime = 0;
     private static final long COOLDOWN_HIDDEN_EYE = 200;
+    /** Dernier déclenchement de l'œil caché (âge de l'entité) ; -cooldown pour autoriser dès le début. */
+    private long lastHiddenEyeTime = -COOLDOWN_HIDDEN_EYE;
     public boolean throwTestMode = false;
     // Champs room conservés publics pour compat (TestGenerator, etc.)
     public int roomMinX, roomMaxX, roomMinZ, roomMaxZ;
@@ -228,8 +229,11 @@ public class OgreEntity extends BossEntity
             // prépare un combo : sinon il glisserait de travers pendant qu'il marche.
             LivingEntity threat = currentThreat();
             boolean stationary = getVelocity().horizontalLengthSquared() < 0.0004;
-            if (threat != null && (stationary || comboTimer > 0 || attackTarget != null)) {
-                faceTowards(threat.getX(), threat.getZ(), comboTimer > 0 ? 18.0f : 10.0f);
+            if (threat != null) {
+                getNavigation().stop();
+                if (stationary || comboTimer > 0 || attackTarget != null) {
+                    faceTowards(threat.getX(), threat.getZ(), comboTimer > 0 ? 18.0f : 10.0f);
+                }
             }
         }
 
@@ -249,6 +253,12 @@ public class OgreEntity extends BossEntity
                 case 5 -> animTimer < 10;  // charge : visée pendant la préparation
                 default -> false;
             };
+            if (as == 5 && animTimer == 10) {
+                // Fige la direction de charge vers la cible au dernier moment.
+                // (À faire AVANT de verrouiller le yaw sur chargeYaw.)
+                chargeYaw = threat != null ? yawTowards(threat.getX(), threat.getZ()) : getYaw();
+                chargeHitApplied = false;
+            }
             if (canTurn && threat != null) {
                 faceTowards(threat.getX(), threat.getZ(), as == 5 ? 24.0f : 18.0f);
             } else if (as == 5 && animTimer >= 10) {
@@ -308,12 +318,6 @@ public class OgreEntity extends BossEntity
             else if (as == 3 && animTimer >= 60) endAttack(3);
             else if (as == 4 && animTimer >= 50) endAttack(4);
             else if (as == 5) { // Charge
-                if (animTimer == 10) {
-                    // L'orientation a déjà suivi la cible pendant la préparation : on la fige
-                    // telle quelle au lieu de faire un snap.
-                    chargeYaw = getYaw();
-                    chargeHitApplied = false;
-                }
                 if (animTimer >= 10 && animTimer <= 35) {
                     float rad = chargeYaw * (float)Math.PI / 180.0f;
                     double speed = 4.0 / 25.0;
@@ -345,11 +349,16 @@ public class OgreEntity extends BossEntity
         return null;
     }
 
+    /** Yaw (degrés) permettant de regarder vers le point (tx, tz). */
+    private float yawTowards(double tx, double tz) {
+        return (float)(Math.atan2(tz - getZ(), tx - getX()) * 180.0 / Math.PI) - 90.0f;
+    }
+
     /** Rotation progressive (corps + tête) vers un point, en degrés par tick max. */
     private void faceTowards(double tx, double tz, float maxStepDeg) {
         double dx = tx - getX(), dz = tz - getZ();
         if (dx * dx + dz * dz < 0.0001) return;
-        float targetYaw = (float)(Math.atan2(dz, dx) * 180.0 / Math.PI) - 90.0f;
+        float targetYaw = yawTowards(tx, tz);
         float current = getYaw();
         float next = current + MathHelper.clamp(MathHelper.wrapDegrees(targetYaw - current), -maxStepDeg, maxStepDeg);
         setYaw(next);
@@ -438,6 +447,7 @@ public class OgreEntity extends BossEntity
 
     public void onEyeHit(boolean boosted) {
         if (getWorld().isClient()) return;
+        if (getPhase() != BossPhase.COMBAT) return;
         long now = age;
         if (now - lastHiddenEyeTime < COOLDOWN_HIDDEN_EYE) return;
         if (boosted) eyeHitBoosted = true;
@@ -539,13 +549,12 @@ public class OgreEntity extends BossEntity
     @Override
     protected void initGoals() {
         goalSelector.add(0, new AttackGoal());
-        goalSelector.add(1, new net.minecraft.entity.ai.goal.WanderAroundGoal(this, 0.6, 10) {
+        // Pas de WanderAroundGoal : en combat le Cyclope reste planté à se tourner vers
+        // le joueur entre ses attaques au lieu de déambuler au hasard dans la salle.
+        goalSelector.add(1, new net.minecraft.entity.ai.goal.LookAroundGoal(this) {
             @Override public boolean canStart() { return getPhase() == BossPhase.COMBAT && super.canStart(); }
         });
-        goalSelector.add(2, new net.minecraft.entity.ai.goal.LookAroundGoal(this) {
-            @Override public boolean canStart() { return getPhase() == BossPhase.COMBAT && super.canStart(); }
-        });
-        goalSelector.add(3, new net.minecraft.entity.ai.goal.LookAtEntityGoal(this, PlayerEntity.class, 8.0f) {
+        goalSelector.add(2, new net.minecraft.entity.ai.goal.LookAtEntityGoal(this, PlayerEntity.class, 8.0f) {
             @Override public boolean canStart() { return getPhase() == BossPhase.COMBAT && super.canStart(); }
         });
     }
