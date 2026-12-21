@@ -51,7 +51,7 @@ public class DungeonModClient implements ClientModInitializer {
         SabreComboData.setSlashAnimator(SabreAnimationClient::play);
 
         // Receivers enregistrés une seule fois (et non à chaque connexion au monde).
-        ClientPlayNetworking.registerReceiver(TradesPayload.ID, (payload, context) -> {
+        ClientPlayNetworking.registerGlobalReceiver(TradesPayload.ID, (payload, context) -> {
             context.client().execute(() -> {
                 var screen = context.client().currentScreen;
                 if (screen instanceof ShopScreen cts && cts.getScreenHandler().syncId == payload.syncId()) {
@@ -64,12 +64,12 @@ public class DungeonModClient implements ClientModInitializer {
                 }
             });
         });
-        ClientPlayNetworking.registerReceiver(SubtitlePayload.ID, (payload, context) -> {
+        ClientPlayNetworking.registerGlobalReceiver(SubtitlePayload.ID, (payload, context) -> {
             context.client().execute(() -> {
                 SubtitleOverlay.showSubtitles(payload.speakerName(), payload.lines(), payload.canOpenShop());
             });
         });
-        ClientPlayNetworking.registerReceiver(com.dungeonmod.network.BossCutscenePayload.ID, (payload, context) -> {
+        ClientPlayNetworking.registerGlobalReceiver(com.dungeonmod.network.BossCutscenePayload.ID, (payload, context) -> {
             context.client().execute(() -> {
                 if (payload.start()) CyclopsCutsceneClient.start(payload);
                 else CyclopsCutsceneClient.stop();
