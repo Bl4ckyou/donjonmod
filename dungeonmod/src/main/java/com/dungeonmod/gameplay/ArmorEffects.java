@@ -12,7 +12,6 @@ import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.scoreboard.Team;
@@ -40,18 +39,13 @@ public final class ArmorEffects {
     public static final Map<UUID, Boolean> hadHunterLegs = new java.util.concurrent.ConcurrentHashMap<>();
     public static final Map<UUID, BlockPos> torchLightPositions = new HashMap<>();
     public static int azaleaTick = 0;
-    public static final Map<UUID, Set<String>> heavyPieceGiven = new HashMap<>();
-    public static final Map<UUID, Map<String, Float>> heavyPieceStored = new HashMap<>();
-    public static final Map<UUID, Float> pendingDamage = new HashMap<>();
     public static final java.util.Set<java.util.UUID> capeJumpHeld = java.util.concurrent.ConcurrentHashMap.newKeySet();
     public static final double CAPE_DIVE_SPEED = -3.5;
     public static final double CAPE_HOVER_SPEED = -0.05;
 
     public static void clearPlayer(UUID uuid) {
         capeJumpHeld.remove(uuid);
-        heavyPieceGiven.remove(uuid);
-        heavyPieceStored.remove(uuid);
-        pendingDamage.remove(uuid);
+        HeavyArmorEffects.clearPlayer(uuid);
         hunterCooldown.remove(uuid);
         hadHunterLegs.remove(uuid);
         healthSet.remove(uuid);
@@ -69,9 +63,7 @@ public final class ArmorEffects {
         hunterCooldown.clear();
         hadHunterLegs.clear();
         torchLightPositions.clear();
-        heavyPieceGiven.clear();
-        heavyPieceStored.clear();
-        pendingDamage.clear();
+        HeavyArmorEffects.clearAll();
         capeJumpHeld.clear();
         azaleaTick = 0;
     }
@@ -236,12 +228,15 @@ public final class ArmorEffects {
         }
     }
 
+    private static boolean isHunterLeggings(ItemStack stack) {
+        return !stack.isEmpty() && stack.isOf(Items.CHAINMAIL_LEGGINGS)
+            && stack.contains(DataComponentTypes.CUSTOM_NAME)
+            && stack.get(DataComponentTypes.CUSTOM_NAME).getString().contains("Jambière du chasseur");
+    }
+
     public static void showHunterCooldown(ServerPlayerEntity player) {
         UUID uuid = player.getUuid();
-        var legs = player.getInventory().getArmorStack(1);
-        boolean hasLegs = !legs.isEmpty() && legs.isOf(Items.CHAINMAIL_LEGGINGS)
-            && legs.contains(DataComponentTypes.CUSTOM_NAME)
-            && legs.get(DataComponentTypes.CUSTOM_NAME).getString().contains("Jambière du chasseur");
+        boolean hasLegs = isHunterLeggings(player.getInventory().getArmorStack(1));
 
         // Detect equip → set cooldown
         if (hasLegs && !Boolean.TRUE.equals(hadHunterLegs.get(uuid))) {
@@ -266,10 +261,7 @@ public final class ArmorEffects {
     }
 
     public static boolean isHunterProne(PlayerEntity player) {
-        var legs = player.getInventory().getArmorStack(1);
-        if (legs.isEmpty() || !legs.isOf(Items.CHAINMAIL_LEGGINGS)) return false;
-        if (!legs.contains(DataComponentTypes.CUSTOM_NAME)) return false;
-        if (!legs.get(DataComponentTypes.CUSTOM_NAME).getString().contains("Jambière du chasseur")) return false;
+        if (!isHunterLeggings(player.getInventory().getArmorStack(1))) return false;
         if (!player.isSneaking()) return false;
 
         Long start = hunterCooldown.get(player.getUuid());
@@ -292,49 +284,38 @@ public final class ArmorEffects {
     }
 
     public static void handleMinerHelmet(ServerPlayerEntity player) {
-        UUID uuid = player.getUuid();
-        BlockPos prevPos = minerLightPositions.get(uuid);
-        if (hasMinerHelmet(player)) {
-            BlockPos headPos = player.getBlockPos().up(1);
-            if (!headPos.equals(prevPos)) {
-                if (prevPos != null && player.getServerWorld().getBlockState(prevPos).isOf(Blocks.LIGHT)) {
-                    player.getServerWorld().setBlockState(prevPos, Blocks.AIR.getDefaultState(), 3);
-                }
-                if (player.getServerWorld().getBlockState(headPos).isAir()) {
-                    player.getServerWorld().setBlockState(headPos, Blocks.LIGHT.getDefaultState().with(LightBlock.LEVEL_15, 14), 3);
-                }
-                minerLightPositions.put(uuid, headPos);
-            }
-        } else if (prevPos != null) {
-            if (player.getServerWorld().getBlockState(prevPos).isOf(Blocks.LIGHT)) {
-                player.getServerWorld().setBlockState(prevPos, Blocks.AIR.getDefaultState(), 3);
-            }
-            minerLightPositions.remove(uuid);
-        }
+        updatePlayerLight(player, minerLightPositions, hasMinerHelmet(player));
     }
 
     public static void handleTorchLight(ServerPlayerEntity player) {
-        UUID uuid = player.getUuid();
-        BlockPos prevPos = torchLightPositions.get(uuid);
         boolean hasTorch = com.dungeonmod.item.TorcheHelper.isTorche(player.getMainHandStack())
             || com.dungeonmod.item.TorcheHelper.isTorche(player.getOffHandStack());
-        if (hasTorch) {
-            BlockPos handPos = player.getBlockPos().up();
-            if (!handPos.equals(prevPos)) {
-                if (prevPos != null && player.getServerWorld().getBlockState(prevPos).isOf(Blocks.LIGHT)) {
-                    player.getServerWorld().setBlockState(prevPos, Blocks.AIR.getDefaultState(), 3);
+        updatePlayerLight(player, torchLightPositions, hasTorch);
+    }
+
+    /** Pose/retire une source de lumière au-dessus de la tête du joueur selon l'équipement actif. */
+    private static void updatePlayerLight(ServerPlayerEntity player, Map<UUID, BlockPos> lightPositions, boolean active) {
+        UUID uuid = player.getUuid();
+        BlockPos prevPos = lightPositions.get(uuid);
+        ServerWorld world = player.getServerWorld();
+        if (!active) {
+            if (prevPos != null) {
+                if (world.getBlockState(prevPos).isOf(Blocks.LIGHT)) {
+                    world.setBlockState(prevPos, Blocks.AIR.getDefaultState(), 3);
                 }
-                if (player.getServerWorld().getBlockState(handPos).isAir()) {
-                    player.getServerWorld().setBlockState(handPos, Blocks.LIGHT.getDefaultState().with(LightBlock.LEVEL_15, 14), 3);
-                }
-                torchLightPositions.put(uuid, handPos);
+                lightPositions.remove(uuid);
             }
-        } else if (prevPos != null) {
-            if (player.getServerWorld().getBlockState(prevPos).isOf(Blocks.LIGHT)) {
-                player.getServerWorld().setBlockState(prevPos, Blocks.AIR.getDefaultState(), 3);
-            }
-            torchLightPositions.remove(uuid);
+            return;
         }
+        BlockPos lightPos = player.getBlockPos().up();
+        if (lightPos.equals(prevPos)) return;
+        if (prevPos != null && world.getBlockState(prevPos).isOf(Blocks.LIGHT)) {
+            world.setBlockState(prevPos, Blocks.AIR.getDefaultState(), 3);
+        }
+        if (world.getBlockState(lightPos).isAir()) {
+            world.setBlockState(lightPos, Blocks.LIGHT.getDefaultState().with(LightBlock.LEVEL_15, 14), 3);
+        }
+        lightPositions.put(uuid, lightPos);
     }
 
     public static void preventAzaleaGrowth(ServerPlayerEntity player) {
@@ -352,228 +333,6 @@ public final class ArmorEffects {
                     }
                 }
             }
-        }
-    }
-
-    public static boolean isHeavyPiece(ItemStack stack, Item baseItem, String name) {
-        if (stack.isEmpty()) return false;
-        if (!stack.isOf(baseItem)) return false;
-        if (!stack.contains(DataComponentTypes.CUSTOM_NAME)) return false;
-        return stack.get(DataComponentTypes.CUSTOM_NAME).getString().contains(name);
-    }
-
-    public static Set<String> getHeavyClaimed(UUID uuid) {
-        return heavyPieceGiven.get(uuid);
-    }
-
-    public static Set<String> getOrCreateHeavyClaimed(UUID uuid) {
-        return heavyPieceGiven.computeIfAbsent(uuid, k -> new HashSet<>());
-    }
-
-    public static Map<String, Float> getHeavyStored(UUID uuid) {
-        return heavyPieceStored.get(uuid);
-    }
-
-    public static Map<String, Float> getOrCreateHeavyStored(UUID uuid) {
-        return heavyPieceStored.computeIfAbsent(uuid, k -> new HashMap<>());
-    }
-
-    public static void resetHeavyAbsorption(ServerPlayerEntity player) {
-        UUID uuid = player.getUuid();
-        heavyPieceGiven.remove(uuid);
-        heavyPieceStored.remove(uuid);
-        pendingDamage.remove(uuid);
-
-        Set<String> given = new HashSet<>();
-        Map<String, Float> stored = new HashMap<>();
-        float total = 0f;
-
-        ItemStack head = player.getInventory().getArmorStack(3);
-        ItemStack chest = player.getInventory().getArmorStack(2);
-        ItemStack legs = player.getInventory().getArmorStack(1);
-        ItemStack feet = player.getInventory().getArmorStack(0);
-
-        if (isHeavyPiece(head, Items.IRON_HELMET, "Casque lourd")) {
-            given.add("helmet"); given.add("prev_helmet");
-            stored.put("helmet", 2.0f); total += 2.0f;
-        }
-        if (isHeavyPiece(chest, Items.IRON_CHESTPLATE, "Plastron lourd")) {
-            given.add("chestplate"); given.add("prev_chestplate");
-            stored.put("chestplate", 10.0f); total += 10.0f;
-        }
-        if (isHeavyPiece(legs, Items.IRON_LEGGINGS, "Jambière lourde")) {
-            given.add("leggings"); given.add("prev_leggings");
-            stored.put("leggings", 6.0f); total += 6.0f;
-        }
-        if (isHeavyPiece(feet, Items.IRON_BOOTS, "Bottes lourdes")) {
-            given.add("boots"); given.add("prev_boots");
-            stored.put("boots", 2.0f); total += 2.0f;
-        }
-
-        if (!given.isEmpty()) {
-            heavyPieceGiven.put(uuid, given);
-            heavyPieceStored.put(uuid, stored);
-            stored.put("_last_abs", total);
-            player.setAbsorptionAmount(total);
-        }
-    }
-
-    public static void handleHeavyChestplate(ServerPlayerEntity player) {
-        UUID uuid = player.getUuid();
-
-        // S'assurer que MAX_ABSORPTION est assez grand pour ne pas clamer setAbsorptionAmount
-        var maxAbsAttr = player.getAttributeInstance(EntityAttributes.MAX_ABSORPTION);
-        if (maxAbsAttr != null && maxAbsAttr.getBaseValue() < 100.0) {
-            maxAbsAttr.setBaseValue(100.0);
-        }
-
-        // Détection mort réelle (health = 0) → on ne fait rien mais on NE RESET PAS
-        if (player.getHealth() <= 0.0f) return;
-
-        // Nettoyage uniquement si joueur n'est plus dans le monde (spectateur/déconnecté)
-        if (player.isSpectator()) {
-            heavyPieceGiven.remove(uuid);
-            heavyPieceStored.remove(uuid);
-            pendingDamage.remove(uuid);
-            return;
-        }
-
-        Set<String> given = heavyPieceGiven.computeIfAbsent(uuid, k -> new HashSet<>());
-
-        ItemStack head = player.getInventory().getArmorStack(3);
-        ItemStack chest = player.getInventory().getArmorStack(2);
-        ItemStack legs = player.getInventory().getArmorStack(1);
-        ItemStack feet = player.getInventory().getArmorStack(0);
-
-        boolean hasHelmet = !head.isEmpty() && head.isOf(Items.IRON_HELMET)
-            && head.contains(DataComponentTypes.CUSTOM_NAME)
-            && head.get(DataComponentTypes.CUSTOM_NAME).getString().contains("Casque lourd");
-        boolean hasChestplate = !chest.isEmpty() && chest.isOf(Items.IRON_CHESTPLATE)
-            && chest.contains(DataComponentTypes.CUSTOM_NAME)
-            && chest.get(DataComponentTypes.CUSTOM_NAME).getString().contains("Plastron lourd");
-        boolean hasLeggings = !legs.isEmpty() && legs.isOf(Items.IRON_LEGGINGS)
-            && legs.contains(DataComponentTypes.CUSTOM_NAME)
-            && legs.get(DataComponentTypes.CUSTOM_NAME).getString().contains("Jambière lourde");
-        boolean hasBoots = !feet.isEmpty() && feet.isOf(Items.IRON_BOOTS)
-            && feet.contains(DataComponentTypes.CUSTOM_NAME)
-            && feet.get(DataComponentTypes.CUSTOM_NAME).getString().contains("Bottes lourdes");
-
-        Map<String, Float> stored = heavyPieceStored.computeIfAbsent(uuid, k -> new HashMap<>());
-
-        // Mettre à jour pendingDamage (dégâts pris depuis la dernière modif d'équipement)
-        float newAbs = player.getAbsorptionAmount();
-        Float lastAbs = stored.get("_last_abs");
-        if (lastAbs != null && lastAbs > newAbs) {
-            pendingDamage.merge(uuid, lastAbs - newAbs, Float::sum);
-        }
-        stored.put("_last_abs", newAbs);
-
-        // État précédent
-        boolean prevHelmet = given.contains("prev_helmet");
-        boolean prevChestplate = given.contains("prev_chestplate");
-        boolean prevLeggings = given.contains("prev_leggings");
-        boolean prevBoots = given.contains("prev_boots");
-
-        // Mettre à jour l'état précédent
-        if (hasHelmet) given.add("prev_helmet"); else given.remove("prev_helmet");
-        if (hasChestplate) given.add("prev_chestplate"); else given.remove("prev_chestplate");
-        if (hasLeggings) given.add("prev_leggings"); else given.remove("prev_leggings");
-        if (hasBoots) given.add("prev_boots"); else given.remove("prev_boots");
-
-        // Pièces enlevées → paient les dégâts en attente
-        if (prevHelmet && !hasHelmet) {
-            float pd = pendingDamage.getOrDefault(uuid, 0f);
-            float s = stored.getOrDefault("helmet", 2.0f);
-            float pay = Math.min(s, pd);
-            pendingDamage.put(uuid, pd - pay);
-            stored.put("helmet", s - pay);
-            float sub = s - pay;
-            if (sub > 0) {
-                player.setAbsorptionAmount(Math.max(0, player.getAbsorptionAmount() - sub));
-                stored.put("_last_abs", player.getAbsorptionAmount());
-            }
-        }
-        if (prevChestplate && !hasChestplate) {
-            float pd = pendingDamage.getOrDefault(uuid, 0f);
-            float s = stored.getOrDefault("chestplate", 10.0f);
-            float pay = Math.min(s, pd);
-            pendingDamage.put(uuid, pd - pay);
-            stored.put("chestplate", s - pay);
-            float sub = s - pay;
-            if (sub > 0) {
-                player.setAbsorptionAmount(Math.max(0, player.getAbsorptionAmount() - sub));
-                stored.put("_last_abs", player.getAbsorptionAmount());
-            }
-        }
-        if (prevLeggings && !hasLeggings) {
-            float pd = pendingDamage.getOrDefault(uuid, 0f);
-            float s = stored.getOrDefault("leggings", 6.0f);
-            float pay = Math.min(s, pd);
-            pendingDamage.put(uuid, pd - pay);
-            stored.put("leggings", s - pay);
-            float sub = s - pay;
-            if (sub > 0) {
-                player.setAbsorptionAmount(Math.max(0, player.getAbsorptionAmount() - sub));
-                stored.put("_last_abs", player.getAbsorptionAmount());
-            }
-        }
-        if (prevBoots && !hasBoots) {
-            float pd = pendingDamage.getOrDefault(uuid, 0f);
-            float s = stored.getOrDefault("boots", 2.0f);
-            float pay = Math.min(s, pd);
-            pendingDamage.put(uuid, pd - pay);
-            stored.put("boots", s - pay);
-            float sub = s - pay;
-            if (sub > 0) {
-                player.setAbsorptionAmount(Math.max(0, player.getAbsorptionAmount() - sub));
-                stored.put("_last_abs", player.getAbsorptionAmount());
-            }
-        }
-
-        // Pièces remises → restaurent leur stock (sans réinitialiser la valeur)
-        if (hasHelmet && !prevHelmet && given.contains("helmet")) {
-            float s = stored.getOrDefault("helmet", 0f);
-            if (s > 0) {
-                player.setAbsorptionAmount(player.getAbsorptionAmount() + s);
-                stored.put("_last_abs", player.getAbsorptionAmount());
-            }
-        }
-        if (hasChestplate && !prevChestplate && given.contains("chestplate")) {
-            float s = stored.getOrDefault("chestplate", 0f);
-            if (s > 0) {
-                player.setAbsorptionAmount(player.getAbsorptionAmount() + s);
-                stored.put("_last_abs", player.getAbsorptionAmount());
-            }
-        }
-        if (hasLeggings && !prevLeggings && given.contains("leggings")) {
-            float s = stored.getOrDefault("leggings", 0f);
-            if (s > 0) {
-                player.setAbsorptionAmount(player.getAbsorptionAmount() + s);
-                stored.put("_last_abs", player.getAbsorptionAmount());
-            }
-        }
-        if (hasBoots && !prevBoots && given.contains("boots")) {
-            float s = stored.getOrDefault("boots", 0f);
-            if (s > 0) {
-                player.setAbsorptionAmount(player.getAbsorptionAmount() + s);
-                stored.put("_last_abs", player.getAbsorptionAmount());
-            }
-        }
-
-        // Pièces nouvellement équipées (jamais réclamées cette vie)
-        boolean helmetNew = hasHelmet && given.add("helmet");
-        boolean chestplateNew = hasChestplate && given.add("chestplate");
-        boolean leggingsNew = hasLeggings && given.add("leggings");
-        boolean bootsNew = hasBoots && given.add("boots");
-
-        if (helmetNew || chestplateNew || leggingsNew || bootsNew) {
-            float added = 0;
-            if (helmetNew) { added += 2; stored.put("helmet", 2.0f); }
-            if (chestplateNew) { added += 10; stored.put("chestplate", 10.0f); }
-            if (leggingsNew) { added += 6; stored.put("leggings", 6.0f); }
-            if (bootsNew) { added += 2; stored.put("boots", 2.0f); }
-            player.setAbsorptionAmount(player.getAbsorptionAmount() + added);
-            stored.put("_last_abs", player.getAbsorptionAmount());
         }
     }
 

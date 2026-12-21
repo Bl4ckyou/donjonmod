@@ -3,6 +3,7 @@ package com.dungeonmod;
 import com.dungeonmod.worldgen.DungeonPlacer;
 import static com.dungeonmod.gameplay.ItemChecks.*;
 import static com.dungeonmod.gameplay.ArmorEffects.*;
+import static com.dungeonmod.gameplay.HeavyArmorEffects.*;
 import com.dungeonmod.gameplay.ArmorEffects;
 import com.dungeonmod.gameplay.CombatTimers;
 import static com.dungeonmod.gameplay.CombatTimers.*;

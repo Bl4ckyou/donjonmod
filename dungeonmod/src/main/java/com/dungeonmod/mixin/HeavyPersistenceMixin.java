@@ -15,7 +15,7 @@ public class HeavyPersistenceMixin {
     private void onWrite(NbtCompound nbt, CallbackInfo ci) {
         PlayerEntity self = (PlayerEntity)(Object)this;
         UUID uuid = self.getUuid();
-        var pieces = com.dungeonmod.gameplay.ArmorEffects.getHeavyClaimed(uuid);
+        var pieces = com.dungeonmod.gameplay.HeavyArmorEffects.getHeavyClaimed(uuid);
         if (pieces != null && !pieces.isEmpty()) {
             NbtCompound heavy = new NbtCompound();
             for (String p : pieces) {
@@ -25,7 +25,7 @@ public class HeavyPersistenceMixin {
             nbt.putFloat("dungeonmod_heavy_absorption", self.getAbsorptionAmount());
             // Sauvegarder les stored values
             NbtCompound storedNbt = new NbtCompound();
-            var stored = com.dungeonmod.gameplay.ArmorEffects.getHeavyStored(uuid);
+            var stored = com.dungeonmod.gameplay.HeavyArmorEffects.getHeavyStored(uuid);
             if (stored != null) {
                 for (var e : stored.entrySet()) {
                     storedNbt.putFloat(e.getKey(), e.getValue());
@@ -41,7 +41,7 @@ public class HeavyPersistenceMixin {
         UUID uuid = self.getUuid();
         if (nbt.contains("dungeonmod_heavy")) {
             NbtCompound heavy = nbt.getCompound("dungeonmod_heavy");
-            var pieces = com.dungeonmod.gameplay.ArmorEffects.getOrCreateHeavyClaimed(uuid);
+            var pieces = com.dungeonmod.gameplay.HeavyArmorEffects.getOrCreateHeavyClaimed(uuid);
             for (String key : heavy.getKeys()) {
                 if (heavy.getBoolean(key)) {
                     pieces.add(key);
@@ -50,7 +50,7 @@ public class HeavyPersistenceMixin {
             // Restaurer les stored values
             if (nbt.contains("dungeonmod_heavy_stored")) {
                 NbtCompound storedNbt = nbt.getCompound("dungeonmod_heavy_stored");
-                var stored = com.dungeonmod.gameplay.ArmorEffects.getOrCreateHeavyStored(uuid);
+                var stored = com.dungeonmod.gameplay.HeavyArmorEffects.getOrCreateHeavyStored(uuid);
                 for (String key : storedNbt.getKeys()) {
                     stored.put(key, storedNbt.getFloat(key));
                 }
