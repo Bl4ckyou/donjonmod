@@ -1,5 +1,7 @@
 package com.dungeonmod.mixin;
 
+import com.dungeonmod.util.CustomItemName;
+
 import com.dungeonmod.item.FlecheComboData;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
@@ -72,8 +74,6 @@ public class ArcHerosMixin {
     }
 
     private static boolean isArcHeros(ItemStack stack) {
-        if (stack.isEmpty() || !stack.isOf(net.minecraft.item.Items.BOW)) return false;
-        if (!stack.contains(net.minecraft.component.DataComponentTypes.CUSTOM_NAME)) return false;
-        return stack.get(net.minecraft.component.DataComponentTypes.CUSTOM_NAME).getString().contains("Arc du héros");
+        return CustomItemName.isNamed(stack, net.minecraft.item.Items.BOW, "Arc du héros");
     }
 }

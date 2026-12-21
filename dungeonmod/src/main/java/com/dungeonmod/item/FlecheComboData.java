@@ -1,5 +1,7 @@
 package com.dungeonmod.item;
 
+import com.dungeonmod.util.CustomItemName;
+
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.LoreComponent;
 import net.minecraft.component.type.NbtComponent;
@@ -107,9 +109,7 @@ public class FlecheComboData {
     }
 
     public static boolean isFleche(ItemStack stack) {
-        if (stack.isEmpty() || !stack.isOf(Items.ARROW)) return false;
-        if (!stack.contains(DataComponentTypes.CUSTOM_NAME)) return false;
-        return stack.get(DataComponentTypes.CUSTOM_NAME).getString().contains("Flèche");
+        return CustomItemName.isNamed(stack, Items.ARROW, "Flèche");
     }
 
     public static ItemStack findArrowForBow(PlayerEntity player, int[] outLevel) {

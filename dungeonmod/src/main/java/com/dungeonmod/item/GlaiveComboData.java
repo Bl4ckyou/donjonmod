@@ -1,5 +1,7 @@
 package com.dungeonmod.item;
 
+import com.dungeonmod.util.CustomItemName;
+
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.AttributeModifiersComponent;
 import net.minecraft.entity.attribute.EntityAttributeModifier;
@@ -18,9 +20,7 @@ public class GlaiveComboData {
     private static final long RESET_TIME = 3000;
 
     public static boolean isGlaive(ItemStack stack) {
-        if (stack.isEmpty() || !stack.isOf(Items.STICK)) return false;
-        if (!stack.contains(DataComponentTypes.CUSTOM_NAME)) return false;
-        return stack.get(DataComponentTypes.CUSTOM_NAME).getString().contains("Glaive");
+        return CustomItemName.isNamed(stack, Items.STICK, "Glaive");
     }
 
     public static boolean isOnCooldown(PlayerEntity player) {

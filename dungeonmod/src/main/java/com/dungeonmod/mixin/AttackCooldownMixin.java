@@ -1,6 +1,7 @@
 package com.dungeonmod.mixin;
 
-import net.minecraft.component.DataComponentTypes;
+import com.dungeonmod.util.CustomItemName;
+
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Items;
@@ -25,9 +26,7 @@ public class AttackCooldownMixin {
     private static boolean isDualDague(PlayerEntity player) {
         ItemStack main = player.getMainHandStack();
         ItemStack off = player.getOffHandStack();
-        if (main.isEmpty() || off.isEmpty() || !main.isOf(Items.FLINT) || !off.isOf(Items.FLINT)) return false;
-        if (!main.contains(DataComponentTypes.CUSTOM_NAME) || !off.contains(DataComponentTypes.CUSTOM_NAME)) return false;
-        return main.get(DataComponentTypes.CUSTOM_NAME).getString().contains("Dague")
-            && off.get(DataComponentTypes.CUSTOM_NAME).getString().contains("Dague");
+        return CustomItemName.isNamed(main, Items.FLINT, "Dague")
+            && CustomItemName.isNamed(off, Items.FLINT, "Dague");
     }
 }

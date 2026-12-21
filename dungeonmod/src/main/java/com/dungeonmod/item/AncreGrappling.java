@@ -1,6 +1,7 @@
 package com.dungeonmod.item;
 
-import net.minecraft.component.DataComponentTypes;
+import com.dungeonmod.util.CustomItemName;
+
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
@@ -45,9 +46,7 @@ public class AncreGrappling {
     }
 
     public static boolean isAncre(ItemStack stack) {
-        return !stack.isEmpty() && stack.isOf(Items.CONDUIT)
-            && stack.contains(DataComponentTypes.CUSTOM_NAME)
-            && stack.get(DataComponentTypes.CUSTOM_NAME).getString().contains("Ancre");
+        return CustomItemName.isNamed(stack, Items.CONDUIT, "Ancre");
     }
 
     public static boolean isAncreGrappling(PlayerEntity player) {

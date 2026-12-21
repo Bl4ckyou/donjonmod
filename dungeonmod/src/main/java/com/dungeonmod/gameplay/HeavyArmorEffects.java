@@ -1,6 +1,7 @@
 package com.dungeonmod.gameplay;
 
-import net.minecraft.component.DataComponentTypes;
+import com.dungeonmod.util.CustomItemName;
+
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -45,9 +46,7 @@ public final class HeavyArmorEffects {
     }
 
     public static boolean isHeavyPiece(ItemStack stack, Item baseItem, String name) {
-        if (stack.isEmpty() || !stack.isOf(baseItem)) return false;
-        if (!stack.contains(DataComponentTypes.CUSTOM_NAME)) return false;
-        return stack.get(DataComponentTypes.CUSTOM_NAME).getString().contains(name);
+        return CustomItemName.isNamed(stack, baseItem, name);
     }
 
     public static Set<String> getHeavyClaimed(UUID uuid) {

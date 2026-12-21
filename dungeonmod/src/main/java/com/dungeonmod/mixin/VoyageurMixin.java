@@ -1,6 +1,7 @@
 package com.dungeonmod.mixin;
 
-import net.minecraft.component.DataComponentTypes;
+import com.dungeonmod.util.CustomItemName;
+
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.player.PlayerEntity;
@@ -21,10 +22,7 @@ public class VoyageurMixin {
         if (target.isAlive()) return;
         if (!(source.getAttacker() instanceof PlayerEntity player)) return;
 
-        var chest = player.getInventory().getArmorStack(2);
-        if (chest.isEmpty() || !chest.isOf(Items.CHAINMAIL_CHESTPLATE)) return;
-        if (!chest.contains(DataComponentTypes.CUSTOM_NAME)) return;
-        if (!chest.get(DataComponentTypes.CUSTOM_NAME).getString().contains("Plastron du chasseur")) return;
+        if (!CustomItemName.wears(player, 2, Items.CHAINMAIL_CHESTPLATE, "Plastron du chasseur")) return;
 
         // 1 HP = 0,5 coeur
         player.heal(1.0f);

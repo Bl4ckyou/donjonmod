@@ -1,5 +1,7 @@
 package com.dungeonmod.gameplay;
 
+import com.dungeonmod.util.CustomItemName;
+
 import net.minecraft.block.Blocks;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.LoreComponent;
@@ -27,134 +29,72 @@ public final class ItemChecks {
     }
 
     public static boolean isFlask(ItemStack stack) {
-        if (stack.isEmpty()) return false;
-        if (!stack.isOf(Items.GLASS_BOTTLE) && !stack.isOf(Items.POTION)) return false;
-        if (!stack.contains(DataComponentTypes.CUSTOM_NAME)) return false;
-        String name = stack.get(DataComponentTypes.CUSTOM_NAME).getString();
-        return name.contains("Fiole");
+        return CustomItemName.isNamedAny(stack, "Fiole", Items.GLASS_BOTTLE, Items.POTION);
     }
 
     public static boolean isApple(ItemStack stack) {
-        if (stack.isEmpty()) return false;
-        if (!stack.isOf(Items.APPLE)) return false;
-        if (!stack.contains(DataComponentTypes.CUSTOM_NAME)) return false;
-        String name = stack.get(DataComponentTypes.CUSTOM_NAME).getString();
-        return name.contains("Pomme rouge");
+        return CustomItemName.isNamed(stack, Items.APPLE, "Pomme rouge");
     }
 
     public static boolean isPotato(ItemStack stack) {
-        if (stack.isEmpty()) return false;
-        if (!stack.isOf(Items.POISONOUS_POTATO)) return false;
-        if (!stack.contains(DataComponentTypes.CUSTOM_NAME)) return false;
-        String name = stack.get(DataComponentTypes.CUSTOM_NAME).getString();
-        return name.contains("Patate douce");
+        return CustomItemName.isNamed(stack, Items.POISONOUS_POTATO, "Patate douce");
     }
 
     public static boolean isSteak(ItemStack stack) {
-        if (stack.isEmpty()) return false;
-        if (!stack.isOf(Items.BEEF)) return false;
-        if (!stack.contains(DataComponentTypes.CUSTOM_NAME)) return false;
-        String name = stack.get(DataComponentTypes.CUSTOM_NAME).getString();
-        return name.contains("Steack cru");
+        return CustomItemName.isNamed(stack, Items.BEEF, "Steack cru");
     }
 
     public static boolean isGoblinMeat(ItemStack stack) {
-        if (stack.isEmpty()) return false;
-        if (!stack.isOf(Items.BEEF) && !stack.isOf(Items.COOKED_BEEF)) return false;
-        if (!stack.contains(DataComponentTypes.CUSTOM_NAME)) return false;
-        String name = stack.get(DataComponentTypes.CUSTOM_NAME).getString();
-        return name.contains("Chair de gobelin");
+        return CustomItemName.isNamedAny(stack, "Chair de gobelin", Items.BEEF, Items.COOKED_BEEF);
     }
 
     public static boolean hasGloutonChestplate(PlayerEntity player) {
-        if (player == null) return false;
-        ItemStack chest = player.getInventory().getArmorStack(2);
-        if (chest.isEmpty() || !chest.isOf(Items.LEATHER_CHESTPLATE)) return false;
-        if (!chest.contains(DataComponentTypes.CUSTOM_NAME)) return false;
-        return chest.get(DataComponentTypes.CUSTOM_NAME).getString().contains("Plastron du glouton");
+        return CustomItemName.wears(player, 2, Items.LEATHER_CHESTPLATE, "Plastron du glouton");
     }
 
     public static boolean isCompasRepare(ItemStack stack) {
-        if (stack.isEmpty() || !stack.isOf(Items.COMPASS)) return false;
-        if (!stack.contains(DataComponentTypes.CUSTOM_NAME)) return false;
-        String name = stack.get(DataComponentTypes.CUSTOM_NAME).getString();
-        return name.contains("Compas réparé") || name.contains("Boussole réparée");
+        return stack != null && !stack.isEmpty() && stack.isOf(Items.COMPASS)
+            && (CustomItemName.hasName(stack, "Compas réparé") || CustomItemName.hasName(stack, "Boussole réparée"));
     }
 
     public static boolean isBiere(ItemStack stack) {
-        if (stack.isEmpty()) return false;
-        if (!stack.isOf(Items.POTION) && !stack.isOf(Items.HONEY_BOTTLE)) return false;
-        if (!stack.contains(DataComponentTypes.CUSTOM_NAME)) return false;
-        String name = stack.get(DataComponentTypes.CUSTOM_NAME).getString();
-        return name.contains("Bière");
+        return CustomItemName.isNamedAny(stack, "Bière", Items.POTION, Items.HONEY_BOTTLE);
     }
 
     public static boolean isEgg(ItemStack stack) {
-        if (stack.isEmpty()) return false;
-        if (!stack.isOf(Items.STICK)) return false;
-        if (!stack.contains(DataComponentTypes.CUSTOM_NAME)) return false;
-        String name = stack.get(DataComponentTypes.CUSTOM_NAME).getString();
-        return name.contains("Oeuf");
+        return CustomItemName.isNamed(stack, Items.STICK, "Oeuf");
     }
 
     public static boolean isBaton(ItemStack stack) {
-        if (stack.isEmpty()) return false;
-        if (!stack.isOf(Items.STICK)) return false;
-        if (!stack.contains(DataComponentTypes.CUSTOM_NAME)) return false;
-        String name = stack.get(DataComponentTypes.CUSTOM_NAME).getString();
-        return name.contains("Bâton");
+        return CustomItemName.isNamed(stack, Items.STICK, "Bâton");
     }
 
     public static boolean isCaillou(ItemStack stack) {
-        if (stack.isEmpty()) return false;
-        if (!stack.isOf(Items.SNOWBALL)) return false;
-        if (!stack.contains(DataComponentTypes.CUSTOM_NAME)) return false;
-        String name = stack.get(DataComponentTypes.CUSTOM_NAME).getString();
-        return name.contains("Caillou");
+        return CustomItemName.isNamed(stack, Items.SNOWBALL, "Caillou");
     }
 
     public static boolean isKey(ItemStack stack) {
-        if (stack.isEmpty()) return false;
-        if (!stack.isOf(Items.TRIAL_KEY)) return false;
-        if (!stack.contains(DataComponentTypes.CUSTOM_NAME)) return false;
-        String name = stack.get(DataComponentTypes.CUSTOM_NAME).getString();
-        return name.contains("Clé");
+        return CustomItemName.isNamed(stack, Items.TRIAL_KEY, "Clé");
     }
 
     public static boolean isDentDeLoup(ItemStack stack) {
-        if (stack.isEmpty()) return false;
-        if (!stack.isOf(Items.STICK)) return false;
-        if (!stack.contains(DataComponentTypes.CUSTOM_NAME)) return false;
-        String name = stack.get(DataComponentTypes.CUSTOM_NAME).getString();
-        return name.contains("Dent de loup");
+        return CustomItemName.isNamed(stack, Items.STICK, "Dent de loup");
     }
 
     public static boolean isWhiteKey(ItemStack stack) {
-        if (stack.isEmpty()) return false;
-        if (!stack.isOf(Items.TRIAL_KEY)) return false;
-        if (!stack.contains(DataComponentTypes.CUSTOM_NAME)) return false;
-        String name = stack.get(DataComponentTypes.CUSTOM_NAME).getString();
-        return name.contains("Clé blanche");
+        return CustomItemName.isNamed(stack, Items.TRIAL_KEY, "Clé blanche");
     }
 
     public static boolean isOs(ItemStack stack) {
-        if (stack.isEmpty()) return false;
-        if (!stack.isOf(Items.BONE)) return false;
-        if (!stack.contains(DataComponentTypes.CUSTOM_NAME)) return false;
-        String name = stack.get(DataComponentTypes.CUSTOM_NAME).getString();
-        return name.contains("Os");
+        return CustomItemName.isNamed(stack, Items.BONE, "Os");
     }
 
     public static boolean isHeart(ItemStack stack) {
-        if (stack.isEmpty()) return false;
-        if (!stack.isOf(Items.HEART_OF_THE_SEA)) return false;
-        if (!stack.contains(DataComponentTypes.CUSTOM_NAME)) return false;
-        String name = stack.get(DataComponentTypes.CUSTOM_NAME).getString();
-        return name.contains("Coeur");
+        return CustomItemName.isNamed(stack, Items.HEART_OF_THE_SEA, "Coeur");
     }
 
     public static Identifier getTextureForEgg(ItemStack stack) {
-        String name = stack.get(DataComponentTypes.CUSTOM_NAME).getString();
+        String name = CustomItemName.nameOf(stack);
         if (name.contains("gobelin 1")) return TEXTURE_GOBELIN_1;
         if (name.contains("gobelin 2")) return TEXTURE_GOBELIN_2;
         if (name.contains("lanceur")) return TEXTURE_GOBELIN_2;
@@ -163,10 +103,7 @@ public final class ItemChecks {
 
     public static boolean isBlessedFlask(ItemStack stack) {
         // Creative/ModItems = POTION ; transform fontaine = GLASS_BOTTLE
-        if (stack.isEmpty()) return false;
-        if (!stack.isOf(Items.GLASS_BOTTLE) && !stack.isOf(Items.POTION)) return false;
-        if (!stack.contains(DataComponentTypes.CUSTOM_NAME)) return false;
-        return stack.get(DataComponentTypes.CUSTOM_NAME).getString().contains("Fiole d'eau bénite");
+        return CustomItemName.isNamedAny(stack, "Fiole d'eau bénite", Items.GLASS_BOTTLE, Items.POTION);
     }
 
     public static boolean isNearWater(World world, BlockPos pos) {

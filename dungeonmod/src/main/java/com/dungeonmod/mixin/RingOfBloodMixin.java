@@ -1,6 +1,7 @@
 package com.dungeonmod.mixin;
 
-import net.minecraft.component.DataComponentTypes;
+import com.dungeonmod.util.CustomItemName;
+
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.player.PlayerEntity;
@@ -21,9 +22,7 @@ public class RingOfBloodMixin {
     }
 
     private static boolean isRing(net.minecraft.item.ItemStack stack) {
-        if (stack.isEmpty() || !stack.isOf(Items.STICK)) return false;
-        if (!stack.contains(DataComponentTypes.CUSTOM_NAME)) return false;
-        return stack.get(DataComponentTypes.CUSTOM_NAME).getString().contains("Anneau de sang");
+        return CustomItemName.isNamed(stack, Items.STICK, "Anneau de sang");
     }
 
     @ModifyVariable(method = "damage", at = @At("HEAD"), argsOnly = true)

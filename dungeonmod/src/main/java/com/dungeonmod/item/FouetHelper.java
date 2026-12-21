@@ -1,6 +1,7 @@
 package com.dungeonmod.item;
 
-import net.minecraft.component.DataComponentTypes;
+import com.dungeonmod.util.CustomItemName;
+
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
@@ -20,9 +21,7 @@ import java.util.*;
 public class FouetHelper {
 
     public static boolean isFouet(ItemStack stack) {
-        if (stack.isEmpty() || !stack.isOf(Items.STICK)) return false;
-        if (!stack.contains(DataComponentTypes.CUSTOM_NAME)) return false;
-        return stack.get(DataComponentTypes.CUSTOM_NAME).getString().contains("Fouet");
+        return CustomItemName.isNamed(stack, Items.STICK, "Fouet");
     }
 
     public static void doWhipAttack(PlayerEntity player, int chargeTicks) {

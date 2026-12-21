@@ -1,5 +1,7 @@
 package com.dungeonmod.gameplay;
 
+import com.dungeonmod.util.CustomItemName;
+
 import com.dungeonmod.worldgen.DungeonPlacer;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.LightBlock;
@@ -210,9 +212,7 @@ public final class ArmorEffects {
     }
 
     public static boolean isTetralame(ItemStack stack) {
-        return !stack.isEmpty() && stack.isOf(net.minecraft.item.Items.NETHERITE_SWORD)
-            && stack.contains(net.minecraft.component.DataComponentTypes.CUSTOM_NAME)
-            && stack.get(net.minecraft.component.DataComponentTypes.CUSTOM_NAME).getString().contains("Tétralame mort subite");
+        return CustomItemName.isNamed(stack, Items.NETHERITE_SWORD, "Tétralame mort subite");
     }
 
     public static void handleTetralame(ServerPlayerEntity player) {
@@ -240,9 +240,7 @@ public final class ArmorEffects {
     }
 
     private static boolean isHunterLeggings(ItemStack stack) {
-        return !stack.isEmpty() && stack.isOf(Items.CHAINMAIL_LEGGINGS)
-            && stack.contains(DataComponentTypes.CUSTOM_NAME)
-            && stack.get(DataComponentTypes.CUSTOM_NAME).getString().contains("Jambière du chasseur");
+        return CustomItemName.isNamed(stack, Items.CHAINMAIL_LEGGINGS, "Jambière du chasseur");
     }
 
     public static void showHunterCooldown(ServerPlayerEntity player) {
@@ -280,18 +278,12 @@ public final class ArmorEffects {
         return true;
     }
 
-    public static boolean hasSkull(ServerPlayerEntity player) {
-        ItemStack helmet = player.getInventory().getArmorStack(3);
-        if (helmet.isEmpty() || !helmet.isOf(Items.SKELETON_SKULL)) return false;
-        if (!helmet.contains(DataComponentTypes.CUSTOM_NAME)) return false;
-        return helmet.get(DataComponentTypes.CUSTOM_NAME).getString().contains("Crâne de squelette");
+    public static boolean hasSkull(PlayerEntity player) {
+        return CustomItemName.wears(player, 3, Items.SKELETON_SKULL, "Crâne de squelette");
     }
 
-    public static boolean hasMinerHelmet(ServerPlayerEntity player) {
-        ItemStack helmet = player.getInventory().getArmorStack(3);
-        if (helmet.isEmpty() || !helmet.isOf(Items.LEATHER_HELMET)) return false;
-        if (!helmet.contains(DataComponentTypes.CUSTOM_NAME)) return false;
-        return helmet.get(DataComponentTypes.CUSTOM_NAME).getString().contains("Casque du mineur");
+    public static boolean hasMinerHelmet(PlayerEntity player) {
+        return CustomItemName.wears(player, 3, Items.LEATHER_HELMET, "Casque du mineur");
     }
 
     public static void handleMinerHelmet(ServerPlayerEntity player) {
@@ -330,10 +322,7 @@ public final class ArmorEffects {
     }
 
     public static void handleVoyageurCape(ServerPlayerEntity player) {
-        var chest = player.getInventory().getArmorStack(2);
-        if (chest.isEmpty() || !chest.isOf(Items.LEATHER_CHESTPLATE)) return;
-        if (!chest.contains(DataComponentTypes.CUSTOM_NAME)) return;
-        if (!chest.get(DataComponentTypes.CUSTOM_NAME).getString().contains("Cape du voyageur")) return;
+        if (!CustomItemName.wears(player, 2, Items.LEATHER_CHESTPLATE, "Cape du voyageur")) return;
 
         var slowFalling = player.getStatusEffect(StatusEffects.SLOW_FALLING);
         if (slowFalling == null || slowFalling.getDuration() <= 5) {
@@ -361,11 +350,8 @@ public final class ArmorEffects {
         }
     }
 
-    public static boolean hasVoyageurLeggings(ServerPlayerEntity player) {
-        var legs = player.getInventory().getArmorStack(1);
-        if (legs.isEmpty() || !legs.isOf(Items.LEATHER_LEGGINGS)) return false;
-        if (!legs.contains(DataComponentTypes.CUSTOM_NAME)) return false;
-        return legs.get(DataComponentTypes.CUSTOM_NAME).getString().contains("Jambière du voyageur");
+    public static boolean hasVoyageurLeggings(PlayerEntity player) {
+        return CustomItemName.wears(player, 1, Items.LEATHER_LEGGINGS, "Jambière du voyageur");
     }
 
     public static void handleVoyageurLeggings(ServerPlayerEntity player) {

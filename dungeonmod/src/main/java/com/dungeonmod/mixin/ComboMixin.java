@@ -1,6 +1,7 @@
 package com.dungeonmod.mixin;
 
-import net.minecraft.component.DataComponentTypes;
+import com.dungeonmod.util.CustomItemName;
+
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.damage.DamageSource;
@@ -83,9 +84,6 @@ public class ComboMixin {
 
     @Unique
     private static boolean hasHache(PlayerEntity player) {
-        var stack = player.getMainHandStack();
-        if (stack.isEmpty() || !stack.isOf(Items.IRON_AXE)) return false;
-        if (!stack.contains(DataComponentTypes.CUSTOM_NAME)) return false;
-        return stack.get(DataComponentTypes.CUSTOM_NAME).getString().contains("Hache en fer");
+        return CustomItemName.isNamed(player.getMainHandStack(), Items.IRON_AXE, "Hache en fer");
     }
 }

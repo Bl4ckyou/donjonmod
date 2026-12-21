@@ -1,5 +1,7 @@
 package com.dungeonmod.client;
 
+import com.dungeonmod.util.CustomItemName;
+
 import dev.kosmx.playerAnim.api.firstPerson.FirstPersonConfiguration;
 import dev.kosmx.playerAnim.api.firstPerson.FirstPersonMode;
 import dev.kosmx.playerAnim.api.layered.IAnimation;
@@ -10,7 +12,6 @@ import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationAccess;
 import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationRegistry;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.component.DataComponentTypes;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.particle.ParticleTypes;
@@ -85,8 +86,6 @@ public class SyrinxHandler {
     }
 
     private static boolean isSyrinx(ItemStack stack) {
-        return !stack.isEmpty() && stack.isOf(Items.STICK)
-            && stack.contains(DataComponentTypes.CUSTOM_NAME)
-            && stack.get(DataComponentTypes.CUSTOM_NAME).getString().contains("Syrinx oublié");
+        return CustomItemName.isNamed(stack, Items.STICK, "Syrinx oublié");
     }
 }

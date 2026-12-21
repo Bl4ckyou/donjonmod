@@ -1,5 +1,7 @@
 package com.dungeonmod.mixin;
 
+import com.dungeonmod.util.CustomItemName;
+
 import com.dungeonmod.item.BaguetteData;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.player.PlayerEntity;
@@ -28,9 +30,7 @@ public class ClientAttackCooldownMixin {
         }
         // Sabre: air swing → charge combo
         var stack = player.getMainHandStack();
-        if (!stack.isEmpty() && stack.isOf(Items.IRON_SWORD) 
-            && stack.contains(net.minecraft.component.DataComponentTypes.CUSTOM_NAME)
-            && stack.get(net.minecraft.component.DataComponentTypes.CUSTOM_NAME).getString().contains("Sabre")) {
+        if (CustomItemName.isNamed(stack, Items.IRON_SWORD, "Sabre")) {
             MinecraftClient client = MinecraftClient.getInstance();
             if (client.crosshairTarget == null || client.crosshairTarget.getType() != HitResult.Type.ENTITY) {
                 com.dungeonmod.item.SabreComboData.addCombo(player);

@@ -1,5 +1,7 @@
 package com.dungeonmod.mixin;
 
+import com.dungeonmod.util.CustomItemName;
+
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityPose;
 import net.minecraft.entity.player.PlayerEntity;
@@ -25,10 +27,7 @@ public class LivingEntityPoseMixin {
         Entity self = (Entity) (Object) this;
         if (!(self instanceof PlayerEntity player)) return;
 
-        var legs = player.getInventory().getArmorStack(1);
-        if (legs.isEmpty() || !legs.isOf(Items.CHAINMAIL_LEGGINGS)) return;
-        if (!legs.contains(net.minecraft.component.DataComponentTypes.CUSTOM_NAME)) return;
-        if (!legs.get(net.minecraft.component.DataComponentTypes.CUSTOM_NAME).getString().contains("Jambière du chasseur")) return;
+        if (!CustomItemName.wears(player, 1, Items.CHAINMAIL_LEGGINGS, "Jambière du chasseur")) return;
 
         UUID uuid = player.getUuid();
 

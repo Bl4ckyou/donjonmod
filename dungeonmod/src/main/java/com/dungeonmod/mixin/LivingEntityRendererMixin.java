@@ -1,5 +1,7 @@
 package com.dungeonmod.mixin;
 
+import com.dungeonmod.util.CustomItemName;
+
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.entity.LivingEntityRenderer;
 import net.minecraft.client.render.entity.state.LivingEntityRenderState;
@@ -27,10 +29,7 @@ public class LivingEntityRendererMixin {
         int idx = displayName.indexOf(" \u00a7c");
         if (idx >= 0) displayName = displayName.substring(0, idx);
 
-        var helmet = client.player.getInventory().getArmorStack(3);
-        boolean canSee = !helmet.isEmpty() && helmet.isOf(Items.CHAINMAIL_HELMET)
-            && helmet.contains(net.minecraft.component.DataComponentTypes.CUSTOM_NAME)
-            && helmet.get(net.minecraft.component.DataComponentTypes.CUSTOM_NAME).getString().contains("Casque du chasseur")
+        boolean canSee = CustomItemName.wears(client.player, 3, Items.CHAINMAIL_HELMET, "Casque du chasseur")
             && client.player.squaredDistanceTo(entity) <= 25.0;
 
         if (canSee) {

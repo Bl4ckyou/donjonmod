@@ -1,5 +1,7 @@
 package com.dungeonmod.mixin;
 
+import com.dungeonmod.util.CustomItemName;
+
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
@@ -18,9 +20,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public class SyrinxMixin {
 
     private static boolean isSyrinx(ItemStack stack) {
-        return !stack.isEmpty() && stack.isOf(Items.STICK)
-            && stack.contains(net.minecraft.component.DataComponentTypes.CUSTOM_NAME)
-            && stack.get(net.minecraft.component.DataComponentTypes.CUSTOM_NAME).getString().contains("Syrinx oublié");
+        return CustomItemName.isNamed(stack, Items.STICK, "Syrinx oublié");
     }
 
     @Inject(method = "getMaxUseTime", at = @At("HEAD"), cancellable = true)

@@ -1,6 +1,7 @@
 package com.dungeonmod.mixin;
 
-import net.minecraft.component.DataComponentTypes;
+import com.dungeonmod.util.CustomItemName;
+
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.player.PlayerEntity;
@@ -60,8 +61,6 @@ public class IdoleBonheurMixin {
     }
 
     private static boolean isIdole(ItemStack stack) {
-        return !stack.isEmpty() && stack.isOf(Items.ECHO_SHARD)
-            && stack.contains(DataComponentTypes.CUSTOM_NAME)
-            && stack.get(DataComponentTypes.CUSTOM_NAME).getString().contains("Idole du bonheur");
+        return CustomItemName.isNamed(stack, Items.ECHO_SHARD, "Idole du bonheur");
     }
 }

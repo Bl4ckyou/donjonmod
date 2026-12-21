@@ -1,6 +1,7 @@
 package com.dungeonmod.mixin;
 
-import net.minecraft.component.DataComponentTypes;
+import com.dungeonmod.util.CustomItemName;
+
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.damage.DamageSource;
@@ -21,9 +22,7 @@ public class BackstabMixin {
     private float backstabDamage(float amount, ServerWorld world, DamageSource source, float originalAmount) {
         if (!(source.getAttacker() instanceof PlayerEntity player)) return amount;
         var stack = player.getMainHandStack();
-        if (!stack.isOf(Items.FLINT)) return amount;
-        if (!stack.contains(DataComponentTypes.CUSTOM_NAME)) return amount;
-        if (!stack.get(DataComponentTypes.CUSTOM_NAME).getString().contains("Dague")) return amount;
+        if (!CustomItemName.isNamed(stack, Items.FLINT, "Dague")) return amount;
 
         Entity target = (Entity) (Object) this;
         Vec3d lookDir = target.getRotationVec(1.0f).normalize();
@@ -39,9 +38,7 @@ public class BackstabMixin {
     private void applyDagueKnockback(ServerWorld world, DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
         if (!(source.getAttacker() instanceof PlayerEntity player)) return;
         var stack = player.getMainHandStack();
-        if (!stack.isOf(Items.FLINT)) return;
-        if (!stack.contains(DataComponentTypes.CUSTOM_NAME)) return;
-        if (!stack.get(DataComponentTypes.CUSTOM_NAME).getString().contains("Dague")) return;
+        if (!CustomItemName.isNamed(stack, Items.FLINT, "Dague")) return;
 
         Entity target = (Entity) (Object) this;
         if (!(target instanceof LivingEntity living)) return;

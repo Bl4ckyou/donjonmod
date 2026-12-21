@@ -276,9 +276,7 @@ public class DungeonMod implements ModInitializer {
 
             if (!world.isClient() && world instanceof ServerWorld sw) {
                 // Ancre : poser son spawn sur l'eau du puits (clic droit)
-                if (!stack.isEmpty() && stack.isOf(Items.CONDUIT)
-                    && stack.contains(DataComponentTypes.CUSTOM_NAME)
-                    && stack.get(DataComponentTypes.CUSTOM_NAME).getString().contains("Ancre")
+                if (com.dungeonmod.item.AncreGrappling.isAncre(stack)
                     && player instanceof ServerPlayerEntity sp) {
                     boolean isWater = isNearWater(world, pos);
                     if (isWater) {

@@ -1,5 +1,7 @@
 package com.dungeonmod.mixin;
 
+import com.dungeonmod.util.CustomItemName;
+
 import com.dungeonmod.item.DagueParryData;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.entity.LivingEntity;
@@ -75,8 +77,6 @@ public class DagueDualMixin {
 
     @Unique
     private static boolean isDague(ItemStack stack) {
-        if (stack.isEmpty() || !stack.isOf(Items.FLINT)) return false;
-        if (!stack.contains(DataComponentTypes.CUSTOM_NAME)) return false;
-        return stack.get(DataComponentTypes.CUSTOM_NAME).getString().contains("Dague");
+        return CustomItemName.isNamed(stack, Items.FLINT, "Dague");
     }
 }
