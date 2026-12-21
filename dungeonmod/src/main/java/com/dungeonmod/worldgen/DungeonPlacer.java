@@ -72,7 +72,18 @@ public class DungeonPlacer {
         }
     }
 
+    public static class RoomEntry {
+        public final int worldX, worldY, worldZ, level;
+        public final String typeKey;
+        public RoomEntry(int worldX, int worldY, int worldZ, int level, String typeKey) {
+            this.worldX = worldX; this.worldY = worldY; this.worldZ = worldZ;
+            this.level = level; this.typeKey = typeKey;
+        }
+    }
+
     public static final List<Bib2Entry> lastBib2Positions = new ArrayList<>();
+    /** Toutes les salles placées (couloirs compris) pour connaître la zone sous le joueur. */
+    public static final List<RoomEntry> lastRooms = new ArrayList<>();
     public static final List<BlockPos> lastPuitPositions = new ArrayList<>();
     public static final List<SpecialRoomEntry> lastSpecialRooms = new ArrayList<>();
 
@@ -94,6 +105,7 @@ public class DungeonPlacer {
     /** Efface l'état en mémoire du donjon actif (fin de run / arrêt serveur). */
     public static void clearActiveDungeonState() {
         lastSpecialRooms.clear();
+        lastRooms.clear();
         lastBib2Positions.clear();
         lastPuitPositions.clear();
         lastSeed = 0;
@@ -102,6 +114,31 @@ public class DungeonPlacer {
         lastOriginX = lastOriginY = lastOriginZ = 0;
         lastDepartX = lastDepartZ = 0;
     }
+    /** Zone logique d'un bloc dans le monde : l'overworld/lobby renvoie LOBBY. */
+    public static DungeonZone zoneAt(ServerWorld world, BlockPos pos) {
+        if (world == null || !DungeonWorldManager.isDungeonWorld(world)) {
+            return DungeonZone.LOBBY;
+        }
+        for (RoomEntry room : lastRooms) {
+            RoomType rt = RoomType.byId(room.typeKey);
+            int sx = rt != null ? rt.size.x() : 1;
+            int sy = rt != null ? rt.size.y() : 1;
+            int sz = rt != null ? rt.size.z() : 1;
+            int maxX = room.worldX + sx * CELL;
+            int maxY = room.worldY + sy * DungeonGenerator.LEVEL_HEIGHT;
+            int maxZ = room.worldZ + sz * CELL;
+            if (pos.getX() >= room.worldX && pos.getX() < maxX
+                && pos.getY() >= room.worldY && pos.getY() < maxY
+                && pos.getZ() >= room.worldZ && pos.getZ() < maxZ) {
+                return DungeonZone.fromRoomType(room.typeKey);
+            }
+        }
+        // Anciennes sauvegardes sans toutes les salles, ou position hors salle :
+        // l'étage supérieur est le donjon P4, sinon la grotte P1/P2.
+        boolean upper = pos.getY() >= lastOriginY + DungeonGenerator.LEVEL_HEIGHT / 2;
+        return upper ? DungeonZone.DUNGEON : DungeonZone.CAVE;
+    }
+
     public static boolean hasGeneratedDungeon() { return hasGenerated; }
     public static int getStructSizeX() { return StructureLibrary.getStructSizeX(); }
     public static int getStructSizeZ() { return StructureLibrary.getStructSizeZ(); }
@@ -179,6 +216,7 @@ public class DungeonPlacer {
 
             NpcSpawnHelper.scanRoom(world, wx, wy, wz, CELL, LABEL_TO_TYPE.getOrDefault(rc.typeKey, 0));
 
+            lastRooms.add(new RoomEntry(wx, wy, wz, rc.level, rc.typeKey));
             if ("D".equals(rc.typeKey)) { lastDepartX = wx + CELL / 2; lastDepartZ = wz + CELL / 2; }
 
             if (!isCorridorOrIntersection(rc.typeKey)) {
@@ -212,6 +250,7 @@ public class DungeonPlacer {
         DungeonMod.zombieTextures.clear();
         DungeonMod.zombieSpawns.clear();
         lastSpecialRooms.clear();
+        lastRooms.clear();
         lastBib2Positions.clear();
         lastPuitPositions.clear();
         RoomRewardManager.clear(world);

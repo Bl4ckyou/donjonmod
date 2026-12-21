@@ -247,5 +247,13 @@
         "name": "dungeonmod:ambient/fire_crackle"
       }
     ]
+  },
+  "ambient.metal": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "dungeonmod:ambient/metal_latch"
+      }
+    ]
   }
 }

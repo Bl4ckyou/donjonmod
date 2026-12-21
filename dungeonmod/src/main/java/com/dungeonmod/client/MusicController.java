@@ -1,12 +1,11 @@
 package com.dungeonmod.client;
 
 import com.dungeonmod.DungeonMod;
-import com.dungeonmod.entity.BarmanEntity;
+import com.dungeonmod.worldgen.DungeonZone;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.client.sound.SoundInstance;
-import net.minecraft.entity.Entity;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.util.Identifier;
 
@@ -86,6 +85,7 @@ public final class MusicController {
     private static int delayTicks;
     private static int tickCounter;
     private static boolean combatActive;
+    private static DungeonZone syncedDungeonZone = DungeonZone.LOBBY;
 
     private static Identifier track(String name) {
         return Identifier.of(DungeonMod.MOD_ID, "music." + name);
@@ -99,6 +99,15 @@ public final class MusicController {
 
     static Zone getCurrentZone() {
         return currentZone;
+    }
+
+    static DungeonZone getDungeonZone() {
+        return syncedDungeonZone;
+    }
+
+    /** Zone réelle du donjon (taverne, grotte, village gobelin, crypte, prison...) synchronisée par le serveur. */
+    public static void setDungeonZone(DungeonZone zone) {
+        syncedDungeonZone = zone != null ? zone : DungeonZone.LOBBY;
     }
 
     private static int nextSilenceDelay(Zone zone) {
@@ -220,18 +229,25 @@ public final class MusicController {
         // Musique de combat uniquement quand un mob nous cible/attaques réellement.
         if (combatActive) return Zone.BOSS;
 
-        Identifier dim = client.world.getRegistryKey().getValue();
-        boolean inDungeon = DungeonMod.MOD_ID.equals(dim.getNamespace()) && dim.getPath().startsWith("dungeon");
-        if (!inDungeon) return Zone.LOBBY;
-
-        var player = client.player;
-        for (Entity e : client.world.getEntities()) {
-            if (e instanceof BarmanEntity && e.isAlive() && e.squaredDistanceTo(player) < 16.0 * 16.0) {
-                return Zone.LOBBY;
-            }
+        DungeonZone dz = syncedDungeonZone;
+        if (dz == DungeonZone.LOBBY) {
+            Identifier dim = client.world.getRegistryKey().getValue();
+            boolean inDungeon = DungeonMod.MOD_ID.equals(dim.getNamespace()) && dim.getPath().startsWith("dungeon");
+            if (!inDungeon) return Zone.LOBBY;
+            // En attendant la première synchronisation serveur dans le donjon.
+            return client.world.getLightLevel(client.player.getBlockPos()) <= 4 ? Zone.DARK : Zone.EXPLORATION;
         }
-        int light = client.world.getLightLevel(player.getBlockPos());
-        return light <= 4 ? Zone.DARK : Zone.EXPLORATION;
+
+        return switch (dz) {
+            case TAVERN -> Zone.LOBBY;
+            case CHAPEL, CRYPT, PRISON -> Zone.DARK;
+            case GARDEN -> Zone.EXPLORATION;
+            case GOBLIN_VILLAGE, CAVE, DUNGEON -> {
+                int light = client.world.getLightLevel(client.player.getBlockPos());
+                yield light <= 4 ? Zone.DARK : Zone.EXPLORATION;
+            }
+            case LOBBY -> Zone.LOBBY;
+        };
     }
 
     private static void playNext(MinecraftClient client, Zone zone) {
@@ -293,6 +309,7 @@ public final class MusicController {
         currentVolume = 1.0f;
         FADING_OUT.clear();
         combatActive = false;
+        syncedDungeonZone = DungeonZone.LOBBY;
         currentZone = null;
         candidateZone = null;
         candidateChecks = 0;

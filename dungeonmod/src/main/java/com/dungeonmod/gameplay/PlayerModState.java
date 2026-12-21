@@ -53,6 +53,8 @@ public final class PlayerModState {
     public int combatTicks;
     /** Dernier état de combat envoyé au client (évite les paquets redondants). */
     public boolean syncedInCombat;
+    /** Dernière zone de donjon synchronisée au client (musique/ambiance). */
+    public com.dungeonmod.worldgen.DungeonZone syncedDungeonZone;
     public Long flechePauseMs;
     public final List<Long> holyWaterExpirations = new ArrayList<>();
     public long holyWaterLastHeal;

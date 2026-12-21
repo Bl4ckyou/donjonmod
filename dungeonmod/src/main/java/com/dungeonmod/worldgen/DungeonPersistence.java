@@ -52,6 +52,18 @@ final class DungeonPersistence {
             }
             root.put("rooms", rooms);
 
+            NbtList allRooms = new NbtList();
+            for (DungeonPlacer.RoomEntry room : DungeonPlacer.lastRooms) {
+                NbtCompound t = new NbtCompound();
+                t.putInt("x", room.worldX);
+                t.putInt("y", room.worldY);
+                t.putInt("z", room.worldZ);
+                t.putInt("level", room.level);
+                t.putString("type", room.typeKey);
+                allRooms.add(t);
+            }
+            if (!allRooms.isEmpty()) root.put("allRooms", allRooms);
+
             NbtList goblins = new NbtList();
             for (Map.Entry<UUID, Identifier> e : DungeonMod.zombieTextures.entrySet()) {
                 NbtCompound g = new NbtCompound();
@@ -128,6 +140,7 @@ final class DungeonPersistence {
                 : Identifier.of("minecraft", "overworld");
 
             DungeonPlacer.lastSpecialRooms.clear();
+            DungeonPlacer.lastRooms.clear();
             DungeonPlacer.lastBib2Positions.clear();
             DungeonPlacer.lastPuitPositions.clear();
 
@@ -137,6 +150,24 @@ final class DungeonPersistence {
                 int teleportY = t.contains("y") ? t.getInt("y") : -1;
                 DungeonPlacer.lastSpecialRooms.add(
                     new SpecialRoomEntry(t.getInt("x"), t.getInt("z"), teleportY, t.getInt("type")));
+            }
+
+            if (root.contains("allRooms")) {
+                NbtList allRooms = root.getList("allRooms", 10);
+                for (int i = 0; i < allRooms.size(); i++) {
+                    NbtCompound t = allRooms.getCompound(i);
+                    DungeonPlacer.lastRooms.add(new DungeonPlacer.RoomEntry(
+                        t.getInt("x"), t.getInt("y"), t.getInt("z"),
+                        t.getInt("level"), t.getString("type")));
+                }
+            } else {
+                // Compatibilité : ancienne sauvegarde avec les seules salles spéciales.
+                for (SpecialRoomEntry sr : DungeonPlacer.lastSpecialRooms) {
+                    int wy = sr.teleportY > 0 ? sr.teleportY - 4 : DungeonPlacer.lastOriginY;
+                    int level = wy >= DungeonPlacer.lastOriginY + 5 ? 1 : 0;
+                    DungeonPlacer.lastRooms.add(new DungeonPlacer.RoomEntry(
+                        sr.worldX, wy, sr.worldZ, level, sr.typeKey));
+                }
             }
 
             NbtList goblins = root.getList("goblins", 10);

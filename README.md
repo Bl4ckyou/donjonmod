@@ -60,14 +60,31 @@ Toutes les commandes sont réservées aux opérateurs (niveau 2).
 - **Boutiques** : écran custom `ShopScreen` / `ShopScreenHandler` (onglet troc isolé dans `ShopSellTab`), échanges validés côté serveur.
 - **État joueur** : les effets/cooldowns/combos par joueur sont portés par une data attachment Fabric (`gameplay/PlayerModState`), libérée automatiquement avec le joueur (aucune Map statique par UUID). Les données persistantes (ancre, armure lourde, Tétralame, PV max) restent sérialisées en NBT via les mixins.
 
-## Musique
+## Musique et ambiance
 
-Les musiques d'ambiance sont diffusées côté client en OGG Vorbis (44,1 kHz, `stream: true`) et changent automatiquement selon la zone. Un petit encadré en haut à droite affiche le titre en cours, les changements de zone utilisent un fondu enchaîné (~2,5 s), et le `MusicTracker` vanilla est bloqué pendant que le mod gère la musique pour éviter toute superposition. Hors combat, un silence aléatoire de 10 à 25 s sépare deux pistes pour laisser respirer les bruitages ; en combat, les pistes s'enchaînent directement. Des bruitages d'ambiance ponctuels (gobelins au loin, gouttes d'eau, craquements, vaisselle de taverne, vent/grotte, feu de camp) sont joués discrètement autour du joueur toutes les 7 à 18 s environ :
+Les musiques d'ambiance sont diffusées côté client en OGG Vorbis (44,1 kHz, `stream: true`). Un encadré en haut à droite affiche le titre en cours, les changements de zone utilisent un fondu enchaîné (~2,5 s), et le `MusicTracker` vanilla est bloqué pour éviter toute superposition. Hors combat, un silence aléatoire de 10 à 25 s sépare deux pistes pour laisser respirer les bruitages ; en combat, les pistes s'enchaînent directement. Des bruitages d'ambiance ponctuels (gobelins, gouttes d'eau, craquements, vaisselle, pièces, pages, vent, grotte, feu, métal) sont joués discrètement autour du joueur toutes les 7 à 18 s environ.
 
-- **Lobby / taverne** (overworld ou près de Mira) : *Light the Bonfire* (Vindsvept), *And Then We Rest* (Scott Buckley), *Magic Tavern* (Alexander Nakarada).
-- **Exploration** (donjon éclairé) : *The Long Dark* (Scott Buckley), *The Weight of Air – Katabasis I* (Scott Buckley), *Hiding in Solitude* (Vindsvept).
-- **Grotte / crypte sombre** (lumière ≤ 4) : *Nightfall* (Scott Buckley), *Into the Depths* (Vindsvept feat. Merrigan), *Vetur Frosti* (Alexander Nakarada).
-- **Combat** (quand des mobs hostiles ciblent réellement le joueur, dégâts récents, avec ~4 s de grâce) : *Goliath* (Scott Buckley), *Simulacra* (Scott Buckley), *Heart of Thunder* (Vindsvept).
+Le serveur connaît l'emplacement exact du joueur dans le donjon (toutes les salles, couloirs compris, sont enregistrées dans `dungeonmod_last.nbt`) et synchronise sa zone réelle au client (`DungeonZonePayload`) : la musique et les bruitages ne dépendent plus seulement de la luminosité ou de la proximité d'un PNJ.
+
+| Zone réelle du donjon | Salles / phases concernées | Musique | Ambiance sonore |
+|---|---|---|---|
+| **Lobby / Overworld** | Spawn, village cassé hors donjon | Playlist refuge (ci-dessous) | Vent, craquements, bois, feu discret |
+| **Refuges** | Taverne T1–T4, camps Ca1–Ca4, boutique `Shop`, bibliothèques Bib1/Bib2 | *Light the Bonfire*, *And Then We Rest*, *Magic Tavern* | Feu, vaisselle, pièces, pages, craquements |
+| **Grottes** | Phase 1–2 (P1/P2) : départ, porte, prison P1, salles M1–M5, loot, garde-manger, fontaine, puits, Cyclope, couloirs C/I | Playlist exploration si éclairé, sinon playlist sombre | Gouttes d'eau, grotte, gobelins (renforcés à proximité), craquements |
+| **Donjon de pierre** | Phase 3–4 (P3/P4) : couloirs CJ/IJ, salles MJ, loots DJ, Centrale, Statue, Marchand Noir, Puits DJ | Playlist exploration si éclairé, sinon playlist sombre | Craquements, eau, grotte, métal, vent, gobelins au loin |
+| **Village gobelin** | Étage P4 : PorteGob, couloirs/intersections CG/GI, PuitsG, MarchG, ArmG, maisons MG1–MG3, TrésorG | Playlist exploration ou sombre selon la lumière | Très forte proportion de bruits de gobelins, pièces, métal |
+| **Chapelle** | Chapelle1, Chapelle2 (P4) | Playlist sombre | Grotte, craquements, eau, vent |
+| **Crypte** | Crypte1, Crypte2 (P4) | Playlist sombre | Gouttes d'eau, grotte, craquements, gobelins rares |
+| **Prison** | Prison P1 et PrisonC1–PrisonC4 (P4) | Playlist sombre | Eau, métal (chaînes/verrous), craquements, gobelins rares |
+| **Jardin** | Salle Jardin (P3/P4) | Playlist exploration | Vent, eau, craquements, bois |
+| **Combat** | Dès qu'un mob hostile cible le joueur ou qu'il y a des dégâts récents (~4 s de grâce) | *Goliath*, *Simulacra*, *Heart of Thunder* | Aucun bruitage d'ambiance (musique directe, crossfade actif) |
+
+Playlists musicales :
+- **Refuges / Lobby** : *Light the Bonfire* (Vindsvept), *And Then We Rest* (Scott Buckley), *Magic Tavern* (Alexander Nakarada).
+- **Exploration** : *The Long Dark* (Scott Buckley), *The Weight of Air – Katabasis I* (Scott Buckley), *Hiding in Solitude* (Vindsvept).
+- **Sombre** : *Nightfall* (Scott Buckley), *Into the Depths* (Vindsvept feat. Merrigan), *Vetur Frosti* (Alexander Nakarada).
+- **Combat** : *Goliath* (Scott Buckley), *Simulacra* (Scott Buckley), *Heart of Thunder* (Vindsvept).
+
 
 **Crédits (CC BY 4.0)** :
 - Musique de **Scott Buckley** — *And Then We Rest*, *The Long Dark*, *The Weight of Air – Katabasis I*, *Nightfall*, *Goliath*, *Simulacra* — www.scottbuckley.com.au, sous licence CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).

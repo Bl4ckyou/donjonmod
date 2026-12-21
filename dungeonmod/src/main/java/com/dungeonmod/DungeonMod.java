@@ -141,6 +141,8 @@ public class DungeonMod implements ModInitializer {
             com.dungeonmod.network.EpeeCooldownPayload.ID, com.dungeonmod.network.EpeeCooldownPayload.CODEC);
         net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C().register(
             com.dungeonmod.network.CombatStatePayload.ID, com.dungeonmod.network.CombatStatePayload.CODEC);
+        net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C().register(
+            com.dungeonmod.network.DungeonZonePayload.ID, com.dungeonmod.network.DungeonZonePayload.CODEC);
 
         net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.registerGlobalReceiver(
             com.dungeonmod.network.JumpStatePayload.ID, (payload, context) -> {
@@ -529,6 +531,7 @@ public class DungeonMod implements ModInitializer {
             }
             com.dungeonmod.entity.boss.CyclopsCutscene.tick(server);
             com.dungeonmod.gameplay.CombatStateTracker.tick(server);
+            com.dungeonmod.gameplay.DungeonZoneTracker.tick(server);
         });
 
         // Register cyclops sounds

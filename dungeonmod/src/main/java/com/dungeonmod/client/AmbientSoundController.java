@@ -2,6 +2,7 @@ package com.dungeonmod.client;
 
 import com.dungeonmod.DungeonMod;
 import com.dungeonmod.entity.BaseNpcEntity;
+import com.dungeonmod.worldgen.DungeonZone;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.sound.PositionedSoundInstance;
@@ -40,6 +41,7 @@ public final class AmbientSoundController {
     private static final Identifier WIND = ambient("wind");
     private static final Identifier CAVE = ambient("cave");
     private static final Identifier FIRE = ambient("fire");
+    private static final Identifier METAL = ambient("metal");
 
     private static Identifier ambient(String name) {
         return Identifier.of(DungeonMod.MOD_ID, "ambient." + name);
@@ -64,9 +66,9 @@ public final class AmbientSoundController {
         }
         nextTicks = MIN_DELAY + RNG.nextInt(MAX_DELAY - MIN_DELAY + 1);
 
-        MusicController.Zone zone = MusicController.getCurrentZone();
-        if (zone == null || zone == MusicController.Zone.BOSS) return;
+        if (MusicController.getCurrentZone() == MusicController.Zone.BOSS) return;
 
+        DungeonZone zone = MusicController.getDungeonZone();
         boolean goblinsNearby = hasGoblinsNearby(client);
         Identifier event = pickEvent(zone, goblinsNearby);
         if (event == null) return;
@@ -96,26 +98,47 @@ public final class AmbientSoundController {
         return false;
     }
 
-    private static Identifier pickEvent(MusicController.Zone zone, boolean goblinsNearby) {
+    private static Identifier pickEvent(DungeonZone zone, boolean goblinsNearby) {
         return switch (zone) {
             case LOBBY -> pickWeighted(
-                new Identifier[] {FIRE, TAVERN_DISH, CREAK, TAVERN_COINS, TAVERN_BOOK, WOOD_CRACK},
-                new int[] {25, 25, 15, 15, 10, 10});
-            case EXPLORATION -> goblinsNearby
-                ? pickWeighted(
-                    new Identifier[] {GOBLIN, CREAK, WOOD_CRACK, WIND, WATER_DRIP, CAVE},
-                    new int[] {40, 15, 10, 15, 10, 10})
-                : pickWeighted(
-                    new Identifier[] {GOBLIN, CREAK, WOOD_CRACK, WIND, WATER_DRIP, CAVE},
-                    new int[] {15, 20, 15, 25, 10, 15});
-            case DARK -> goblinsNearby
+                new Identifier[] {WIND, CREAK, WOOD_CRACK, FIRE, WATER_DRIP},
+                new int[] {35, 25, 20, 10, 10});
+
+            case TAVERN -> pickWeighted(
+                new Identifier[] {FIRE, TAVERN_DISH, TAVERN_COINS, TAVERN_BOOK, CREAK},
+                new int[] {30, 25, 15, 15, 15});
+
+            case CAVE -> goblinsNearby
                 ? pickWeighted(
                     new Identifier[] {GOBLIN, WATER_DRIP, CAVE, CREAK, WOOD_CRACK},
-                    new int[] {40, 25, 15, 10, 10})
+                    new int[] {45, 20, 20, 5, 10})
                 : pickWeighted(
                     new Identifier[] {GOBLIN, WATER_DRIP, CAVE, CREAK, WOOD_CRACK},
-                    new int[] {15, 35, 25, 10, 15});
-            case BOSS -> null;
+                    new int[] {20, 30, 25, 10, 15});
+
+            case DUNGEON -> pickWeighted(
+                new Identifier[] {CREAK, WOOD_CRACK, WATER_DRIP, CAVE, WIND, GOBLIN, METAL},
+                new int[] {25, 15, 15, 10, 10, goblinsNearby ? 20 : 10, 15});
+
+            case GOBLIN_VILLAGE -> pickWeighted(
+                new Identifier[] {GOBLIN, CREAK, WOOD_CRACK, TAVERN_COINS, METAL, CAVE},
+                new int[] {55, 5, 10, 10, 10, 10});
+
+            case CHAPEL -> pickWeighted(
+                new Identifier[] {CAVE, CREAK, WATER_DRIP, WIND, WOOD_CRACK},
+                new int[] {25, 25, 20, 20, 10});
+
+            case CRYPT -> pickWeighted(
+                new Identifier[] {WATER_DRIP, CAVE, CREAK, WOOD_CRACK, GOBLIN},
+                new int[] {35, 25, 20, 10, 10});
+
+            case PRISON -> pickWeighted(
+                new Identifier[] {WATER_DRIP, CREAK, METAL, CAVE, WOOD_CRACK, GOBLIN},
+                new int[] {25, 20, 20, 15, 10, 10});
+
+            case GARDEN -> pickWeighted(
+                new Identifier[] {WIND, WATER_DRIP, CREAK, WOOD_CRACK, CAVE},
+                new int[] {35, 20, 20, 15, 10});
         };
     }
 
