@@ -76,6 +76,8 @@ public class DungeonMod implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        // Enregistre le TrackedData de texture gobelin avant toute création de zombie.
+        com.dungeonmod.util.GoblinSkins.init();
 
         // Force l'initialisation des classes qui enregistrent des EntityType/Items en static :
         // sinon leur <clinit> s'exécute au premier usage (pendant un tick) alors que les
@@ -422,15 +424,13 @@ public class DungeonMod implements ModInitializer {
                             com.dungeonmod.entity.StoneThrowerGoblinEntity.THROWER_TYPE, world);
                         goblin.setPosition(x, y, z);
                         goblin.setPersistent();
-                        if (tex != null) zombieTextures.put(goblin.getUuid(), tex);
-                        customZombies.add(goblin.getUuid());
+                        com.dungeonmod.util.GoblinSkins.register(goblin, tex);
                         world.spawnEntity(goblin);
                     } else {
                         var zombie = new net.minecraft.entity.mob.ZombieEntity(
                             net.minecraft.entity.EntityType.ZOMBIE, world);
                         zombie.setPosition(x, y, z);
-                        if (tex != null) zombieTextures.put(zombie.getUuid(), tex);
-                        customZombies.add(zombie.getUuid());
+                        com.dungeonmod.util.GoblinSkins.register(zombie, tex);
                         world.spawnEntity(zombie);
                     }
                     if (!sp.isCreative()) stack.decrement(1);
@@ -627,8 +627,7 @@ public class DungeonMod implements ModInitializer {
                 var hpA = g.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.MAX_HEALTH);
                 if (hpA != null) { hpA.setBaseValue(14.0 * goblinBuffMultiplier()); g.setHealth((float)(14.0 * goblinBuffMultiplier())); }
                 g.setPlatformPos(sp);
-                customZombies.add(g.getUuid());
-                zombieTextures.put(g.getUuid(), TEXTURE_GOBELIN_2);
+                com.dungeonmod.util.GoblinSkins.register(g, TEXTURE_GOBELIN_2);
                 zombieSpawns.put(g.getUuid(), sp);
                 world.spawnEntity(g);
             } else {
@@ -641,8 +640,7 @@ public class DungeonMod implements ModInitializer {
                 if (hpA != null) { hpA.setBaseValue(10.0 * goblinBuffMultiplier()); zmb.setHealth((float)(10.0 * goblinBuffMultiplier())); }
                 var dmgA = zmb.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.ATTACK_DAMAGE);
                 if (dmgA != null) dmgA.setBaseValue(2.0 * goblinBuffMultiplier());
-                customZombies.add(zmb.getUuid());
-                zombieTextures.put(zmb.getUuid(), TEXTURE_GOBELIN_1);
+                com.dungeonmod.util.GoblinSkins.register(zmb, TEXTURE_GOBELIN_1);
                 zombieSpawns.put(zmb.getUuid(), sp);
                 world.spawnEntity(zmb);
             }

@@ -1,7 +1,7 @@
 package com.dungeonmod.mixin;
 
 import com.dungeonmod.accessor.CustomSkinAccessor;
-import com.dungeonmod.DungeonMod;
+import com.dungeonmod.util.GoblinSkins;
 import net.minecraft.client.render.entity.ZombieBaseEntityRenderer;
 import net.minecraft.client.render.entity.state.ZombieEntityRenderState;
 import net.minecraft.entity.mob.ZombieEntity;
@@ -18,10 +18,9 @@ public class ZombieBaseEntityRendererMixin {
     @Inject(method = "updateRenderState(Lnet/minecraft/entity/mob/ZombieEntity;Lnet/minecraft/client/render/entity/state/ZombieEntityRenderState;F)V", at = @At("TAIL"))
     private void onUpdateRenderState(ZombieEntity entity, ZombieEntityRenderState state, float tickDelta, CallbackInfo ci) {
         CustomSkinAccessor acc = (CustomSkinAccessor)(Object)state;
-        if (DungeonMod.customZombies.contains(entity.getUuid())) {
+        Identifier tex = GoblinSkins.getTexture(entity);
+        if (tex != null) {
             acc.dungeonmod$setCustomSkin(true);
-            Identifier tex = DungeonMod.zombieTextures.get(entity.getUuid());
-            if (tex == null) tex = Identifier.of("dungeonmod", "textures/entity/zombie_custom.png");
             acc.dungeonmod$setCustomTexture(tex);
         } else {
             acc.dungeonmod$setCustomSkin(false);

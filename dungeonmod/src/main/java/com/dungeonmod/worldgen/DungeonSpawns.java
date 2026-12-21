@@ -205,7 +205,7 @@ final class DungeonSpawns {
         var speedAttr = zombie.getAttributeInstance(EntityAttributes.MOVEMENT_SPEED);
         if (speedAttr != null) speedAttr.setBaseValue(speedAttr.getBaseValue() * 1.4);
 
-        registerGoblin(zombie.getUuid(), x, y, z, DungeonMod.TEXTURE_GOBELIN_1);
+        registerGoblin(zombie, x, y, z, DungeonMod.TEXTURE_GOBELIN_1);
         zombie.addCommandTag("dg_" + (int) x + "_" + (int) y + "_" + (int) z);
         world.spawnEntity(zombie);
         return zombie.getUuid();
@@ -228,15 +228,15 @@ final class DungeonSpawns {
 
         goblin.setPlatformPos(new BlockPos((int) x, (int) y, (int) z));
 
-        registerGoblin(goblin.getUuid(), x, y, z, DungeonMod.TEXTURE_GOBELIN_2);
+        registerGoblin(goblin, x, y, z, DungeonMod.TEXTURE_GOBELIN_2);
         goblin.addCommandTag("dg_" + (int) x + "_" + (int) y + "_" + (int) z);
         world.spawnEntity(goblin);
         return goblin.getUuid();
     }
 
-    private static void registerGoblin(UUID uuid, double x, double y, double z, Identifier texture) {
-        DungeonMod.customZombies.add(uuid);
-        DungeonMod.zombieTextures.put(uuid, texture);
-        DungeonMod.zombieSpawns.put(uuid, new BlockPos((int) x, (int) y, (int) z));
+    private static void registerGoblin(net.minecraft.entity.mob.ZombieEntity zombie,
+                                       double x, double y, double z, Identifier texture) {
+        com.dungeonmod.util.GoblinSkins.register(zombie, texture);
+        DungeonMod.zombieSpawns.put(zombie.getUuid(), new BlockPos((int) x, (int) y, (int) z));
     }
 }
