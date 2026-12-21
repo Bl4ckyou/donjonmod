@@ -1,9 +1,7 @@
 {
   "type": "minecraft:campfire_cooking",
   "category": "food",
-  "ingredient": {
-    "tag": "dungeonmod:impossible"
-  },
+  "ingredient": "#dungeonmod:impossible",
   "result": {
     "id": "minecraft:cooked_beef"
   },
