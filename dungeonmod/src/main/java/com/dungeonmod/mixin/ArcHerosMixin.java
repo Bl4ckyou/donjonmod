@@ -58,8 +58,6 @@ public class ArcHerosMixin {
             com.dungeonmod.item.FlecheComboData.SANG2_ARROWS.add(arrow.getUuid());
         }
 
-        com.dungeonmod.DungeonMod.LOGGER.info("ArcHeros: Damage=" + damage + " Sang=" + sangLevel[0] + " Crit=" + (charge >= 1.0));
-
         world.spawnEntity(arrow);
 
         if (!player.isCreative()) {

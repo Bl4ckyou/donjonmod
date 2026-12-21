@@ -81,13 +81,11 @@ public class AncreGrappling {
 
             PlayerEntity player = world.getPlayerByUuid(uuid);
             if (player == null || !player.isAlive()) {
-                DungeonMod.LOGGER.info("[AncreGrappling] tickHooks: player dead/null, removing");
                 it.remove();
                 ANCRE_FIRST_PULL.remove(uuid);
                 continue;
             }
             if (!isAncreGrappling(player)) {
-                DungeonMod.LOGGER.info("[AncreGrappling] tickHooks: player lost ancre, removing hook");
                 it.remove();
                 ANCRE_FIRST_PULL.remove(uuid);
                 continue;
@@ -98,7 +96,6 @@ public class AncreGrappling {
             double distance = dir.length();
 
             if (distance < 1.5) {
-                DungeonMod.LOGGER.info("[AncreGrappling] tickHooks: arrived at target, removing");
                 it.remove();
                 ANCRE_FIRST_PULL.remove(uuid);
                 continue;
@@ -131,7 +128,7 @@ public class AncreGrappling {
 
             Vec3d start = player.getPos().add(0, 1.0, 0);
             double dist = start.distanceTo(target);
-            int count = Math.min((int)(dist * 0.625), 10);
+            int count = Math.max(1, Math.min((int) (dist * 0.625), 10));
             for (int i = 0; i <= count; i++) {
                 Vec3d point = start.lerp(target, (double)i / count);
                 world.spawnParticles(ParticleTypes.SMALL_GUST, point.x, point.y, point.z, 1, 0, 0, 0, 0);

@@ -36,7 +36,6 @@ public class FlecheMeleeMixin {
 
         if (FlecheComboData.isSangActive(stack)) {
             int level = FlecheComboData.getSangLevel(stack);
-            com.dungeonmod.DungeonMod.LOGGER.info("Fleche: Sang active, level=" + level + ", alive=" + living.isAlive());
             living.damage((ServerWorld) world, player.getDamageSources().playerAttack(player), 2.0f);
 
             if (level == 2 && living.isAlive() && !living.hasStatusEffect(StatusEffects.WITHER)) {
@@ -56,13 +55,11 @@ public class FlecheMeleeMixin {
             data.hits++;
             data.lastHitTime = now;
 
-            com.dungeonmod.DungeonMod.LOGGER.info("Fleche: Combo hits=" + data.hits);
 
             living.damage((ServerWorld) world, player.getDamageSources().playerAttack(player), 1.0f);
 
             if (data.hits >= 3) {
                 FlecheComboData.enterSang1(stack);
-                com.dungeonmod.DungeonMod.LOGGER.info("Fleche: enterSang1 called");
                 data.hits = 0;
             }
         }

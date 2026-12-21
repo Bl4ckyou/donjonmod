@@ -237,7 +237,6 @@ public class DungeonMod implements ModInitializer {
                                 java.util.Set.of(), 0, 0, true);
                             newPlayer.sendMessage(Text.literal(""), true);
                             newPlayer.sendMessage(Text.literal("§6Vous réapparaissez au puits !"), true);
-                            LOGGER.info("[Ancre] Téléporté au puits après respawn: {}", anchorPos);
                         }
                     });
                 }
@@ -246,7 +245,6 @@ public class DungeonMod implements ModInitializer {
 
         AttackBlockCallback.EVENT.register((player, world, hand, pos, direction) -> {
             if (!world.isClient()) {
-                LOGGER.info("[AttackBlock] pos={}, hand={}", pos, hand);
                 if (com.dungeonmod.item.AncreGrappling.onAttackBlock(player, world, hand, pos))
                     return ActionResult.SUCCESS;
             }
@@ -282,21 +280,16 @@ public class DungeonMod implements ModInitializer {
                     && stack.contains(DataComponentTypes.CUSTOM_NAME)
                     && stack.get(DataComponentTypes.CUSTOM_NAME).getString().contains("Ancre")
                     && player instanceof ServerPlayerEntity sp) {
-                    LOGGER.info("[Ancre] Right-click detected, pos={}", pos);
                     boolean isWater = isNearWater(world, pos);
-                    LOGGER.info("[Ancre] isNearWater={}", isWater);
                     if (isWater) {
-                        LOGGER.info("[Ancre] lastPuitPositions count={}", com.dungeonmod.worldgen.DungeonPlacer.lastPuitPositions.size());
                         boolean inPuit = false;
                         for (BlockPos p : com.dungeonmod.worldgen.DungeonPlacer.lastPuitPositions) {
                             boolean inRange = pos.getX() >= p.getX() && pos.getX() < p.getX() + 10
                                 && pos.getZ() >= p.getZ() && pos.getZ() < p.getZ() + 10;
-                            LOGGER.info("[Ancre] Checking puit pos p={}, pos={}, inRange={}", p, pos, inRange);
                             if (inRange) {
                                 inPuit = true; break;
                             }
                         }
-                        LOGGER.info("[Ancre] inPuit={}", inPuit);
                         if (inPuit) {
                             BlockPos waterPos = findWaterPos(world, pos);
                             BlockPos spawnPos = waterPos.up();
@@ -306,12 +299,9 @@ public class DungeonMod implements ModInitializer {
                                 spawnPos, 0.0f, true, false);
                             lastAnchorSpawn.put(sp.getUuid(), waterPos);
                             sp.sendMessage(Text.literal("§6Point de réapparition défini sur l'eau du puits !"), true);
-                            LOGGER.info("[Ancre] Spawn set at {} (water at {})", spawnPos, waterPos);
                             buffGoblinsOnAnchor(sw);
                             resetHeavyAbsorption(sp);
                             return ActionResult.SUCCESS;
-                        } else {
-                            LOGGER.info("[Ancre] Not in puit area");
                         }
                     }
                 }
@@ -552,7 +542,6 @@ public class DungeonMod implements ModInitializer {
      */
     public static void buffGoblinsOnAnchor(ServerWorld world) {
         if (goblinKillCount < 5) {
-            LOGGER.info("[Ancre] Pas assez de kills ({}/5) : pas de buff", goblinKillCount);
             return;
         }
         goblinKillCount = 0;

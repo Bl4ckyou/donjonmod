@@ -99,6 +99,14 @@ final class DungeonPersistence {
         }
     }
 
+    /** Migre les anciens noms de textures (avant la réorganisation des ressources). */
+    private static Identifier migrateTexture(Identifier id) {
+        String path = id.getPath();
+        if ("textures/entity/gobelin_1.png".equals(path)) return DungeonMod.TEXTURE_GOBELIN_1;
+        if ("textures/entity/gobelin_2.png".equals(path)) return DungeonMod.TEXTURE_GOBELIN_2;
+        return id;
+    }
+
     static boolean load(MinecraftServer server) {
         try {
             Path file = getSaveFile(server);
@@ -130,7 +138,7 @@ final class DungeonPersistence {
                 String tex = g.getString("tex");
                 if (uuid == null || tex.isEmpty()) continue;
                 DungeonMod.customZombies.add(uuid);
-                DungeonMod.zombieTextures.put(uuid, Identifier.of(tex));
+                DungeonMod.zombieTextures.put(uuid, migrateTexture(Identifier.of(tex)));
                 if (g.contains("sx")) {
                     DungeonMod.zombieSpawns.put(uuid, new BlockPos(g.getInt("sx"), g.getInt("sy"), g.getInt("sz")));
                 }
