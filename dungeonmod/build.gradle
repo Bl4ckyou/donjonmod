@@ -42,6 +42,17 @@ tasks.withType(JavaCompile).configureEach {
 	it.options.encoding = 'UTF-8'
 }
 
+loom {
+	runs {
+		client {
+			def quickPlay = System.getenv("DUNGEONMOD_QUICKPLAY_MULTIPLAYER")
+			if (quickPlay != null && !quickPlay.trim().isEmpty()) {
+				programArgs "--quickPlayMultiplayer", quickPlay.trim()
+			}
+		}
+	}
+}
+
 java {
 	sourceCompatibility = JavaVersion.VERSION_21
 	targetCompatibility = JavaVersion.VERSION_21

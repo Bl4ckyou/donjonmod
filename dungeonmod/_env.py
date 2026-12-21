@@ -1,5 +1,6 @@
 import glob
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -102,3 +103,37 @@ def run_gradle(*tasks, **kwargs):
 def pause(message="Appuie sur Entree pour fermer..."):
     if sys.stdin.isatty():
         input(message)
+
+
+def detach_from_vscode(script_path, title):
+    """Si lancé depuis le terminal intégré VSCodium, relance le script dans
+    sa propre fenêtre de terminal système pour ne pas être tué par la
+    réutilisation du terminal Python de VSCodium."""
+    if os.environ.get("TERM_PROGRAM") != "vscode":
+        return False
+    if os.environ.get("DUNGEONMOD_DETACHED"):
+        return False
+    if not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
+        return False
+    if IS_WINDOWS:
+        return False
+    base = os.path.dirname(os.path.abspath(script_path))
+    command = (
+        f"cd {shlex.quote(base)} && DUNGEONMOD_DETACHED=1 python3 {shlex.quote(os.path.abspath(script_path))}; "
+        "code=$?; echo; echo \"[Processus terminé - code $code]\"; "
+        "read -r -p 'Appuie sur Entrée pour fermer...' _"
+    )
+    candidates = [
+        ["gnome-terminal", f"--title={title}", "--", "bash", "-c", command],
+        ["x-terminal-emulator", "-T", title, "-e", "bash", "-c", command],
+        ["xterm", "-T", title, "-e", "bash", "-c", command],
+    ]
+    for cmd in candidates:
+        try:
+            subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                             start_new_session=True)
+            print(f"Ouverture dans une nouvelle fenêtre : {title}")
+            return True
+        except (FileNotFoundError, OSError):
+            continue
+    return False

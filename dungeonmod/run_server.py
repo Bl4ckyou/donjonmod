@@ -1,5 +1,8 @@
 import os
-from _env import run_gradle
+from _env import detach_from_vscode, run_gradle
+
+if detach_from_vscode(__file__, "DungeonCraft - Serveur"):
+    raise SystemExit(0)
 
 base = os.path.dirname(os.path.abspath(__file__))
 os.chdir(base)
