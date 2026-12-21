@@ -255,5 +255,113 @@
         "name": "dungeonmod:ambient/metal_latch"
       }
     ]
+  },
+  "ambient.forest": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "dungeonmod:ambient/forest_breath"
+      }
+    ]
+  },
+  "music.garden_solace": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "dungeonmod:music/garden_solace",
+        "stream": true,
+        "volume": 0.8
+      }
+    ]
+  },
+  "music.garden_lake": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "dungeonmod:music/garden_lake",
+        "stream": true,
+        "volume": 0.8
+      }
+    ]
+  },
+  "music.garden_wildflowers": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "dungeonmod:music/garden_wildflowers",
+        "stream": true,
+        "volume": 0.8
+      }
+    ]
+  },
+  "music.sacred_organ": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "dungeonmod:music/sacred_organ",
+        "stream": true,
+        "volume": 0.8
+      }
+    ]
+  },
+  "music.sacred_desperation": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "dungeonmod:music/sacred_desperation",
+        "stream": true,
+        "volume": 0.8
+      }
+    ]
+  },
+  "music.sacred_sanctuary": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "dungeonmod:music/sacred_sanctuary",
+        "stream": true,
+        "volume": 0.8
+      }
+    ]
+  },
+  "music.sacred_dead_marshes": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "dungeonmod:music/sacred_dead_marshes",
+        "stream": true,
+        "volume": 0.8
+      }
+    ]
+  },
+  "music.goblin_dungeons": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "dungeonmod:music/goblin_dungeons",
+        "stream": true,
+        "volume": 0.8
+      }
+    ]
+  },
+  "music.goblin_loop": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "dungeonmod:music/goblin_loop",
+        "stream": true,
+        "volume": 0.8
+      }
+    ]
+  },
+  "music.goblin_dance": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "dungeonmod:music/goblin_dance",
+        "stream": true,
+        "volume": 0.8
+      }
+    ]
   }
 }

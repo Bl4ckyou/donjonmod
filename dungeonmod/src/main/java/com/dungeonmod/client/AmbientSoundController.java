@@ -42,6 +42,7 @@ public final class AmbientSoundController {
     private static final Identifier CAVE = ambient("cave");
     private static final Identifier FIRE = ambient("fire");
     private static final Identifier METAL = ambient("metal");
+    private static final Identifier FOREST = ambient("forest");
 
     private static Identifier ambient(String name) {
         return Identifier.of(DungeonMod.MOD_ID, "ambient." + name);
@@ -101,8 +102,8 @@ public final class AmbientSoundController {
     private static Identifier pickEvent(DungeonZone zone, boolean goblinsNearby) {
         return switch (zone) {
             case LOBBY -> pickWeighted(
-                new Identifier[] {WIND, CREAK, WOOD_CRACK, FIRE, WATER_DRIP},
-                new int[] {35, 25, 20, 10, 10});
+                new Identifier[] {WIND, FOREST, CREAK, WOOD_CRACK, FIRE, WATER_DRIP},
+                new int[] {25, 25, 20, 15, 5, 10});
 
             case TAVERN -> pickWeighted(
                 new Identifier[] {FIRE, TAVERN_DISH, TAVERN_COINS, TAVERN_BOOK, CREAK},
@@ -137,8 +138,8 @@ public final class AmbientSoundController {
                 new int[] {25, 20, 20, 15, 10, 10});
 
             case GARDEN -> pickWeighted(
-                new Identifier[] {WIND, WATER_DRIP, CREAK, WOOD_CRACK, CAVE},
-                new int[] {35, 20, 20, 15, 10});
+                new Identifier[] {FOREST, WIND, WATER_DRIP, CREAK, WOOD_CRACK},
+                new int[] {40, 20, 15, 15, 10});
         };
     }
 

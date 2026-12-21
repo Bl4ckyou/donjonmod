@@ -23,7 +23,7 @@ import java.util.Random;
 public final class MusicController {
     private MusicController() {}
 
-    enum Zone { LOBBY, EXPLORATION, DARK, BOSS }
+    enum Zone { LOBBY, EXPLORATION, DARK, GARDEN, SACRED, GOBLIN, BOSS }
 
     private static final Map<Zone, List<Identifier>> PLAYLISTS = new EnumMap<>(Zone.class);
     static {
@@ -33,6 +33,13 @@ public final class MusicController {
             track("explore_long_dark"), track("explore_katabasis"), track("explore_solitude")));
         PLAYLISTS.put(Zone.DARK, List.of(
             track("dark_nightfall"), track("dark_depths"), track("dark_vetur")));
+        PLAYLISTS.put(Zone.GARDEN, List.of(
+            track("garden_solace"), track("garden_lake"), track("garden_wildflowers")));
+        PLAYLISTS.put(Zone.SACRED, List.of(
+            track("sacred_organ"), track("sacred_desperation"),
+            track("sacred_sanctuary"), track("sacred_dead_marshes")));
+        PLAYLISTS.put(Zone.GOBLIN, List.of(
+            track("goblin_dungeons"), track("goblin_loop"), track("goblin_dance")));
         PLAYLISTS.put(Zone.BOSS, List.of(
             track("boss_goliath"), track("boss_simulacra"), track("boss_thunder")));
     }
@@ -57,6 +64,16 @@ public final class MusicController {
         TITLES.put(track("dark_nightfall"), "Nightfall");
         TITLES.put(track("dark_depths"), "Into the Depths");
         TITLES.put(track("dark_vetur"), "Vetur Frosti");
+        TITLES.put(track("garden_solace"), "Solace");
+        TITLES.put(track("garden_lake"), "Lake of Light");
+        TITLES.put(track("garden_wildflowers"), "Wildflowers");
+        TITLES.put(track("sacred_organ"), "Organ Gorgon");
+        TITLES.put(track("sacred_desperation"), "Desperation");
+        TITLES.put(track("sacred_sanctuary"), "Sanctuary");
+        TITLES.put(track("sacred_dead_marshes"), "The Dead Marshes");
+        TITLES.put(track("goblin_dungeons"), "Dungeons and Dragons");
+        TITLES.put(track("goblin_loop"), "Tavern Loop One");
+        TITLES.put(track("goblin_dance"), "Phantom's Dance");
         TITLES.put(track("boss_goliath"), "Goliath");
         TITLES.put(track("boss_simulacra"), "Simulacra");
         TITLES.put(track("boss_thunder"), "Heart of Thunder");
@@ -240,9 +257,11 @@ public final class MusicController {
 
         return switch (dz) {
             case TAVERN -> Zone.LOBBY;
-            case CHAPEL, CRYPT, PRISON -> Zone.DARK;
-            case GARDEN -> Zone.EXPLORATION;
-            case GOBLIN_VILLAGE, CAVE, DUNGEON -> {
+            case PRISON -> Zone.DARK;
+            case CHAPEL, CRYPT -> Zone.SACRED;
+            case GARDEN -> Zone.GARDEN;
+            case GOBLIN_VILLAGE -> Zone.GOBLIN;
+            case CAVE, DUNGEON -> {
                 int light = client.world.getLightLevel(client.player.getBlockPos());
                 yield light <= 4 ? Zone.DARK : Zone.EXPLORATION;
             }
