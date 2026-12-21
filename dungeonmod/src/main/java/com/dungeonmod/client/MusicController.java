@@ -29,13 +29,13 @@ public final class MusicController {
     private static final Map<Zone, List<Identifier>> PLAYLISTS = new EnumMap<>(Zone.class);
     static {
         PLAYLISTS.put(Zone.LOBBY, List.of(
-            track("tavern_teller"), track("tavern_village"), track("tavern_luth")));
+            track("tavern_bonfire"), track("tavern_rest"), track("tavern_magic")));
         PLAYLISTS.put(Zone.EXPLORATION, List.of(
-            track("explore_sovereign"), track("explore_lost_time"), track("explore_deeper")));
+            track("explore_long_dark"), track("explore_katabasis"), track("explore_solitude")));
         PLAYLISTS.put(Zone.DARK, List.of(
-            track("dark_ossuary_begin"), track("dark_ossuary_rest"), track("dark_shadowlands")));
+            track("dark_nightfall"), track("dark_depths"), track("dark_vetur")));
         PLAYLISTS.put(Zone.BOSS, List.of(
-            track("boss_clash"), track("boss_volatile"), track("boss_descent")));
+            track("boss_goliath"), track("boss_simulacra"), track("boss_thunder")));
     }
 
     private static final int ZONE_CHECK_INTERVAL = 10;
@@ -48,18 +48,18 @@ public final class MusicController {
 
     private static final Map<Identifier, String> TITLES = new java.util.HashMap<>();
     static {
-        TITLES.put(track("tavern_teller"), "Teller of the Tales");
-        TITLES.put(track("tavern_village"), "Village Consort");
-        TITLES.put(track("tavern_luth"), "Suonatore di Liuto");
-        TITLES.put(track("explore_sovereign"), "Sovereign");
-        TITLES.put(track("explore_lost_time"), "Lost Time");
-        TITLES.put(track("explore_deeper"), "Touching Moments Three - Deeper");
-        TITLES.put(track("dark_ossuary_begin"), "Ossuary 1 - A Beginning");
-        TITLES.put(track("dark_ossuary_rest"), "Ossuary 5 - Rest");
-        TITLES.put(track("dark_shadowlands"), "Shadowlands 1 - Horizon");
-        TITLES.put(track("boss_clash"), "Clash Defiant");
-        TITLES.put(track("boss_volatile"), "Volatile Reaction");
-        TITLES.put(track("boss_descent"), "The Descent");
+        TITLES.put(track("tavern_bonfire"), "Light the Bonfire");
+        TITLES.put(track("tavern_rest"), "And Then We Rest");
+        TITLES.put(track("tavern_magic"), "Magic Tavern");
+        TITLES.put(track("explore_long_dark"), "The Long Dark");
+        TITLES.put(track("explore_katabasis"), "The Weight of Air \u2013 Katabasis I");
+        TITLES.put(track("explore_solitude"), "Hiding in Solitude");
+        TITLES.put(track("dark_nightfall"), "Nightfall");
+        TITLES.put(track("dark_depths"), "Into the Depths");
+        TITLES.put(track("dark_vetur"), "Vetur Frosti");
+        TITLES.put(track("boss_goliath"), "Goliath");
+        TITLES.put(track("boss_simulacra"), "Simulacra");
+        TITLES.put(track("boss_thunder"), "Heart of Thunder");
     }
 
     private static final Map<Zone, List<Identifier>> ORDER = new EnumMap<>(Zone.class);

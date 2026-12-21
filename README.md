@@ -63,12 +63,18 @@ Toutes les commandes sont réservées aux opérateurs (niveau 2).
 ## Musique
 
 Les musiques d'ambiance sont diffusées côté client en OGG Vorbis (44,1 kHz, `stream: true`) et changent automatiquement selon la zone. Un petit encadré en haut à droite affiche le titre en cours, les changements de zone utilisent un fondu enchaîné (~2,5 s), et le `MusicTracker` vanilla est bloqué pendant que le mod gère la musique pour éviter toute superposition :
-- **Lobby / taverne** (overworld ou près de Mira) : *Teller of the Tales*, *Village Consort*, *Suonatore di Liuto*.
-- **Exploration** (donjon éclairé) : *Sovereign*, *Lost Time*, *Touching Moments Three - Deeper*.
-- **Grotte / crypte sombre** (lumière ≤ 4) : *Ossuary 1 - A Beginning*, *Ossuary 5 - Rest*, *Shadowlands 1 - Horizon*.
-- **Combat** (quand des mobs hostiles ciblent réellement le joueur, dégâts récents, avec ~4 s de grâce) : *Clash Defiant*, *Volatile Reaction*, *The Descent*.
 
-**Crédits (CC BY 4.0)** — Musique : *Teller of the Tales*, *Village Consort*, *Suonatore di Liuto*, *Sovereign*, *Lost Time*, *Touching Moments Three - Deeper*, *Ossuary 1 - A Beginning*, *Ossuary 5 - Rest*, *Shadowlands 1 - Horizon*, *Clash Defiant*, *Volatile Reaction*, *The Descent* par **Kevin MacLeod** (incompetech.com), sous licence Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/). Fichiers convertis en OGG Vorbis et intégrés dans `assets/dungeonmod/sounds/music/`.
+- **Lobby / taverne** (overworld ou près de Mira) : *Light the Bonfire* (Vindsvept), *And Then We Rest* (Scott Buckley), *Magic Tavern* (Alexander Nakarada).
+- **Exploration** (donjon éclairé) : *The Long Dark* (Scott Buckley), *The Weight of Air – Katabasis I* (Scott Buckley), *Hiding in Solitude* (Vindsvept).
+- **Grotte / crypte sombre** (lumière ≤ 4) : *Nightfall* (Scott Buckley), *Into the Depths* (Vindsvept feat. Merrigan), *Vetur Frosti* (Alexander Nakarada).
+- **Combat** (quand des mobs hostiles ciblent réellement le joueur, dégâts récents, avec ~4 s de grâce) : *Goliath* (Scott Buckley), *Simulacra* (Scott Buckley), *Heart of Thunder* (Vindsvept).
+
+**Crédits (CC BY 4.0)** :
+- Musique de **Scott Buckley** — *And Then We Rest*, *The Long Dark*, *The Weight of Air – Katabasis I*, *Nightfall*, *Goliath*, *Simulacra* — www.scottbuckley.com.au, sous licence CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+- Musique de **Vindsvept** — *Light the Bonfire*, *Hiding in Solitude*, *Into the Depths (feat. Merrigan)*, *Heart of Thunder* — https://vindsvept.se, sous licence CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Pour une diffusion publique du jeu, Vindsvept demande de lui communiquer le nom du projet pour la whitelist Content ID (voir https://vindsvept.se/for-video-game-developers/).
+- Musique d'**Alexander Nakarada** — *Magic Tavern*, *Vetur Frosti* — https://creatorchords.com, sous licence CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+
+Fichiers convertis en OGG Vorbis et intégrés dans `assets/dungeonmod/sounds/music/`.
 
 ## Organisation du dépôt
 

@@ -9,121 +9,121 @@
       "dungeonmod:entity/cyclops/growl2"
     ]
   },
-  "music.tavern_teller": {
+  "music.tavern_bonfire": {
     "category": "music",
     "sounds": [
       {
-        "name": "dungeonmod:music/tavern_teller",
+        "name": "dungeonmod:music/tavern_bonfire",
         "stream": true,
         "volume": 0.8
       }
     ]
   },
-  "music.tavern_village": {
+  "music.tavern_rest": {
     "category": "music",
     "sounds": [
       {
-        "name": "dungeonmod:music/tavern_village",
+        "name": "dungeonmod:music/tavern_rest",
         "stream": true,
         "volume": 0.8
       }
     ]
   },
-  "music.tavern_luth": {
+  "music.tavern_magic": {
     "category": "music",
     "sounds": [
       {
-        "name": "dungeonmod:music/tavern_luth",
+        "name": "dungeonmod:music/tavern_magic",
         "stream": true,
         "volume": 0.8
       }
     ]
   },
-  "music.explore_sovereign": {
+  "music.explore_long_dark": {
     "category": "music",
     "sounds": [
       {
-        "name": "dungeonmod:music/explore_sovereign",
+        "name": "dungeonmod:music/explore_long_dark",
         "stream": true,
         "volume": 0.8
       }
     ]
   },
-  "music.explore_lost_time": {
+  "music.explore_katabasis": {
     "category": "music",
     "sounds": [
       {
-        "name": "dungeonmod:music/explore_lost_time",
+        "name": "dungeonmod:music/explore_katabasis",
         "stream": true,
         "volume": 0.8
       }
     ]
   },
-  "music.explore_deeper": {
+  "music.explore_solitude": {
     "category": "music",
     "sounds": [
       {
-        "name": "dungeonmod:music/explore_deeper",
+        "name": "dungeonmod:music/explore_solitude",
         "stream": true,
         "volume": 0.8
       }
     ]
   },
-  "music.dark_ossuary_begin": {
+  "music.dark_nightfall": {
     "category": "music",
     "sounds": [
       {
-        "name": "dungeonmod:music/dark_ossuary_begin",
+        "name": "dungeonmod:music/dark_nightfall",
         "stream": true,
         "volume": 0.8
       }
     ]
   },
-  "music.dark_ossuary_rest": {
+  "music.dark_depths": {
     "category": "music",
     "sounds": [
       {
-        "name": "dungeonmod:music/dark_ossuary_rest",
+        "name": "dungeonmod:music/dark_depths",
         "stream": true,
         "volume": 0.8
       }
     ]
   },
-  "music.dark_shadowlands": {
+  "music.dark_vetur": {
     "category": "music",
     "sounds": [
       {
-        "name": "dungeonmod:music/dark_shadowlands",
+        "name": "dungeonmod:music/dark_vetur",
         "stream": true,
         "volume": 0.8
       }
     ]
   },
-  "music.boss_clash": {
+  "music.boss_goliath": {
     "category": "music",
     "sounds": [
       {
-        "name": "dungeonmod:music/boss_clash",
+        "name": "dungeonmod:music/boss_goliath",
         "stream": true,
         "volume": 0.8
       }
     ]
   },
-  "music.boss_volatile": {
+  "music.boss_simulacra": {
     "category": "music",
     "sounds": [
       {
-        "name": "dungeonmod:music/boss_volatile",
+        "name": "dungeonmod:music/boss_simulacra",
         "stream": true,
         "volume": 0.8
       }
     ]
   },
-  "music.boss_descent": {
+  "music.boss_thunder": {
     "category": "music",
     "sounds": [
       {
-        "name": "dungeonmod:music/boss_descent",
+        "name": "dungeonmod:music/boss_thunder",
         "stream": true,
         "volume": 0.8
       }
