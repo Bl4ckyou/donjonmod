@@ -42,7 +42,7 @@ Toutes les commandes sont réservées aux opérateurs (niveau 2).
 ## Génération des donjons
 
 - `com.dungeonmod.worldgen` contient la logique pure de génération : 4 phases enchaînées (grotte, donjon, grande zone, étage P4), sans cycles.
-- `com.dungeonmod.worldgen.DungeonPlacer` convertit le graphe logique en salles `.nbt` (structures dans `src/main/resources/test_structures/`). Les phases sont séparées dans `CavePhase`, `DungeonPhase`, `GreatZonePhase` et `UpperFloorPhase`.
+- `DungeonPlacer` orchestre la génération ; il s'appuie sur `DungeonLayoutMapper` (graphe → salles), `StructureLibrary` (plans `.nbt` de `src/main/resources/test_structures/`), `DungeonSpawns` (entités) et `DungeonPersistence` (sauvegarde disque). Les phases sont séparées dans `CavePhase`, `DungeonPhase`, `GreatZonePhase` et `UpperFloorPhase`.
 - `DungeonVisualizer` produit la visualisation HTML (`dungeon_viz.html`, régénérée à chaque génération).
 - En cas de layout invalide, l'algorithme réessaie avant de livrer un résultat ; `test_algo.py` vérifie la cohérence labels/adjacence, la connexité et les garanties de contenu.
 
@@ -53,7 +53,7 @@ Toutes les commandes sont réservées aux opérateurs (niveau 2).
 - **Items** : majoritairement des items vanilla renommés et configurés via `DataComponentTypes` dans `ModItems.java` (plus le sac, item réel). Les définitions de modèles/équipement sont dans `assets/dungeonmod/`.
 - **PNJ** : Mira (taverne), Gaspard (troc de bières contre des conseils), Elias (fiole), Cyclope après sa mort.
 - **Boss Cyclope** : combos contextuels (lancer de pierre, cloche, coup de tête, charge), œil vulnérable, mort scénarisée avec mini-cinématique puis marchand.
-- **Boutiques** : écran custom `ShopScreen` / `ShopScreenHandler`, échanges validés côté serveur.
+- **Boutiques** : écran custom `ShopScreen` / `ShopScreenHandler` (onglet troc isolé dans `ShopSellTab`), échanges validés côté serveur.
 
 ## Organisation du dépôt
 
@@ -69,7 +69,7 @@ Toutes les commandes sont réservées aux opérateurs (niveau 2).
         │   ├── worldgen/              # algorithme + placement du donjon (.nbt)
         │   ├── entity/ + entity/boss/ # mobs, PNJ, boss et leurs capacités
         │   ├── item/                  # items custom, registre + logique armes/armures
-        │   ├── gameplay/              # effets d'items/armures par tick (PlayerEffects)
+        │   ├── gameplay/              # effets d'items/armures par tick (ItemChecks, ArmorEffects, HeavyArmorEffects, CombatTimers)
         │   ├── loot/                  # tables de loot et récompenses de salle
         │   ├── shop/                  # offres de vente des PNJ
         │   ├── client/                # HUD, caméra, dialogues, rendu (client/render)
