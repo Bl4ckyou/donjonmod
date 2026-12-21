@@ -18,30 +18,13 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 
-import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 public class AncreGrappling {
-
-    /** Entites traversees : UUID → expiration (millis). Le joueur est
-     *  immunise contre leurs attaques pendant 0.5 seconde. */
-    private static final Map<UUID, Long> ANCRE_IMMUNIZED_ENTITIES = new ConcurrentHashMap<>();
 
     /** Le joueur est-il immunise contre les degats de cette entite (grappin) ? */
     public static boolean isImmuneTo(Entity attacker) {
         if (attacker == null) return false;
-        Long exp = ANCRE_IMMUNIZED_ENTITIES.get(attacker.getUuid());
-        if (exp == null) return false;
-        if (System.currentTimeMillis() >= exp) {
-            ANCRE_IMMUNIZED_ENTITIES.remove(attacker.getUuid());
-            return false;
-        }
-        return true;
-    }
-
-    public static void clearAll() {
-        ANCRE_IMMUNIZED_ENTITIES.clear();
+        return com.dungeonmod.gameplay.EntityEffects.isImmuneTo(attacker, System.currentTimeMillis());
     }
 
     public static boolean isAncre(ItemStack stack) {
@@ -73,9 +56,6 @@ public class AncreGrappling {
 
     public static void tickHooks(ServerWorld world) {
         long nowMs = System.currentTimeMillis();
-        if (!ANCRE_IMMUNIZED_ENTITIES.isEmpty()) {
-            ANCRE_IMMUNIZED_ENTITIES.entrySet().removeIf(e -> nowMs >= e.getValue());
-        }
         for (ServerPlayerEntity player : world.getPlayers()) {
             var state = com.dungeonmod.gameplay.PlayerModState.of(player);
             if (state.ancreHook == null) continue;
@@ -113,7 +93,7 @@ public class AncreGrappling {
                 for (Entity e : world.getOtherEntities(player, player.getBoundingBox().expand(0.8),
                         ent -> ent instanceof LivingEntity living && living.isAlive())) {
                     e.damage(world, player.getDamageSources().playerAttack(player), 1.0f);
-                    ANCRE_IMMUNIZED_ENTITIES.put(e.getUuid(), nowMs + 500);
+                    com.dungeonmod.gameplay.EntityEffects.setAncreImmune(e, nowMs + 500);
                     hit = true;
                 }
                 if (hit) {

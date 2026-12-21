@@ -14,15 +14,17 @@ import java.util.*;
 import net.minecraft.component.type.LoreComponent;
 
 public class BaguetteData {
-    public static final Map<UUID, Long> iceDot = new HashMap<>();
-    public static final Map<UUID, Long> iceDotLastDamage = new HashMap<>();
-    public static final Map<UUID, Long> darkDot = new HashMap<>();
-    public static final Map<UUID, Long> darkDotLastDamage = new HashMap<>();
-    public static void clear() {
-        iceDot.clear();
-        iceDotLastDamage.clear();
-        darkDot.clear();
-        darkDotLastDamage.clear();
+    public static void applyIceDot(net.minecraft.entity.Entity target, long durationMs) {
+        com.dungeonmod.gameplay.EntityEffects.setIceDot(target, System.currentTimeMillis() + durationMs);
+    }
+
+    public static boolean hasActiveDarkDot(net.minecraft.entity.Entity target) {
+        Long until = com.dungeonmod.gameplay.EntityEffects.getDarkUntil(target);
+        return until != null && until > System.currentTimeMillis();
+    }
+
+    public static void applyDarkDot(net.minecraft.entity.Entity target, long durationMs) {
+        com.dungeonmod.gameplay.EntityEffects.setDarkDot(target, System.currentTimeMillis() + durationMs);
     }
 
     public static void setDarkLink(PlayerEntity player, UUID target, long durationMs) {

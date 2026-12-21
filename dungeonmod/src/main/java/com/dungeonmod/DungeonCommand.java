@@ -165,15 +165,12 @@ public final class DungeonCommand {
         return 1;
     }
 
-    /** Ouvre une dimension temporaire vide (Fantasy) et y génère le donjon. */
+    /** Utilise l'instance persistante Fantasy (la crée si besoin) et y génère le donjon. */
     private static boolean generateInFreshWorld(ServerCommandSource source, long seed, int maxRooms) {
-        ServerWorld world = DungeonWorldManager.openFreshDungeonWorld(source.getServer(), seed);
+        ServerWorld world = DungeonWorldManager.getOrCreateDungeonWorld(source.getServer(), seed);
+        DungeonWorldManager.prepareForGeneration(world);
         BlockPos origin = DungeonWorldManager.defaultOrigin();
-        if (!runGeneration(source, world, origin, maxRooms, seed)) {
-            DungeonWorldManager.close(source.getServer());
-            return false;
-        }
-        return true;
+        return runGeneration(source, world, origin, maxRooms, seed);
     }
 
     /** Génère, applique les règles du donjon, soigne/téléporte le joueur. */

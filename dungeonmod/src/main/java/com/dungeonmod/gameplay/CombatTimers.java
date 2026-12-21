@@ -12,6 +12,7 @@ import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import java.util.*;
 import com.dungeonmod.DungeonMod.DungeonData;
@@ -22,12 +23,14 @@ import static com.dungeonmod.gameplay.CombatTimers.*;
 
 public final class CombatTimers {
     private CombatTimers() {}
-    public static final Set<BlockPos> openedDoors = new HashSet<>();
-    public static final Set<UUID> stunnedEntities = new HashSet<>();
+    private static final net.fabricmc.fabric.api.attachment.v1.AttachmentType<Set<BlockPos>> OPENED_DOORS =
+        net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry.createDefaulted(
+            Identifier.of(com.dungeonmod.DungeonMod.MOD_ID, "opened_doors"), HashSet::new);
 
-    public static void clearAll() {
-        openedDoors.clear();
-        stunnedEntities.clear();
+    @SuppressWarnings("unchecked")
+    private static Set<BlockPos> openedDoors(ServerWorld world) {
+        return ((net.fabricmc.fabric.api.attachment.v1.AttachmentTarget) (Object) world)
+            .getAttachedOrCreate(OPENED_DOORS);
     }
 
     public static void addHolyWater(PlayerEntity player, long durationMs) {
@@ -46,12 +49,13 @@ public final class CombatTimers {
         }
 
         if (!state.isOf(Blocks.IRON_DOOR)) return false;
-        if (openedDoors.contains(pos)) return false;
+        Set<BlockPos> opened = openedDoors(world);
+        if (opened.contains(pos)) return false;
         if (state.get(DoorBlock.OPEN)) return false;
 
         // Open this door
         ((DoorBlock) state.getBlock()).setOpen(null, world, state, pos, true);
-        openedDoors.add(pos);
+        opened.add(pos);
 
         // Check for adjacent iron door (double door)
         for (int dx = -1; dx <= 1; dx++) {
@@ -61,7 +65,7 @@ public final class CombatTimers {
                 BlockPos adj = pos.add(dx, 0, dz);
                 if (world.getBlockState(adj).isOf(Blocks.IRON_DOOR)) {
                     ((DoorBlock) world.getBlockState(adj).getBlock()).setOpen(null, world, world.getBlockState(adj), adj, true);
-                    openedDoors.add(adj);
+                    opened.add(adj);
                 }
             }
         }
@@ -208,62 +212,61 @@ public final class CombatTimers {
     }
 
     public static void processIceDot(net.minecraft.server.MinecraftServer server) {
+        if (server.getTicks() % 5 != 0) return;
         long now = System.currentTimeMillis();
-        processDotMap(com.dungeonmod.item.BaguetteData.iceDot, com.dungeonmod.item.BaguetteData.iceDotLastDamage, server, now,
-            net.minecraft.particle.ParticleTypes.SNOWFLAKE);
-        processDotMap(com.dungeonmod.item.BaguetteData.darkDot, com.dungeonmod.item.BaguetteData.darkDotLastDamage, server, now,
-            net.minecraft.particle.ParticleTypes.HAPPY_VILLAGER);
-    }
-
-    public static void processDotMap(java.util.Map<java.util.UUID, Long> dotMap,
-                                       java.util.Map<java.util.UUID, Long> lastDmgMap,
-                                       net.minecraft.server.MinecraftServer server, long now,
-                                       net.minecraft.particle.ParticleEffect particle) {
-        var it = dotMap.entrySet().iterator();
-        while (it.hasNext()) {
-            var entry = it.next();
-            UUID eUuid = entry.getKey();
-            long expireAt = entry.getValue();
-            if (now >= expireAt) { it.remove(); lastDmgMap.remove(eUuid); continue; }
-            Long lastDmg = lastDmgMap.get(eUuid);
-            if (lastDmg != null && now - lastDmg < 1000) continue;
-            for (ServerWorld world : server.getWorlds()) {
-                Entity entity = world.getEntity(eUuid);
-                if (entity == null || !entity.isAlive()) { it.remove(); lastDmgMap.remove(eUuid); break; }
-                if (entity instanceof net.minecraft.entity.LivingEntity living) {
-                    living.damage(world, living.getDamageSources().magic(), 2.0f);
-                    lastDmgMap.put(eUuid, now);
-                }
-                world.spawnParticles(particle, entity.getX(), entity.getY() + entity.getHeight() * 0.8, entity.getZ(), 2, 0.4, 0.3, 0.4, 0.03);
-                break;
+        for (ServerWorld world : server.getWorlds()) {
+            for (net.minecraft.entity.Entity entity : world.iterateEntities()) {
+                if (!(entity instanceof LivingEntity living) || !living.isAlive()) continue;
+                processDot(world, living, now,
+                    com.dungeonmod.gameplay.EntityEffects.getIceUntil(living),
+                    com.dungeonmod.gameplay.EntityEffects.getIceLastDamage(living),
+                    com.dungeonmod.gameplay.EntityEffects::setIceLastDamage,
+                    com.dungeonmod.gameplay.EntityEffects::clearIceDot,
+                    net.minecraft.particle.ParticleTypes.SNOWFLAKE);
+                processDot(world, living, now,
+                    com.dungeonmod.gameplay.EntityEffects.getDarkUntil(living),
+                    com.dungeonmod.gameplay.EntityEffects.getDarkLastDamage(living),
+                    com.dungeonmod.gameplay.EntityEffects::setDarkLastDamage,
+                    com.dungeonmod.gameplay.EntityEffects::clearDarkDot,
+                    net.minecraft.particle.ParticleTypes.HAPPY_VILLAGER);
             }
         }
     }
 
+    private static void processDot(ServerWorld world, LivingEntity living, long now,
+                                   Long expireAt, Long lastDmg,
+                                   java.util.function.BiConsumer<LivingEntity, Long> setLast,
+                                   java.util.function.Consumer<LivingEntity> clear,
+                                   net.minecraft.particle.ParticleEffect particle) {
+        if (expireAt == null) return;
+        if (now >= expireAt) { clear.accept(living); return; }
+        if (lastDmg != null && now - lastDmg < 1000) return;
+        living.damage(world, living.getDamageSources().magic(), 2.0f);
+        setLast.accept(living, now);
+        world.spawnParticles(particle, living.getX(), living.getY() + living.getHeight() * 0.8, living.getZ(),
+            2, 0.4, 0.3, 0.4, 0.03);
+    }
+
     public static void spawnBoneStars(net.minecraft.server.MinecraftServer server) {
+        if (server.getTicks() % 2 != 0) return;
         long gameTime = server.getOverworld().getTime();
         for (ServerWorld world : server.getWorlds()) {
-            var it = stunnedEntities.iterator();
-            while (it.hasNext()) {
-                UUID uuid = it.next();
-                Entity entity = world.getEntity(uuid);
-                if (entity == null || !entity.isAlive()) {
-                    it.remove();
+            for (net.minecraft.entity.Entity entity : world.iterateEntities()) {
+                if (!(entity instanceof LivingEntity living)) continue;
+                if (!com.dungeonmod.gameplay.EntityEffects.isStunned(living)) continue;
+                if (!living.isAlive() || !living.hasStatusEffect(StatusEffects.SLOWNESS)) {
+                    com.dungeonmod.gameplay.EntityEffects.clearStunned(living);
                     continue;
                 }
-                if (entity instanceof LivingEntity living && living.hasStatusEffect(StatusEffects.SLOWNESS)) {
-                    var pos = entity.getPos();
-                    double y = pos.y + entity.getHeight() + 0.5;
-                    for (int i = 0; i < 4; i++) {
-                        double angle = (gameTime * 0.3 + i * Math.PI / 2) % (Math.PI * 2);
-                        double radius = 0.5;
-                        double px = pos.x + Math.cos(angle) * radius;
-                        double pz = pos.z + Math.sin(angle) * radius;
-                        double py = y + Math.sin(gameTime * 0.2 + i) * 0.15;
-                        world.spawnParticles(net.minecraft.particle.ParticleTypes.FIREWORK, px, py, pz, 1, 0.0, 0.0, 0.0, 0.0);
-                    }
-                } else {
-                    it.remove();
+                var pos = entity.getPos();
+                double y = pos.y + entity.getHeight() + 0.5;
+                for (int i = 0; i < 4; i++) {
+                    double angle = (gameTime * 0.3 + i * Math.PI / 2) % (Math.PI * 2);
+                    double radius = 0.5;
+                    double px = pos.x + Math.cos(angle) * radius;
+                    double pz = pos.z + Math.sin(angle) * radius;
+                    double py = y + Math.sin(gameTime * 0.2 + i) * 0.15;
+                    world.spawnParticles(net.minecraft.particle.ParticleTypes.FIREWORK, px, py, pz, 1, 0.0, 0.0, 0.0, 0.0);
                 }
             }
         }

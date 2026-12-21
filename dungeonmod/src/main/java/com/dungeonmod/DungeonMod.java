@@ -4,7 +4,6 @@ import com.dungeonmod.worldgen.DungeonPlacer;
 import static com.dungeonmod.gameplay.ItemChecks.*;
 import static com.dungeonmod.gameplay.ArmorEffects.*;
 import static com.dungeonmod.gameplay.HeavyArmorEffects.*;
-import com.dungeonmod.gameplay.CombatTimers;
 import static com.dungeonmod.gameplay.CombatTimers.*;
 import com.dungeonmod.item.FlecheComboData;
 import net.fabricmc.api.ModInitializer;
@@ -211,15 +210,26 @@ public class DungeonMod implements ModInitializer {
             com.dungeonmod.shop.SellTradeRegistry.init();
             DungeonPlacer.loadFromDisk(server);
             Identifier savedWorldKey = DungeonPlacer.getLastWorldKey();
-            if (DungeonPlacer.getLastSeed() != 0 && savedWorldKey != null) {
-                ServerWorld world = server.getWorld(net.minecraft.registry.RegistryKey.of(
-                    net.minecraft.registry.RegistryKeys.WORLD, savedWorldKey));
+            if (DungeonPlacer.hasGeneratedDungeon() && savedWorldKey != null) {
+                ServerWorld world;
+                if (com.dungeonmod.worldgen.DungeonWorldManager.DUNGEON_WORLD_ID.equals(savedWorldKey)) {
+                    world = com.dungeonmod.worldgen.DungeonWorldManager.reopenDungeonWorld(server, DungeonPlacer.getLastSeed());
+                } else {
+                    world = server.getWorld(net.minecraft.registry.RegistryKey.of(
+                        net.minecraft.registry.RegistryKeys.WORLD, savedWorldKey));
+                }
                 if (world != null) {
                     addDungeon("LastGen",
                         new BlockPos(DungeonPlacer.getLastOriginX(), DungeonPlacer.getLastOriginY(), DungeonPlacer.getLastOriginZ()),
                         10, 10,
                         savedWorldKey, 0, null);
                 }
+            }
+        });
+
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+            if (DungeonPlacer.hasGeneratedDungeon()) {
+                DungeonPlacer.saveToDisk(server);
             }
         });
 
@@ -233,7 +243,27 @@ public class DungeonMod implements ModInitializer {
                 UUID u = newPlayer.getUuid();
                 var oldState = com.dungeonmod.gameplay.PlayerModState.of(oldPlayer);
                 var newState = com.dungeonmod.gameplay.PlayerModState.of(newPlayer);
-                newState.anchorSpawn = oldState.anchorSpawn;
+                boolean diedInDungeon = oldPlayer.getServerWorld() != null
+                    && com.dungeonmod.worldgen.DungeonWorldManager.isDungeonWorld(oldPlayer.getServerWorld());
+                if (diedInDungeon) {
+                    com.dungeonmod.worldgen.DungeonWorldManager.endRun(newPlayer.getServer());
+                    newState.anchorSpawn = null;
+                    // Retour au lobby/spawn de l'overworld
+                    ServerWorld overworld = newPlayer.getServer().getOverworld();
+                    BlockPos spawn = overworld.getSpawnPos();
+                    float angle = overworld.getSpawnAngle();
+                    newPlayer.setSpawnPoint(net.minecraft.registry.RegistryKey.of(
+                        net.minecraft.registry.RegistryKeys.WORLD, overworld.getRegistryKey().getValue()),
+                        spawn, angle, true, false);
+                    newPlayer.getServer().execute(() -> {
+                        newPlayer.teleport(overworld, spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5,
+                            java.util.Set.of(), angle, 0, true);
+                        newPlayer.sendMessage(Text.literal(""), true);
+                        newPlayer.sendMessage(Text.literal("§cVous êtes mort dans le donjon. Retour au lobby."), false);
+                    });
+                } else {
+                    newState.anchorSpawn = oldState.anchorSpawn;
+                }
                 // Restaurer le Sac dans l'inventaire après la mort
                 List<ItemStack> savedSacs = sacBackup.remove(u);
                 if (savedSacs != null) {
@@ -241,8 +271,8 @@ public class DungeonMod implements ModInitializer {
                         newPlayer.getInventory().offerOrDrop(sac);
                     }
                 }
-                // Forcer le spawn sur l'ancre si elle a été utilisée
-                BlockPos myAnchor = newState.anchorSpawn;
+                // Forcer le spawn sur l'ancre si elle a été utilisée (hors mort dans le donjon)
+                BlockPos myAnchor = diedInDungeon ? null : newState.anchorSpawn;
                 if (myAnchor != null) {
                     // Téléporter le joueur au puit après le respawn
                     BlockPos anchorPos = myAnchor;
@@ -530,6 +560,17 @@ public class DungeonMod implements ModInitializer {
         sacBackup.remove(uuid);
     }
 
+    /** Purge l'état runtime lié au donjon actif (entités, récompenses, timers, DOT). */
+    public static void clearDungeonRuntimeState() {
+        customZombies.clear();
+        zombieTextures.clear();
+        zombieSpawns.clear();
+        deadGoblins.clear();
+        com.dungeonmod.item.FlecheComboData.clear();
+        com.dungeonmod.entity.boss.CyclopsCutscene.clear();
+        lastDepartPos = null;
+    }
+
     /** Purge tout l'etat statique de session quand le serveur s'arrete (solo/multi, changement de monde). */
     private static void resetSessionState() {
         dungeons.clear();
@@ -540,14 +581,11 @@ public class DungeonMod implements ModInitializer {
         zombieTextures.clear();
         zombieSpawns.clear();
         deadGoblins.clear();
-        CombatTimers.clearAll();
         goblinBuffStacks = 0;
         goblinKillCount = 0;
-        com.dungeonmod.item.AncreGrappling.clearAll();
-        com.dungeonmod.item.BaguetteData.clear();
         com.dungeonmod.item.FlecheComboData.clear();
-        com.dungeonmod.loot.RoomRewardManager.clear();
         com.dungeonmod.entity.boss.CyclopsCutscene.clear();
+        DungeonPlacer.clearActiveDungeonState();
     }
 
     /**

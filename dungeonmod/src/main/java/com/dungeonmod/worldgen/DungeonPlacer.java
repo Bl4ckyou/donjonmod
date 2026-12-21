@@ -90,6 +90,18 @@ public class DungeonPlacer {
     public static int getLastDepartZ() { return lastDepartZ; }
     public static int getLastOriginY() { return lastOriginY; }
     public static Identifier getLastWorldKey() { return lastWorldKey; }
+
+    /** Efface l'état en mémoire du donjon actif (fin de run / arrêt serveur). */
+    public static void clearActiveDungeonState() {
+        lastSpecialRooms.clear();
+        lastBib2Positions.clear();
+        lastPuitPositions.clear();
+        lastSeed = 0;
+        hasGenerated = false;
+        lastWorldKey = null;
+        lastOriginX = lastOriginY = lastOriginZ = 0;
+        lastDepartX = lastDepartZ = 0;
+    }
     public static boolean hasGeneratedDungeon() { return hasGenerated; }
     public static int getStructSizeX() { return StructureLibrary.getStructSizeX(); }
     public static int getStructSizeZ() { return StructureLibrary.getStructSizeZ(); }
@@ -153,7 +165,7 @@ public class DungeonPlacer {
         }
 
         List<RoomCell> cells = DungeonLayoutMapper.convert(result);
-        resetGenerationState();
+        resetGenerationState(world);
 
         lastOriginX = ox; lastOriginZ = oz; lastDepartX = 0; lastDepartZ = 0; lastOriginY = oy;
         lastWorldKey = world.getRegistryKey().getValue();
@@ -195,14 +207,14 @@ public class DungeonPlacer {
         return true;
     }
 
-    private static void resetGenerationState() {
+    private static void resetGenerationState(ServerWorld world) {
         DungeonMod.customZombies.clear();
         DungeonMod.zombieTextures.clear();
         DungeonMod.zombieSpawns.clear();
         lastSpecialRooms.clear();
         lastBib2Positions.clear();
         lastPuitPositions.clear();
-        RoomRewardManager.clear();
+        RoomRewardManager.clear(world);
     }
 
     private static boolean isCorridorOrIntersection(String typeKey) {

@@ -38,7 +38,7 @@ public class SnowballDamageMixin {
         } else if (CustomItemName.is(stack, "os")) {
             target.damage(sw, owner.getDamageSources().thrown(snowball, owner), 5.0f);
             target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 40, 255, false, true, true));
-            com.dungeonmod.gameplay.CombatTimers.stunnedEntities.add(target.getUuid());
+            com.dungeonmod.gameplay.EntityEffects.setStunned(target);
         } else if (CustomItemName.is(stack, "torche")) {
             float mult = 1.0f;
             if (owner instanceof PlayerEntity p) mult = BeerStrengthData.getMultiplier(p);
@@ -75,15 +75,15 @@ public class SnowballDamageMixin {
                     target.damage(sw, owner.getDamageSources().playerAttack(p), 2.0f);
                     target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 100, 0, false, false, false));
                     // DOT personnalisé (sans particules Wither)
-                    com.dungeonmod.item.BaguetteData.iceDot.put(target.getUuid(), System.currentTimeMillis() + 5000);
+                    com.dungeonmod.item.BaguetteData.applyIceDot(target, 5000);
                 }
             }
         } else if (name.contains("Boule sombre")) {
             if (owner instanceof PlayerEntity p) {
                 target.damage(sw, owner.getDamageSources().playerAttack(p), 4.0f);
                 // DOT 1 cœur/s pendant 5s (non cumulable)
-                if (!com.dungeonmod.item.BaguetteData.darkDot.containsKey(target.getUuid())) {
-                    com.dungeonmod.item.BaguetteData.darkDot.put(target.getUuid(), System.currentTimeMillis() + 5000);
+                if (!com.dungeonmod.item.BaguetteData.hasActiveDarkDot(target)) {
+                    com.dungeonmod.item.BaguetteData.applyDarkDot(target, 5000);
                 }
                 // Lien sombre : 5s, les dégâts sur CET ennemi soignent
                 com.dungeonmod.item.BaguetteData.setDarkLink(p, target.getUuid(), 5000);

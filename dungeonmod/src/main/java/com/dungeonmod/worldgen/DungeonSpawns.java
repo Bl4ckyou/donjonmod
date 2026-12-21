@@ -55,7 +55,7 @@ final class DungeonSpawns {
                 } else if (isP2 && p2KeyRooms.containsKey(roomCorner)) {
                     lootKey = p2KeyRooms.get(roomCorner);
                 }
-                RoomRewardManager.registerRoom(roomCorner, lootKey);
+                RoomRewardManager.registerRoom(world, roomCorner, lootKey);
             }
 
             if ("M1".equals(rc.typeKey) || "M2".equals(rc.typeKey)) {
@@ -113,7 +113,7 @@ final class DungeonSpawns {
         boss.setCustomNameVisible(false);
         boss.setRoomAnchor(wx + CELL / 2.0, oy, wz + CELL / 2.0);
         world.spawnEntity(boss);
-        RoomRewardManager.registerMob(roomCorner, boss.getUuid(), new BlockPos((int) bx, oy + 1, (int) bz));
+        RoomRewardManager.registerMob(world, roomCorner, boss.getUuid(), new BlockPos((int) bx, oy + 1, (int) bz));
 
         if (isP2) {
             for (int i = 0; i < 5; i++) spawnNormalAt(world, wx, wz, oy, roomCorner);
@@ -153,7 +153,7 @@ final class DungeonSpawns {
         BlockPos spot = findRandomSpawnSpot(world, wx, wz, oy, 1);
         if (spot == null) return;
         double mx = spot.getX() + 0.5, mz = spot.getZ() + 0.5;
-        RoomRewardManager.registerMob(roomCorner,
+        RoomRewardManager.registerMob(world, roomCorner,
             spawnNormalGoblin(world, mx, oy + 2.0, mz),
             new BlockPos((int) mx, oy + 2, (int) mz));
     }
@@ -183,7 +183,7 @@ final class DungeonSpawns {
         if (plat == null) return;
         double px = plat.getX() + 0.5, pz = plat.getZ() + 0.5;
         int py = plat.getY() + 1;
-        RoomRewardManager.registerMob(roomCorner,
+        RoomRewardManager.registerMob(world, roomCorner,
             spawnStoneThrower(world, px, py, pz),
             new BlockPos((int) px, py, (int) pz));
     }

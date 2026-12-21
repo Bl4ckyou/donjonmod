@@ -4,6 +4,8 @@ import com.dungeonmod.DungeonMod;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentTarget;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.Identifier;
@@ -15,13 +17,15 @@ import xyz.nucleoid.fantasy.RuntimeWorldHandle;
 import xyz.nucleoid.fantasy.util.VoidChunkGenerator;
 
 /**
- * Gère l'instance de donjon courante dans une dimension temporaire Fantasy
- * (monde vide séparé de l'overworld). L'état est porté par une data attachment
- * sur l'overworld du serveur : aucune Map statique inter-serveurs.
+ * Gère l'instance de donjon persistante (dimension Fantasy dédiée, monde vide).
+ * L'état vit dans une data attachment sur l'overworld du serveur, pas dans des
+ * champs statiques inter-serveurs. L'instance survit aux redémarrages ; elle
+ * n'est supprimée qu'à la mort réelle d'un joueur dans le donjon.
  */
 public final class DungeonWorldManager {
 
     public static final int ORIGIN_Y = 100;
+    public static final Identifier DUNGEON_WORLD_ID = Identifier.of(DungeonMod.MOD_ID, "dungeon");
     private static final BlockPos DEFAULT_ORIGIN = new BlockPos(0, ORIGIN_Y, 0);
 
     private static final AttachmentType<ServerState> STATE = AttachmentRegistry.createDefaulted(
@@ -32,7 +36,6 @@ public final class DungeonWorldManager {
     private static final class ServerState {
         RuntimeWorldHandle handle;
         Identifier worldId;
-        int generationIndex;
     }
 
     private DungeonWorldManager() {}
@@ -45,21 +48,23 @@ public final class DungeonWorldManager {
         return DEFAULT_ORIGIN;
     }
 
-    /** Crée une nouvelle instance temporaire (monde vide + règles donjon) et supprime l'ancienne. */
-    public static ServerWorld openFreshDungeonWorld(MinecraftServer server, long seed) {
+    /** Ouvre la dimension persistante du donjon (ou la retrouve si déjà ouverte). */
+    public static ServerWorld getOrCreateDungeonWorld(MinecraftServer server, long seed) {
         ServerState state = state(server);
-        closeCurrent(server, state);
+        ServerWorld existing = getCurrentDungeonWorld(server);
+        if (existing != null) return existing;
 
-        int index = ++state.generationIndex;
-        RuntimeWorldConfig config = buildConfig(server, seed);
-        Identifier dimensionId = Identifier.of(DungeonMod.MOD_ID,
-            "dungeon_" + index + "_" + (System.currentTimeMillis() % 100000));
-        RuntimeWorldHandle handle = Fantasy.get(server).openTemporaryWorld(dimensionId, config);
+        RuntimeWorldHandle handle = Fantasy.get(server).getOrOpenPersistentWorld(
+            DUNGEON_WORLD_ID, buildConfig(server, seed));
         handle.setTickWhenEmpty(true);
-
         state.handle = handle;
         state.worldId = handle.getRegistryKey().getValue();
         return handle.asWorld();
+    }
+
+    /** Réouvre la dimension persistante au démarrage du serveur si un donjon était actif. */
+    public static ServerWorld reopenDungeonWorld(MinecraftServer server, long seed) {
+        return getOrCreateDungeonWorld(server, seed);
     }
 
     /** Monde de donjon actif, ou null s'il n'y en a pas / plus. */
@@ -76,7 +81,7 @@ public final class DungeonWorldManager {
 
     public static boolean isDungeonWorld(ServerWorld world) {
         Identifier id = world.getRegistryKey().getValue();
-        return id.getNamespace().equals(DungeonMod.MOD_ID) && id.getPath().startsWith("dungeon_");
+        return id.getNamespace().equals(DungeonMod.MOD_ID) && id.getPath().startsWith("dungeon");
     }
 
     public static Identifier getCurrentWorldId(MinecraftServer server) {
@@ -84,22 +89,56 @@ public final class DungeonWorldManager {
         return state.handle != null ? state.worldId : null;
     }
 
-    public static void close(MinecraftServer server) {
-        closeCurrent(server, state(server));
+    /** Nettoie entités/entrées DungeonMod avant de régénérer dans l'instance persistante. */
+    public static void prepareForGeneration(ServerWorld world) {
+        if (world == null) return;
+        MinecraftServer server = world.getServer();
+        DungeonMod.removeDungeonsInWorld(world.getRegistryKey().getValue());
+        for (Entity entity : world.iterateEntities()) {
+            if (entity instanceof PlayerEntity) continue;
+            entity.discard();
+        }
+        com.dungeonmod.loot.RoomRewardManager.clear(world);
+        DungeonMod.clearDungeonRuntimeState();
     }
 
-    private static void closeCurrent(MinecraftServer server, ServerState state) {
-        if (state.handle == null) return;
-        if (state.worldId != null) {
-            DungeonMod.removeDungeonsInWorld(state.worldId);
+    /** Fin de run : supprime la dimension et remet le donjon à l'état inactif. */
+    public static void endRun(MinecraftServer server) {
+        ServerState state = state(server);
+        if (state.handle != null) {
+            ServerWorld world = server.getWorld(state.handle.getRegistryKey());
+            if (world != null) {
+                DungeonMod.removeDungeonsInWorld(world.getRegistryKey().getValue());
+                state.handle.delete();
+                try {
+                    Fantasy.get(server).tickDeleteWorld(world);
+                } catch (Exception e) {
+                    DungeonMod.LOGGER.warn("[DungeonWorld] Suppression immédiate impossible: {}", e.getMessage());
+                }
+            }
+            state.handle = null;
+            state.worldId = null;
         }
-        state.handle.delete();
+        DungeonMod.removeDungeonsInWorld(DUNGEON_WORLD_ID);
+        DungeonMod.clearDungeonRuntimeState();
+        DungeonPlacer.clearActiveDungeonState();
+        DungeonPlacer.saveToDisk(server);
+    }
+
+    public static void close(MinecraftServer server) {
+        ServerState state = state(server);
+        if (state.handle == null) return;
+        ServerWorld world = server.getWorld(state.handle.getRegistryKey());
+        if (world != null) {
+            DungeonMod.removeDungeonsInWorld(world.getRegistryKey().getValue());
+            state.handle.delete();
+        }
         state.handle = null;
         state.worldId = null;
     }
 
     private static RuntimeWorldConfig buildConfig(MinecraftServer server, long seed) {
-        RuntimeWorldConfig config = new RuntimeWorldConfig()
+        return new RuntimeWorldConfig()
             .setDimensionType(Fantasy.DEFAULT_DIM_TYPE)
             .setGenerator(new VoidChunkGenerator(server))
             .setSeed(seed != 0 ? seed : server.getOverworld().getSeed())
@@ -125,6 +164,5 @@ public final class DungeonWorldManager {
             .setGameRule(GameRules.DO_PATROL_SPAWNING, false)
             .setGameRule(GameRules.DO_TRADER_SPAWNING, false)
             .setGameRule(GameRules.DO_WARDEN_SPAWNING, false);
-        return config;
     }
 }

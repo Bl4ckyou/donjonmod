@@ -30,6 +30,7 @@ final class DungeonPersistence {
     static void save(MinecraftServer server) {
         try {
             NbtCompound root = new NbtCompound();
+            root.putBoolean("active", DungeonPlacer.hasGenerated);
             root.putLong("seed", DungeonPlacer.lastSeed);
             root.putInt("originX", DungeonPlacer.lastOriginX);
             root.putInt("originY", DungeonPlacer.lastOriginY);
@@ -94,7 +95,8 @@ final class DungeonPersistence {
             root.put("deadGoblins", deadGoblins);
 
             // Salles déjà récompensées (coffre de salle M) — persiste pour ne pas respawn
-            root.put("roomRewards", RoomRewardManager.writeToNbt());
+            root.put("roomRewards", RoomRewardManager.writeToNbt(
+                DungeonWorldManager.getCurrentDungeonWorld(server)));
 
             NbtIo.write(root, getSaveFile(server));
         } catch (Exception e) {
@@ -158,8 +160,13 @@ final class DungeonPersistence {
                 }
             }
 
+            if (DungeonWorldManager.DUNGEON_WORLD_ID.equals(DungeonPlacer.lastWorldKey)
+                && DungeonPlacer.lastSeed != 0) {
+                DungeonWorldManager.reopenDungeonWorld(server, DungeonPlacer.lastSeed);
+            }
             if (root.contains("roomRewards")) {
-                RoomRewardManager.readFromNbt(root.getList("roomRewards", 10));
+                RoomRewardManager.readFromNbt(
+                    DungeonWorldManager.getCurrentDungeonWorld(server), root.getList("roomRewards", 10));
             }
             if (root.contains("goblinBuffStacks")) {
                 DungeonMod.goblinBuffStacks = root.getInt("goblinBuffStacks");
@@ -179,7 +186,9 @@ final class DungeonPersistence {
                 }
             }
 
-            DungeonPlacer.hasGenerated = true;
+            DungeonPlacer.hasGenerated = root.contains("active")
+                ? root.getBoolean("active")
+                : DungeonPlacer.lastSeed != 0;
             return true;
         } catch (Exception e) {
             System.out.println("[DungeonPlacer] Échec chargement disque: " + e.getMessage());

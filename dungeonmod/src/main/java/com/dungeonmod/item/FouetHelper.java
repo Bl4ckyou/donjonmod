@@ -63,7 +63,7 @@ public class FouetHelper {
 living.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, slownessTicks, 254, false, false, true));
                 hitEntities.add(living);
                 if (progress > 0.95f) {
-                    com.dungeonmod.gameplay.CombatTimers.stunnedEntities.add(living.getUuid());
+                    com.dungeonmod.gameplay.EntityEffects.setStunned(living);
                 }
                 }
             }

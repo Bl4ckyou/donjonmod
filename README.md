@@ -44,7 +44,7 @@ Toutes les commandes sont réservées aux opérateurs (niveau 2).
 
 - `com.dungeonmod.worldgen` contient la logique pure de génération : 4 phases enchaînées (grotte, donjon, grande zone, étage P4), sans cycles.
 - `DungeonPlacer` orchestre la génération ; il s'appuie sur `DungeonLayoutMapper` (graphe → salles), `StructureLibrary` (plans `.nbt` de `src/main/resources/test_structures/`), `DungeonSpawns` (entités) et `DungeonPersistence` (sauvegarde disque). Les phases sont séparées dans `CavePhase`, `DungeonPhase`, `GreatZonePhase` et `UpperFloorPhase`.
-- Chaque génération ouvre une **dimension temporaire vide** via Fantasy (`dungeonmod:dungeon_*`, générateur void) : le donjon est isolé de l'overworld, et une nouvelle génération remplace l'instance précédente.
+- Le donjon vit dans une **dimension persistante Fantasy** (`dungeonmod:dungeon`, générateur void) : elle survit aux redémarrages du serveur et n'est supprimée que lors d'une mort réelle dans le donjon (retour au spawn/lobby de l'overworld).
 - `DungeonVisualizer` produit la visualisation HTML (`dungeon_viz.html`, régénérée à chaque génération).
 - En cas de layout invalide, l'algorithme réessaie avant de livrer un résultat ; `test_algo.py` vérifie la cohérence labels/adjacence, la connexité et les garanties de contenu.
 
@@ -72,7 +72,7 @@ Toutes les commandes sont réservées aux opérateurs (niveau 2).
         │   ├── worldgen/              # algorithme + placement du donjon (.nbt)
         │   ├── entity/ + entity/boss/ # mobs, PNJ, boss et leurs capacités
         │   ├── item/                  # items custom, registre + logique armes/armures
-        │   ├── gameplay/              # effets par tick + état joueur attaché (PlayerModState, ArmorEffects, CombatTimers…)
+        │   ├── gameplay/              # effets par tick + états attachés (PlayerModState, EntityEffects, ArmorEffects, CombatTimers…)
         │   ├── loot/                  # tables de loot et récompenses de salle
         │   ├── shop/                  # offres de vente des PNJ
         │   ├── client/                # HUD, caméra, dialogues, rendu (client/render)
