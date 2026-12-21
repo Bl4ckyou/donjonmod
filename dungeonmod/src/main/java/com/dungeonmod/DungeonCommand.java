@@ -1,452 +1,512 @@
 package com.dungeonmod;
 
+import com.dungeonmod.test.TestGenerator;
+import com.dungeonmod.util.BeerStrengthData;
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.LongArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.builder.RequiredArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
 import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.AttributeModifierSlot;
+import net.minecraft.component.type.AttributeModifiersComponent;
 import net.minecraft.entity.attribute.EntityAttributeModifier;
 import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.registry.Registries;
+import net.minecraft.entity.player.PlayerInventory;
+import net.minecraft.item.ItemStack;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
-import com.dungeonmod.test.TestGenerator;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.GameRules;
 import net.minecraft.world.TeleportTarget;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.function.Predicate;
 
-public class DungeonCommand {
-    /** Commandes de dev/test : réservées aux opérateurs (niveau 2). */
-    private static final java.util.function.Predicate<ServerCommandSource> OP =
-        source -> source.hasPermissionLevel(2);
+/**
+ * Commandes de dev/test du mod, regroupées sous {@code /donjon}.
+ * Toutes sont réservées aux opérateurs (niveau 2).
+ */
+public final class DungeonCommand {
+    private DungeonCommand() {}
+
+    private static final Predicate<ServerCommandSource> OP = source -> source.hasPermissionLevel(2);
+    private static final int DEFAULT_MAX_ROOMS = 40;
+    private static final int GEN_Y = 100;
+    private static final int GEN_SPACING = 2000;
+
+    private static boolean baseSet = false;
+    private static int baseX, baseZ;
+    private static int generationIndex = 0;
 
     public static void register(CommandDispatcher<ServerCommandSource> dispatcher) {
-        dispatcher.register(CommandManager.literal("teste").requires(OP)
-            .then(CommandManager.argument("salles", IntegerArgumentType.integer(1, 40))
-                .executes(ctx -> testGenerated(ctx.getSource(),
-                    IntegerArgumentType.getInteger(ctx, "salles"))))
-            .then(CommandManager.literal("tp")
-                .then(CommandManager.argument("salle", StringArgumentType.word())
+        dispatcher.register(literal("donjon")
+            .executes(ctx -> showHelp(ctx.getSource()))
+            .then(literal("generer")
+                .executes(ctx -> generateFresh(ctx.getSource(), DEFAULT_MAX_ROOMS))
+                .then(arg("salles", IntegerArgumentType.integer(1, 40))
                     .suggests((ctx, builder) -> {
-                        for (String s : TestGenerator.getRoomTypeNames()) builder.suggest(s);
+                        builder.suggest(20);
+                        builder.suggest(30);
+                        builder.suggest(40);
                         return builder.buildFuture();
                     })
-                    .executes(ctx -> testTeleport(ctx.getSource(),
-                        StringArgumentType.getString(ctx, "salle")))))
-            .then(CommandManager.literal("item")
-                .then(CommandManager.argument("item", StringArgumentType.word())
-                    .suggests((ctx, builder) -> {
-                        for (String id : ModItems.getIds()) builder.suggest(id);
-                        return builder.buildFuture();
-                    })
+                    .executes(ctx -> generateFresh(ctx.getSource(),
+                        IntegerArgumentType.getInteger(ctx, "salles")))))
+            .then(literal("seed")
+                .then(arg("graine", LongArgumentType.longArg())
+                    .executes(ctx -> generateFromSeed(ctx.getSource(),
+                        LongArgumentType.getLong(ctx, "graine")))))
+            .then(literal("regenerer")
+                .executes(ctx -> regenerate(ctx.getSource())))
+            .then(literal("aller")
+                .then(arg("salle", StringArgumentType.word())
+                    .suggests(suggestRooms())
+                    .executes(ctx -> teleportToRoom(ctx.getSource(),
+                        StringArgumentType.getString(ctx, "salle"), null))
+                    .then(arg("index", IntegerArgumentType.integer(1))
+                        .suggests(suggestRoomIndexes())
+                        .executes(ctx -> teleportToRoom(ctx.getSource(),
+                            StringArgumentType.getString(ctx, "salle"),
+                            IntegerArgumentType.getInteger(ctx, "index"))))))
+            .then(literal("item")
+                .then(arg("id", StringArgumentType.word())
+                    .suggests(suggestItems())
                     .executes(ctx -> giveItem(ctx.getSource(),
-                        StringArgumentType.getString(ctx, "item")))))
-            .then(CommandManager.literal("stats")
+                        StringArgumentType.getString(ctx, "id")))))
+            .then(literal("stats")
                 .executes(ctx -> showStats(ctx.getSource())))
-            .then(CommandManager.literal("test")
-                .executes(ctx -> testRegenerate(ctx.getSource())))
-            .then(CommandManager.literal("feed")
-                .executes(ctx -> showFeed(ctx.getSource())))
-            .executes(ctx -> testGenerated(ctx.getSource(), 40))
+            .then(literal("etat")
+                .executes(ctx -> showState(ctx.getSource())))
+            .then(literal("vie")
+                .then(arg("points", FloatArgumentType.floatArg(0.5f, 20.0f))
+                    .suggests((ctx, builder) -> {
+                        builder.suggest("1");
+                        builder.suggest("5");
+                        builder.suggest("10");
+                        return builder.buildFuture();
+                    })
+                    .executes(ctx -> setHealth(ctx.getSource(),
+                        FloatArgumentType.getFloat(ctx, "points")))))
+            .then(literal("hub")
+                .executes(ctx -> placeHub(ctx.getSource())))
+            .then(literal("aide")
+                .executes(ctx -> showHelp(ctx.getSource())))
         );
-
-        dispatcher.register(CommandManager.literal("testeseed").requires(OP)
-            .then(CommandManager.argument("seed", IntegerArgumentType.integer())
-                .executes(ctx -> testSeed(ctx.getSource(),
-                    (long) IntegerArgumentType.getInteger(ctx, "seed"))))
-        );
-
-        dispatcher.register(CommandManager.literal("testehealth").requires(OP)
-            .executes(ctx -> testeHealth(ctx.getSource())));
-
-        dispatcher.register(CommandManager.literal("testebeer").requires(OP)
-            .executes(ctx -> testBeer(ctx.getSource())));
-
-        dispatcher.register(CommandManager.literal("testehub").requires(OP)
-            .executes(ctx -> testHub(ctx.getSource())));
     }
 
-    // ===================== /teste =====================
+    private static LiteralArgumentBuilder<ServerCommandSource> literal(String name) {
+        return CommandManager.literal(name).requires(OP);
+    }
 
-    private static int testIndex = 0;
-    private static int testBaseX, testBaseZ;
-    private static boolean testBaseSet = false;
+    private static <T> RequiredArgumentBuilder<ServerCommandSource, T> arg(String name,
+                                                                          com.mojang.brigadier.arguments.ArgumentType<T> type) {
+        return CommandManager.argument(name, type).requires(OP);
+    }
 
-    private static int testGenerated(ServerCommandSource source, int maxRooms) {
+    private static ServerPlayerEntity requirePlayer(ServerCommandSource source) {
         ServerPlayerEntity player = source.getPlayer();
-        if (player == null) {
-            source.sendError(Text.literal("§cRéservé aux joueurs."));
+        if (player == null) source.sendError(Text.literal("§cCommande réservée aux joueurs."));
+        return player;
+    }
+
+    private static int showHelp(ServerCommandSource source) {
+        source.sendFeedback(() -> Text.literal("§6§lCommandes /donjon"), false);
+        source.sendFeedback(() -> Text.literal("§e/donjon generer [salles] §7— génère un donjon et t'y téléporte"), false);
+        source.sendFeedback(() -> Text.literal("§e/donjon seed <graine> §7— génère autour de toi avec une graine précise"), false);
+        source.sendFeedback(() -> Text.literal("§e/donjon regenerer §7— régénère le donjon courant au même endroit"), false);
+        source.sendFeedback(() -> Text.literal("§e/donjon aller <salle> [n°] §7— téléporte vers une salle du donjon"), false);
+        source.sendFeedback(() -> Text.literal("§e/donjon item <id> §7— donne un item custom"), false);
+        source.sendFeedback(() -> Text.literal("§e/donjon stats §7— détaille l'item tenu en main"), false);
+        source.sendFeedback(() -> Text.literal("§e/donjon etat §7— vie, nourriture, boost et dernière graine"), false);
+        source.sendFeedback(() -> Text.literal("§e/donjon vie <points> §7— règle tes points de vie (max 10)"), false);
+        source.sendFeedback(() -> Text.literal("§e/donjon hub §7— place la salle Centrale de test"), false);
+        return 1;
+    }
+
+    // ===================== Génération =====================
+
+    private static int generateFresh(ServerCommandSource source, int maxRooms) {
+        ServerPlayerEntity player = requirePlayer(source);
+        if (player == null) return 0;
+
+        if (!baseSet) {
+            baseX = player.getBlockX();
+            baseZ = player.getBlockZ();
+            baseSet = true;
+            generationIndex = 0;
+        }
+        generationIndex++;
+        BlockPos origin = new BlockPos(baseX + generationIndex * GEN_SPACING, GEN_Y, baseZ);
+
+        if (!runGeneration(source, player.getServerWorld(), origin, maxRooms, 0)) return 0;
+        source.sendFeedback(() -> Text.literal("§7Donjon n°" + generationIndex + " généré (§e" + maxRooms
+            + " salles§7) — graine : §e" + TestGenerator.getLastSeed()), true);
+        return 1;
+    }
+
+    private static int generateFromSeed(ServerCommandSource source, long seed) {
+        ServerPlayerEntity player = requirePlayer(source);
+        if (player == null) return 0;
+
+        ServerWorld world = player.getServerWorld();
+        BlockPos raw = player.getBlockPos();
+        BlockPos origin = raw.add(-TestGenerator.getStructSizeX() / 2, 0, -TestGenerator.getStructSizeZ() / 2);
+        if (!runGeneration(source, world, origin, DEFAULT_MAX_ROOMS, seed)) return 0;
+        source.sendFeedback(() -> Text.literal("§7Généré avec la graine §e" + TestGenerator.getLastSeed()), true);
+        return 1;
+    }
+
+    private static int regenerate(ServerCommandSource source) {
+        ServerPlayerEntity player = requirePlayer(source);
+        if (player == null) return 0;
+        if (!TestGenerator.hasGeneratedDungeon()) {
+            source.sendError(Text.literal("§cAucun donjon à régénérer. Lance d'abord /donjon generer."));
             return 0;
         }
-        ServerWorld world = source.getWorld();
 
-        if (!testBaseSet) {
-            testBaseX = player.getBlockX();
-            testBaseZ = player.getBlockZ();
-            testBaseSet = true;
-            testIndex = 0;
-        }
+        ServerWorld world = player.getServerWorld();
+        int ox = TestGenerator.getLastOriginX();
+        int oy = TestGenerator.getLastOriginY();
+        int oz = TestGenerator.getLastOriginZ();
 
-        int genX = testBaseX + (testIndex + 1) * 2000;
-        int genZ = testBaseZ;
-        int genY = 100;
-        testIndex++;
+        Box area = new Box(ox - 30, oy - 10, oz - 30, ox + 300, oy + 40, oz + 300);
+        for (var entity : world.getOtherEntities(null, area)) entity.discard();
 
-        BlockPos genPos = new BlockPos(genX, genY, genZ);
+        if (!runGeneration(source, world, new BlockPos(ox, oy, oz), DEFAULT_MAX_ROOMS, 0)) return 0;
+        source.sendFeedback(() -> Text.literal("§7Donjon régénéré au même endroit — graine : §e"
+            + TestGenerator.getLastSeed()), true);
+        return 1;
+    }
+
+    /** Génère, applique les règles du donjon, soigne/téléporte le joueur. */
+    private static boolean runGeneration(ServerCommandSource source, ServerWorld world, BlockPos origin,
+                                         int maxRooms, long seed) {
         try {
-            boolean generated = TestGenerator.generateRandomCave(world, genPos, maxRooms);
-            if (!generated) {
-                source.sendError(Text.literal("§cAucun donjon valide généré. Réessaie /teste."));
-                return 0;
+            if (!TestGenerator.generateRandomCave(world, origin, maxRooms, seed)) {
+                source.sendError(Text.literal("§cAucun donjon valide généré. Réessaie."));
+                return false;
             }
-
-            // Nettoyer les sacs des joueurs dans le donjon
-            for (ServerPlayerEntity p : source.getServer().getPlayerManager().getPlayerList()) {
-                boolean inDungeon = false;
-                for (var d : com.dungeonmod.DungeonMod.dungeons) {
-                    if (!d.worldKey.equals(p.getWorld().getRegistryKey().getValue())) continue;
-                    int halfGrid = 320;
-                    int px = p.getBlockX(), pz = p.getBlockZ();
-                    if (px >= d.origin.getX() - halfGrid && px < d.origin.getX() + halfGrid
-                        && pz >= d.origin.getZ() - halfGrid && pz < d.origin.getZ() + halfGrid) {
-                        inDungeon = true; break;
-                    }
-                }
-                if (!inDungeon) continue;
-                var inv = p.getInventory();
-                for (int i = 0; i < inv.main.size(); i++) {
-                    if (inv.main.get(i).getItem() instanceof com.dungeonmod.item.SacItem) {
-                        inv.main.set(i, net.minecraft.item.ItemStack.EMPTY);
-                    }
-                }
+            removeSacItemsInDungeon(source);
+            applyDungeonRules(world);
+            ServerPlayerEntity player = source.getPlayer();
+            if (player != null) {
+                resetPlayerForDungeon(player);
+                teleportToDeparture(player, world, origin.getY());
             }
-            // Apply dungeon gamerules
-            GameRules rules = world.getGameRules();
-            rules.get(GameRules.DO_MOB_SPAWNING).set(false, null);
-            rules.get(GameRules.DO_MOB_LOOT).set(false, null);
-            rules.get(GameRules.DO_TILE_DROPS).set(false, null);
-            rules.get(GameRules.DO_ENTITY_DROPS).set(false, null);
-            rules.get(GameRules.DO_DAYLIGHT_CYCLE).set(false, null);
-            rules.get(GameRules.DO_WEATHER_CYCLE).set(false, null);
-            rules.get(GameRules.DO_INSOMNIA).set(false, null);
-            rules.get(GameRules.DO_MOB_GRIEFING).set(false, null);
-            rules.get(GameRules.DO_FIRE_TICK).set(false, null);
-            rules.get(GameRules.DO_VINES_SPREAD).set(false, null);
-            rules.get(GameRules.DROWNING_DAMAGE).set(false, null);
-            rules.get(GameRules.FALL_DAMAGE).set(true, null);
-            rules.get(GameRules.FIRE_DAMAGE).set(true, null);
-            rules.get(GameRules.FREEZE_DAMAGE).set(false, null);
-            world.setTimeOfDay(18000);
-            world.setWeather(0, 0, false, false);
-            rules.get(GameRules.KEEP_INVENTORY).set(false, null);
-            rules.get(GameRules.NATURAL_REGENERATION).set(false, null);
-            rules.get(GameRules.DISABLE_RAIDS).set(true, null);
-            rules.get(GameRules.DO_PATROL_SPAWNING).set(false, null);
-            rules.get(GameRules.DO_TRADER_SPAWNING).set(false, null);
-            rules.get(GameRules.DO_WARDEN_SPAWNING).set(false, null);
-            player.getAttributeInstance(EntityAttributes.MAX_HEALTH).setBaseValue(10.0);
-            player.setHealth(10.0f);
-            long usedSeed = TestGenerator.getLastSeed();
-            int departX = TestGenerator.getLastDepartX();
-            int departZ = TestGenerator.getLastDepartZ();
-            player.teleportTo(new TeleportTarget(world,
-                new Vec3d(departX + 0.5, genY + 4, departZ + 0.5),
-                Vec3d.ZERO, 0.0f, 0.0f, TeleportTarget.NO_OP));
-            source.sendFeedback(() -> Text.literal("§7Réseau n°" + testIndex + " généré (§e" + maxRooms + " salles§7) — Seed: §e" + usedSeed), true);
+            return true;
         } catch (Exception e) {
-            source.sendError(Text.literal("§cErreur: " + e.getMessage()));
+            source.sendError(Text.literal("§cErreur de génération : " + e.getMessage()));
+            return false;
+        }
+    }
+
+    private static void removeSacItemsInDungeon(ServerCommandSource source) {
+        for (ServerPlayerEntity player : source.getServer().getPlayerManager().getPlayerList()) {
+            boolean inside = DungeonMod.dungeons.stream().anyMatch(d ->
+                d.worldKey.equals(player.getWorld().getRegistryKey().getValue())
+                    && Math.abs(player.getBlockX() - d.origin.getX()) < 320
+                    && Math.abs(player.getBlockZ() - d.origin.getZ()) < 320);
+            if (!inside) continue;
+            PlayerInventory inv = player.getInventory();
+            for (int i = 0; i < inv.main.size(); i++) {
+                if (inv.main.get(i).getItem() instanceof com.dungeonmod.item.SacItem) {
+                    inv.main.set(i, ItemStack.EMPTY);
+                }
+            }
+        }
+    }
+
+    private static void applyDungeonRules(ServerWorld world) {
+        GameRules rules = world.getGameRules();
+        rules.get(GameRules.DO_MOB_SPAWNING).set(false, null);
+        rules.get(GameRules.DO_MOB_LOOT).set(false, null);
+        rules.get(GameRules.DO_TILE_DROPS).set(false, null);
+        rules.get(GameRules.DO_ENTITY_DROPS).set(false, null);
+        rules.get(GameRules.DO_DAYLIGHT_CYCLE).set(false, null);
+        rules.get(GameRules.DO_WEATHER_CYCLE).set(false, null);
+        rules.get(GameRules.DO_INSOMNIA).set(false, null);
+        rules.get(GameRules.DO_MOB_GRIEFING).set(false, null);
+        rules.get(GameRules.DO_FIRE_TICK).set(false, null);
+        rules.get(GameRules.DO_VINES_SPREAD).set(false, null);
+        rules.get(GameRules.DROWNING_DAMAGE).set(false, null);
+        rules.get(GameRules.FALL_DAMAGE).set(true, null);
+        rules.get(GameRules.FIRE_DAMAGE).set(true, null);
+        rules.get(GameRules.FREEZE_DAMAGE).set(false, null);
+        rules.get(GameRules.KEEP_INVENTORY).set(false, null);
+        rules.get(GameRules.NATURAL_REGENERATION).set(false, null);
+        rules.get(GameRules.DISABLE_RAIDS).set(true, null);
+        rules.get(GameRules.DO_PATROL_SPAWNING).set(false, null);
+        rules.get(GameRules.DO_TRADER_SPAWNING).set(false, null);
+        rules.get(GameRules.DO_WARDEN_SPAWNING).set(false, null);
+        world.setTimeOfDay(18000);
+        world.setWeather(0, 0, false, false);
+    }
+
+    private static void resetPlayerForDungeon(ServerPlayerEntity player) {
+        var maxHealth = player.getAttributeInstance(EntityAttributes.MAX_HEALTH);
+        if (maxHealth != null) maxHealth.setBaseValue(10.0);
+        player.setHealth(10.0f);
+    }
+
+    private static void teleportToDeparture(ServerPlayerEntity player, ServerWorld world, int originY) {
+        double x = TestGenerator.getLastDepartX() + 0.5;
+        double z = TestGenerator.getLastDepartZ() + 0.5;
+        player.teleportTo(new TeleportTarget(world, new Vec3d(x, originY + 4.0, z),
+            Vec3d.ZERO, 0.0f, 0.0f, TeleportTarget.NO_OP));
+    }
+
+    // ===================== Téléportation dans une salle =====================
+
+    private static SuggestionProvider<ServerCommandSource> suggestRooms() {
+        return (ctx, builder) -> {
+            Set<String> names = availableRoomNames();
+            for (String name : names) builder.suggest(name);
+            return builder.buildFuture();
+        };
+    }
+
+    private static Set<String> availableRoomNames() {
+        Set<String> names = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        for (TestGenerator.SpecialRoomEntry room : TestGenerator.lastSpecialRooms) {
+            if (room.type >= 0 && room.type < TestGenerator.TYPE_NAMES.length) {
+                names.add(TestGenerator.TYPE_NAMES[room.type]);
+            }
+        }
+        if (names.isEmpty()) {
+            names.addAll(List.of(TestGenerator.TYPE_NAMES));
+        }
+        return names;
+    }
+
+    private static SuggestionProvider<ServerCommandSource> suggestRoomIndexes() {
+        return (ctx, builder) -> {
+            String query = StringArgumentType.getString(ctx, "salle");
+            Integer type = resolveRoomType(query);
+            if (type != null) {
+                int count = countRooms(type);
+                for (int i = 1; i <= count; i++) builder.suggest(i);
+            }
+            return builder.buildFuture();
+        };
+    }
+
+    private static Integer resolveRoomType(String query) {
+        if (query == null || query.isBlank()) return null;
+        String q = query.toLowerCase(Locale.ROOT);
+        Map<String, Integer> types = TestGenerator.getLabelToType();
+        Integer exact = types.get(query);
+        if (exact != null) return exact;
+        String prefixMatch = null;
+        Integer prefixType = null;
+        String containsMatch = null;
+        Integer containsType = null;
+        for (Map.Entry<String, Integer> entry : types.entrySet()) {
+            String name = entry.getKey().toLowerCase(Locale.ROOT);
+            if (name.startsWith(q) && (prefixMatch == null || name.compareTo(prefixMatch) < 0)) {
+                prefixMatch = name;
+                prefixType = entry.getValue();
+            }
+            if (name.contains(q) && (containsMatch == null || name.compareTo(containsMatch) < 0)) {
+                containsMatch = name;
+                containsType = entry.getValue();
+            }
+        }
+        return prefixType != null ? prefixType : containsType;
+    }
+
+    private static List<TestGenerator.SpecialRoomEntry> findRooms(Integer type) {
+        List<TestGenerator.SpecialRoomEntry> rooms = new ArrayList<>();
+        for (TestGenerator.SpecialRoomEntry room : TestGenerator.lastSpecialRooms) {
+            if (room.type == type) rooms.add(room);
+        }
+        return rooms;
+    }
+
+    private static int countRooms(Integer type) {
+        return findRooms(type).size();
+    }
+
+    private static int teleportToRoom(ServerCommandSource source, String query, Integer oneBasedIndex) {
+        ServerPlayerEntity player = requirePlayer(source);
+        if (player == null) return 0;
+
+        Integer type = resolveRoomType(query);
+        if (type == null) {
+            source.sendError(Text.literal("§cType de salle inconnu : " + query + " (tab pour la liste)."));
             return 0;
         }
+        List<TestGenerator.SpecialRoomEntry> rooms = findRooms(type);
+        if (rooms.isEmpty()) {
+            source.sendError(Text.literal("§cAucune salle « " + TestGenerator.TYPE_NAMES[type]
+                + " » dans le donjon courant."));
+            return 0;
+        }
+        int index = oneBasedIndex == null ? 0 : oneBasedIndex - 1;
+        if (index < 0 || index >= rooms.size()) {
+            source.sendError(Text.literal("§cIndex invalide (1 à " + rooms.size() + ")."));
+            return 0;
+        }
+        TestGenerator.SpecialRoomEntry room = rooms.get(index);
+        int y = room.teleportY > 0 ? room.teleportY : fallbackTeleportY(room, TestGenerator.getLastOriginY());
+        ServerWorld world = player.getServerWorld();
+        player.teleportTo(new TeleportTarget(world,
+            new Vec3d(room.worldX + 5.0, y, room.worldZ + 5.0),
+            Vec3d.ZERO, 0.0f, 0.0f, TeleportTarget.NO_OP));
+        String name = TestGenerator.TYPE_NAMES[type];
+        source.sendFeedback(() -> Text.literal("§7Téléporté vers §e" + name + " §7(" + (index + 1)
+            + "/" + rooms.size() + ")"), true);
         return 1;
     }
 
-    // ===================== /testeseed =====================
-
-    private static int testSeed(ServerCommandSource source, long seed) {
-        ServerPlayerEntity player = source.getPlayer();
-        if (player == null) {
-            source.sendError(Text.literal("§cRéservé aux joueurs."));
-            return 0;
-        }
-        ServerWorld world = source.getWorld();
-        BlockPos rawPos = BlockPos.ofFloored(source.getPosition());
-        int cx = TestGenerator.getStructSizeX();
-        int cz = TestGenerator.getStructSizeZ();
-        BlockPos pos = rawPos.add(-cx / 2, 0, -cz / 2);
-
-        try {
-            boolean generated = TestGenerator.generateRandomCave(world, pos, 40, seed);
-            if (!generated) {
-                source.sendError(Text.literal("§cSeed invalide et aucune génération produite."));
-                return 0;
-            }
-            long usedSeed = TestGenerator.getLastSeed();
-            source.sendFeedback(() -> Text.literal("§eSeed " + usedSeed + " §7— Généré !"), true);
-        } catch (Exception e) {
-            source.sendError(Text.literal("§cErreur: " + e.getMessage()));
-            return 0;
-        }
-        return 1;
+    /** Ancienne heuristique pour les sauvegardes sans Y de salle. */
+    private static int fallbackTeleportY(TestGenerator.SpecialRoomEntry room, int originY) {
+        if (room.type == TestGenerator.CENTRALE) return originY + 15;
+        String key = room.typeKey == null ? "" : room.typeKey;
+        boolean upper = room.type > 50 || key.equals("Chapelle1") || key.equals("Chapelle2")
+            || key.equals("Crypte1") || key.equals("Crypte2")
+            || key.startsWith("PrisonC") || key.startsWith("PorteGob") || key.startsWith("PuitG")
+            || key.startsWith("MarchG") || key.startsWith("ArmG") || key.startsWith("TresorG")
+            || key.startsWith("MG") || key.startsWith("CDG") || key.startsWith("CG1") || key.startsWith("GI");
+        return originY + (upper ? 14 : 4);
     }
 
-    // ===================== /teste tp =====================
+    // ===================== Items / stats / état =====================
 
-    private static int testTeleport(ServerCommandSource source, String roomType) {
-        ServerPlayerEntity player = source.getPlayer();
-        if (player == null) {
-            source.sendError(Text.literal("§cRéservé aux joueurs."));
-            return 0;
-        }
-        ServerWorld world = source.getWorld();
-
-        // Construire le typeMap dynamiquement depuis LABEL_TO_TYPE
-        Map<String, Integer> typeMap = new HashMap<>(TestGenerator.getLabelToType());
-        // Ajouter les types speciaux qui ne sont pas dans LABEL_TO_TYPE
-        typeMap.put("Centrale", TestGenerator.CENTRALE);
-
-        Integer targetType = typeMap.get(roomType);
-        if (targetType == null) {
-            // Chercher par nom partiel
-            for (var e : typeMap.entrySet()) {
-                if (e.getKey().toLowerCase().contains(roomType.toLowerCase())) { targetType = e.getValue(); break; }
-            }
-            if (targetType == null) {
-                source.sendError(Text.literal("§cType inconnu: " + roomType + "."));
-                return 0;
-            }
-        }
-
-        // Rassembler toutes les salles de ce type
-        List<TestGenerator.SpecialRoomEntry> candidates = new ArrayList<>();
-        for (TestGenerator.SpecialRoomEntry sr : TestGenerator.lastSpecialRooms) {
-            if (sr.type == targetType) candidates.add(sr);
-        }
-        if (!candidates.isEmpty()) {
-            TestGenerator.SpecialRoomEntry chosen = candidates.get(new Random().nextInt(candidates.size()));
-            int baseY = TestGenerator.getLastOriginY();
-            // Determiner le Y: Centrale=+24, P4=+10, autres=+4
-            boolean isCentrale = targetType == TestGenerator.CENTRALE;
-            String tn = null;
-            for (var e : typeMap.entrySet()) if (e.getValue() == targetType) { tn = e.getKey(); break; }
-            boolean isP4 = tn != null && (targetType > 50 || tn.equals("Chapelle1") || tn.equals("Chapelle2")
-                || tn.equals("Crypte1") || tn.equals("Crypte2")
-                || tn.equals("PrisonC1") || tn.equals("PrisonC2") || tn.equals("PrisonC3") || tn.equals("PrisonC4")
-                || tn.startsWith("PorteGob") || tn.startsWith("PuitG") || tn.startsWith("MarchG") || tn.startsWith("ArmG") || tn.startsWith("TresorG")
-                || tn.startsWith("MG") || tn.startsWith("CDG") || tn.startsWith("CG1") || tn.startsWith("GI"));
-            int finalTy = isCentrale ? baseY + 15 : isP4 ? baseY + 14 : baseY + 4;
-            player.teleportTo(new TeleportTarget(world,
-                new Vec3d(chosen.worldX + 5, finalTy, chosen.worldZ + 5),
-                Vec3d.ZERO, 0.0f, 0.0f, net.minecraft.world.TeleportTarget.NO_OP));
-            source.sendFeedback(() -> Text.literal("§7TP vers §e" + roomType + " §7(×" + candidates.size() + ") à (" + chosen.worldX + ", " + finalTy + ", " + chosen.worldZ + ")"), true);
-            return 1;
-        }
-
-        source.sendError(Text.literal("§cSalle " + roomType + " non trouvée dans ce donjon."));
-        return 0;
+    private static SuggestionProvider<ServerCommandSource> suggestItems() {
+        return (ctx, builder) -> {
+            ModItems.getIds().stream().sorted().forEach(builder::suggest);
+            return builder.buildFuture();
+        };
     }
-
-    private static int testeHealth(ServerCommandSource source) {
-        ServerPlayerEntity player = source.getPlayer();
-        if (player == null) {
-            source.sendError(Text.literal("§cRéservé aux joueurs."));
-            return 0;
-        }
-        player.setHealth(1.0f);
-        source.sendFeedback(() -> Text.literal("§c§lVie mise à 0,5 coeur !"), true);
-        return 1;
-    }
-
-    // ===================== /teste item =====================
 
     private static int giveItem(ServerCommandSource source, String itemId) {
-        ServerPlayerEntity player = source.getPlayer();
-        if (player == null) {
-            source.sendError(Text.literal("§cRéservé aux joueurs."));
-            return 0;
-        }
+        ServerPlayerEntity player = requirePlayer(source);
+        if (player == null) return 0;
 
-        ModItems.CustomItem item = ModItems.get(itemId);
+        ModItems.CustomItem item = ModItems.get(itemId.toLowerCase(Locale.ROOT));
         if (item == null) {
-            source.sendError(Text.literal("§cItem inconnu: " + itemId + ". Items: " + String.join(", ", ModItems.getIds())));
+            source.sendError(Text.literal("§cItem inconnu : " + itemId + ". Utilise la tabulation pour voir les ids."));
             return 0;
         }
-
         player.giveItemStack(item.createStack());
-        source.sendFeedback(() -> Text.literal("§a" + item.displayName + " §7donné !"), true);
+        source.sendFeedback(() -> Text.literal("§a" + item.displayName + " §7donné."), true);
         return 1;
     }
 
-    // ===================== /teste stats =====================
-
     private static int showStats(ServerCommandSource source) {
-        ServerPlayerEntity player = source.getPlayer();
-        if (player == null) {
-            source.sendError(Text.literal("§cRéservé aux joueurs."));
-            return 0;
-        }
+        ServerPlayerEntity player = requirePlayer(source);
+        if (player == null) return 0;
 
-        var stack = player.getMainHandStack();
+        ItemStack stack = player.getMainHandStack();
         if (stack.isEmpty()) {
-            source.sendError(Text.literal("§cTu n'as rien en main."));
+            source.sendError(Text.literal("§cAucun item en main."));
             return 0;
         }
 
-        double totalDamage = 1.0;
-        double totalSpeed = 4.0;
-        double totalRange = 3.0;
-
-        var attrs = stack.get(DataComponentTypes.ATTRIBUTE_MODIFIERS);
-        if (attrs != null) {
-            for (var entry : attrs.modifiers()) {
-                if (entry.slot() != AttributeModifierSlot.MAINHAND) continue;
-                var attrEntry = entry.attribute();
-                var mod = entry.modifier();
-                double val = mod.value();
-
-                if (mod.operation() != EntityAttributeModifier.Operation.ADD_VALUE) continue;
-
-                if (attrEntry.matches(EntityAttributes.ATTACK_DAMAGE)) {
-                    totalDamage += val;
-                } else if (attrEntry.matches(EntityAttributes.ATTACK_SPEED)) {
-                    totalSpeed += val;
-                } else if (attrEntry.matches(EntityAttributes.ENTITY_INTERACTION_RANGE)) {
-                    totalRange += val;
-                }
+        double damage = 1.0;
+        double speed = 4.0;
+        double range = 3.0;
+        AttributeModifiersComponent modifiers = stack.get(DataComponentTypes.ATTRIBUTE_MODIFIERS);
+        if (modifiers != null) {
+            for (var entry : modifiers.modifiers()) {
+                if (entry.slot() != net.minecraft.component.type.AttributeModifierSlot.MAINHAND) continue;
+                EntityAttributeModifier modifier = entry.modifier();
+                if (modifier.operation() != EntityAttributeModifier.Operation.ADD_VALUE) continue;
+                var attribute = entry.attribute();
+                if (attribute.matches(EntityAttributes.ATTACK_DAMAGE)) damage += modifier.value();
+                else if (attribute.matches(EntityAttributes.ATTACK_SPEED)) speed += modifier.value();
+                else if (attribute.matches(EntityAttributes.ENTITY_INTERACTION_RANGE)) range += modifier.value();
             }
         }
 
-        int kbLevel = 0;
-        var ench = stack.get(DataComponentTypes.ENCHANTMENTS);
-        if (ench != null) {
-            for (var entry : ench.getEnchantments()) {
-                Optional<Identifier> optId = entry.getKey().map(k -> k.getValue());
-                if (optId.isPresent() && optId.get().getPath().equals("knockback")) {
-                    kbLevel = ench.getLevel(entry);
+        int knockback = 0;
+        var enchantments = stack.get(DataComponentTypes.ENCHANTMENTS);
+        if (enchantments != null) {
+            for (var entry : enchantments.getEnchantments()) {
+                Optional<Identifier> id = entry.getKey().map(key -> key.getValue());
+                if (id.isPresent() && id.get().getPath().equals("knockback")) {
+                    knockback = enchantments.getLevel(entry);
                     break;
                 }
             }
         }
 
-        double cooldownSec = totalSpeed > 0 ? 1.0 / totalSpeed : 0;
-        double hearts = totalDamage / 2.0;
-
-        String nameStr = stack.getName().getString();
-        String dmgStr = String.format("§7Dégâts: §e%.1f §8(%.1f coeurs)", totalDamage, hearts);
-        String spdStr = String.format("§7Vitesse: §e%.2f §8attaques/s §7(cooldown: §e%.3fs§7)", totalSpeed, cooldownSec);
-        String rngStr = String.format("§7Portée: §e%.1f §8blocs", totalRange);
-        String kbStr = kbLevel > 0 ? "§7Knockback enchant: §eNiveau " + kbLevel : "§7Knockback enchant: §7Aucun";
-
-        source.sendFeedback(() -> Text.literal("§6§lStats de " + nameStr), false);
-        source.sendFeedback(() -> Text.literal(dmgStr), false);
-        source.sendFeedback(() -> Text.literal(spdStr), false);
-        source.sendFeedback(() -> Text.literal(rngStr), false);
-        source.sendFeedback(() -> Text.literal(kbStr), false);
+        double cooldown = speed > 0 ? 1.0 / speed : 0.0;
+        String title = "§6§l" + stack.getName().getString();
+        String line1 = String.format(Locale.ROOT,
+            "§7Dégâts : §e%.1f §8(%.1f cœurs§8) — §7Vitesse : §e%.2f§8/§es §7(cooldown §e%.3fs§7)",
+            damage, damage / 2.0, speed, cooldown);
+        String line2 = String.format(Locale.ROOT,
+            "§7Portée : §e%.1f §8blocs §7— §7Knockback : §e%s",
+            range, knockback > 0 ? "niveau " + knockback : "aucun");
+        source.sendFeedback(() -> Text.literal(title), false);
+        source.sendFeedback(() -> Text.literal(line1), false);
+        source.sendFeedback(() -> Text.literal(line2), false);
         return 1;
     }
 
-    // ===================== /teste test =====================
-
-    private static int testRegenerate(ServerCommandSource source) {
-        ServerPlayerEntity player = source.getPlayer();
-        if (player == null) { source.sendError(Text.literal("§cRéservé aux joueurs.")); return 0; }
-        ServerWorld world = source.getWorld();
-
-        int ox = com.dungeonmod.test.TestGenerator.getLastOriginX();
-        int oy = com.dungeonmod.test.TestGenerator.getLastOriginY();
-        int oz = com.dungeonmod.test.TestGenerator.getLastOriginZ();
-        if (ox == 0 && oz == 0) {
-            source.sendError(Text.literal("§cAucun donjon précédent. Fait d'abord /teste."));
-            return 0;
-        }
-
-        // Nettoyer les entites (items, mobs, etc.) dans la zone du donjon
-        net.minecraft.util.math.Box box = new net.minecraft.util.math.Box(
-            ox - 30, oy - 10, oz - 30,
-            ox + 300, oy + 40, oz + 300);
-        for (var e : world.getOtherEntities(null, box)) {
-            e.discard();
-        }
-
-        BlockPos genPos = new BlockPos(ox, oy, oz);
-        try {
-            boolean generated = TestGenerator.generateRandomCave(world, genPos, 40);
-            if (!generated) {
-                source.sendError(Text.literal("§cAucun donjon valide généré. Réessaie /teste test."));
-                return 0;
-            }
-            player.getAttributeInstance(EntityAttributes.MAX_HEALTH).setBaseValue(10.0);
-            player.setHealth(10.0f);
-            long usedSeed = TestGenerator.getLastSeed();
-            int departX = TestGenerator.getLastDepartX();
-            int departZ = TestGenerator.getLastDepartZ();
-            player.teleportTo(new TeleportTarget(world,
-                new Vec3d(departX + 0.5, oy + 4, departZ + 0.5),
-                Vec3d.ZERO, 0.0f, 0.0f, TeleportTarget.NO_OP));
-            source.sendFeedback(() -> Text.literal("§7Régénéré au même endroit — Seed: §e" + usedSeed), true);
-        } catch (Exception e) {
-            source.sendError(Text.literal("§cErreur: " + e.getMessage()));
-            return 0;
-        }
-        return 1;
-    }
-
-    // ===================== /teste feed =====================
-
-    private static int showFeed(ServerCommandSource source) {
-        ServerPlayerEntity player = source.getPlayer();
+    private static int showState(ServerCommandSource source) {
+        ServerPlayerEntity player = requirePlayer(source);
         if (player == null) return 0;
-        int food = player.getHungerManager().getFoodLevel();
-        source.sendFeedback(() -> Text.literal("§7Nourriture: §e" + food + "/20"), true);
+
+        float beerBoost = BeerStrengthData.getMultiplier(player);
+        String boost = beerBoost != 1.0f
+            ? String.format(Locale.ROOT, "+%d%%", Math.round((beerBoost - 1.0f) * 100.0f))
+            : "aucun";
+        long seed = TestGenerator.getLastSeed();
+        source.sendFeedback(() -> Text.literal(String.format(Locale.ROOT,
+            "§7Vie : §e%.1f§8/§e%.1f §7— Nourriture : §e%d§8/§e20 §7— Boost bière : §e%s §7— Graine : §e%s",
+            player.getHealth(), player.getMaxHealth(), player.getHungerManager().getFoodLevel(),
+            boost, seed == 0 ? "aucune" : Long.toString(seed))), false);
         return 1;
     }
 
-    private static int testBeer(ServerCommandSource source) {
-        ServerPlayerEntity player = source.getPlayer();
+    private static int setHealth(ServerCommandSource source, float points) {
+        ServerPlayerEntity player = requirePlayer(source);
         if (player == null) return 0;
-        float mult = com.dungeonmod.util.BeerStrengthData.getMultiplier(player);
-        if (mult != 1.0f) {
-            source.sendFeedback(() -> Text.literal("§aBoost actif: §e" + (int)((mult - 1) * 100) + "%"), true);
-        } else {
-            source.sendFeedback(() -> Text.literal("§7Aucun boost actif."), true);
-        }
+        float clamped = Math.min(points, player.getMaxHealth());
+        player.setHealth(clamped);
+        source.sendFeedback(() -> Text.literal(String.format(Locale.ROOT,
+            "§7Vie réglée à §e%.1f §7points (§e%.1f §7cœur%s§7).",
+            clamped, clamped / 2.0f, clamped >= 2.0f ? "s" : "")), true);
         return 1;
     }
 
-    // ===================== /testehub =====================
+    // ===================== Hub de test =====================
 
-    private static int testHub(ServerCommandSource source) {
-        ServerPlayerEntity player = source.getPlayer();
-        if (player == null) { source.sendError(Text.literal("§cRéservé aux joueurs.")); return 0; }
-        ServerWorld world = source.getWorld();
+    private static int placeHub(ServerCommandSource source) {
+        ServerPlayerEntity player = requirePlayer(source);
+        if (player == null) return 0;
+
+        ServerWorld world = player.getServerWorld();
         BlockPos pos = player.getBlockPos();
-
         TestGenerator.initTestHub();
         if (TestGenerator.getCentraleData() == null) {
-            source.sendError(Text.literal("§cCentrale non chargee."));
+            source.sendError(Text.literal("§cDonnées de la Centrale introuvables."));
             return 0;
         }
-
-        // Lire la direction du port blanc detecte
-        int[] white = TestGenerator.getRoomPorts(TestGenerator.CENTRALE);
-        source.sendFeedback(() -> Text.literal("§7Ports blancs: " + java.util.Arrays.toString(white)), false);
-
-        // Direction du port blanc = entree
-        int entreeDir = (white != null && white.length > 0) ? white[0] : 3;
+        int[] ports = TestGenerator.getRoomPorts(TestGenerator.CENTRALE);
+        int entranceDir = ports.length > 0 ? ports[0] : 3;
         String[] dirNames = {"Est", "Sud", "Ouest", "Nord"};
-        source.sendFeedback(() -> Text.literal("§aEntree detectee: " + dirNames[entreeDir]), true);
-
-        // Placer la Centrale + 1 couloir dans la direction de l'entree
-        int ox = pos.getX(), oy = pos.getY(), oz = pos.getZ();
-        TestGenerator.placeCentraleTest(world, ox, oy, oz, entreeDir);
-
-        source.sendFeedback(() -> Text.literal("§7Centrale placee. Entree vers le " + dirNames[entreeDir] + "."), true);
+        TestGenerator.placeCentraleTest(world, pos.getX(), pos.getY(), pos.getZ(), entranceDir);
+        source.sendFeedback(() -> Text.literal("§7Centrale placée — entrée vers le §e"
+            + dirNames[entranceDir] + "§7."), true);
         return 1;
     }
 }

@@ -32,15 +32,18 @@ python run_client.py         :: raccourci = même chose que runClient
 
 | Commande | Effet |
 |---|---|
-| `/teste <1-40>` | Génère un donjon (nombre max de salles), TP au départ, vie mise à 10 |
-| `/testeseed <seed>` | Génère avec une seed donnée *(⚠️ déterminisme partiel, cf. note dans `LLM.md`)* |
-| `/teste test` | Régénère au même endroit (nettoie les entités + reset vie) |
-| `/teste tp <salle>` | Téléporte vers un type de salle du donjon courant |
-| `/teste item <id>` | Donne un item custom (ids dans `ModItems.java`) |
-| `/teste stats` | Affiche dégâts/vitesse/portée/knockback de l'item en main |
-| `/teste feed` | Met la vie à 0,5 cœur (test) |
-| `/testehealth` / `/testebeer` | Outils de debug (vie / bière) |
-| `/testehub` | Place le hub |
+| `/donjon` / `/donjon aide` | Affiche l'aide des commandes |
+| `/donjon generer [salles]` | Génère un donjon (20/30/40 salles, 40 par défaut), TP au départ, vie remise à 10 |
+| `/donjon seed <graine>` | Génère autour de toi avec une graine précise *(⚠️ déterminisme partiel, cf. note dans `LLM.md`)* |
+| `/donjon regenerer` | Régénère le donjon courant au même endroit (nettoie les entités + reset vie) |
+| `/donjon aller <salle> [n°]` | Téléporte vers une salle du donjon (autocomplétion des salles présentes, n° si plusieurs exemplaires) |
+| `/donjon item <id>` | Donne un item custom (autocomplétion des ids de `ModItems.java`) |
+| `/donjon stats` | Affiche dégâts/vitesse/portée/knockback de l'item tenu en main |
+| `/donjon etat` | Affiche vie, nourriture, boost bière et dernière graine |
+| `/donjon vie <points>` | Règle tes points de vie (ex. `1` = 0,5 cœur, max 10) |
+| `/donjon hub` | Place la salle Centrale de test |
+
+Les commandes sont réservées aux opérateurs (niveau 2).
 
 ---
 
@@ -65,7 +68,7 @@ Pipeline : `debug/DungeonAlgo.java` (logique pure, sans dépendance Minecraft) �
 |---|---|
 | `clean_build.py` | `gradlew clean build` complet — **à lancer après chaque pull** (sinon les scripts de test tournent sur les vieilles classes !) |
 | `ouvrir_donjon.py [seed]` | Génère `dungeon_viz.html` + affiche la validation structure dans la console (0 incohérence attendu) |
-| `test_algo.py [nb]` | **Harnais de régression** : N échantillons **mode joueur** (seed=0, comme `/teste`) + seeds dorées de SORTIE ; vérifie cohérence labels↔adjacence, connexité, garanties gameplay. Objectif : *SUCCESS 100 %*. ⚠️ ne pas tester 1..N en entrée — l'algo rejette déjà les mauvaises seeds avant de les livrer au joueur |
+| `test_algo.py [nb]` | **Harnais de régression** : N échantillons **mode joueur** (seed=0, comme `/donjon generer`) + seeds dorées de SORTIE ; vérifie cohérence labels↔adjacence, connexité, garanties gameplay. Objectif : *SUCCESS 100 %*. ⚠️ ne pas tester 1..N en entrée — l'algo rejette déjà les mauvaises seeds avant de les livrer au joueur |
 
 Détails et invariants de l'algo : `dungeonmod/LLM.md`.
 

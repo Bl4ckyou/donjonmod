@@ -50,7 +50,7 @@ public class SeedHarness {
         227471353010315L    // virage IJ2 à 4 connexions au sud (fusion des 2 arbres sud adjacents)
     };
 
-    /** Même garde que /teste : relance des batches complets si generateDungeon(0) revient null. */
+    /** Même garde que /donjon generer : relance des batches complets si generateDungeon(0) revient null. */
     private static final int MAX_PLAYER_BATCHES = 100;
 
     private record PlayerGeneration(DungeonResult result, int batches) {}
@@ -117,7 +117,7 @@ public class SeedHarness {
         }
 
         // 2. Échantillonnage mode JOUEUR (seed=0) — ce que le joueur reçoit réellement
-        System.out.println("== Echantillonnage joueur : " + count + " generation(s) (seed=0, comme /teste) ==");
+        System.out.println("== Echantillonnage joueur : " + count + " generation(s) (seed=0, comme /donjon generer) ==");
         int playerOk = 0;
         int playerBatchTotal = 0;
         int playerBatchMax = 0;
@@ -201,7 +201,7 @@ public class SeedHarness {
         System.out.println();
         if (count > 0) {
             double avgBatches = playerBatchTotal / (double) count;
-            System.out.println("=== BATCHS JOUEUR (/teste) ===");
+            System.out.println("=== BATCHS JOUEUR (/donjon generer) ===");
             System.out.println("batch moyen=" + String.format(java.util.Locale.ROOT, "%.2f", avgBatches)
                     + ", batch max=" + playerBatchMax
                     + ", retries batch=" + playerBatchRetries

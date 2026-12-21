@@ -67,15 +67,18 @@ public class TestGenerator {
 
     public static class SpecialRoomEntry {
         public int worldX, worldZ, type;
+        /** Y de téléportation dans la salle ; -1 si inconnu (ancienne sauvegarde). */
+        public int teleportY;
         public String typeKey;
 
-        public SpecialRoomEntry(int worldX, int worldZ, String typeKey) {
-            this.worldX = worldX; this.worldZ = worldZ; this.typeKey = typeKey;
+        public SpecialRoomEntry(int worldX, int worldZ, int teleportY, String typeKey) {
+            this.worldX = worldX; this.worldZ = worldZ; this.teleportY = teleportY;
+            this.typeKey = typeKey;
             this.type = LABEL_TO_TYPE.getOrDefault(typeKey, 0);
         }
 
-        public SpecialRoomEntry(int worldX, int worldZ, int type) {
-            this.worldX = worldX; this.worldZ = worldZ; this.type = type;
+        public SpecialRoomEntry(int worldX, int worldZ, int teleportY, int type) {
+            this.worldX = worldX; this.worldZ = worldZ; this.teleportY = teleportY; this.type = type;
             this.typeKey = (type >= 0 && type < TYPE_NAMES.length) ? TYPE_NAMES[type] : "CulSac";
         }
     }
@@ -99,6 +102,7 @@ public class TestGenerator {
     public static final List<SpecialRoomEntry> lastSpecialRooms = new ArrayList<>();
 
     private static long lastSeed = 0;
+    private static boolean hasGenerated = false;
     private static int lastDepartX, lastDepartZ, lastOriginY;
     private static int lastOriginX, lastOriginZ;
 
@@ -109,6 +113,7 @@ public class TestGenerator {
     public static int getLastDepartX() { return lastDepartX; }
     public static int getLastDepartZ() { return lastDepartZ; }
     public static int getLastOriginY() { return lastOriginY; }
+    public static boolean hasGeneratedDungeon() { return hasGenerated; }
     public static int getStructSizeX() { return structSizeX; }
     public static int getStructSizeZ() { return structSizeZ; }
     public static Map<String, Integer> getLabelToType() { return LABEL_TO_TYPE; }
@@ -320,7 +325,8 @@ public class TestGenerator {
             if ("D".equals(rc.typeKey)) { lastDepartX = wx + CELL / 2; lastDepartZ = wz + CELL / 2; }
 
             if (!isCorridorOrIntersection(rc.typeKey)) {
-                lastSpecialRooms.add(new SpecialRoomEntry(wx, wz, rc.typeKey));
+                int teleportY = wy + ("Centrale".equals(rc.typeKey) ? 5 : 4);
+                lastSpecialRooms.add(new SpecialRoomEntry(wx, wz, teleportY, rc.typeKey));
             }
 
             if ("Bib2".equals(rc.typeKey)) {
@@ -340,6 +346,7 @@ public class TestGenerator {
 
         spawnGoblins(world, cells, ox, oy, oz, result.p2Monster5Cells, result.startX, result.startY,
             result.p1MonsterCells, result.p2MonsterCells, result.p1PrisonAdjacent);
+        hasGenerated = true;
         saveToDisk(world.getServer());
         return true;
     }
@@ -778,7 +785,8 @@ public class TestGenerator {
             NbtList list = new NbtList();
             for (SpecialRoomEntry sr : lastSpecialRooms) {
                 NbtCompound t = new NbtCompound();
-                t.putInt("x", sr.worldX); t.putInt("z", sr.worldZ); t.putInt("type", sr.type);
+                t.putInt("x", sr.worldX); t.putInt("z", sr.worldZ);
+                t.putInt("type", sr.type); t.putInt("y", sr.teleportY);
                 list.add(t);
             }
             root.put("rooms", list);
@@ -847,7 +855,8 @@ public class TestGenerator {
             lastPuitPositions.clear();
             for (int i = 0; i < list.size(); i++) {
                 NbtCompound t = list.getCompound(i);
-                lastSpecialRooms.add(new SpecialRoomEntry(t.getInt("x"), t.getInt("z"), t.getInt("type")));
+                int teleportY = t.contains("y") ? t.getInt("y") : -1;
+                lastSpecialRooms.add(new SpecialRoomEntry(t.getInt("x"), t.getInt("z"), teleportY, t.getInt("type")));
             }
 
             NbtList goblins = root.getList("goblins", 10);
@@ -895,6 +904,7 @@ public class TestGenerator {
                 }
             }
 
+            hasGenerated = true;
             return true;
         } catch (Exception e) {
             System.out.println("[TestGenerator] Échec chargement disque: " + e.getMessage());
@@ -906,7 +916,7 @@ public class TestGenerator {
     // ===================== Utilities & NBT Loaders =====================
 
     /**
-     * Mode joueur (/teste) : comme ouvrir_donjon.py, on ne livre jamais volontairement
+     * Mode joueur (/donjon generer) : comme ouvrir_donjon.py, on ne livre jamais volontairement
      * une génération nulle au joueur. generateDungeon(0) fait déjà ses retries internes ;
      * ici on relance des batches complets si, exceptionnellement, un batch revient null.
      *
