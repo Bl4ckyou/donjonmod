@@ -1,7 +1,11 @@
 package com.dungeonmod;
 
 import com.dungeonmod.worldgen.DungeonPlacer;
-import static com.dungeonmod.gameplay.PlayerEffects.*;
+import static com.dungeonmod.gameplay.ItemChecks.*;
+import static com.dungeonmod.gameplay.ArmorEffects.*;
+import com.dungeonmod.gameplay.ArmorEffects;
+import com.dungeonmod.gameplay.CombatTimers;
+import static com.dungeonmod.gameplay.CombatTimers.*;
 import com.dungeonmod.item.FlecheComboData;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -209,7 +213,8 @@ public class DungeonMod implements ModInitializer {
         ServerPlayerEvents.COPY_FROM.register((oldPlayer, newPlayer, alive) -> {
                 if (!alive) {
                 UUID u = newPlayer.getUuid();
-                com.dungeonmod.gameplay.PlayerEffects.clearPlayer(u);
+                ArmorEffects.clearPlayer(u);
+                CombatTimers.clearPlayer(u);
                 // Restaurer le Sac dans l'inventaire après la mort
                 List<ItemStack> savedSacs = sacBackup.remove(u);
                 if (savedSacs != null) {
@@ -513,7 +518,8 @@ public class DungeonMod implements ModInitializer {
         com.dungeonmod.entity.boss.CyclopsCutscene.removePlayer(uuid);
         npcShopCache.remove(uuid);
         sacBackup.remove(uuid);
-        com.dungeonmod.gameplay.PlayerEffects.clearPlayer(uuid);
+        ArmorEffects.clearPlayer(uuid);
+        CombatTimers.clearPlayer(uuid);
     }
 
     /** Purge tout l'etat statique de session quand le serveur s'arrete (solo/multi, changement de monde). */
@@ -528,7 +534,8 @@ public class DungeonMod implements ModInitializer {
         zombieSpawns.clear();
         deadGoblins.clear();
         alertedGoblins.clear();
-        com.dungeonmod.gameplay.PlayerEffects.clearAll();
+        ArmorEffects.clearAll();
+        CombatTimers.clearAll();
         goblinBuffStacks = 0;
         goblinKillCount = 0;
         com.dungeonmod.item.BaguetteData.clear();

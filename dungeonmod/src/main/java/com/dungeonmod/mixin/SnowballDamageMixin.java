@@ -37,7 +37,7 @@ public class SnowballDamageMixin {
         } else if (name.contains("Os")) {
             target.damage(sw, owner.getDamageSources().thrown(snowball, owner), 5.0f);
             target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 40, 255, false, true, true));
-            com.dungeonmod.gameplay.PlayerEffects.stunnedEntities.add(target.getUuid());
+            com.dungeonmod.gameplay.CombatTimers.stunnedEntities.add(target.getUuid());
         } else if (name.contains("Torche")) {
             float mult = 1.0f;
             if (owner instanceof PlayerEntity p) mult = BeerStrengthData.getMultiplier(p);

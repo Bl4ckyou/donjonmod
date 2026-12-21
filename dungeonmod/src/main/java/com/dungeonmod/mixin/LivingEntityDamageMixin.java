@@ -22,7 +22,7 @@ public class LivingEntityDamageMixin {
     private void onDamage(ServerWorld world, DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
         ServerPlayerEntity player = (ServerPlayerEntity) (Object) this;
 
-        if (com.dungeonmod.gameplay.PlayerEffects.isHunterProne(player)) {
+        if (com.dungeonmod.gameplay.ArmorEffects.isHunterProne(player)) {
             cir.setReturnValue(false);
             return;
         }

@@ -1,14 +1,10 @@
 package com.dungeonmod.gameplay;
 
 import com.dungeonmod.worldgen.DungeonPlacer;
-import com.dungeonmod.item.FlecheComboData;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
-import net.minecraft.block.DoorBlock;
 import net.minecraft.block.LightBlock;
-import net.minecraft.block.enums.DoubleBlockHalf;
 import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.LoreComponent;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.attribute.EntityAttributeModifier;
@@ -23,18 +19,33 @@ import net.minecraft.scoreboard.Team;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
-import net.minecraft.util.Hand;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
-import net.minecraft.world.World;
 import java.util.*;
 import com.dungeonmod.DungeonMod.DungeonData;
 import static com.dungeonmod.DungeonMod.*;
+import static com.dungeonmod.gameplay.ItemChecks.*;
+import static com.dungeonmod.gameplay.ArmorEffects.*;
+import static com.dungeonmod.gameplay.CombatTimers.*;
 
-/** Effets par tick des items/armures, prédicats d'items et statuts de joueur. */
-public final class PlayerEffects {
-    private PlayerEffects() {}
+public final class ArmorEffects {
+    private ArmorEffects() {}
+    public static final Map<UUID, Double> tetralameSavedHealth = new HashMap<>();
+    public static final Set<UUID> healthSet = new HashSet<>();
+    public static final Map<UUID, BlockPos> minerLightPositions = new HashMap<>();
+    public static final Set<UUID> voyageurSpeedSet = new HashSet<>();
+    public static final Identifier VOYAGEUR_SPEED_ID = Identifier.of("dungeonmod", "voyageur_speed_boost");
+    public static final Map<UUID, Long> hunterCooldown = new java.util.concurrent.ConcurrentHashMap<>();
+    public static final Map<UUID, Boolean> hadHunterLegs = new java.util.concurrent.ConcurrentHashMap<>();
+    public static final Map<UUID, BlockPos> torchLightPositions = new HashMap<>();
+    public static int azaleaTick = 0;
+    public static final Map<UUID, Set<String>> heavyPieceGiven = new HashMap<>();
+    public static final Map<UUID, Map<String, Float>> heavyPieceStored = new HashMap<>();
+    public static final Map<UUID, Float> pendingDamage = new HashMap<>();
+    public static final java.util.Set<java.util.UUID> capeJumpHeld = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    public static final double CAPE_DIVE_SPEED = -3.5;
+    public static final double CAPE_HOVER_SPEED = -0.05;
 
     public static void clearPlayer(UUID uuid) {
         capeJumpHeld.remove(uuid);
@@ -51,7 +62,6 @@ public final class PlayerEffects {
     }
 
     public static void clearAll() {
-        stunnedEntities.clear();
         tetralameSavedHealth.clear();
         healthSet.clear();
         minerLightPositions.clear();
@@ -63,83 +73,11 @@ public final class PlayerEffects {
         heavyPieceStored.clear();
         pendingDamage.clear();
         capeJumpHeld.clear();
-        flechePause.clear();
-        holyWaterTimers.clear();
-        holyWaterLastHeal.clear();
-        openedDoors.clear();
         azaleaTick = 0;
     }
 
-    public static boolean canThrow(ServerPlayerEntity player) {
-        return !com.dungeonmod.item.EpeeBlockData.get(player).isOnCooldown();
-    }
+    public static Set<UUID> getHealthSet() { return healthSet; }
 
-    public static boolean isFlask(ItemStack stack) {
-        if (stack.isEmpty()) return false;
-        if (!stack.isOf(Items.GLASS_BOTTLE) && !stack.isOf(Items.POTION)) return false;
-        if (!stack.contains(DataComponentTypes.CUSTOM_NAME)) return false;
-        String name = stack.get(DataComponentTypes.CUSTOM_NAME).getString();
-        return name.contains("Fiole");
-    }
-
-    public static boolean isApple(ItemStack stack) {
-        if (stack.isEmpty()) return false;
-        if (!stack.isOf(Items.APPLE)) return false;
-        if (!stack.contains(DataComponentTypes.CUSTOM_NAME)) return false;
-        String name = stack.get(DataComponentTypes.CUSTOM_NAME).getString();
-        return name.contains("Pomme rouge");
-    }
-
-    public static boolean isPotato(ItemStack stack) {
-        if (stack.isEmpty()) return false;
-        if (!stack.isOf(Items.POISONOUS_POTATO)) return false;
-        if (!stack.contains(DataComponentTypes.CUSTOM_NAME)) return false;
-        String name = stack.get(DataComponentTypes.CUSTOM_NAME).getString();
-        return name.contains("Patate douce");
-    }
-
-    public static boolean isSteak(ItemStack stack) {
-        if (stack.isEmpty()) return false;
-        if (!stack.isOf(Items.BEEF)) return false;
-        if (!stack.contains(DataComponentTypes.CUSTOM_NAME)) return false;
-        String name = stack.get(DataComponentTypes.CUSTOM_NAME).getString();
-        return name.contains("Steack cru");
-    }
-
-    /** Chair de gobelin crue (BEEF) ou cuite (COOKED_BEEF). */
-    public static boolean isGoblinMeat(ItemStack stack) {
-        if (stack.isEmpty()) return false;
-        if (!stack.isOf(Items.BEEF) && !stack.isOf(Items.COOKED_BEEF)) return false;
-        if (!stack.contains(DataComponentTypes.CUSTOM_NAME)) return false;
-        String name = stack.get(DataComponentTypes.CUSTOM_NAME).getString();
-        return name.contains("Chair de gobelin");
-    }
-
-    /** Plastron du glouton équipé (slot chest). */
-    public static boolean hasGloutonChestplate(PlayerEntity player) {
-        if (player == null) return false;
-        ItemStack chest = player.getInventory().getArmorStack(2);
-        if (chest.isEmpty() || !chest.isOf(Items.LEATHER_CHESTPLATE)) return false;
-        if (!chest.contains(DataComponentTypes.CUSTOM_NAME)) return false;
-        return chest.get(DataComponentTypes.CUSTOM_NAME).getString().contains("Plastron du glouton");
-    }
-
-    /** Compas réparé (ex « Boussole réparée » — compat anciens stacks). */
-    public static boolean isCompasRepare(ItemStack stack) {
-        if (stack.isEmpty() || !stack.isOf(Items.COMPASS)) return false;
-        if (!stack.contains(DataComponentTypes.CUSTOM_NAME)) return false;
-        String name = stack.get(DataComponentTypes.CUSTOM_NAME).getString();
-        return name.contains("Compas réparé") || name.contains("Boussole réparée");
-    }
-
-    /**
-     * Met à jour le lodestone_tracker de chaque compas réparé pour pointer
-     * le CENTRE géométrique de la salle-puits la plus proche (même étage).
-     * Les salles font CELL×CELL (10×10) ; lastPuitPositions stocke le coin
-     * bas-ouest de la structure — on vise donc le milieu exact de la pièce
-     * (là où se trouve le puits), pas le coin de la structure.
-     * tracked=false : pas de lodestone physique requis.
-     */
     public static void handleCompasRepare(ServerPlayerEntity player) {
         var puits = com.dungeonmod.worldgen.DungeonPlacer.lastPuitPositions;
         if (puits == null || puits.isEmpty()) return;
@@ -213,137 +151,6 @@ public final class PlayerEffects {
         }
     }
 
-    public static boolean isBiere(ItemStack stack) {
-        if (stack.isEmpty()) return false;
-        if (!stack.isOf(Items.POTION) && !stack.isOf(Items.HONEY_BOTTLE)) return false;
-        if (!stack.contains(DataComponentTypes.CUSTOM_NAME)) return false;
-        String name = stack.get(DataComponentTypes.CUSTOM_NAME).getString();
-        return name.contains("Bière");
-    }
-
-    public static boolean isEgg(ItemStack stack) {
-        if (stack.isEmpty()) return false;
-        if (!stack.isOf(Items.STICK)) return false;
-        if (!stack.contains(DataComponentTypes.CUSTOM_NAME)) return false;
-        String name = stack.get(DataComponentTypes.CUSTOM_NAME).getString();
-        return name.contains("Oeuf");
-    }
-
-    public static boolean isBaton(ItemStack stack) {
-        if (stack.isEmpty()) return false;
-        if (!stack.isOf(Items.STICK)) return false;
-        if (!stack.contains(DataComponentTypes.CUSTOM_NAME)) return false;
-        String name = stack.get(DataComponentTypes.CUSTOM_NAME).getString();
-        return name.contains("Bâton");
-    }
-
-    public static boolean isCaillou(ItemStack stack) {
-        if (stack.isEmpty()) return false;
-        if (!stack.isOf(Items.SNOWBALL)) return false;
-        if (!stack.contains(DataComponentTypes.CUSTOM_NAME)) return false;
-        String name = stack.get(DataComponentTypes.CUSTOM_NAME).getString();
-        return name.contains("Caillou");
-    }
-
-    public static boolean isKey(ItemStack stack) {
-        if (stack.isEmpty()) return false;
-        if (!stack.isOf(Items.TRIAL_KEY)) return false;
-        if (!stack.contains(DataComponentTypes.CUSTOM_NAME)) return false;
-        String name = stack.get(DataComponentTypes.CUSTOM_NAME).getString();
-        return name.contains("Clé");
-    }
-
-    public static boolean isDentDeLoup(ItemStack stack) {
-        if (stack.isEmpty()) return false;
-        if (!stack.isOf(Items.STICK)) return false;
-        if (!stack.contains(DataComponentTypes.CUSTOM_NAME)) return false;
-        String name = stack.get(DataComponentTypes.CUSTOM_NAME).getString();
-        return name.contains("Dent de loup");
-    }
-
-    public static boolean isWhiteKey(ItemStack stack) {
-        if (stack.isEmpty()) return false;
-        if (!stack.isOf(Items.TRIAL_KEY)) return false;
-        if (!stack.contains(DataComponentTypes.CUSTOM_NAME)) return false;
-        String name = stack.get(DataComponentTypes.CUSTOM_NAME).getString();
-        return name.contains("Clé blanche");
-    }
-
-    public static boolean isOs(ItemStack stack) {
-        if (stack.isEmpty()) return false;
-        if (!stack.isOf(Items.BONE)) return false;
-        if (!stack.contains(DataComponentTypes.CUSTOM_NAME)) return false;
-        String name = stack.get(DataComponentTypes.CUSTOM_NAME).getString();
-        return name.contains("Os");
-    }
-
-    public static final Set<BlockPos> openedDoors = new HashSet<>();
-    public static final Set<UUID> stunnedEntities = new HashSet<>();
-
-    public static boolean tryOpenIronDoor(ServerWorld world, BlockPos pos) {
-        var state = world.getBlockState(pos);
-        if (!state.isOf(Blocks.IRON_DOOR)) return false;
-
-        // Get the lower part of the door
-        if (state.get(DoorBlock.HALF) == net.minecraft.block.enums.DoubleBlockHalf.UPPER) {
-            pos = pos.down();
-            state = world.getBlockState(pos);
-        }
-
-        if (!state.isOf(Blocks.IRON_DOOR)) return false;
-        if (openedDoors.contains(pos)) return false;
-        if (state.get(DoorBlock.OPEN)) return false;
-
-        // Open this door
-        ((DoorBlock) state.getBlock()).setOpen(null, world, state, pos, true);
-        openedDoors.add(pos);
-
-        // Check for adjacent iron door (double door)
-        for (int dx = -1; dx <= 1; dx++) {
-            for (int dz = -1; dz <= 1; dz++) {
-                if (dx == 0 && dz == 0) continue;
-                if (Math.abs(dx) + Math.abs(dz) > 1) continue;
-                BlockPos adj = pos.add(dx, 0, dz);
-                if (world.getBlockState(adj).isOf(Blocks.IRON_DOOR)) {
-                    ((DoorBlock) world.getBlockState(adj).getBlock()).setOpen(null, world, world.getBlockState(adj), adj, true);
-                    openedDoors.add(adj);
-                }
-            }
-        }
-
-        return true;
-    }
-
-    public static boolean tryOpenPaleOakDoor(ServerWorld world, BlockPos pos) {
-        BlockState state = world.getBlockState(pos);
-        if (!state.isOf(Blocks.PALE_OAK_DOOR)) return false;
-
-        if (state.get(DoorBlock.HALF) == DoubleBlockHalf.UPPER) {
-            pos = pos.down();
-            state = world.getBlockState(pos);
-        }
-
-        if (!state.isOf(Blocks.PALE_OAK_DOOR)) return false;
-        if (state.get(DoorBlock.OPEN)) return false;
-
-        ((DoorBlock) state.getBlock()).setOpen(null, world, state, pos, true);
-
-        // Double porte adjacente
-        for (int dx = -1; dx <= 1; dx++) {
-            for (int dz = -1; dz <= 1; dz++) {
-                if (dx == 0 && dz == 0) continue;
-                if (Math.abs(dx) + Math.abs(dz) > 1) continue;
-                BlockPos adj = pos.add(dx, 0, dz);
-                BlockState adjState = world.getBlockState(adj);
-                if (adjState.isOf(Blocks.PALE_OAK_DOOR) && !adjState.get(DoorBlock.OPEN)) {
-                    ((DoorBlock) adjState.getBlock()).setOpen(null, world, adjState, adj, true);
-                }
-            }
-        }
-
-        return true;
-    }
-
     public static void handleDentDeLoup(ServerPlayerEntity player) {
         boolean hasDent = isDentDeLoup(player.getMainHandStack())
             || isDentDeLoup(player.getOffHandStack());
@@ -405,8 +212,6 @@ public final class PlayerEffects {
             && stack.get(net.minecraft.component.DataComponentTypes.CUSTOM_NAME).getString().contains("Tétralame mort subite");
     }
 
-    public static final Map<UUID, Double> tetralameSavedHealth = new HashMap<>();
-
     public static void handleTetralame(ServerPlayerEntity player) {
         UUID u = player.getUuid();
         var attr = player.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.MAX_HEALTH);
@@ -430,93 +235,6 @@ public final class PlayerEffects {
             }
         }
     }
-
-    public static boolean isHeart(ItemStack stack) {
-        if (stack.isEmpty()) return false;
-        if (!stack.isOf(Items.HEART_OF_THE_SEA)) return false;
-        if (!stack.contains(DataComponentTypes.CUSTOM_NAME)) return false;
-        String name = stack.get(DataComponentTypes.CUSTOM_NAME).getString();
-        return name.contains("Coeur");
-    }
-
-    public static Identifier getTextureForEgg(ItemStack stack) {
-        String name = stack.get(DataComponentTypes.CUSTOM_NAME).getString();
-        if (name.contains("gobelin 1")) return TEXTURE_GOBELIN_1;
-        if (name.contains("gobelin 2")) return TEXTURE_GOBELIN_2;
-        if (name.contains("lanceur")) return TEXTURE_GOBELIN_2;
-        return null;
-    }
-
-    public static boolean isBlessedFlask(ItemStack stack) {
-        // Creative/ModItems = POTION ; transform fontaine = GLASS_BOTTLE
-        if (stack.isEmpty()) return false;
-        if (!stack.isOf(Items.GLASS_BOTTLE) && !stack.isOf(Items.POTION)) return false;
-        if (!stack.contains(DataComponentTypes.CUSTOM_NAME)) return false;
-        return stack.get(DataComponentTypes.CUSTOM_NAME).getString().contains("Fiole d'eau bénite");
-    }
-
-    public static boolean isNearWater(World world, BlockPos pos) {
-        for (int dx = -1; dx <= 1; dx++) {
-            for (int dy = -1; dy <= 1; dy++) {
-                for (int dz = -1; dz <= 1; dz++) {
-                    BlockPos check = pos.add(dx, dy, dz);
-                    if (world.getFluidState(check).isOf(net.minecraft.fluid.Fluids.WATER)) return true;
-                    if (world.getBlockState(check).isOf(net.minecraft.block.Blocks.WATER)) return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    public static BlockPos findWaterPos(World world, BlockPos pos) {
-        for (int dx = -1; dx <= 1; dx++) {
-            for (int dy = -1; dy <= 1; dy++) {
-                for (int dz = -1; dz <= 1; dz++) {
-                    BlockPos check = pos.add(dx, dy, dz);
-                    if (world.getFluidState(check).isOf(net.minecraft.fluid.Fluids.WATER)) return check;
-                    if (world.getBlockState(check).isOf(net.minecraft.block.Blocks.WATER)) return check;
-                }
-            }
-        }
-        return pos;
-    }
-
-    public static LoreComponent flaskLore(String... lines) {
-        java.util.List<Text> lore = new java.util.ArrayList<>();
-        for (String line : lines) lore.add(Text.literal(line));
-        return new LoreComponent(lore);
-    }
-
-    public static void transformFlaskToBlessed(PlayerEntity player, Hand hand, ItemStack stack) {
-        ItemStack blessed = new ItemStack(Items.GLASS_BOTTLE);
-        blessed.set(DataComponentTypes.CUSTOM_NAME, Text.literal(FLASK_BLESSED_NAME));
-        blessed.set(DataComponentTypes.ITEM_MODEL, Identifier.of("dungeonmod", "fiole_benite"));
-        blessed.set(DataComponentTypes.LORE, flaskLore("§7Une eau bénite.", "§7Régénère 0,5 coeur/s pendant 8s."));
-        player.setStackInHand(hand, blessed);
-    }
-
-    public static void transformFlaskToNormal(PlayerEntity player, Hand hand, ItemStack stack) {
-        ItemStack normal = new ItemStack(Items.GLASS_BOTTLE);
-        normal.set(DataComponentTypes.CUSTOM_NAME, Text.literal(FLASK_NAME));
-        normal.set(DataComponentTypes.LORE, flaskLore("§7Une fiole banale.", "§7Peut contenir de l'eau."));
-        player.setStackInHand(hand, normal);
-    }
-
-    public static ItemStack createFlask() {
-        ItemStack stack = new ItemStack(Items.GLASS_BOTTLE);
-        stack.set(DataComponentTypes.CUSTOM_NAME, Text.literal(FLASK_NAME));
-        stack.set(DataComponentTypes.LORE, flaskLore("§7Une fiole banale.", "§7Peut contenir de l'eau."));
-        return stack;
-    }
-
-    public static final Set<UUID> healthSet = new HashSet<>();
-
-    public static Set<UUID> getHealthSet() { return healthSet; }
-    public static final Map<UUID, BlockPos> minerLightPositions = new HashMap<>();
-    public static final Set<UUID> voyageurSpeedSet = new HashSet<>();
-    public static final Identifier VOYAGEUR_SPEED_ID = Identifier.of("dungeonmod", "voyageur_speed_boost");
-    public static final Map<UUID, Long> hunterCooldown = new java.util.concurrent.ConcurrentHashMap<>();
-    public static final Map<UUID, Boolean> hadHunterLegs = new java.util.concurrent.ConcurrentHashMap<>();
 
     public static void showHunterCooldown(ServerPlayerEntity player) {
         UUID uuid = player.getUuid();
@@ -595,8 +313,6 @@ public final class PlayerEffects {
         }
     }
 
-    public static final Map<UUID, BlockPos> torchLightPositions = new HashMap<>();
-
     public static void handleTorchLight(ServerPlayerEntity player) {
         UUID uuid = player.getUuid();
         BlockPos prevPos = torchLightPositions.get(uuid);
@@ -621,7 +337,6 @@ public final class PlayerEffects {
         }
     }
 
-    public static int azaleaTick = 0;
     public static void preventAzaleaGrowth(ServerPlayerEntity player) {
         if (++azaleaTick % 100 != 0) return; // tous les ~5 secondes
         BlockPos center = player.getBlockPos();
@@ -647,10 +362,6 @@ public final class PlayerEffects {
         return stack.get(DataComponentTypes.CUSTOM_NAME).getString().contains(name);
     }
 
-    public static final Map<UUID, Set<String>> heavyPieceGiven = new HashMap<>();
-    public static final Map<UUID, Map<String, Float>> heavyPieceStored = new HashMap<>();
-    public static final Map<UUID, Float> pendingDamage = new HashMap<>();
-
     public static Set<String> getHeavyClaimed(UUID uuid) {
         return heavyPieceGiven.get(uuid);
     }
@@ -667,11 +378,6 @@ public final class PlayerEffects {
         return heavyPieceStored.computeIfAbsent(uuid, k -> new HashMap<>());
     }
 
-    /**
-     * Reset des coeurs d'absorption de l'armure lourde, comme si le joueur etait
-     * mort : les stocks sont remis a neuf pour les pieces equipees (appele a la
-     * pose du point de reapparition avec l'ancre).
-     */
     public static void resetHeavyAbsorption(ServerPlayerEntity player) {
         UUID uuid = player.getUuid();
         heavyPieceGiven.remove(uuid);
@@ -871,15 +577,6 @@ public final class PlayerEffects {
         }
     }
 
-    // ===================== Cape du voyageur =====================
-
-    /** Joueurs maintenant la touche ESPACE enfoncée (signalé par JumpStatePayload). */
-    public static final java.util.Set<java.util.UUID> capeJumpHeld = java.util.concurrent.ConcurrentHashMap.newKeySet();
-
-    // Vitesses de la cape (blocs/tick) — référence : la chute lente vanilla descend à ~0.8
-    public static final double CAPE_DIVE_SPEED = -3.5;   // SHIFT en l'air : plongée rapide vers le sol
-    public static final double CAPE_HOVER_SPEED = -0.05; // ESPACE maintenu : descente ultra lente
-
     public static void handleVoyageurCape(ServerPlayerEntity player) {
         var chest = player.getInventory().getArmorStack(2);
         if (chest.isEmpty() || !chest.isOf(Items.LEATHER_CHESTPLATE)) return;
@@ -971,188 +668,4 @@ public final class PlayerEffects {
             }
         }
     }
-
-    public static void guideGoblinsHome(net.minecraft.server.MinecraftServer server) {
-        for (ServerWorld world : server.getWorlds()) {
-            for (java.util.Map.Entry<UUID, BlockPos> entry : zombieSpawns.entrySet()) {
-                net.minecraft.entity.Entity entity = world.getEntity(entry.getKey());
-                if (!(entity instanceof net.minecraft.entity.mob.ZombieEntity zombie)) continue;
-                BlockPos spawn = entry.getValue();
-
-                var attr = zombie.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.FOLLOW_RANGE);
-                var target = zombie.getTarget();
-
-                // Determine follow ranges based on skull
-                double idleRange, chaseRange;
-                if (target instanceof ServerPlayerEntity sp && hasSkull(sp)) {
-                    idleRange = 4.0;
-                    chaseRange = 6.0;
-                } else {
-                    idleRange = 5.0;
-                    chaseRange = 15.0;
-                }
-
-                if (target != null) {
-                    // Prone hunters are invisible to goblins
-                    if (target instanceof ServerPlayerEntity sp && isHunterProne(sp)) {
-                        zombie.setTarget(null);
-                    }
-                    if (zombie.getTarget() == null) {
-                        if (attr != null) attr.setBaseValue(idleRange);
-                        // Return to spawn if too far
-                        if (zombie.squaredDistanceTo(spawn.getX(), spawn.getY(), spawn.getZ()) > 25.0) {
-                            var nav = zombie.getNavigation();
-                            if (nav != null) nav.startMovingTo(spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5, 1.0);
-                        }
-                    } else {
-                        if (attr != null) attr.setBaseValue(chaseRange);
-                        if (target.squaredDistanceTo(spawn.getX(), spawn.getY(), spawn.getZ()) > chaseRange * chaseRange * 4) {
-                            zombie.setTarget(null);
-                            if (attr != null) attr.setBaseValue(idleRange);
-                        }
-                    }
-                } else {
-                    if (attr != null) attr.setBaseValue(idleRange);
-                    // Return to spawn if too far
-                    if (zombie.squaredDistanceTo(spawn.getX(), spawn.getY(), spawn.getZ()) > 25.0) {
-                        var nav = zombie.getNavigation();
-                        if (nav != null) nav.startMovingTo(spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5, 1.0);
-                    }
-                }
-            }
-        }
-    }
-
-    public static boolean isInDungeon(BlockPos pos, DungeonData d, ServerWorld world) {
-        if (!d.worldKey.equals(world.getRegistryKey().getValue())) return false;
-        return pos.getX() >= d.origin.getX() && pos.getX() < d.origin.getX() + d.gridW * 10 + 10
-            && pos.getZ() >= d.origin.getZ() && pos.getZ() < d.origin.getZ() + d.gridH * 10 + 10
-            && pos.getY() >= d.origin.getY() && pos.getY() < d.origin.getY() + 20;
-    }
-
-    public static final java.util.Map<java.util.UUID, Long> flechePause = new java.util.HashMap<>();
-    /** Timers eau bénite (uuid → liste d'expirations ms, une par fiole bue).
-     *  Chaque fiole est independante : elle s'arrete a sa propre expiration. */
-    public static final java.util.Map<java.util.UUID, java.util.List<Long>> holyWaterTimers = new java.util.HashMap<>();
-    public static final java.util.Map<java.util.UUID, Long> holyWaterLastHeal = new java.util.HashMap<>();
-
-    public static void checkFlecheTimers(ServerPlayerEntity player, long now) {
-        java.util.UUID uid = player.getUuid();
-        boolean isUsingFleche = player.isUsingItem() && com.dungeonmod.item.FlecheComboData.isFleche(player.getActiveItem());
-        var activeStack = player.getActiveItem();
-
-        // Pause ou reprise du timer Sang
-        if (isUsingFleche) {
-            if (!flechePause.containsKey(uid)) {
-                flechePause.put(uid, now); // début de la pause
-            }
-        } else {
-            Long pauseStart = flechePause.remove(uid);
-            if (pauseStart != null) {
-                long pausedMs = now - pauseStart;
-                // Décaler la date d'expiration du temps de pause
-                for (int i = 0; i < player.getInventory().size(); i++) {
-                    var stack = player.getInventory().getStack(i);
-                    if (com.dungeonmod.item.FlecheComboData.isFleche(stack)) {
-                        com.dungeonmod.item.FlecheComboData.extendEndTime(stack, pausedMs);
-                    }
-                }
-            }
-        }
-
-        // Vérifier expiration (sauf pour la flèche active)
-        for (int i = 0; i < player.getInventory().size(); i++) {
-            var stack = player.getInventory().getStack(i);
-            if (!com.dungeonmod.item.FlecheComboData.isFleche(stack)) continue;
-            if (isUsingFleche && stack == activeStack) continue;
-            com.dungeonmod.item.FlecheComboData.checkExpired(stack);
-        }
-    }
-
-    public static void processHolyWater(net.minecraft.server.MinecraftServer server) {
-        long now = System.currentTimeMillis();
-        var it2 = holyWaterTimers.entrySet().iterator();
-        while (it2.hasNext()) {
-            var entry = it2.next();
-            UUID uuid = entry.getKey();
-            java.util.List<Long> expirations = entry.getValue();
-            // Retirer les fioles expirees
-            expirations.removeIf(exp -> now >= exp);
-            if (expirations.isEmpty()) { it2.remove(); holyWaterLastHeal.remove(uuid); continue; }
-            Long lastHeal = holyWaterLastHeal.get(uuid);
-            if (lastHeal != null && now - lastHeal < 1000) continue;
-            for (ServerWorld world : server.getWorlds()) {
-                net.minecraft.entity.player.PlayerEntity player = world.getPlayerByUuid(uuid);
-                if (player == null || !player.isAlive()) { it2.remove(); holyWaterLastHeal.remove(uuid); break; }
-                // Chaque fiole active soigne 0.5 coeur (1 HP) par seconde
-                player.heal(expirations.size() * 1.0f);
-                holyWaterLastHeal.put(uuid, now);
-                break;
-            }
-        }
-    }
-
-    public static void processIceDot(net.minecraft.server.MinecraftServer server) {
-        long now = System.currentTimeMillis();
-        processDotMap(com.dungeonmod.item.BaguetteData.iceDot, com.dungeonmod.item.BaguetteData.iceDotLastDamage, server, now,
-            net.minecraft.particle.ParticleTypes.SNOWFLAKE);
-        processDotMap(com.dungeonmod.item.BaguetteData.darkDot, com.dungeonmod.item.BaguetteData.darkDotLastDamage, server, now,
-            net.minecraft.particle.ParticleTypes.HAPPY_VILLAGER);
-    }
-
-    public static void processDotMap(java.util.Map<java.util.UUID, Long> dotMap,
-                                       java.util.Map<java.util.UUID, Long> lastDmgMap,
-                                       net.minecraft.server.MinecraftServer server, long now,
-                                       net.minecraft.particle.ParticleEffect particle) {
-        var it = dotMap.entrySet().iterator();
-        while (it.hasNext()) {
-            var entry = it.next();
-            UUID eUuid = entry.getKey();
-            long expireAt = entry.getValue();
-            if (now >= expireAt) { it.remove(); lastDmgMap.remove(eUuid); continue; }
-            Long lastDmg = lastDmgMap.get(eUuid);
-            if (lastDmg != null && now - lastDmg < 1000) continue;
-            for (ServerWorld world : server.getWorlds()) {
-                Entity entity = world.getEntity(eUuid);
-                if (entity == null || !entity.isAlive()) { it.remove(); lastDmgMap.remove(eUuid); break; }
-                if (entity instanceof net.minecraft.entity.LivingEntity living) {
-                    living.damage(world, living.getDamageSources().magic(), 2.0f);
-                    lastDmgMap.put(eUuid, now);
-                }
-                world.spawnParticles(particle, entity.getX(), entity.getY() + entity.getHeight() * 0.8, entity.getZ(), 2, 0.4, 0.3, 0.4, 0.03);
-                break;
-            }
-        }
-    }
-
-    public static void spawnBoneStars(net.minecraft.server.MinecraftServer server) {
-        long gameTime = server.getOverworld().getTime();
-        for (ServerWorld world : server.getWorlds()) {
-            var it = stunnedEntities.iterator();
-            while (it.hasNext()) {
-                UUID uuid = it.next();
-                Entity entity = world.getEntity(uuid);
-                if (entity == null || !entity.isAlive()) {
-                    it.remove();
-                    continue;
-                }
-                if (entity instanceof LivingEntity living && living.hasStatusEffect(StatusEffects.SLOWNESS)) {
-                    var pos = entity.getPos();
-                    double y = pos.y + entity.getHeight() + 0.5;
-                    for (int i = 0; i < 4; i++) {
-                        double angle = (gameTime * 0.3 + i * Math.PI / 2) % (Math.PI * 2);
-                        double radius = 0.5;
-                        double px = pos.x + Math.cos(angle) * radius;
-                        double pz = pos.z + Math.sin(angle) * radius;
-                        double py = y + Math.sin(gameTime * 0.2 + i) * 0.15;
-                        world.spawnParticles(net.minecraft.particle.ParticleTypes.FIREWORK, px, py, pz, 1, 0.0, 0.0, 0.0, 0.0);
-                    }
-                } else {
-                    it.remove();
-                }
-            }
-        }
-    }
-
-
 }

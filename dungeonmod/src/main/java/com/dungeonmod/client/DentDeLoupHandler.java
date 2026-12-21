@@ -15,8 +15,8 @@ public class DentDeLoupHandler {
             PlayerEntity player = client.player;
             if (player == null) return;
 
-            boolean hasDent = com.dungeonmod.gameplay.PlayerEffects.isDentDeLoup(player.getMainHandStack())
-                || com.dungeonmod.gameplay.PlayerEffects.isDentDeLoup(player.getOffHandStack());
+            boolean hasDent = com.dungeonmod.gameplay.ItemChecks.isDentDeLoup(player.getMainHandStack())
+                || com.dungeonmod.gameplay.ItemChecks.isDentDeLoup(player.getOffHandStack());
             if (!hasDent) return;
 
             // Protection réelle = attribut ARMOR (1 pt = 1 %), cap vanilla levé à 100

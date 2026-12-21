@@ -35,13 +35,13 @@ public class LivingEntityPoseMixin {
         if (!player.isSneaking()) {
             // Set cooldown ONLY if was actually prone (was camouflaged)
             if (Boolean.TRUE.equals(wasProne.remove(uuid))) {
-                com.dungeonmod.gameplay.PlayerEffects.hunterCooldown.put(uuid, System.currentTimeMillis());
+                com.dungeonmod.gameplay.ArmorEffects.hunterCooldown.put(uuid, System.currentTimeMillis());
             }
             return;
         }
 
         // Check cooldown
-        Long start = com.dungeonmod.gameplay.PlayerEffects.hunterCooldown.get(uuid);
+        Long start = com.dungeonmod.gameplay.ArmorEffects.hunterCooldown.get(uuid);
         if (start != null && System.currentTimeMillis() - start < 2000) {
             wasProne.remove(uuid);
             return;
