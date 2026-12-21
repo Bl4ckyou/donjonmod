@@ -8,8 +8,9 @@ public class SellTradeRegistry {
 
     public record SellOffer(List<ItemStack> requiredItems, int requiredCount, ItemStack rewardItem, int rewardCount) {
         public boolean matches(ItemStack stack) {
+            if (stack == null || stack.isEmpty()) return false;
             for (ItemStack req : requiredItems) {
-                if (stack.isOf(req.getItem()) && stack.getName().getString().equals(req.getName().getString())) return true;
+                if (stack.isOf(req.getItem()) && ItemStack.areItemsAndComponentsEqual(stack, req)) return true;
             }
             return false;
         }
@@ -38,8 +39,9 @@ public class SellTradeRegistry {
         for (SellOffer offer : NPC_SELL_OFFERS.getOrDefault(npcId, List.of())) {
             if (offer.matches(stack)) return true;
         }
+        if (stack == null || stack.isEmpty()) return false;
         for (ItemStack accepted : NPC_ACCEPTED_INPUTS.getOrDefault(npcId, List.of())) {
-            if (stack.isOf(accepted.getItem()) && stack.getName().getString().equals(accepted.getName().getString())) return true;
+            if (stack.isOf(accepted.getItem()) && ItemStack.areItemsAndComponentsEqual(stack, accepted)) return true;
         }
         return false;
     }

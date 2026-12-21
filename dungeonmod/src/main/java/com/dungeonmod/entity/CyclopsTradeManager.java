@@ -84,21 +84,15 @@ public class CyclopsTradeManager {
         if (ogre.clothsGiven >= 4 || ogre.usedTradeIndices.size() >= 4) return;
 
         String[] beerIds = {"biere_brune", "biere_viking", "biere_brune", "biere_viking"};
-        String[] expectedNames = {"§9Bière périmée", "§9Bière de Viking", "§9Bière périmée", "§9Bière de Viking"};
         String beerId = beerIds[originalIndex];
-        String expectedName = expectedNames[originalIndex];
         var beer = makeBeer(beerId);
         if (beer.isEmpty()) return;
         PlayerInventory inv = player.getInventory();
         int slot = -1;
         for (int i = 0; i < inv.size(); i++) {
-            var s = inv.getStack(i);
-            if (!s.isEmpty()) {
-                var cn = s.get(net.minecraft.component.DataComponentTypes.CUSTOM_NAME);
-                if (cn != null && cn.getString().equals(expectedName)) {
-                    slot = i;
-                    break;
-                }
+            if (com.dungeonmod.ModItems.matches(beerId, inv.getStack(i))) {
+                slot = i;
+                break;
             }
         }
         if (slot < 0) return;

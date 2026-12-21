@@ -82,6 +82,9 @@ public class ShopScreenHandler extends ScreenHandler {
     @Override
     public void onClosed(PlayerEntity player) {
         super.onClosed(player);
+        if (player instanceof net.minecraft.server.network.ServerPlayerEntity sp) {
+            com.dungeonmod.DungeonMod.npcShopCache.remove(sp.getUuid());
+        }
         if (!depositInventory.isEmpty()) {
             ItemStack stack = depositInventory.removeStack(0);
             if (!player.getInventory().insertStack(stack)) {

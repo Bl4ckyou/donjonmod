@@ -3,15 +3,10 @@ package com.dungeonmod.util;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.projectile.thrown.SnowballEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.entity.projectile.thrown.SnowballEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
@@ -27,6 +22,16 @@ public class BaguetteData {
     public static final Map<UUID, Long> darkDot = new HashMap<>();
     public static final Map<UUID, Long> darkDotLastDamage = new HashMap<>();
     public static final Map<UUID, java.util.AbstractMap.SimpleEntry<UUID, Long>> darkLink = new HashMap<>(); // joueur → (ennemi, expireAt)
+
+    public static void clear() {
+        cooldowns.clear();
+        fireTagged.clear();
+        iceDot.clear();
+        iceDotLastDamage.clear();
+        darkDot.clear();
+        darkDotLastDamage.clear();
+        darkLink.clear();
+    }
 
     public static void resetCooldown(PlayerEntity player) {
         cooldowns.put(player.getUuid(), System.currentTimeMillis());

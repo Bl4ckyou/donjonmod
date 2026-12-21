@@ -59,24 +59,18 @@ public class ThrownItemChargeMixin {
     @Inject(method = "onStoppedUsing(Lnet/minecraft/item/ItemStack;Lnet/minecraft/world/World;Lnet/minecraft/entity/LivingEntity;I)Z", at = @At("HEAD"), cancellable = true)
     private void onStoppedUsing(ItemStack stack, World world, LivingEntity user, int remainingUseTicks,
                                 CallbackInfoReturnable<Boolean> cir) {
-        System.out.println("[ThrownItem] onStoppedUsing: remaining=" + remainingUseTicks
-            + " maxUse=" + MAX_USE_TICKS + " item=" + stack.getName().getString());
         if (!isThrowable(stack)) return;
         // Charge incomplète (relâché avant 20 ticks) → annulé
         int usedTicks = MAX_USE_TICKS - remainingUseTicks;
-        System.out.println("[ThrownItem] usedTicks=" + usedTicks);
         if (usedTicks < CHARGE_TICKS) { cir.setReturnValue(false); return; }
         // Charge complète → lancer
         if (!world.isClient() && user instanceof ServerPlayerEntity sp) {
-            System.out.println("[ThrownItem] canThrow=" + com.dungeonmod.DungeonMod.canThrow(sp)
-                + " wasJustCrafted=" + com.dungeonmod.util.CraftingHelper.wasJustCrafted(sp));
             if (com.dungeonmod.DungeonMod.canThrow(sp)
                     && !com.dungeonmod.util.CraftingHelper.wasJustCrafted(sp)) {
                 var snowball = new net.minecraft.entity.projectile.thrown.SnowballEntity(world, sp, stack);
                 snowball.setVelocity(sp, sp.getPitch(), sp.getYaw(), 0.0f, 1.5f, 0.0f);
                 world.spawnEntity(snowball);
                 if (!sp.isCreative()) stack.decrement(1);
-                System.out.println("[ThrownItem] Lance!");
             }
         }
         cir.setReturnValue(false);

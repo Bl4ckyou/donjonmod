@@ -23,17 +23,15 @@ import net.minecraft.world.TeleportTarget;
 import java.util.*;
 
 public class DungeonCommand {
+    /** Commandes de dev/test : réservées aux opérateurs (niveau 2). */
+    private static final java.util.function.Predicate<ServerCommandSource> OP =
+        source -> source.hasPermissionLevel(2);
+
     public static void register(CommandDispatcher<ServerCommandSource> dispatcher) {
-        // /teste
-        dispatcher.register(CommandManager.literal("teste")
+        dispatcher.register(CommandManager.literal("teste").requires(OP)
             .then(CommandManager.argument("salles", IntegerArgumentType.integer(1, 40))
                 .executes(ctx -> testGenerated(ctx.getSource(),
                     IntegerArgumentType.getInteger(ctx, "salles"))))
-            .executes(ctx -> testGenerated(ctx.getSource(), 40))
-        );
-
-        // /teste tp <salle>
-        dispatcher.register(CommandManager.literal("teste")
             .then(CommandManager.literal("tp")
                 .then(CommandManager.argument("salle", StringArgumentType.word())
                     .suggests((ctx, builder) -> {
@@ -42,17 +40,6 @@ public class DungeonCommand {
                     })
                     .executes(ctx -> testTeleport(ctx.getSource(),
                         StringArgumentType.getString(ctx, "salle")))))
-        );
-
-        // /testeseed <seed>
-        dispatcher.register(CommandManager.literal("testeseed")
-            .then(CommandManager.argument("seed", IntegerArgumentType.integer())
-                .executes(ctx -> testSeed(ctx.getSource(),
-                    (long) IntegerArgumentType.getInteger(ctx, "seed"))))
-        );
-
-        // /teste item <item>
-        dispatcher.register(CommandManager.literal("teste")
             .then(CommandManager.literal("item")
                 .then(CommandManager.argument("item", StringArgumentType.word())
                     .suggests((ctx, builder) -> {
@@ -61,42 +48,29 @@ public class DungeonCommand {
                     })
                     .executes(ctx -> giveItem(ctx.getSource(),
                         StringArgumentType.getString(ctx, "item")))))
-        );
-
-        // /teste stats
-        dispatcher.register(CommandManager.literal("teste")
             .then(CommandManager.literal("stats")
                 .executes(ctx -> showStats(ctx.getSource())))
-        );
-
-        // /teste test (regénère au même endroit)
-        dispatcher.register(CommandManager.literal("teste")
             .then(CommandManager.literal("test")
                 .executes(ctx -> testRegenerate(ctx.getSource())))
-        );
-
-        // /teste feed
-        dispatcher.register(CommandManager.literal("teste")
             .then(CommandManager.literal("feed")
                 .executes(ctx -> showFeed(ctx.getSource())))
+            .executes(ctx -> testGenerated(ctx.getSource(), 40))
         );
 
-        // /testehealth
-        dispatcher.register(CommandManager.literal("testehealth")
-            .executes(ctx -> testeHealth(ctx.getSource()))
+        dispatcher.register(CommandManager.literal("testeseed").requires(OP)
+            .then(CommandManager.argument("seed", IntegerArgumentType.integer())
+                .executes(ctx -> testSeed(ctx.getSource(),
+                    (long) IntegerArgumentType.getInteger(ctx, "seed"))))
         );
 
-        // /testebeer
-        dispatcher.register(CommandManager.literal("testebeer")
-            .executes(ctx -> testBeer(ctx.getSource()))
-        );
+        dispatcher.register(CommandManager.literal("testehealth").requires(OP)
+            .executes(ctx -> testeHealth(ctx.getSource())));
 
-        // /testehub
-        dispatcher.register(CommandManager.literal("testehub")
-            .executes(ctx -> testHub(ctx.getSource()))
-        );
+        dispatcher.register(CommandManager.literal("testebeer").requires(OP)
+            .executes(ctx -> testBeer(ctx.getSource())));
 
-        // /lobby url, /lobby check
+        dispatcher.register(CommandManager.literal("testehub").requires(OP)
+            .executes(ctx -> testHub(ctx.getSource())));
     }
 
     // ===================== /teste =====================

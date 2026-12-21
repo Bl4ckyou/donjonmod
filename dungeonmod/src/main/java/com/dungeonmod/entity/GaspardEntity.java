@@ -77,16 +77,14 @@ public class GaspardEntity extends BaseNpcEntity implements NpcShopProvider {
             sendSubtitles(sp, lines);
             return;
         }
-        // Check if player has any beer (viking or brune)
-        var biereV = com.dungeonmod.ModItems.get("biere_viking");
-        var biereB = com.dungeonmod.ModItems.get("biere_brune");
         boolean hasBeer = false;
         var inv = player.getInventory();
         for (int i = 0; i < inv.size(); i++) {
             ItemStack s = inv.getStack(i);
-            if (!s.isEmpty()) {
-                if (biereV != null && s.isOf(biereV.createStack().getItem()) && s.getName().getString().equals(biereV.createStack().getName().getString())) { hasBeer = true; break; }
-                if (biereB != null && s.isOf(biereB.createStack().getItem()) && s.getName().getString().equals(biereB.createStack().getName().getString())) { hasBeer = true; break; }
+            if (com.dungeonmod.ModItems.matches("biere_viking", s)
+                    || com.dungeonmod.ModItems.matches("biere_brune", s)) {
+                hasBeer = true;
+                break;
             }
         }
         if (!hasBeer) {
@@ -145,10 +143,8 @@ public class GaspardEntity extends BaseNpcEntity implements NpcShopProvider {
             player.closeHandledScreen();
             return;
         }
-        var biereV = com.dungeonmod.ModItems.get("biere_viking");
-        var biereB = com.dungeonmod.ModItems.get("biere_brune");
         var inv = player.getInventory();
-        if (biereV != null && soldStack.isOf(biereV.createStack().getItem()) && soldStack.getName().getString().equals(biereV.createStack().getName().getString())) {
+        if (com.dungeonmod.ModItems.matches("biere_viking", soldStack)) {
             // Bière viking → consommer, dialogue conseil aléatoire, fermer shop
             if (slotIndex >= 0) {
                 soldStack.decrement(1);
@@ -163,7 +159,7 @@ public class GaspardEntity extends BaseNpcEntity implements NpcShopProvider {
             givenConseils.add(chosen);
             net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player, new com.dungeonmod.network.SubtitlePayload("§6Gaspard", conseils.get(chosen), false));
             player.closeHandledScreen();
-        } else if (biereB != null && soldStack.isOf(biereB.createStack().getItem()) && soldStack.getName().getString().equals(biereB.createStack().getName().getString())) {
+        } else if (com.dungeonmod.ModItems.matches("biere_brune", soldStack)) {
             // Bière brune → refus, dialogue, rendre bière (si slotIndex < 0: insérer dans l'inventaire), fermer shop
             if (slotIndex < 0) {
                 if (!inv.insertStack(soldStack)) {

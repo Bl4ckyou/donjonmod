@@ -16,16 +16,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(LivingEntity.class)
 public class ZombieGoblinLootMixin {
 
-    static {
-        System.out.println("[GoblinLoot] Mixin charge (ZombieGoblinLootMixin)");
-    }
-
     @Inject(method = "onDeath(Lnet/minecraft/entity/damage/DamageSource;)V", at = @At("HEAD"))
     private void onDeathDropGoblinLoot(DamageSource source, CallbackInfo ci) {
         LivingEntity entity = (LivingEntity)(Object)this;
         if (!(entity instanceof ZombieEntity zombie)) return;
         boolean isCustom = DungeonMod.customZombies.contains(zombie.getUuid());
-        System.out.println("[GoblinLoot] onDeath uuid=" + zombie.getUuid() + " isCustom=" + isCustom);
         if (!zombie.getWorld().isClient() && isCustom) {
             // Compteur global de kills (5 requis pour le buff d'ancre)
             DungeonMod.goblinKillCount++;
@@ -37,7 +32,6 @@ public class ZombieGoblinLootMixin {
             }
 
             var items = DungeonLoot.rollMobLoot(new java.util.Random());
-            System.out.println("[GoblinLoot] drops " + items.size() + " item(s)");
             if (items.isEmpty()) return;
             Vec3d pos = zombie.getPos();
             for (ItemStack stack : items) {

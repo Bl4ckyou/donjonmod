@@ -59,6 +59,17 @@ public class ModItems {
             }
             return stack;
         }
+
+        /** Vrai si le stack a exactement le même item et les mêmes composants que cet item custom. */
+        public boolean matches(ItemStack stack) {
+            return matchStack(stack, createStack());
+        }
+    }
+
+    private static boolean matchStack(ItemStack a, ItemStack b) {
+        return a != null && !a.isEmpty() && b != null && !b.isEmpty()
+            && a.isOf(b.getItem())
+            && ItemStack.areItemsAndComponentsEqual(a, b);
     }
 
     /**
@@ -694,6 +705,12 @@ public class ModItems {
 
     public static CustomItem get(String id) {
         return ITEMS.get(id);
+    }
+
+    /** Compare un stack à l'item custom {@code id} (item + composants, pas seulement le nom). */
+    public static boolean matches(String id, ItemStack stack) {
+        CustomItem item = ITEMS.get(id);
+        return item != null && item.matches(stack);
     }
 
     public static Collection<String> getIds() {

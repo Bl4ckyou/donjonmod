@@ -12,6 +12,10 @@ public class EpeeBlockData {
     public long lastBlockTime;
     public long cooldownEnd;
 
+    public static void clear() {
+        DATA.clear();
+    }
+
     public static EpeeBlockData get(PlayerEntity player) {
         return DATA.computeIfAbsent(player.getUuid(), k -> new EpeeBlockData());
     }

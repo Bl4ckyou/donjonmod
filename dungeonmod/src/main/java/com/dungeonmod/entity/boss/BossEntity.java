@@ -205,24 +205,38 @@ public abstract class BossEntity extends PathAwareEntity implements GeoEntity {
             return false;
         }
 
-        // Si le coup est fatal : on ne meurt pas, on bascule en phase DEAD.
-        // (On n'applique PAS les modificateurs ici : le boss meurt de toute façon,
-        // et conserver l'amount ajusté ne servirait à rien puisqu'on ne fait pas
-        // de super.damage().)
-        if (this.getHealth() - amount <= 0.01f) {
+        // Applique d'abord les modificateurs du boss, puis la réduction d'armure,
+        // pour tester le coup fatal sur les dégâts réellement encaissés.
+        float modified = amount * damageMultiplier(source, amount) * damageReduction(source, amount);
+        float effective = modified;
+        if (!source.isIn(net.minecraft.registry.tag.DamageTypeTags.BYPASSES_ARMOR)) {
+            effective = net.minecraft.entity.DamageUtil.getDamageLeft(
+                this, modified, source, getArmor(),
+                (float) getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.ARMOR_TOUGHNESS));
+        }
+        if (this.getHealth() - effective <= 0.01f) {
             triggerDeathSequence();
             onFatalHit(source);
             return false;
         }
-
-        // Application des modificateurs custom du boss, puis délégation à vanilla.
-        amount *= damageMultiplier(source, amount);
-        amount *= damageReduction(source, amount);
-        return super.damage(world, source, amount);
+        return super.damage(world, source, modified);
     }
 
     /** Appelé quand le boss vient d'être tué (avant la phase DEAD). */
     protected void onFatalHit(DamageSource source) { }
+
+    /**
+     * Filet de sécurité : si un coup fatal passe malgré tout par la mort vanilla
+     * (au lieu du test de {@link #damage}), on bascule quand même en phase DEAD
+     * pour déclencher la mort scénarisée au lieu de supprimer le boss.
+     */
+    @Override
+    public void onDeath(DamageSource source) {
+        if (!deadPermanent && getPhase() != BossPhase.DEAD) {
+            triggerDeathSequence();
+            onFatalHit(source);
+        }
+    }
 
     /** Appelé quand un joueur frappe un boss déjà mort (post-mortem). */
     public void onPostMortemHit(PlayerEntity attacker) { }

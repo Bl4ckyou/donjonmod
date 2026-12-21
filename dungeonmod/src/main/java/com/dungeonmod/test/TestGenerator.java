@@ -138,8 +138,8 @@ public class TestGenerator {
 
     private static final String SAVE_FILE = "dungeonmod_last.nbt";
 
-    private static java.io.File getSaveFile() {
-        return new java.io.File(System.getProperty("user.dir"), SAVE_FILE);
+    private static java.nio.file.Path getSaveFile(MinecraftServer server) {
+        return server.getSavePath(net.minecraft.util.WorldSavePath.ROOT).resolve(SAVE_FILE);
     }
 
     // ===================== Enregistrement dynamique des salles =====================
@@ -825,7 +825,7 @@ public class TestGenerator {
             // Salles deja recompensees (coffre de salle M) — persiste pour ne pas respawn
             root.put("roomRewards", com.dungeonmod.util.RoomRewardManager.writeToNbt());
 
-            NbtIo.write(root, getSaveFile().toPath());
+            NbtIo.write(root, getSaveFile(server));
         } catch (Exception e) {
             System.out.println("[TestGenerator] Échec sauvegarde disque: " + e.getMessage());
         }
@@ -833,15 +833,17 @@ public class TestGenerator {
 
     public static boolean loadFromDisk(MinecraftServer server) {
         try {
-            java.io.File file = getSaveFile();
-            if (!file.exists()) return false;
-            NbtCompound root = NbtIo.read(file.toPath());
+            java.nio.file.Path file = getSaveFile(server);
+            if (!java.nio.file.Files.exists(file)) return false;
+            NbtCompound root = NbtIo.read(file);
             lastSeed = root.getLong("seed");
             lastOriginX = root.getInt("originX"); lastOriginY = root.getInt("originY"); lastOriginZ = root.getInt("originZ");
             lastDepartX = root.getInt("departX"); lastDepartZ = root.getInt("departZ");
 
             NbtList list = root.getList("rooms", 10);
             lastSpecialRooms.clear();
+            lastBib2Positions.clear();
+            lastPuitPositions.clear();
             for (int i = 0; i < list.size(); i++) {
                 NbtCompound t = list.getCompound(i);
                 lastSpecialRooms.add(new SpecialRoomEntry(t.getInt("x"), t.getInt("z"), t.getInt("type")));

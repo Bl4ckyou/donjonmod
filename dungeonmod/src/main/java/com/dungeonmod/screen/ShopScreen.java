@@ -169,7 +169,7 @@ public class ShopScreen extends HandledScreen<ShopScreenHandler> {
         if (this.client.player == null) return false;
         for (int i = 0; i < this.client.player.getInventory().size(); i++) {
             ItemStack s = this.client.player.getInventory().getStack(i);
-            if (!s.isEmpty() && s.isOf(target.getItem()) && s.getName().getString().equals(target.getName().getString())) return true;
+            if (!s.isEmpty() && s.isOf(target.getItem()) && ItemStack.areItemsAndComponentsEqual(s, target)) return true;
         }
         return false;
     }
@@ -712,7 +712,7 @@ public class ShopScreen extends HandledScreen<ShopScreenHandler> {
                             this.client.player.getInventory().offerOrDrop(oldStack);
                         }
                         this.handler.getSlot(0).setStack(ItemStack.EMPTY);
-                        ClientPlayNetworking.send(new SellPayload(this.handler.syncId, -2, ItemStack.EMPTY));
+                        ClientPlayNetworking.send(new SellPayload(this.handler.syncId, -2));
                         customOffer = null;
                         if (selectedOfferRow == absIdx) {
                             switchToOffer(0);
@@ -759,16 +759,10 @@ public class ShopScreen extends HandledScreen<ShopScreenHandler> {
                 if (mouseX >= bx && mouseX < bx + 30 && mouseY >= by2 && mouseY < by2 + 16 && canSell2) {
                     clickAnimTimer = 3;
                     if (isPremade2) {
-                        ClientPlayNetworking.send(new SellPayload(this.handler.syncId, selectedOfferRow, ItemStack.EMPTY));
+                        ClientPlayNetworking.send(new SellPayload(this.handler.syncId, selectedOfferRow));
                         selectedOfferRow = -1;
                     } else {
-                        ItemStack rewardStack = selectedSellReward.rewardItem().copy();
-                        ClientPlayNetworking.send(new SellPayload(this.handler.syncId, -1, rewardStack));
-                        if (this.client.player != null && !rewardStack.isEmpty()) {
-                            if (!this.client.player.getInventory().insertStack(rewardStack)) {
-                                this.client.player.dropItem(rewardStack, false);
-                            }
-                        }
+                        ClientPlayNetworking.send(new SellPayload(this.handler.syncId, -1));
                         this.handler.getSlot(0).setStack(ItemStack.EMPTY);
                         customOffer = null;
                     }

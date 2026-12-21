@@ -5,16 +5,13 @@ import com.dungeonmod.client.dialogue.BarmanDialogue;
 import com.dungeonmod.network.TradesPayload;
 import com.dungeonmod.network.SubtitlePayload;
 import com.dungeonmod.network.TradeData;
-import java.util.List;
 import com.dungeonmod.screen.ShopScreenHandler;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.minecraft.component.DataComponentTypes;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.SpawnGroup;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.registry.RegistryKey;
@@ -65,7 +62,7 @@ public class BarmanEntity extends BaseNpcEntity implements NpcShopProvider {
         boolean returned = checkReturn(player);
         if (returned) returnCount++;
 
-        if (returnCount == 1 && returned || returnCount == 2 && returned) {
+        if (returned && (returnCount == 1 || returnCount == 2)) {
 
             var lines = new java.util.ArrayList<String>();
             lines.addAll(returnCount == 1 ? BarmanDialogue.RETURN_1 : BarmanDialogue.RETURN_2);
@@ -88,11 +85,11 @@ public class BarmanEntity extends BaseNpcEntity implements NpcShopProvider {
     }
 
     private boolean hasEnoughDeniers(ServerPlayerEntity player) {
-        var denierRef = com.dungeonmod.ModItems.get("denier").createStack();
         int count = 0;
-        for (int i = 0; i < player.getInventory().size(); i++) {
-            var s = player.getInventory().getStack(i);
-            if (!s.isEmpty() && net.minecraft.item.ItemStack.areItemsAndComponentsEqual(s, denierRef)) {
+        var inv = player.getInventory();
+        for (int i = 0; i < inv.size(); i++) {
+            var s = inv.getStack(i);
+            if (com.dungeonmod.ModItems.matches("denier", s)) {
                 count += s.getCount();
                 if (count >= 2) return true;
             }
@@ -172,8 +169,6 @@ public class BarmanEntity extends BaseNpcEntity implements NpcShopProvider {
     }
 
     private boolean isDenier(ItemStack s) {
-        if (s.isEmpty() || s.getItem() != Items.GOLD_NUGGET) return false;
-        var cn = s.get(DataComponentTypes.CUSTOM_NAME);
-        return cn != null && cn.getString().equals("§7Denier");
+        return com.dungeonmod.ModItems.matches("denier", s);
     }
 }

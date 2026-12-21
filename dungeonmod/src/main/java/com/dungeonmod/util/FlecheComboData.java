@@ -22,6 +22,11 @@ public class FlecheComboData {
     public int hits;
     public long lastHitTime;
 
+    public static void clear() {
+        SANG2_ARROWS.clear();
+        COMBO_DATA.clear();
+    }
+
     public static FlecheComboData getCombo(PlayerEntity player) {
         return COMBO_DATA.computeIfAbsent(player.getUuid(), k -> new FlecheComboData());
     }

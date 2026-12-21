@@ -140,18 +140,16 @@ public class DungeonMod implements ModInitializer {
             });
 
         net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register(
-            (handler, server) -> capeJumpHeld.remove(handler.player.getUuid()));
+            (handler, server) -> clearPlayerState(handler.player.getUuid()));
+
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> resetSessionState());
 
         net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.registerGlobalReceiver(
             com.dungeonmod.network.OpenShopPayload.ID, (payload, context) -> {
                 context.server().execute(() -> {
                     var player = context.player();
-                    var entry = npcShopCache.get(player.getUuid());
-                    if (entry == null) return;
-                    var entity = ((net.minecraft.server.world.ServerWorld)player.getWorld()).getEntity(entry);
-                    if (entity instanceof com.dungeonmod.entity.NpcShopProvider shop) {
-                        shop.openShop(player);
-                    }
+                    var shop = shopProvider(player);
+                    if (shop != null) shop.openShop(player);
                 });
             });
 
@@ -159,12 +157,10 @@ public class DungeonMod implements ModInitializer {
             com.dungeonmod.network.BuyPayload.ID, (payload, context) -> {
                 context.server().execute(() -> {
                     var player = context.player();
-                    java.util.UUID targetUUID = com.dungeonmod.DungeonMod.npcShopCache.get(player.getUuid());
-                    if (targetUUID == null) return;
-                    var entity = ((net.minecraft.server.world.ServerWorld)player.getWorld()).getEntity(targetUUID);
-                    if (entity instanceof com.dungeonmod.entity.NpcShopProvider shop) {
-                        shop.processBuy(player, payload.tradeIndex(), payload.quantity());
-                    }
+                    if (shopHandler(player, payload.syncId()) == null) return;
+                    if (payload.quantity() < 1 || payload.quantity() > 8) return;
+                    var shop = shopProvider(player);
+                    if (shop != null) shop.processBuy(player, payload.tradeIndex(), payload.quantity());
                 });
             });
 
@@ -172,39 +168,22 @@ public class DungeonMod implements ModInitializer {
             com.dungeonmod.network.SellPayload.ID, (payload, context) -> {
                 context.server().execute(() -> {
                     var player = context.player();
-                    if (payload.tradeIndex() >= 0) {
-                        // Premade offer: delegate to entity
-                        java.util.UUID targetUUID = com.dungeonmod.DungeonMod.npcShopCache.get(player.getUuid());
-                        if (targetUUID == null) return;
-                        var entity = ((net.minecraft.server.world.ServerWorld)player.getWorld()).getEntity(targetUUID);
-                        if (entity instanceof com.dungeonmod.entity.NpcShopProvider shop) {
-                            shop.processSell(player, payload.tradeIndex());
-                        }
-                    } else if (payload.tradeIndex() == -2) {
-                        // Clear deposit on delete
-                        var handler = player.currentScreenHandler;
-                        if (handler instanceof com.dungeonmod.screen.ShopScreenHandler ch) {
-                            ch.getSlot(0).setStack(net.minecraft.item.ItemStack.EMPTY);
-                        }
-                    } else {
-                        // Custom offer: process directly
-                        var handler = player.currentScreenHandler;
-                        if (handler instanceof com.dungeonmod.screen.ShopScreenHandler ch) {
-                            var depositStack = ch.getSlot(0).getStack();
-                            if (!depositStack.isEmpty()) {
-                                ch.getSlot(0).setStack(net.minecraft.item.ItemStack.EMPTY);
-                                // Check if it's a Gaspard conseil trade
-                                var npcEntity = ((net.minecraft.server.world.ServerWorld)player.getWorld()).getEntity(
-                                    com.dungeonmod.DungeonMod.npcShopCache.get(player.getUuid()));
-                                if (npcEntity instanceof com.dungeonmod.entity.GaspardEntity ge) {
-                                    ge.handleConseilTrade(player, depositStack, -1);
-                                } else {
-                                    // Generic custom sell
-                                    if (!player.getInventory().insertStack(payload.rewardItem().copy())) {
-                                        player.dropItem(payload.rewardItem().copy(), false);
-                                    }
-                                }
-                            }
+                    var handler = shopHandler(player, payload.syncId());
+                    if (handler == null) return;
+                    int tradeIndex = payload.tradeIndex();
+                    if (tradeIndex >= 0) {
+                        var shop = shopProvider(player);
+                        if (shop != null) shop.processSell(player, tradeIndex);
+                    } else if (tradeIndex == -2) {
+                        handler.getSlot(0).setStack(ItemStack.EMPTY);
+                    } else if (tradeIndex == -1) {
+                        // Recompense calculee serveur uniquement : le seul troc "sur mesure"
+                        // est celui de Gaspard (depot de biere -> conseil).
+                        var deposit = handler.getSlot(0).getStack();
+                        if (deposit.isEmpty()) return;
+                        if (shopProvider(player) instanceof com.dungeonmod.entity.GaspardEntity gaspard) {
+                            handler.getSlot(0).setStack(ItemStack.EMPTY);
+                            gaspard.handleConseilTrade(player, deposit, -1);
                         }
                     }
                 });
@@ -515,6 +494,71 @@ public class DungeonMod implements ModInitializer {
             net.minecraft.sound.SoundEvent.of(Identifier.of("dungeonmod", "entity.cyclops.grognement_cyclops_2")));
 
         LOGGER.info("Dungeon Mod loaded!");
+    }
+
+    /** Handler de boutique actif pour ce joueur, uniquement s'il correspond au syncId envoye. */
+    private static com.dungeonmod.screen.ShopScreenHandler shopHandler(ServerPlayerEntity player, int syncId) {
+        if (!(player.currentScreenHandler instanceof com.dungeonmod.screen.ShopScreenHandler shop)) return null;
+        return shop.syncId == syncId ? shop : null;
+    }
+
+    /** PNJ marchand associe au joueur (cache du dialogue), a portee raisonnable. */
+    private static com.dungeonmod.entity.NpcShopProvider shopProvider(ServerPlayerEntity player) {
+        UUID target = npcShopCache.get(player.getUuid());
+        if (target == null || !(player.getWorld() instanceof ServerWorld world)) return null;
+        Entity entity = world.getEntity(target);
+        if (!(entity instanceof com.dungeonmod.entity.NpcShopProvider shop)) return null;
+        if (entity.squaredDistanceTo(player) > 32.0 * 32.0) return null;
+        return shop;
+    }
+
+    private static void clearPlayerState(UUID uuid) {
+        capeJumpHeld.remove(uuid);
+        npcShopCache.remove(uuid);
+        lastAnchorSpawn.remove(uuid);
+        sacBackup.remove(uuid);
+        heavyPieceGiven.remove(uuid);
+        heavyPieceStored.remove(uuid);
+        pendingDamage.remove(uuid);
+        hunterCooldown.remove(uuid);
+        hadHunterLegs.remove(uuid);
+        healthSet.remove(uuid);
+        minerLightPositions.remove(uuid);
+        torchLightPositions.remove(uuid);
+        voyageurSpeedSet.remove(uuid);
+        tetralameSavedHealth.remove(uuid);
+    }
+
+    /** Purge tout l'etat statique de session quand le serveur s'arrete (solo/multi, changement de monde). */
+    private static void resetSessionState() {
+        dungeons.clear();
+        lastDepartPos = null;
+        lastAnchorSpawn.clear();
+        sacBackup.clear();
+        npcShopCache.clear();
+        customZombies.clear();
+        zombieTextures.clear();
+        zombieSpawns.clear();
+        deadGoblins.clear();
+        alertedGoblins.clear();
+        stunnedEntities.clear();
+        openedDoors.clear();
+        heavyPieceGiven.clear();
+        heavyPieceStored.clear();
+        pendingDamage.clear();
+        hunterCooldown.clear();
+        hadHunterLegs.clear();
+        healthSet.clear();
+        minerLightPositions.clear();
+        torchLightPositions.clear();
+        voyageurSpeedSet.clear();
+        tetralameSavedHealth.clear();
+        capeJumpHeld.clear();
+        goblinBuffStacks = 0;
+        goblinKillCount = 0;
+        com.dungeonmod.util.BaguetteData.clear();
+        com.dungeonmod.util.EpeeBlockData.clear();
+        com.dungeonmod.util.FlecheComboData.clear();
     }
 
     /**
