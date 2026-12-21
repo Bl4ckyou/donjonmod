@@ -24,7 +24,7 @@ OUT_HTML = os.path.join(BASE, "structures_viz.html")
 NEW_NBT = {
     "camp_central_1.nbt", "camp_central_2.nbt", "camp_central_3.nbt",
     "camp_central_4.nbt", "campement_3_ferme.nbt", "campement_3_ouvert.nbt",
-    "dalle_gobelin_marchand.nbt", "porte_donjon.nbt",
+    "porte_donjon.nbt",
     "porte_gobelin_ferme.nbt", "porte_gobelin_ouverte.nbt", "salle_arbre.nbt",
     "salle_chapelle_2_ouverte.nbt",
     "salle_chapelle_ferme.nbt", "salle_chapelle_ouverte.nbt", "salle_crypte.nbt",
