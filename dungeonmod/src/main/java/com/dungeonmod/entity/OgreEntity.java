@@ -198,7 +198,7 @@ public class OgreEntity extends BossEntity
             // Assis au centre, puis tourne la tête vers la porte.
             setPosition(targetX, getY(), targetZ);
             setVelocity(0, 0, 0);
-            float turn = Math.min(1.0f, animTimer / 16.0f);
+            float turn = Math.min(1.0f, animTimer / 24.0f);
             float eased = turn * turn * (3.0f - 2.0f * turn);
             float yaw = MathHelper.wrapDegrees(
                 deathTurnFromYaw + MathHelper.wrapDegrees(targetDoorYaw - deathTurnFromYaw) * eased);
@@ -545,6 +545,11 @@ public class OgreEntity extends BossEntity
         // Démarre la séquence de mort scénarisée.
         this.deathStage = 0;
         this.animTimer = 0;
+        if (getWorld() instanceof ServerWorld sw) {
+            sw.playSound(null, getX(), getY(), getZ(),
+                SoundEvent.of(Identifier.of("dungeonmod", "entity.cyclops.growl1")),
+                SoundCategory.HOSTILE, 1.2f, 0.65f);
+        }
         com.dungeonmod.entity.boss.CyclopsCutscene.start(this);
         // Vider les mains (le bloc de pierre du lancer ne doit pas rester
         // affiché pendant l'anim de mort).
@@ -656,7 +661,8 @@ public class OgreEntity extends BossEntity
 
             if (phase == BossPhase.DEAD && prevPhase[0] != BossPhase.DEAD) {
                 prevPhase[0] = BossPhase.DEAD; prevAttack[0] = 0;
-                // Joue la chute/assise puis fige la dernière frame (pose assise).
+                // Ralentit la chute/assise (2 s) et fige la dernière frame (pose assise).
+                state.setControllerSpeed(0.5f);
                 return state.setAndContinue(RawAnimation.begin().thenPlayAndHold(CyclopsAttack.DEAD.getName()));
             }
             if (phase == BossPhase.DEAD) return PlayState.CONTINUE;

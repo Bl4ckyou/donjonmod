@@ -22,9 +22,9 @@ public final class CyclopsCutscene {
     private CyclopsCutscene() {}
 
     /** Durées partagées entre le serveur (téléport/caméra) et le mouvement du boss. */
-    public static final int WALK_TICKS = 20;
-    public static final int SIT_TICKS = 50;
-    public static final int HOLD_TICKS = 40;
+    public static final int WALK_TICKS = 40;
+    public static final int SIT_TICKS = 60;
+    public static final int HOLD_TICKS = 30;
     public static final int DURATION_TICKS = WALK_TICKS + SIT_TICKS + HOLD_TICKS;
 
     /** Distance du centre de la salle vers la porte où le joueur est déposé. */
@@ -59,7 +59,8 @@ public final class CyclopsCutscene {
             PENDING.add(new Pending(player, world, entrance, entranceYaw));
             ServerPlayNetworking.send(player, BossCutscenePayload.start(
                 ogre.getId(), center.x, center.y, center.z, doorYaw,
-                entrance.x, entrance.y, entrance.z, entranceYaw, DURATION_TICKS));
+                entrance.x, entrance.y, entrance.z, entranceYaw, DURATION_TICKS,
+                "« Arghh... »"));
         }
     }
 
