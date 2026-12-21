@@ -22,16 +22,15 @@ OUT_HTML = os.path.join(BASE, "structures_viz.html")
 
 # Structures ajoutées depuis l'archive (badge « nouveau »).
 NEW_NBT = {
-    "air.nbt", "camp_central_1.nbt", "camp_central_2.nbt", "camp_central_3.nbt",
+    "camp_central_1.nbt", "camp_central_2.nbt", "camp_central_3.nbt",
     "camp_central_4.nbt", "campement_3_ferme.nbt", "campement_3_ouvert.nbt",
-    "dalle_gobelin_marchand.nbt", "piano.nbt", "porte_donjon.nbt",
+    "dalle_gobelin_marchand.nbt", "porte_donjon.nbt",
     "porte_gobelin_ferme.nbt", "porte_gobelin_ouverte.nbt", "salle_arbre.nbt",
-    "salle_chapelle.nbt", "salle_chapelle_2_ouverte.nbt", "salle_chapelle_2_ouvertes.nbt",
+    "salle_chapelle_2_ouverte.nbt",
     "salle_chapelle_ferme.nbt", "salle_chapelle_ouverte.nbt", "salle_crypte.nbt",
     "salle_fin.nbt", "salle_fin2.nbt", "salle_intendant_1.nbt", "salle_intendant_2.nbt",
     "salle_intendant_3.nbt", "salle_orc.nbt", "salle_prison_centrale.nbt",
-    "salle_trone_gobelin_1.nbt", "salle_trone_gobelin_2.nbt", "temple.nbt",
-    "temple_ferme.nbt", "temple_ouvert.nbt", "temples.nbt",
+    "salle_trone_gobelin_1.nbt", "salle_trone_gobelin_2.nbt",    "temple_ferme.nbt", "temple_ouvert.nbt",
 }
 
 

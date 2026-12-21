@@ -146,7 +146,8 @@ final class StructureLibrary {
             // Campement
             registerRoom("Ca1", "/test_structures/campement_1.nbt");
             registerRoom("Ca2", "/test_structures/campement_2.nbt");
-            registerRoom("Ca3", "/test_structures/campement_3.nbt");
+            registerRoom("Ca3", "/test_structures/campement_3_ferme.nbt");
+            CACHE.put("Ca3Open", loadNbt("/test_structures/campement_3_ouvert.nbt"));
             registerRoom("Ca4", "/test_structures/campement_4.nbt");
 
             // Donjon Salles Hautes
@@ -168,7 +169,7 @@ final class StructureLibrary {
 
             registerRoom("MarchandNoir", "/test_structures/salle_marchand_noir.nbt");
             registerRoom("Chapelle1", "/test_structures/salle_chapelle_1.nbt");
-            registerRoom("Chapelle2", "/test_structures/salle_chapelle_2.nbt");
+            registerRoom("Chapelle2", "/test_structures/salle_chapelle_2_ouverte.nbt");
             registerRoom("Crypte1", "/test_structures/salle_crypte_1.nbt");
             registerRoom("Crypte2", "/test_structures/salle_crypte_2.nbt");
 
@@ -179,7 +180,8 @@ final class StructureLibrary {
             registerRoom("PrisonC4", "/test_structures/salle_prison_centrale_4.nbt");
 
             // Village Gobelin
-            registerRoom("PorteGob", "/test_structures/porte_gobelin.nbt");
+            registerRoom("PorteGob", "/test_structures/porte_gobelin_ferme.nbt");
+            CACHE.put("PorteGobOpen", loadNbt("/test_structures/porte_gobelin_ouverte.nbt"));
             registerRoom("CG1", "/test_structures/couloir_gobelin_1.nbt");
             registerRoom("GI2", "/test_structures/intersection_gobelin_2.nbt");
             registerRoom("GI3", "/test_structures/intersection_gobelin_3.nbt");
