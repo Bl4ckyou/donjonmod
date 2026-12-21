@@ -2,8 +2,6 @@ package com.dungeonmod.client;
 
 import com.dungeonmod.DungeonMod;
 import com.dungeonmod.entity.BarmanEntity;
-import com.dungeonmod.entity.GoblinMinibossEntity;
-import com.dungeonmod.entity.OgreEntity;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.sound.PositionedSoundInstance;
@@ -42,12 +40,11 @@ public final class MusicController {
 
     private static final int ZONE_CHECK_INTERVAL = 10;
     private static final int ZONE_CONFIRM_CHECKS = 12; // ~6 s pour éviter les changements trop fréquents
-    private static final int BOSS_CONFIRM_CHECKS = 2;  // entrée en combat plus réactive
+    private static final int BOSS_CONFIRM_CHECKS = 2;  // entrée/sortie de combat plus réactive
     private static final int INITIAL_DELAY = 40;
     private static final int BETWEEN_TRACKS_DELAY = 100;
     private static final int FADE_TICKS = 50; // ~2,5 s de fondu enchaîné
     private static final float FADE_STEP = 1.0f / FADE_TICKS;
-    private static final double BOSS_RANGE = 40.0;
 
     private static final Map<Identifier, String> TITLES = new java.util.HashMap<>();
     static {
@@ -87,6 +84,7 @@ public final class MusicController {
     private static int candidateChecks;
     private static int delayTicks;
     private static int tickCounter;
+    private static boolean combatActive;
 
     private static Identifier track(String name) {
         return Identifier.of(DungeonMod.MOD_ID, "music." + name);
@@ -101,6 +99,15 @@ public final class MusicController {
     /** Vrai quand le mod gère la musique : utilisé pour bloquer le MusicTracker vanilla. */
     public static boolean isSuppressingVanilla() {
         return currentZone != null || current != null;
+    }
+
+    /** État de combat réel synchronisé par le serveur (aggro/dégâts récents). */
+    public static void setCombatActive(boolean active) {
+        combatActive = active;
+    }
+
+    public static boolean isCombatActive() {
+        return combatActive;
     }
 
     private static void renderHud(DrawContext context) {
@@ -134,7 +141,8 @@ public final class MusicController {
                 candidateChecks = 0;
             } else if (zone == candidateZone) {
                 candidateChecks++;
-                int needed = zone == Zone.BOSS ? BOSS_CONFIRM_CHECKS : ZONE_CONFIRM_CHECKS;
+                int needed = (zone == Zone.BOSS || currentZone == Zone.BOSS)
+                    ? BOSS_CONFIRM_CHECKS : ZONE_CONFIRM_CHECKS;
                 if (candidateChecks >= needed) {
                     boolean wasNull = currentZone == null;
                     if (!wasNull) fadeOutCurrent(client);
@@ -199,28 +207,19 @@ public final class MusicController {
     }
 
     private static Zone detectZone(MinecraftClient client) {
+        // Musique de combat uniquement quand un mob nous cible/attaques réellement.
+        if (combatActive) return Zone.BOSS;
+
         Identifier dim = client.world.getRegistryKey().getValue();
         boolean inDungeon = DungeonMod.MOD_ID.equals(dim.getNamespace()) && dim.getPath().startsWith("dungeon");
         if (!inDungeon) return Zone.LOBBY;
 
         var player = client.player;
-        boolean nearTavern = false;
-        boolean nearBoss = false;
         for (Entity e : client.world.getEntities()) {
-            if (!e.isAlive()) continue;
-            double distSq = e.squaredDistanceTo(player);
-            if (e instanceof BarmanEntity && distSq < 16.0 * 16.0) {
-                nearTavern = true;
-                break;
-            }
-            if ((e instanceof OgreEntity || e instanceof GoblinMinibossEntity)
-                && distSq < BOSS_RANGE * BOSS_RANGE) {
-                nearBoss = true;
+            if (e instanceof BarmanEntity && e.isAlive() && e.squaredDistanceTo(player) < 16.0 * 16.0) {
+                return Zone.LOBBY;
             }
         }
-        if (nearBoss) return Zone.BOSS;
-        if (nearTavern) return Zone.LOBBY;
-
         int light = client.world.getLightLevel(player.getBlockPos());
         return light <= 4 ? Zone.DARK : Zone.EXPLORATION;
     }
@@ -283,6 +282,7 @@ public final class MusicController {
         currentTitle = null;
         currentVolume = 1.0f;
         FADING_OUT.clear();
+        combatActive = false;
         currentZone = null;
         candidateZone = null;
         candidateChecks = 0;

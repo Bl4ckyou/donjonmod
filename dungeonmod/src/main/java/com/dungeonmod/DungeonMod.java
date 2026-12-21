@@ -139,6 +139,8 @@ public class DungeonMod implements ModInitializer {
             com.dungeonmod.network.SabreSlashPayload.ID, com.dungeonmod.network.SabreSlashPayload.CODEC);
         net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C().register(
             com.dungeonmod.network.EpeeCooldownPayload.ID, com.dungeonmod.network.EpeeCooldownPayload.CODEC);
+        net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C().register(
+            com.dungeonmod.network.CombatStatePayload.ID, com.dungeonmod.network.CombatStatePayload.CODEC);
 
         net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.registerGlobalReceiver(
             com.dungeonmod.network.JumpStatePayload.ID, (payload, context) -> {
@@ -245,6 +247,7 @@ public class DungeonMod implements ModInitializer {
                 UUID u = newPlayer.getUuid();
                 var oldState = com.dungeonmod.gameplay.PlayerModState.of(oldPlayer);
                 var newState = com.dungeonmod.gameplay.PlayerModState.of(newPlayer);
+                com.dungeonmod.gameplay.CombatStateTracker.resetFor(newPlayer);
                 boolean diedInDungeon = oldPlayer.getServerWorld() != null
                     && com.dungeonmod.worldgen.DungeonWorldManager.isDungeonWorld(oldPlayer.getServerWorld());
                 if (diedInDungeon) {
@@ -525,6 +528,7 @@ public class DungeonMod implements ModInitializer {
                 guideGoblinsHome(server);
             }
             com.dungeonmod.entity.boss.CyclopsCutscene.tick(server);
+            com.dungeonmod.gameplay.CombatStateTracker.tick(server);
         });
 
         // Register cyclops sounds

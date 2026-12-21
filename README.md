@@ -66,7 +66,7 @@ Les musiques d'ambiance sont diffusées côté client en OGG Vorbis (44,1 kHz, `
 - **Lobby / taverne** (overworld ou près de Mira) : *Teller of the Tales*, *Village Consort*, *Suonatore di Liuto*.
 - **Exploration** (donjon éclairé) : *Sovereign*, *Lost Time*, *Touching Moments Three - Deeper*.
 - **Grotte / crypte sombre** (lumière ≤ 4) : *Ossuary 1 - A Beginning*, *Ossuary 5 - Rest*, *Shadowlands 1 - Horizon*.
-- **Boss** (près du Cyclope ou du miniboss gobelin) : *Clash Defiant*, *Volatile Reaction*, *The Descent*.
+- **Combat** (quand des mobs hostiles ciblent réellement le joueur, dégâts récents, avec ~4 s de grâce) : *Clash Defiant*, *Volatile Reaction*, *The Descent*.
 
 **Crédits (CC BY 4.0)** — Musique : *Teller of the Tales*, *Village Consort*, *Suonatore di Liuto*, *Sovereign*, *Lost Time*, *Touching Moments Three - Deeper*, *Ossuary 1 - A Beginning*, *Ossuary 5 - Rest*, *Shadowlands 1 - Horizon*, *Clash Defiant*, *Volatile Reaction*, *The Descent* par **Kevin MacLeod** (incompetech.com), sous licence Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/). Fichiers convertis en OGG Vorbis et intégrés dans `assets/dungeonmod/sounds/music/`.
 

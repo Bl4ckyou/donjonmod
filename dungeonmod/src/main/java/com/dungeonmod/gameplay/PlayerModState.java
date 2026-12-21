@@ -49,6 +49,10 @@ public final class PlayerModState {
     public float heavyPendingDamage;
 
     // ---------- Timers de combat ----------
+    /** Délai de grâce avant la fin de la musique de combat (ticks). */
+    public int combatTicks;
+    /** Dernier état de combat envoyé au client (évite les paquets redondants). */
+    public boolean syncedInCombat;
     public Long flechePauseMs;
     public final List<Long> holyWaterExpirations = new ArrayList<>();
     public long holyWaterLastHeal;

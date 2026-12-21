@@ -85,6 +85,9 @@ public class DungeonModClient implements ClientModInitializer {
                 if (context.client().player != null) SabreAnimationClient.play(context.client().player.getUuid());
             });
         });
+        ClientPlayNetworking.registerGlobalReceiver(com.dungeonmod.network.CombatStatePayload.ID, (payload, context) -> {
+            context.client().execute(() -> MusicController.setCombatActive(payload.inCombat()));
+        });
         ClientPlayNetworking.registerGlobalReceiver(com.dungeonmod.network.EpeeCooldownPayload.ID, (payload, context) -> {
             context.client().execute(() -> {
                 if (context.client().player != null) {
