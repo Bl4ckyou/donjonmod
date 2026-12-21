@@ -40,8 +40,8 @@ public final class CyclopsCutscene {
         BossRoom room = ogre.getRoom();
         if (room == null || !room.isDefined()) return;
 
-        double cx = room.centerX() + 0.5;
-        double cz = room.centerZ() + 0.5;
+        double cx = room.centerX();
+        double cz = room.centerZ();
         double cy = ogre.getY();
         float doorYaw = room.facingYaw();
         double rad = Math.toRadians(doorYaw);

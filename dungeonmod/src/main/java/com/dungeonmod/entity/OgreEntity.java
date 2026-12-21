@@ -156,8 +156,8 @@ public class OgreEntity extends BossEntity
 
     @Override
     public void tickDeathSequence() {
-        double targetX = room.centerX() + 0.5;
-        double targetZ = room.centerZ() + 0.5;
+        double targetX = room.centerX();
+        double targetZ = room.centerZ();
         float targetDoorYaw = room.facingYaw();
         animTimer++;
 
@@ -647,13 +647,12 @@ public class OgreEntity extends BossEntity
             int phase = getPhase();
             int attack = getAttackState();
 
-            if (phase == BossPhase.DEAD && deathStage == 3) {
-                if (prevPhase[0] != 4) {
-                    prevPhase[0] = 4;
-                    return state.setAndContinue(CyclopsAttack.IDLE.toRaw());
-                }
-                return PlayState.CONTINUE;
+            if (phase == BossPhase.DEAD && prevPhase[0] != BossPhase.DEAD) {
+                prevPhase[0] = BossPhase.DEAD; prevAttack[0] = 0;
+                // Joue la chute/assise puis fige la dernière frame (pose assise).
+                return state.setAndContinue(RawAnimation.begin().thenPlayAndHold(CyclopsAttack.DEAD.getName()));
             }
+            if (phase == BossPhase.DEAD) return PlayState.CONTINUE;
             if (phase == BossPhase.IDLE && prevPhase[0] != BossPhase.IDLE) {
                 prevPhase[0] = BossPhase.IDLE; prevAttack[0] = 0;
                 return state.setAndContinue(CyclopsAttack.IDLE.toRaw());
@@ -664,11 +663,6 @@ public class OgreEntity extends BossEntity
                 return state.setAndContinue(CyclopsAttack.WELCOME.toRaw());
             }
             if (phase == BossPhase.WELCOME) return PlayState.CONTINUE;
-            if (phase == BossPhase.DEAD && prevPhase[0] != BossPhase.DEAD) {
-                prevPhase[0] = BossPhase.DEAD; prevAttack[0] = 0;
-                return state.setAndContinue(CyclopsAttack.DEAD.toRaw());
-            }
-            if (phase == BossPhase.DEAD) return PlayState.CONTINUE;
 
             // COMBAT
             if (attack != 0 && attack != prevAttack[0]) {

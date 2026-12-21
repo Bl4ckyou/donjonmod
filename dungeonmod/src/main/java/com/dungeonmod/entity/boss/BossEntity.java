@@ -265,6 +265,9 @@ public abstract class BossEntity extends PathAwareEntity implements GeoEntity {
     @Override
     public void tick() {
         super.tick();
+        // Toute la logique (phases, attaques, mort, bossbar) est serveur-authoritative :
+        // le client ne fait que rendre l'entité et suivre les états synchronisés.
+        if (getWorld().isClient()) return;
         updateBossBar();
         int phase = getPhase();
         if      (phase == BossPhase.IDLE)    tickIdle();

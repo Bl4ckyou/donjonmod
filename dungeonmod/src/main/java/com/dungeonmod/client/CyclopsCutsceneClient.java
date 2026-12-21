@@ -15,7 +15,7 @@ public final class CyclopsCutsceneClient {
 
     public record CameraFrame(Vec3d pos, float yaw, float pitch) {}
 
-    private static final int FADE_IN_TICKS = 6;
+    private static final int BLEND_TICKS = 16;
     private static final int FADE_OUT_TICKS = 10;
     private static final int FADE_BACK_TICKS = 12;
 
@@ -25,6 +25,9 @@ public final class CyclopsCutsceneClient {
     private static int bossEntityId = -1;
     private static Vec3d center = Vec3d.ZERO;
     private static float doorYaw = 0.0f;
+    private static Vec3d startPos = null;
+    private static float startYaw = 0.0f;
+    private static float startPitch = 0.0f;
     private static int fadeBackTicks = 0;
 
     public static void init() {
@@ -48,6 +51,15 @@ public final class CyclopsCutsceneClient {
         SubtitleOverlay.stop();
 
         MinecraftClient client = MinecraftClient.getInstance();
+        if (client.player != null) {
+            startPos = client.player.getEyePos();
+            startYaw = client.player.getYaw();
+            startPitch = client.player.getPitch();
+        } else {
+            startPos = null;
+            startYaw = 0.0f;
+            startPitch = 0.0f;
+        }
         if (client.currentScreen != null) client.setScreen(null);
     }
 
@@ -65,24 +77,23 @@ public final class CyclopsCutsceneClient {
     public static CameraFrame sampleCamera(float tickDelta) {
         if (!active) return null;
 
-        float t = MathHelper.clamp((elapsed + tickDelta) / (float) duration, 0.0f, 1.0f);
+        float elapsedF = elapsed + tickDelta;
+        float t = MathHelper.clamp(elapsedF / (float) duration, 0.0f, 1.0f);
         float eased = t * t * (3.0f - 2.0f * t);
 
         double rad = Math.toRadians(doorYaw);
-        double dirX = -Math.sin(rad);
+        double dirX = -Math.sin(rad);   // centre -> porte
         double dirZ = Math.cos(rad);
-        double sideX = -dirZ;
+        double sideX = -dirZ;           // perpendiculaire
         double sideZ = dirX;
 
-        // Arc de caméra : départ derrière le boss, arrivée côté porte, léger push-in.
-        double angle = Math.toRadians(150.0 - 105.0 * eased);
-        double radius = 4.3 - 0.6 * eased;
-        double along = Math.cos(angle) * radius;
-        double side = Math.sin(angle) * radius;
-        Vec3d camPos = new Vec3d(
-            center.x + dirX * along + sideX * side,
-            center.y + 2.4 + 0.8 * eased,
-            center.z + dirZ * along + sideZ * side);
+        // Cadre cinématique : face/3/4 côté porte, léger travelling latéral et push-in.
+        double along = 2.2 + 0.7 * eased;
+        double lateral = 2.4 - 1.1 * eased;
+        Vec3d cinePos = new Vec3d(
+            center.x + dirX * along + sideX * lateral,
+            center.y + 2.7 + 0.5 * eased,
+            center.z + dirZ * along + sideZ * lateral);
 
         Vec3d focus = center.add(0.0, 1.8, 0.0);
         MinecraftClient client = MinecraftClient.getInstance();
@@ -91,13 +102,27 @@ public final class CyclopsCutsceneClient {
             focus = boss.getLerpedPos(tickDelta).add(0.0, 1.8, 0.0);
         }
 
-        double dx = focus.x - camPos.x;
-        double dy = focus.y - camPos.y;
-        double dz = focus.z - camPos.z;
-        float horizontal = (float) Math.sqrt(dx * dx + dz * dz);
-        float yaw = (float) Math.toDegrees(Math.atan2(dz, dx)) - 90.0f;
-        float pitch = (float) -Math.toDegrees(Math.atan2(dy, horizontal));
-        return new CameraFrame(camPos, yaw, pitch);
+        double dx = focus.x - cinePos.x;
+        double dy = focus.y - cinePos.y;
+        double dz = focus.z - cinePos.z;
+        float horiz = (float) Math.sqrt(dx * dx + dz * dz);
+        float cineYaw = (float) Math.toDegrees(Math.atan2(dz, dx)) - 90.0f;
+        float cinePitch = (float) -Math.toDegrees(Math.atan2(dy, horiz));
+
+        if (startPos == null) {
+            return new CameraFrame(cinePos, cineYaw, cinePitch);
+        }
+
+        // Départ depuis le point de vue du joueur, fondu fluide vers le cadre cinéma.
+        float blendT = MathHelper.clamp(elapsedF / (float) BLEND_TICKS, 0.0f, 1.0f);
+        float blend = blendT * blendT * (3.0f - 2.0f * blendT);
+        Vec3d pos = new Vec3d(
+            MathHelper.lerp(blend, startPos.x, cinePos.x),
+            MathHelper.lerp(blend, startPos.y, cinePos.y),
+            MathHelper.lerp(blend, startPos.z, cinePos.z));
+        float yaw = startYaw + MathHelper.wrapDegrees(cineYaw - startYaw) * blend;
+        float pitch = MathHelper.lerp(blend, startPitch, cinePitch);
+        return new CameraFrame(pos, yaw, pitch);
     }
 
     private static void renderOverlay(DrawContext context) {
@@ -108,10 +133,8 @@ public final class CyclopsCutsceneClient {
         float black = 0.0f;
         float bars = 0.0f;
         if (active) {
-            float fadeIn = MathHelper.clamp(elapsed / (float) FADE_IN_TICKS, 0.0f, 1.0f);
-            float fadeOut = MathHelper.clamp((elapsed - (duration - FADE_OUT_TICKS)) / (float) FADE_OUT_TICKS, 0.0f, 1.0f);
-            black = Math.max(1.0f - fadeIn, fadeOut);
-            bars = MathHelper.clamp(Math.min(elapsed / (float) FADE_IN_TICKS,
+            black = MathHelper.clamp((elapsed - (duration - FADE_OUT_TICKS)) / (float) FADE_OUT_TICKS, 0.0f, 1.0f);
+            bars = MathHelper.clamp(Math.min(elapsed / (float) BLEND_TICKS,
                 (duration - elapsed) / (float) FADE_OUT_TICKS), 0.0f, 1.0f);
         } else if (fadeBackTicks > 0) {
             black = fadeBackTicks / (float) FADE_BACK_TICKS;
