@@ -16,10 +16,10 @@ Scripts pratiques à la racine de `dungeonmod/` :
 
 | Script | Rôle |
 |---|---|
-| `run_client.py` | Lance le client ; se connecte automatiquement au serveur local s'il écoute déjà (sinon lancement normal) |
+| `run_client.py` | Lance le client avec le pseudo dev `DevDungeon` ; se connecte automatiquement au serveur local s'il écoute déjà (sinon lancement normal) |
 | `clean_build.py` | Lance un `clean build` complet |
 | `ouvrir_donjon.py [seed]` | Génère `dungeon_viz.html` et valide la structure |
-| `run_server.py` | Lance le serveur dédié de test (`online-mode=false`, auto-acceptation EULA) |
+| `run_server.py` | Lance le serveur dédié de test (`online-mode=false`, auto-acceptation EULA, auto-op de `DevDungeon` niveau 4) |
 | `test_algo.py [n]` | Harnais de régression de la génération (100 % attendu) |
 | `check_nbt.py` | Vérifie les ports violet/blanc de quelques structures |
 

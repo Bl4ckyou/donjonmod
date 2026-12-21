@@ -45,6 +45,7 @@ tasks.withType(JavaCompile).configureEach {
 loom {
 	runs {
 		client {
+			programArgs "--username", project.dev_username
 			def quickPlay = findProperty("dungeon.quickPlayMultiplayer")
 			if (quickPlay != null && !quickPlay.toString().trim().isEmpty()) {
 				programArgs "--quickPlayMultiplayer", quickPlay.toString().trim()
