@@ -34,27 +34,25 @@ public class LivingEntityRendererMixin {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.player == null || client.player.squaredDistanceTo(entity) > DISPLAY_RANGE_SQ) return;
 
-        boolean fullInfo = CustomItemName.wears(client.player, 3, Items.CHAINMAIL_HELMET, "Casque du chasseur");
-        if (fullInfo) {
-            String displayName = entity.getDisplayName().getString();
-            int suffix = displayName.indexOf(" \u00a7c");
-            if (suffix >= 0) displayName = displayName.substring(0, suffix);
+        // Hors casque du chasseur, on respecte le comportement vanilla : pas de
+        // nom forcé pour tous les monstres (les gobelins ont customNameVisible=false).
+        if (!CustomItemName.wears(client.player, 3, Items.CHAINMAIL_HELMET, "Casque du chasseur")) return;
 
-            float hp = entity.getHealth();
-            float dmg = 1;
-            if (entity.hasCustomName() && entity.getCustomName().getString().contains("Gobelin")) {
-                dmg = 2;
-            } else {
-                var dmgAttr = entity.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.ATTACK_DAMAGE);
-                if (dmgAttr != null) dmg = (float) dmgAttr.getValue();
-            }
-            state.displayName = Text.literal(displayName
-                + " \u00a7c" + Math.round(hp / 2.0f) + "\u2764"
-                + " \u00a7e" + String.format(Locale.ROOT, "%.1f", dmg / 2.0f) + "\u2764");
+        String displayName = entity.getDisplayName().getString();
+        int suffix = displayName.indexOf(" \u00a7c");
+        if (suffix >= 0) displayName = displayName.substring(0, suffix);
+
+        float hp = entity.getHealth();
+        float dmg = 1;
+        if (entity.hasCustomName() && entity.getCustomName().getString().contains("Gobelin")) {
+            dmg = 2;
         } else {
-            state.displayName = entity.getDisplayName();
+            var dmgAttr = entity.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.ATTACK_DAMAGE);
+            if (dmgAttr != null) dmg = (float) dmgAttr.getValue();
         }
-
+        state.displayName = Text.literal(displayName
+            + " \u00a7c" + Math.round(hp / 2.0f) + "\u2764"
+            + " \u00a7e" + String.format(Locale.ROOT, "%.1f", dmg / 2.0f) + "\u2764");
         if (state.nameLabelPos == null) {
             state.nameLabelPos = entity.getAttachments()
                 .getPointNullable(EntityAttachmentType.NAME_TAG, 0, entity.getLerpedYaw(tickDelta));
