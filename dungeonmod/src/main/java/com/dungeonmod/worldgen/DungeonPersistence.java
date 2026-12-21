@@ -1,0 +1,175 @@
+package com.dungeonmod.worldgen;
+
+import com.dungeonmod.DungeonMod;
+import com.dungeonmod.loot.RoomRewardManager;
+import com.dungeonmod.worldgen.DungeonPlacer.SpecialRoomEntry;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.NbtList;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.WorldSavePath;
+import net.minecraft.util.math.BlockPos;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Map;
+import java.util.UUID;
+
+/** Sauvegarde/restauration sur disque de l'état du dernier donjon généré. */
+final class DungeonPersistence {
+
+    private static final String SAVE_FILE = "dungeonmod_last.nbt";
+
+    private DungeonPersistence() {}
+
+    private static Path getSaveFile(MinecraftServer server) {
+        return server.getSavePath(WorldSavePath.ROOT).resolve(SAVE_FILE);
+    }
+
+    static void save(MinecraftServer server) {
+        try {
+            NbtCompound root = new NbtCompound();
+            root.putLong("seed", DungeonPlacer.lastSeed);
+            root.putInt("originX", DungeonPlacer.lastOriginX);
+            root.putInt("originY", DungeonPlacer.lastOriginY);
+            root.putInt("originZ", DungeonPlacer.lastOriginZ);
+            root.putInt("departX", DungeonPlacer.lastDepartX);
+            root.putInt("departZ", DungeonPlacer.lastDepartZ);
+
+            NbtList rooms = new NbtList();
+            for (SpecialRoomEntry sr : DungeonPlacer.lastSpecialRooms) {
+                NbtCompound t = new NbtCompound();
+                t.putInt("x", sr.worldX);
+                t.putInt("z", sr.worldZ);
+                t.putInt("type", sr.type);
+                t.putInt("y", sr.teleportY);
+                rooms.add(t);
+            }
+            root.put("rooms", rooms);
+
+            NbtList goblins = new NbtList();
+            for (Map.Entry<UUID, Identifier> e : DungeonMod.zombieTextures.entrySet()) {
+                NbtCompound g = new NbtCompound();
+                g.putUuid("uuid", e.getKey());
+                g.putString("tex", e.getValue().toString());
+                BlockPos sp = DungeonMod.zombieSpawns.get(e.getKey());
+                if (sp != null) {
+                    g.putInt("sx", sp.getX());
+                    g.putInt("sy", sp.getY());
+                    g.putInt("sz", sp.getZ());
+                }
+                goblins.add(g);
+            }
+            root.put("goblins", goblins);
+
+            // Positions des puits (compas réparé) — persistées pour survivre à un relog
+            NbtList puits = new NbtList();
+            for (BlockPos p : DungeonPlacer.lastPuitPositions) {
+                NbtCompound t = new NbtCompound();
+                t.putInt("x", p.getX());
+                t.putInt("y", p.getY());
+                t.putInt("z", p.getZ());
+                puits.add(t);
+            }
+            root.put("puits", puits);
+
+            // Buff d'ancre cumulé des gobelins (+30 % par ancre posée)
+            root.putInt("goblinBuffStacks", DungeonMod.goblinBuffStacks);
+            root.putInt("goblinKillCount", DungeonMod.goblinKillCount);
+
+            // Gobelins morts à respawn (positions)
+            NbtList deadGoblins = new NbtList();
+            for (Map.Entry<BlockPos, Boolean> e : DungeonMod.deadGoblins.entrySet()) {
+                NbtCompound t = new NbtCompound();
+                t.putInt("x", e.getKey().getX());
+                t.putInt("y", e.getKey().getY());
+                t.putInt("z", e.getKey().getZ());
+                t.putBoolean("thrower", e.getValue());
+                deadGoblins.add(t);
+            }
+            root.put("deadGoblins", deadGoblins);
+
+            // Salles déjà récompensées (coffre de salle M) — persiste pour ne pas respawn
+            root.put("roomRewards", RoomRewardManager.writeToNbt());
+
+            NbtIo.write(root, getSaveFile(server));
+        } catch (Exception e) {
+            System.out.println("[DungeonPlacer] Échec sauvegarde disque: " + e.getMessage());
+        }
+    }
+
+    static boolean load(MinecraftServer server) {
+        try {
+            Path file = getSaveFile(server);
+            if (!Files.exists(file)) return false;
+            NbtCompound root = NbtIo.read(file);
+            DungeonPlacer.lastSeed = root.getLong("seed");
+            DungeonPlacer.lastOriginX = root.getInt("originX");
+            DungeonPlacer.lastOriginY = root.getInt("originY");
+            DungeonPlacer.lastOriginZ = root.getInt("originZ");
+            DungeonPlacer.lastDepartX = root.getInt("departX");
+            DungeonPlacer.lastDepartZ = root.getInt("departZ");
+
+            DungeonPlacer.lastSpecialRooms.clear();
+            DungeonPlacer.lastBib2Positions.clear();
+            DungeonPlacer.lastPuitPositions.clear();
+
+            NbtList rooms = root.getList("rooms", 10);
+            for (int i = 0; i < rooms.size(); i++) {
+                NbtCompound t = rooms.getCompound(i);
+                int teleportY = t.contains("y") ? t.getInt("y") : -1;
+                DungeonPlacer.lastSpecialRooms.add(
+                    new SpecialRoomEntry(t.getInt("x"), t.getInt("z"), teleportY, t.getInt("type")));
+            }
+
+            NbtList goblins = root.getList("goblins", 10);
+            for (int i = 0; i < goblins.size(); i++) {
+                NbtCompound g = goblins.getCompound(i);
+                UUID uuid = g.getUuid("uuid");
+                String tex = g.getString("tex");
+                if (uuid == null || tex.isEmpty()) continue;
+                DungeonMod.customZombies.add(uuid);
+                DungeonMod.zombieTextures.put(uuid, Identifier.of(tex));
+                if (g.contains("sx")) {
+                    DungeonMod.zombieSpawns.put(uuid, new BlockPos(g.getInt("sx"), g.getInt("sy"), g.getInt("sz")));
+                }
+            }
+
+            if (root.contains("puits")) {
+                NbtList puits = root.getList("puits", 10);
+                for (int i = 0; i < puits.size(); i++) {
+                    NbtCompound t = puits.getCompound(i);
+                    DungeonPlacer.lastPuitPositions.add(new BlockPos(t.getInt("x"), t.getInt("y"), t.getInt("z")));
+                }
+            }
+
+            if (root.contains("roomRewards")) {
+                RoomRewardManager.readFromNbt(root.getList("roomRewards", 10));
+            }
+            if (root.contains("goblinBuffStacks")) {
+                DungeonMod.goblinBuffStacks = root.getInt("goblinBuffStacks");
+            }
+            if (root.contains("goblinKillCount")) {
+                DungeonMod.goblinKillCount = root.getInt("goblinKillCount");
+            }
+
+            DungeonMod.deadGoblins.clear();
+            if (root.contains("deadGoblins")) {
+                NbtList deadG = root.getList("deadGoblins", 10);
+                for (int i = 0; i < deadG.size(); i++) {
+                    NbtCompound t = deadG.getCompound(i);
+                    DungeonMod.deadGoblins.put(
+                        new BlockPos(t.getInt("x"), t.getInt("y"), t.getInt("z")),
+                        t.getBoolean("thrower"));
+                }
+            }
+
+            DungeonPlacer.hasGenerated = true;
+            return true;
+        } catch (Exception e) {
+            System.out.println("[DungeonPlacer] Échec chargement disque: " + e.getMessage());
+            return false;
+        }
+    }
+}

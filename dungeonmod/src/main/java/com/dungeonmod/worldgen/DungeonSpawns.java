@@ -1,0 +1,242 @@
+package com.dungeonmod.worldgen;
+
+import com.dungeonmod.DungeonMod;
+import com.dungeonmod.entity.GoblinMinibossEntity;
+import com.dungeonmod.entity.OgreEntity;
+import com.dungeonmod.entity.StoneThrowerGoblinEntity;
+import com.dungeonmod.loot.RoomRewardManager;
+import com.dungeonmod.worldgen.DungeonGenerator.Point;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.SlabBlock;
+import net.minecraft.entity.EntityType;
+import net.minecraft.entity.attribute.EntityAttributes;
+import net.minecraft.entity.mob.ZombieEntity;
+import net.minecraft.registry.tag.BlockTags;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.math.BlockPos;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/** Spawn des entités et enregistrement des récompenses de salles d'un donjon généré. */
+final class DungeonSpawns {
+
+    private static final int CELL = StructureLibrary.CELL;
+
+    private DungeonSpawns() {}
+
+    static void spawnGoblins(ServerWorld world, List<RoomCell> cells, int ox, int oy, int oz,
+                             Set<Point> p2M5Cells, int startX, int startY,
+                             Set<Point> p1MonsterCells, Set<Point> p2MonsterCells,
+                             Point p1PrisonAdjacent) {
+        Map<BlockPos, String> p2KeyRooms = pickP2KeyRooms(world, cells, ox, oy, oz, startX, startY, p2MonsterCells);
+
+        for (RoomCell rc : cells) {
+            if (rc.level != 0) continue;
+            int wx = ox + rc.cx * CELL;
+            int wz = oz + rc.cz * CELL;
+            BlockPos roomCorner = new BlockPos(wx, oy, wz);
+            Point gp = new Point(rc.cx + startX, rc.cz + startY);
+            boolean isP2 = p2MonsterCells.contains(gp);
+
+            if (isMonsterRoom(rc.typeKey)) {
+                String lootKey = "M";
+                if (p1PrisonAdjacent != null && gp.equals(p1PrisonAdjacent)) {
+                    lootKey = "M2_PRISON";
+                } else if ("M5".equals(rc.typeKey) && !p2M5Cells.contains(gp)) {
+                    lootKey = "M5_P1";
+                } else if (isP2 && p2KeyRooms.containsKey(roomCorner)) {
+                    lootKey = p2KeyRooms.get(roomCorner);
+                }
+                RoomRewardManager.registerRoom(roomCorner, lootKey);
+            }
+
+            if ("M1".equals(rc.typeKey) || "M2".equals(rc.typeKey)) {
+                int normals = 3 + (isP2 ? 2 : 0);
+                for (int i = 0; i < normals; i++) spawnNormalAt(world, wx, wz, oy, roomCorner);
+            } else if ("M5".equals(rc.typeKey)) {
+                spawnMiniboss(world, rc, wx, wz, oy, roomCorner, isP2);
+            } else if ("Ogre".equals(rc.typeKey)) {
+                spawnOgre(world, rc, wx, wz, oy);
+            } else if ("M3".equals(rc.typeKey) || "M4".equals(rc.typeKey)) {
+                int normals = 2 + (isP2 ? ("M3".equals(rc.typeKey) ? 2 : 1) : 0);
+                int throwers = 2 + (isP2 ? 1 : 0);
+                for (int i = 0; i < normals; i++) spawnNormalAt(world, wx, wz, oy, roomCorner);
+                for (int i = 0; i < throwers; i++) spawnThrowerOnPlatform(world, wx, wz, oy, roomCorner);
+            }
+        }
+    }
+
+    private static boolean isMonsterRoom(String typeKey) {
+        return "M1".equals(typeKey) || "M2".equals(typeKey) || "M3".equals(typeKey)
+            || "M4".equals(typeKey) || "M5".equals(typeKey);
+    }
+
+    /** Tirage P2 : deux salles M distinctes reçoivent chacune une clé. */
+    private static Map<BlockPos, String> pickP2KeyRooms(ServerWorld world, List<RoomCell> cells, int ox, int oy, int oz,
+                                                        int startX, int startY, Set<Point> p2MonsterCells) {
+        List<RoomCell> candidates = new ArrayList<>();
+        for (RoomCell rc : cells) {
+            if (rc.level != 0 || !isMonsterRoom(rc.typeKey)) continue;
+            if (p2MonsterCells.contains(new Point(rc.cx + startX, rc.cz + startY))) candidates.add(rc);
+        }
+        Collections.shuffle(candidates, new java.util.Random());
+
+        Map<BlockPos, String> keyRooms = new HashMap<>();
+        if (!candidates.isEmpty()) {
+            RoomCell k1 = candidates.get(0);
+            keyRooms.put(new BlockPos(ox + k1.cx * CELL, oy, oz + k1.cz * CELL), "M_P2_Key1");
+        }
+        if (candidates.size() >= 2) {
+            RoomCell k2 = candidates.get(1);
+            keyRooms.put(new BlockPos(ox + k2.cx * CELL, oy, oz + k2.cz * CELL), "M_P2_Key2");
+        }
+        return keyRooms;
+    }
+
+    private static void spawnMiniboss(ServerWorld world, RoomCell rc, int wx, int wz, int oy,
+                                      BlockPos roomCorner, boolean isP2) {
+        int rx = StructureLibrary.rotateX(4, 4, rc.rot);
+        int rz = StructureLibrary.rotateZ(4, 4, rc.rot);
+        double bx = wx + rx + 0.5, bz = wz + rz + 0.5;
+        var boss = new GoblinMinibossEntity(GoblinMinibossEntity.TYPE, world);
+        boss.setPosition(bx, oy + 1.0, bz);
+        boss.setPersistent();
+        boss.setCustomName(Text.literal("§cMiniboss Gobelin"));
+        boss.setCustomNameVisible(false);
+        boss.setRoomAnchor(wx + CELL / 2.0, oy, wz + CELL / 2.0);
+        world.spawnEntity(boss);
+        RoomRewardManager.registerMob(roomCorner, boss.getUuid(), new BlockPos((int) bx, oy + 1, (int) bz));
+
+        if (isP2) {
+            for (int i = 0; i < 5; i++) spawnNormalAt(world, wx, wz, oy, roomCorner);
+        }
+    }
+
+    private static void spawnOgre(ServerWorld world, RoomCell rc, int wx, int wz, int oy) {
+        int rx = StructureLibrary.rotateX(4, 4, rc.rot);
+        int rz = StructureLibrary.rotateZ(4, 4, rc.rot);
+        var ogre = new OgreEntity(OgreEntity.TYPE, world);
+        ogre.setPosition(wx + rx + 0.5, oy + 1.0, wz + rz + 0.5);
+        ogre.setPersistent();
+        ogre.setCustomName(Text.literal("§eCyclope"));
+        ogre.setCustomNameVisible(false);
+        int[] ports = StructureLibrary.getWorldPorts(rc.typeKey, rc.rot);
+        // ports: 0=Est(+X), 1=Sud(+Z), 2=Ouest(-X), 3=Nord(-Z) -> yaw Minecraft.
+        float facing = ports.length > 0 ? ports[0] * 90.0f - 90.0f : 0f;
+        ogre.setRoom(wx, wx + CELL, wz, wz + CELL, facing);
+        world.spawnEntity(ogre);
+    }
+
+    /** Spot aléatoire : bloc d'air à oy+yLevel avec un bloc solide en dessous. */
+    private static BlockPos findRandomSpawnSpot(ServerWorld world, int wx, int wz, int oy, int yLevel) {
+        for (int attempt = 0; attempt < 40; attempt++) {
+            int rx = wx + world.random.nextInt(CELL);
+            int rz = wz + world.random.nextInt(CELL);
+            BlockPos p = new BlockPos(rx, oy + yLevel, rz);
+            if (!world.getBlockState(p).isAir()) continue;
+            if (world.getBlockState(p.down()).isAir()) continue;
+            return p;
+        }
+        return null;
+    }
+
+    /** Gobelin normal sur un spot aléatoire au sol, 1 bloc au-dessus du sol. */
+    private static void spawnNormalAt(ServerWorld world, int wx, int wz, int oy, BlockPos roomCorner) {
+        BlockPos spot = findRandomSpawnSpot(world, wx, wz, oy, 1);
+        if (spot == null) return;
+        double mx = spot.getX() + 0.5, mz = spot.getZ() + 0.5;
+        RoomRewardManager.registerMob(roomCorner,
+            spawnNormalGoblin(world, mx, oy + 2.0, mz),
+            new BlockPos((int) mx, oy + 2, (int) mz));
+    }
+
+    /**
+     * Cherche la plateforme de la salle M : dalle en bois (spruce_slab) à la
+     * hauteur oy+3 avec de l'air au-dessus. Les dalles andesite/stone à la
+     * même hauteur (escaliers, bords) sont exclues.
+     */
+    private static BlockPos findPlatformSpot(ServerWorld world, int wx, int wz, int oy) {
+        for (int attempt = 0; attempt < 60; attempt++) {
+            int rx = wx + world.random.nextInt(CELL);
+            int rz = wz + world.random.nextInt(CELL);
+            BlockPos plat = new BlockPos(rx, oy + 3, rz);
+            BlockState st = world.getBlockState(plat);
+            if (!(st.getBlock() instanceof SlabBlock)) continue;
+            if (!st.isIn(BlockTags.WOODEN_SLABS)) continue;
+            if (!world.getBlockState(plat.up()).isAir()) continue;
+            return plat;
+        }
+        return null;
+    }
+
+    /** Lanceur posé sur la plateforme réelle de la salle. */
+    private static void spawnThrowerOnPlatform(ServerWorld world, int wx, int wz, int oy, BlockPos roomCorner) {
+        BlockPos plat = findPlatformSpot(world, wx, wz, oy);
+        if (plat == null) return;
+        double px = plat.getX() + 0.5, pz = plat.getZ() + 0.5;
+        int py = plat.getY() + 1;
+        RoomRewardManager.registerMob(roomCorner,
+            spawnStoneThrower(world, px, py, pz),
+            new BlockPos((int) px, py, (int) pz));
+    }
+
+    private static UUID spawnNormalGoblin(ServerWorld world, double x, double y, double z) {
+        var zombie = new ZombieEntity(EntityType.ZOMBIE, world);
+        zombie.setPosition(x, y, z);
+        zombie.setPersistent();
+        zombie.setCustomName(Text.literal("§aGobelin"));
+        zombie.setCustomNameVisible(false);
+
+        var attr = zombie.getAttributeInstance(EntityAttributes.FOLLOW_RANGE);
+        if (attr != null) attr.setBaseValue(5.0);
+        double buff = DungeonMod.goblinBuffMultiplier();
+        var hpAttr = zombie.getAttributeInstance(EntityAttributes.MAX_HEALTH);
+        if (hpAttr != null) { hpAttr.setBaseValue(10.0 * buff); zombie.setHealth((float) (10.0 * buff)); }
+        var dmgAttr = zombie.getAttributeInstance(EntityAttributes.ATTACK_DAMAGE);
+        if (dmgAttr != null) dmgAttr.setBaseValue(2.0 * buff);
+        var speedAttr = zombie.getAttributeInstance(EntityAttributes.MOVEMENT_SPEED);
+        if (speedAttr != null) speedAttr.setBaseValue(speedAttr.getBaseValue() * 1.4);
+
+        registerGoblin(zombie.getUuid(), x, y, z, "textures/entity/goblin_1.png");
+        zombie.addCommandTag("dg_" + (int) x + "_" + (int) y + "_" + (int) z);
+        world.spawnEntity(zombie);
+        return zombie.getUuid();
+    }
+
+    private static UUID spawnStoneThrower(ServerWorld world, double x, double y, double z) {
+        var goblin = new StoneThrowerGoblinEntity(StoneThrowerGoblinEntity.THROWER_TYPE, world);
+        goblin.setPosition(x, y, z);
+        goblin.setPersistent();
+        goblin.setCustomName(Text.literal("§aGobelin"));
+        goblin.setCustomNameVisible(false);
+
+        var attr = goblin.getAttributeInstance(EntityAttributes.FOLLOW_RANGE);
+        if (attr != null) attr.setBaseValue(8.0);
+        double buff = DungeonMod.goblinBuffMultiplier();
+        var hpAttr = goblin.getAttributeInstance(EntityAttributes.MAX_HEALTH);
+        if (hpAttr != null) { hpAttr.setBaseValue(14.0 * buff); goblin.setHealth((float) (14.0 * buff)); }
+        var dmgAttr = goblin.getAttributeInstance(EntityAttributes.ATTACK_DAMAGE);
+        if (dmgAttr != null) dmgAttr.setBaseValue(dmgAttr.getBaseValue() * buff);
+
+        goblin.setPlatformPos(new BlockPos((int) x, (int) y, (int) z));
+
+        registerGoblin(goblin.getUuid(), x, y, z, "textures/entity/goblin_2.png");
+        goblin.addCommandTag("dg_" + (int) x + "_" + (int) y + "_" + (int) z);
+        world.spawnEntity(goblin);
+        return goblin.getUuid();
+    }
+
+    private static void registerGoblin(UUID uuid, double x, double y, double z, String texturePath) {
+        DungeonMod.customZombies.add(uuid);
+        DungeonMod.zombieTextures.put(uuid, Identifier.of("dungeonmod", texturePath));
+        DungeonMod.zombieSpawns.put(uuid, new BlockPos((int) x, (int) y, (int) z));
+    }
+}
