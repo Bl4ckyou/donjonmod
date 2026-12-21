@@ -67,14 +67,10 @@ public class GaspardEntity extends BaseNpcEntity implements NpcShopProvider {
             ServerPlayNetworking.send(sp, new com.dungeonmod.network.SubtitlePayload(getNpcName(), com.dungeonmod.client.dialogue.GaspardDialogue.NO_MORE_CONSEIL, false));
             return;
         }
+        prepareDialogue(sp);
         // First meeting always shown regardless of beer
         if (!hasTalked) {
-            hasTalked = true;
-            setCustomName(net.minecraft.text.Text.literal(getNpcName()));
-            var lines = new java.util.ArrayList<String>();
-            lines.addAll(getFirstMeetingLines());
-            lines.addAll(getStandardPromptLines());
-            sendSubtitles(sp, lines);
+            sendFirstMeeting(sp);
             return;
         }
         boolean hasBeer = false;
@@ -91,7 +87,7 @@ public class GaspardEntity extends BaseNpcEntity implements NpcShopProvider {
             ServerPlayNetworking.send(sp, new com.dungeonmod.network.SubtitlePayload(getNpcName(), com.dungeonmod.client.dialogue.GaspardDialogue.NO_BEER, false));
             return;
         }
-        super.startDialogue(player);
+        sendPrompt(sp);
     }
 
     @Override

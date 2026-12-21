@@ -1,6 +1,5 @@
 package com.dungeonmod.item;
 
-import com.dungeonmod.DungeonMod;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;

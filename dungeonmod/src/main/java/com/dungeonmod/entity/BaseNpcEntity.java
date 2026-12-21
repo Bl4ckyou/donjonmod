@@ -3,6 +3,7 @@ package com.dungeonmod.entity;
 import com.dungeonmod.DungeonMod;
 import com.dungeonmod.network.SubtitlePayload;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.ai.goal.LookAtEntityGoal;
 import net.minecraft.entity.damage.DamageSource;
@@ -10,6 +11,7 @@ import net.minecraft.entity.mob.ZombieEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.text.Text;
 import net.minecraft.world.World;
 
@@ -22,6 +24,9 @@ public abstract class BaseNpcEntity extends ZombieEntity {
     protected int dialogueCooldown = 0;
     public boolean wasFar = false;
     private int trackTick = 0;
+    // Position verrouillée : un PNJ reste toujours exactement là où il est apparu.
+    private boolean anchorSet = false;
+    private double anchorX, anchorY, anchorZ;
 
     public abstract String getNpcName();
     public abstract List<String> getFirstMeetingLines();
@@ -53,7 +58,15 @@ public abstract class BaseNpcEntity extends ZombieEntity {
 
     @Override
     public void tick() {
+        if (!getWorld().isClient() && !anchorSet) {
+            anchorX = getX();
+            anchorY = getY();
+            anchorZ = getZ();
+            anchorSet = true;
+        }
         super.tick();
+        if (!getWorld().isClient()) lockToAnchor();
+
         if (dialogueCooldown > 0) dialogueCooldown--;
         trackTick++;
         if (trackTick >= 40) { // toutes les 2 secondes
@@ -63,6 +76,24 @@ public abstract class BaseNpcEntity extends ZombieEntity {
                 if (nearest == null) wasFar = true;
             }
         }
+    }
+
+    private void lockToAnchor() {
+        setVelocity(Vec3d.ZERO);
+        fallDistance = 0;
+        if (getX() != anchorX || getY() != anchorY || getZ() != anchorZ) {
+            setPosition(anchorX, anchorY, anchorZ);
+        }
+    }
+
+    @Override
+    public boolean isPushable() {
+        return false;
+    }
+
+    @Override
+    public void pushAwayFrom(Entity entity) {
+        // PNJ immuables : aucune poussée (joueurs, mobs, explosions…).
     }
 
     @Override
@@ -81,27 +112,36 @@ public abstract class BaseNpcEntity extends ZombieEntity {
 
     protected void startDialogue(PlayerEntity player) {
         if (!(player instanceof ServerPlayerEntity sp)) return;
+        prepareDialogue(sp);
+        if (!hasTalked) {
+            sendFirstMeeting(sp);
+            return;
+        }
+        sendPrompt(sp);
+    }
+
+    /** Cooldown anti-spam + mémorisation du marchand associé pour la boutique. */
+    protected void prepareDialogue(ServerPlayerEntity sp) {
         dialogueCooldown = 60;
         if (this instanceof NpcShopProvider) {
             DungeonMod.npcShopCache.put(sp.getUuid(), this.getUuid());
         }
+    }
 
-        if (!hasTalked) {
-            hasTalked = true;
-            setCustomName(Text.literal(getNpcName()));
-            var lines = new java.util.ArrayList<String>();
-            lines.addAll(getFirstMeetingLines());
-            lines.addAll(getStandardPromptLines());
-            sendSubtitles(sp, lines);
-            return;
-        }
+    protected void sendFirstMeeting(ServerPlayerEntity sp) {
+        hasTalked = true;
+        setCustomName(Text.literal(getNpcName()));
+        var lines = new java.util.ArrayList<String>(getFirstMeetingLines());
+        lines.addAll(getStandardPromptLines());
+        sendSubtitles(sp, lines);
+    }
 
+    protected void sendPrompt(ServerPlayerEntity sp) {
         sendSubtitles(sp, getStandardPromptLines());
     }
 
-    public boolean checkReturn(PlayerEntity player) {
+    public boolean checkReturn() {
         boolean far = wasFar;
-
         wasFar = false;
         return far;
     }

@@ -45,21 +45,15 @@ public class BarmanEntity extends BaseNpcEntity implements NpcShopProvider {
     @Override
     protected void startDialogue(PlayerEntity player) {
         if (!(player instanceof ServerPlayerEntity sp)) return;
-        dialogueCooldown = 60;
-        DungeonMod.npcShopCache.put(sp.getUuid(), this.getUuid());
+        prepareDialogue(sp);
 
         if (!hasTalked) {
-            hasTalked = true;
-            setCustomName(net.minecraft.text.Text.literal(getNpcName()));
-            checkReturn(player); // initialise lastTalkPos sans incrémenter
-            var lines = new java.util.ArrayList<String>();
-            lines.addAll(getFirstMeetingLines());
-            lines.addAll(getStandardPromptLines());
-            sendSubtitles(sp, lines);
+            sendFirstMeeting(sp);
+            checkReturn();
             return;
         }
 
-        boolean returned = checkReturn(player);
+        boolean returned = checkReturn();
         if (returned) returnCount++;
 
         if (returned && (returnCount == 1 || returnCount == 2)) {

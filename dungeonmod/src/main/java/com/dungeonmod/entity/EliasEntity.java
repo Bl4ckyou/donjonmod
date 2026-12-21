@@ -37,15 +37,10 @@ public class EliasEntity extends BaseNpcEntity {
     @Override
     protected void startDialogue(PlayerEntity player) {
         if (!(player instanceof ServerPlayerEntity sp)) return;
-        dialogueCooldown = 60;
+        prepareDialogue(sp);
 
         if (!hasTalked) {
-            hasTalked = true;
-            setCustomName(net.minecraft.text.Text.literal(getNpcName()));
-            var lines = new java.util.ArrayList<String>();
-            lines.addAll(getFirstMeetingLines());
-            lines.addAll(getStandardPromptLines());
-            sendSubtitles(sp, lines);
+            sendFirstMeeting(sp);
             // Give a fiole on first meeting
             var fiole = com.dungeonmod.ModItems.get("fiole");
             if (fiole != null) {
@@ -57,6 +52,6 @@ public class EliasEntity extends BaseNpcEntity {
             return;
         }
 
-        sendSubtitles(sp, getStandardPromptLines());
+        sendPrompt(sp);
     }
 }
