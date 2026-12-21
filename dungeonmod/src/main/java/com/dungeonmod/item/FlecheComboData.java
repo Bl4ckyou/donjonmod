@@ -29,6 +29,10 @@ public class FlecheComboData {
         COMBO_DATA.clear();
     }
 
+    public static void clearPlayer(UUID uuid) {
+        COMBO_DATA.remove(uuid);
+    }
+
     public static FlecheComboData getCombo(PlayerEntity player) {
         return COMBO_DATA.computeIfAbsent(player.getUuid(), k -> new FlecheComboData());
     }

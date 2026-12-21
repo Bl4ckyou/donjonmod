@@ -38,6 +38,7 @@ public final class ArmorEffects {
     public static final Identifier VOYAGEUR_SPEED_ID = Identifier.of("dungeonmod", "voyageur_speed_boost");
     public static final Map<UUID, Long> hunterCooldown = new java.util.concurrent.ConcurrentHashMap<>();
     public static final Map<UUID, Boolean> hadHunterLegs = new java.util.concurrent.ConcurrentHashMap<>();
+    public static final Map<UUID, Boolean> wasProne = new java.util.concurrent.ConcurrentHashMap<>();
     public static final Map<UUID, BlockPos> torchLightPositions = new HashMap<>();
     public static final java.util.Set<java.util.UUID> capeJumpHeld = java.util.concurrent.ConcurrentHashMap.newKeySet();
     public static final double CAPE_DIVE_SPEED = -3.5;
@@ -48,6 +49,7 @@ public final class ArmorEffects {
         HeavyArmorEffects.clearPlayer(uuid);
         hunterCooldown.remove(uuid);
         hadHunterLegs.remove(uuid);
+        wasProne.remove(uuid);
         healthSet.remove(uuid);
         minerLightPositions.remove(uuid);
         torchLightPositions.remove(uuid);
@@ -62,6 +64,7 @@ public final class ArmorEffects {
         voyageurSpeedSet.clear();
         hunterCooldown.clear();
         hadHunterLegs.clear();
+        wasProne.clear();
         torchLightPositions.clear();
         HeavyArmorEffects.clearAll();
         capeJumpHeld.clear();

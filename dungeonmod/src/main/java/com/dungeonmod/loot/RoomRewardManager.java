@@ -70,13 +70,18 @@ public final class RoomRewardManager {
         while (it.hasNext()) {
             var e = it.next();
             BlockPos room = e.getKey();
-            if (REWARDED_ROOMS.contains(room)) { it.remove(); continue; }
+            if (REWARDED_ROOMS.contains(room)) {
+                it.remove();
+                ROOM_LOOT_KEYS.remove(room);
+                continue;
+            }
             Set<UUID> mobs = e.getValue();
             mobs.removeIf(uuid -> isDefinitivelyDead(world, uuid));
             if (mobs.isEmpty()) {
                 if (!world.isChunkLoaded(room.getX() >> 4, room.getZ() >> 4)) continue;
                 it.remove();
                 spawnRewardChest(world, room);
+                ROOM_LOOT_KEYS.remove(room);
             }
         }
     }
@@ -90,16 +95,28 @@ public final class RoomRewardManager {
         var ent = world.getEntity(uuid);
         if (ent != null) {
             MISSING_TICKS.remove(uuid);
-            return !ent.isAlive();
+            if (!ent.isAlive()) {
+                MOB_POS.remove(uuid);
+                return true;
+            }
+            return false;
         }
         BlockPos pos = MOB_POS.get(uuid);
-        if (pos == null) return true;
+        if (pos == null) {
+            MISSING_TICKS.remove(uuid);
+            return true;
+        }
         if (!world.isChunkLoaded(pos.getX() >> 4, pos.getZ() >> 4)) {
             MISSING_TICKS.remove(uuid);
             return false;
         }
         int ticks = MISSING_TICKS.merge(uuid, 1, Integer::sum);
-        return ticks >= MISSING_DEAD_TICKS;
+        if (ticks >= MISSING_DEAD_TICKS) {
+            MISSING_TICKS.remove(uuid);
+            MOB_POS.remove(uuid);
+            return true;
+        }
+        return false;
     }
 
     private static void spawnRewardChest(ServerWorld world, BlockPos roomCorner) {

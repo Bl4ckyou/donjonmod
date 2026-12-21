@@ -20,7 +20,11 @@ public class DarkBuffMixin {
         if (player.getWorld().isClient()) return;
         if (!(target instanceof LivingEntity living) || !living.isAlive()) return;
         AbstractMap.SimpleEntry<UUID, Long> link = BaguetteData.darkLink.get(player.getUuid());
-        if (link == null || System.currentTimeMillis() > link.getValue()) return;
+        if (link == null) return;
+        if (System.currentTimeMillis() > link.getValue()) {
+            BaguetteData.darkLink.remove(player.getUuid());
+            return;
+        }
         // Vérifier que c'est le même ennemi
         if (!link.getKey().equals(target.getUuid())) return;
         // Soin : 0.5 cœur par dégât infligé

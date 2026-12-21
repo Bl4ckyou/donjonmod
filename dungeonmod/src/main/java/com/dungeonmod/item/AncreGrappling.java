@@ -38,11 +38,24 @@ public class AncreGrappling {
         if (attacker == null) return false;
         Long exp = ANCRE_IMMUNIZED_ENTITIES.get(attacker.getUuid());
         if (exp == null) return false;
-        if (attacker.getWorld().getTime() >= exp) {
+        if (System.currentTimeMillis() >= exp) {
             ANCRE_IMMUNIZED_ENTITIES.remove(attacker.getUuid());
             return false;
         }
         return true;
+    }
+
+    public static void clearPlayer(UUID uuid) {
+        ANCRE_HOOKS.remove(uuid);
+        ANCRE_FIRST_PULL.remove(uuid);
+        ANCRE_ATTACK_COOLDOWN.remove(uuid);
+    }
+
+    public static void clearAll() {
+        ANCRE_HOOKS.clear();
+        ANCRE_FIRST_PULL.clear();
+        ANCRE_ATTACK_COOLDOWN.clear();
+        ANCRE_IMMUNIZED_ENTITIES.clear();
     }
 
     public static boolean isAncre(ItemStack stack) {
@@ -72,6 +85,10 @@ public class AncreGrappling {
     }
 
     public static void tickHooks(ServerWorld world) {
+        long nowMs = System.currentTimeMillis();
+        if (!ANCRE_IMMUNIZED_ENTITIES.isEmpty()) {
+            ANCRE_IMMUNIZED_ENTITIES.entrySet().removeIf(e -> nowMs >= e.getValue());
+        }
         for (var it = ANCRE_HOOKS.entrySet().iterator(); it.hasNext();) {
             var entry = it.next();
             UUID uuid = entry.getKey();
@@ -109,18 +126,17 @@ public class AncreGrappling {
 
             // Traversee d'entite : 0.5 coeur de degats, le joueur devient immunise
             // contre cette entite pendant 0.5s (10 ticks).
-            long worldTime = world.getTime();
             Long cd = ANCRE_ATTACK_COOLDOWN.get(uuid);
-            if (cd == null || worldTime >= cd) {
+            if (cd == null || nowMs >= cd) {
                 boolean hit = false;
                 for (Entity e : world.getOtherEntities(player, player.getBoundingBox().expand(0.8),
                         ent -> ent instanceof LivingEntity living && living.isAlive())) {
                     e.damage(world, player.getDamageSources().playerAttack(player), 1.0f);
-                    ANCRE_IMMUNIZED_ENTITIES.put(e.getUuid(), worldTime + 10);
+                    ANCRE_IMMUNIZED_ENTITIES.put(e.getUuid(), nowMs + 500);
                     hit = true;
                 }
                 if (hit) {
-                    ANCRE_ATTACK_COOLDOWN.put(uuid, worldTime + 10);
+                    ANCRE_ATTACK_COOLDOWN.put(uuid, nowMs + 500);
                 }
             }
 

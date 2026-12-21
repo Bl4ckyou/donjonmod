@@ -42,6 +42,14 @@ public class BeerStrengthData {
         boosts.add(new BeerBoost(typeId, multiplier, now + durationTicks * 50L));
     }
 
+    public static void clearPlayer(UUID uuid) {
+        DATA.remove(uuid);
+    }
+
+    public static void clearAll() {
+        DATA.clear();
+    }
+
     public static float getMultiplier(PlayerEntity player) {
         List<BeerBoost> boosts = DATA.get(player.getUuid());
         long now = System.currentTimeMillis();

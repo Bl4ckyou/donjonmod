@@ -50,34 +50,33 @@ public class DungeonModClient implements ClientModInitializer {
         CyclopsCutsceneClient.init();
         SabreComboData.setSlashAnimator(SabreAnimationClient::play);
 
-        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
-            ClientPlayNetworking.registerReceiver(TradesPayload.ID, (payload, context) -> {
-                context.client().execute(() -> {
-                    var screen = context.client().currentScreen;
-                    if (screen instanceof ShopScreen cts && cts.getScreenHandler().syncId == payload.syncId()) {
-                        cts.getScreenHandler().npcId = payload.npcId();
-                        cts.getScreenHandler().npcName = payload.npcName();
-                        cts.getScreenHandler().hasBuyMode = payload.hasBuyMode();
-                        cts.getScreenHandler().hasSellMode = payload.hasSellMode();
-                        cts.applyNpcConfig();
-                        cts.setTrades(payload.trades());
-                    }
-                });
+        // Receivers enregistrés une seule fois (et non à chaque connexion au monde).
+        ClientPlayNetworking.registerReceiver(TradesPayload.ID, (payload, context) -> {
+            context.client().execute(() -> {
+                var screen = context.client().currentScreen;
+                if (screen instanceof ShopScreen cts && cts.getScreenHandler().syncId == payload.syncId()) {
+                    cts.getScreenHandler().npcId = payload.npcId();
+                    cts.getScreenHandler().npcName = payload.npcName();
+                    cts.getScreenHandler().hasBuyMode = payload.hasBuyMode();
+                    cts.getScreenHandler().hasSellMode = payload.hasSellMode();
+                    cts.applyNpcConfig();
+                    cts.setTrades(payload.trades());
+                }
             });
         });
-        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
-            ClientPlayNetworking.registerReceiver(SubtitlePayload.ID, (payload, context) -> {
-                context.client().execute(() -> {
-                    SubtitleOverlay.showSubtitles(payload.speakerName(), payload.lines(), payload.canOpenShop());
-                });
-            });
-            ClientPlayNetworking.registerReceiver(com.dungeonmod.network.BossCutscenePayload.ID, (payload, context) -> {
-                context.client().execute(() -> {
-                    if (payload.start()) CyclopsCutsceneClient.start(payload);
-                    else CyclopsCutsceneClient.stop();
-                });
+        ClientPlayNetworking.registerReceiver(SubtitlePayload.ID, (payload, context) -> {
+            context.client().execute(() -> {
+                SubtitleOverlay.showSubtitles(payload.speakerName(), payload.lines(), payload.canOpenShop());
             });
         });
+        ClientPlayNetworking.registerReceiver(com.dungeonmod.network.BossCutscenePayload.ID, (payload, context) -> {
+            context.client().execute(() -> {
+                if (payload.start()) CyclopsCutsceneClient.start(payload);
+                else CyclopsCutsceneClient.stop();
+            });
+        });
+
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> resetClientState());
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             var player = client.player;
@@ -102,4 +101,16 @@ public class DungeonModClient implements ClientModInitializer {
     }
 
     private static boolean capeJumpSent = false;
+
+    /** Libère les couches d'animation et états HUD liés à l'ancienne session client. */
+    private static void resetClientState() {
+        capeJumpSent = false;
+        SabreComboData.animRegistered = false;
+        SabreAnimationClient.clear();
+        SpinCameraHandler.reset();
+        SyrinxHandler.reset();
+        DentDeLoupHandler.reset();
+        SubtitleOverlay.stop();
+        CyclopsCutsceneClient.stop();
+    }
 }

@@ -16,6 +16,10 @@ public class EpeeBlockData {
         DATA.clear();
     }
 
+    public static void clearPlayer(UUID uuid) {
+        DATA.remove(uuid);
+    }
+
     public static EpeeBlockData get(PlayerEntity player) {
         return DATA.computeIfAbsent(player.getUuid(), k -> new EpeeBlockData());
     }

@@ -26,8 +26,6 @@ import java.util.*;
 @Mixin(Item.class)
 public class GlaiveMixin {
 
-    private static final Map<UUID, Set<Integer>> spinHitEntities = new HashMap<>();
-
     @Inject(method = "getMaxUseTime", at = @At("HEAD"), cancellable = true)
     private void onGetMaxUseTime(ItemStack stack, LivingEntity entity, CallbackInfoReturnable<Integer> cir) {
         if (GlaiveComboData.isGlaive(stack)) cir.setReturnValue(72000);
@@ -39,7 +37,7 @@ public class GlaiveMixin {
         if (!GlaiveComboData.isGlaive(stack)) return;
         if (world.isClient()) return;
         user.setCurrentHand(hand);
-        spinHitEntities.put(user.getUuid(), new HashSet<>());
+        GlaiveComboData.startSpin(user);
         cir.setReturnValue(ActionResult.SUCCESS);
     }
 
@@ -48,7 +46,7 @@ public class GlaiveMixin {
         if (!(user instanceof ServerPlayerEntity player)) return;
         if (!GlaiveComboData.isGlaive(stack)) return;
         // Attaque tournoyante : dégâts dans un cône directionnel (comme le curseur)
-        var hitIds = spinHitEntities.get(player.getUuid());
+        var hitIds = GlaiveComboData.getSpinHitEntities(player);
         if (hitIds == null) return;
         Vec3d eye = player.getEyePos();
         Vec3d look = player.getRotationVec(1.0f);
@@ -107,6 +105,6 @@ public class GlaiveMixin {
     @Inject(method = "onStoppedUsing", at = @At("HEAD"))
     private void onStoppedUsing(ItemStack stack, World world, LivingEntity user, int remainingUseTicks, CallbackInfoReturnable<Boolean> cir) {
         if (!(user instanceof ServerPlayerEntity player)) return;
-        spinHitEntities.remove(player.getUuid());
+        GlaiveComboData.stopSpin(player);
     }
 }

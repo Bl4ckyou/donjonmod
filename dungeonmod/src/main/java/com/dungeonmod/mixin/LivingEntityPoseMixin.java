@@ -7,20 +7,14 @@ import net.minecraft.entity.EntityPose;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Items;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 @Mixin(Entity.class)
 public class LivingEntityPoseMixin {
-
-    @Unique
-    private static final Map<UUID, Boolean> wasProne = new ConcurrentHashMap<>();
 
     @Inject(method = "getPose", at = @At("RETURN"), cancellable = true)
     private void forcePronePose(CallbackInfoReturnable<EntityPose> cir) {
@@ -33,7 +27,7 @@ public class LivingEntityPoseMixin {
 
         if (!player.isSneaking()) {
             // Set cooldown ONLY if was actually prone (was camouflaged)
-            if (Boolean.TRUE.equals(wasProne.remove(uuid))) {
+            if (Boolean.TRUE.equals(com.dungeonmod.gameplay.ArmorEffects.wasProne.remove(uuid))) {
                 com.dungeonmod.gameplay.ArmorEffects.hunterCooldown.put(uuid, System.currentTimeMillis());
             }
             return;
@@ -42,11 +36,11 @@ public class LivingEntityPoseMixin {
         // Check cooldown
         Long start = com.dungeonmod.gameplay.ArmorEffects.hunterCooldown.get(uuid);
         if (start != null && System.currentTimeMillis() - start < 2000) {
-            wasProne.remove(uuid);
+            com.dungeonmod.gameplay.ArmorEffects.wasProne.remove(uuid);
             return;
         }
 
-        wasProne.put(uuid, true);
+        com.dungeonmod.gameplay.ArmorEffects.wasProne.put(uuid, true);
         cir.setReturnValue(EntityPose.SWIMMING);
     }
 }

@@ -17,7 +17,32 @@ import java.util.concurrent.*;
 public class GlaiveComboData {
     private static final Map<UUID, Integer> comboStage = new ConcurrentHashMap<>(); // stage(0-3)
     private static final Map<UUID, Long> lastHitTime = new HashMap<>();
+    private static final Map<UUID, Set<Integer>> spinHitEntities = new HashMap<>();
     private static final long RESET_TIME = 3000;
+
+    public static void startSpin(PlayerEntity player) {
+        spinHitEntities.put(player.getUuid(), new HashSet<>());
+    }
+
+    public static Set<Integer> getSpinHitEntities(PlayerEntity player) {
+        return spinHitEntities.get(player.getUuid());
+    }
+
+    public static void stopSpin(PlayerEntity player) {
+        spinHitEntities.remove(player.getUuid());
+    }
+
+    public static void clearPlayer(UUID uuid) {
+        comboStage.remove(uuid);
+        lastHitTime.remove(uuid);
+        spinHitEntities.remove(uuid);
+    }
+
+    public static void clearAll() {
+        comboStage.clear();
+        lastHitTime.clear();
+        spinHitEntities.clear();
+    }
 
     public static boolean isGlaive(ItemStack stack) {
         return CustomItemName.isNamed(stack, Items.STICK, "Glaive");

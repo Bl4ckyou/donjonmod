@@ -24,8 +24,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(Item.class)
 public class DagueDualMixin {
 
-    private static final java.util.Map<java.util.UUID, Long> lastToggle = new java.util.HashMap<>();
-
     @Inject(method = "getMaxUseTime", at = @At("HEAD"), cancellable = true)
     private void onGetMaxUseTime(ItemStack stack, LivingEntity entity, CallbackInfoReturnable<Integer> cir) {
         if (isDague(stack)) cir.setReturnValue(72000);
@@ -56,13 +54,10 @@ public class DagueDualMixin {
         }
 
         // Anti-toggle loop (pas de cooldown visuel)
-        long now = System.currentTimeMillis();
-        Long last = lastToggle.get(user.getUuid());
-        if (last != null && now - last < 400) {
+        if (!DagueParryData.canToggle(user)) {
             cir.setReturnValue(ActionResult.FAIL);
             return;
         }
-        lastToggle.put(user.getUuid(), now);
         // Toggle parry
         toggleParry((ServerPlayerEntity) user, !DagueParryData.isActive(user));
         cir.setReturnValue(ActionResult.SUCCESS);

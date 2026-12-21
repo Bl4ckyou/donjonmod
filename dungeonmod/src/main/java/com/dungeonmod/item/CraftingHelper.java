@@ -7,6 +7,14 @@ public class CraftingHelper {
 
     private static final Map<UUID, Long> JUST_CRAFTED = new HashMap<>();
 
+    public static void clearPlayer(UUID uuid) {
+        JUST_CRAFTED.remove(uuid);
+    }
+
+    public static void clearAll() {
+        JUST_CRAFTED.clear();
+    }
+
     public static boolean wasJustCrafted(ServerPlayerEntity player) {
         Long t = JUST_CRAFTED.get(player.getUuid());
         if (t == null) return false;

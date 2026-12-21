@@ -15,6 +15,12 @@ public class DentDeLoupHandler {
     private static String protectionLine = "";
     private static String forceLine = "";
 
+    public static void reset() {
+        visible = false;
+        protectionLine = "";
+        forceLine = "";
+    }
+
     public static void init() {
         // Les valeurs sont recalculées une fois par tick client, pas à chaque frame.
         ClientTickEvents.END_CLIENT_TICK.register(client -> {

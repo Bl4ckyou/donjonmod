@@ -25,6 +25,10 @@ public final class SabreAnimationClient {
         LAYERS.put(playerId, layer);
     }
 
+    public static void clear() {
+        LAYERS.clear();
+    }
+
     public static void play(ServerPlayerEntity player) {
         ModifierLayer<IAnimation> layer = LAYERS.get(player.getUuid());
         if (layer == null) return;

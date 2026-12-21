@@ -18,6 +18,12 @@ public class SpinCameraHandler {
     private static boolean registered = false;
     private static boolean animationStarted = false;
 
+    public static void reset() {
+        spinLayer = null;
+        registered = false;
+        animationStarted = false;
+    }
+
     public static void init() {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             ClientPlayerEntity player = client.player;

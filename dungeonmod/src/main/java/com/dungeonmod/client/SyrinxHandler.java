@@ -27,6 +27,13 @@ public class SyrinxHandler {
     private static boolean animationStarted = false;
     private static int tickCounter = 0;
 
+    public static void reset() {
+        syrinxLayer = null;
+        registered = false;
+        animationStarted = false;
+        tickCounter = 0;
+    }
+
     public static void init() {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             ClientPlayerEntity player = client.player;

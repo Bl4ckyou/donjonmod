@@ -20,6 +20,14 @@ public class SabreComboData {
         slashAnimator.accept(player);
     }
 
+    public static void clearPlayer(UUID uuid) {
+        comboMap.remove(uuid);
+    }
+
+    public static void clearAll() {
+        comboMap.clear();
+    }
+
     public static int getCombo(PlayerEntity player) {
         return comboMap.getOrDefault(player.getUuid(), 0);
     }

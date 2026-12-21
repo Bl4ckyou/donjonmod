@@ -75,7 +75,6 @@ public class DungeonMod implements ModInitializer {
         return NO_INVULNERABILITY_TYPES.contains(entity.getType());
     }
     public static com.dungeonmod.item.BoutTissuItem BOUT_TISSU;
-    private static final Set<UUID> alertedGoblins = new HashSet<>(); // permanently hostile
     public static final Identifier TEXTURE_GOBELIN_1 = Identifier.of("dungeonmod", "textures/entity/goblin_1.png");
     public static final Identifier TEXTURE_GOBELIN_2 = Identifier.of("dungeonmod", "textures/entity/goblin_2.png");
 
@@ -214,8 +213,7 @@ public class DungeonMod implements ModInitializer {
         ServerPlayerEvents.COPY_FROM.register((oldPlayer, newPlayer, alive) -> {
                 if (!alive) {
                 UUID u = newPlayer.getUuid();
-                ArmorEffects.clearPlayer(u);
-                CombatTimers.clearPlayer(u);
+                clearPlayerGameplayState(u);
                 // Restaurer le Sac dans l'inventaire après la mort
                 List<ItemStack> savedSacs = sacBackup.remove(u);
                 if (savedSacs != null) {
@@ -503,12 +501,26 @@ public class DungeonMod implements ModInitializer {
         return shop;
     }
 
+    private static void clearPlayerGameplayState(UUID uuid) {
+        ArmorEffects.clearPlayer(uuid);
+        CombatTimers.clearPlayer(uuid);
+        com.dungeonmod.item.AncreGrappling.clearPlayer(uuid);
+        com.dungeonmod.item.BaguetteData.clearPlayer(uuid);
+        com.dungeonmod.item.BeerStrengthData.clearPlayer(uuid);
+        com.dungeonmod.item.CraftingHelper.clearPlayer(uuid);
+        com.dungeonmod.item.DagueParryData.clearPlayer(uuid);
+        com.dungeonmod.item.EpeeBlockData.clearPlayer(uuid);
+        com.dungeonmod.item.FlecheComboData.clearPlayer(uuid);
+        com.dungeonmod.item.GlaiveComboData.clearPlayer(uuid);
+        com.dungeonmod.item.HacheComboData.clearPlayer(uuid);
+        com.dungeonmod.item.SabreComboData.clearPlayer(uuid);
+    }
+
     private static void clearPlayerState(UUID uuid) {
         com.dungeonmod.entity.boss.CyclopsCutscene.removePlayer(uuid);
         npcShopCache.remove(uuid);
         sacBackup.remove(uuid);
-        ArmorEffects.clearPlayer(uuid);
-        CombatTimers.clearPlayer(uuid);
+        clearPlayerGameplayState(uuid);
     }
 
     /** Purge tout l'etat statique de session quand le serveur s'arrete (solo/multi, changement de monde). */
@@ -522,14 +534,21 @@ public class DungeonMod implements ModInitializer {
         zombieTextures.clear();
         zombieSpawns.clear();
         deadGoblins.clear();
-        alertedGoblins.clear();
         ArmorEffects.clearAll();
         CombatTimers.clearAll();
         goblinBuffStacks = 0;
         goblinKillCount = 0;
+        com.dungeonmod.item.AncreGrappling.clearAll();
         com.dungeonmod.item.BaguetteData.clear();
+        com.dungeonmod.item.BeerStrengthData.clearAll();
+        com.dungeonmod.item.CraftingHelper.clearAll();
+        com.dungeonmod.item.DagueParryData.clearAll();
         com.dungeonmod.item.EpeeBlockData.clear();
         com.dungeonmod.item.FlecheComboData.clear();
+        com.dungeonmod.item.GlaiveComboData.clearAll();
+        com.dungeonmod.item.HacheComboData.clearAll();
+        com.dungeonmod.item.SabreComboData.clearAll();
+        com.dungeonmod.loot.RoomRewardManager.clear();
         com.dungeonmod.entity.boss.CyclopsCutscene.clear();
     }
 

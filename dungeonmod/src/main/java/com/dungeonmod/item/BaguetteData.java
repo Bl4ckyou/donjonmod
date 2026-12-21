@@ -13,7 +13,6 @@ import net.minecraft.component.type.LoreComponent;
 
 public class BaguetteData {
     private static final Map<UUID, Long> cooldowns = new HashMap<>();
-    public static final Set<UUID> fireTagged = new HashSet<>();
     public static final Map<UUID, Long> iceDot = new HashMap<>();
     public static final Map<UUID, Long> iceDotLastDamage = new HashMap<>();
     public static final Map<UUID, Long> darkDot = new HashMap<>();
@@ -22,12 +21,16 @@ public class BaguetteData {
 
     public static void clear() {
         cooldowns.clear();
-        fireTagged.clear();
         iceDot.clear();
         iceDotLastDamage.clear();
         darkDot.clear();
         darkDotLastDamage.clear();
         darkLink.clear();
+    }
+
+    public static void clearPlayer(UUID uuid) {
+        cooldowns.remove(uuid);
+        darkLink.remove(uuid);
     }
 
     public static void resetCooldown(PlayerEntity player) {
