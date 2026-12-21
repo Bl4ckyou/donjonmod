@@ -92,6 +92,17 @@ public class DungeonMod implements ModInitializer {
     @Override
     public void onInitialize() {
 
+        // Force l'initialisation des classes qui enregistrent des EntityType/Items en static :
+        // sinon leur <clinit> s'exécute au premier usage (pendant un tick) alors que les
+        // registries sont déjà gelés -> "This registry can't create intrusive holders".
+        Object[] deferredRegistryHolders = {
+            com.dungeonmod.entity.BoomerangEntity.BOOMERANG_TYPE,
+            com.dungeonmod.entity.StoneEntity.STONE_TYPE,
+            com.dungeonmod.entity.StoneEntity.CYCLOPS_STONE_TYPE,
+            com.dungeonmod.entity.StoneEntity.STONE_ITEM,
+            com.dungeonmod.entity.StoneEntity.CYCLOPS_STONE_ITEM,
+        };
+
         ModItems.addToCreativeTabs();
         com.dungeonmod.screen.ModScreenHandlers.register();
         FabricDefaultAttributeRegistry.register(com.dungeonmod.entity.StoneThrowerGoblinEntity.THROWER_TYPE,

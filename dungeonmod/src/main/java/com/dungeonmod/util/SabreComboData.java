@@ -9,8 +9,17 @@ import java.util.*;
 
 public class SabreComboData {
     private static final Map<UUID, Integer> comboMap = new HashMap<>();
-    public static final Map<UUID, dev.kosmx.playerAnim.api.layered.ModifierLayer<dev.kosmx.playerAnim.api.layered.IAnimation>> animLayers = new HashMap<>();
+    /** Hook installé par le client (DungeonModClient) pour jouer l'animation de sabre. */
+    private static java.util.function.Consumer<net.minecraft.server.network.ServerPlayerEntity> slashAnimator = p -> {};
     public static boolean animRegistered = false;
+
+    public static void setSlashAnimator(java.util.function.Consumer<net.minecraft.server.network.ServerPlayerEntity> hook) {
+        slashAnimator = hook != null ? hook : p -> {};
+    }
+
+    public static void playSlashAnimation(net.minecraft.server.network.ServerPlayerEntity player) {
+        slashAnimator.accept(player);
+    }
 
     public static int getCombo(PlayerEntity player) {
         return comboMap.getOrDefault(player.getUuid(), 0);

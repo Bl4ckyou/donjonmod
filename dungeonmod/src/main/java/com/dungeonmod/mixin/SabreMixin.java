@@ -1,14 +1,6 @@
 package com.dungeonmod.mixin;
 
 import com.dungeonmod.util.SabreComboData;
-import dev.kosmx.playerAnim.api.firstPerson.FirstPersonConfiguration;
-import dev.kosmx.playerAnim.api.firstPerson.FirstPersonMode;
-import dev.kosmx.playerAnim.api.layered.IAnimation;
-import dev.kosmx.playerAnim.api.layered.ModifierLayer;
-import dev.kosmx.playerAnim.api.layered.modifier.AbstractFadeModifier;
-import dev.kosmx.playerAnim.core.util.Ease;
-import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationAccess;
-import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationRegistry;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
@@ -62,7 +54,7 @@ public class SabreMixin {
                 sp.getWorld().playSound(null, sp.getX(), sp.getY(), sp.getZ(),
                     net.minecraft.sound.SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, net.minecraft.sound.SoundCategory.PLAYERS, 1.0f, 1.0f);
             }
-            playSabreSlash(sp);
+            SabreComboData.playSlashAnimation(sp);
             if (sp.getWorld() instanceof ServerWorld sw) {
                 Vec3d look = sp.getRotationVec(1.0f);
                 Vec3d base = sp.getPos().add(look.x * 2.0, sp.getStandingEyeHeight() * 0.3, look.z * 2.0);
@@ -72,17 +64,5 @@ public class SabreMixin {
         cir.setReturnValue(ActionResult.SUCCESS);
     }
 
-    private static void playSabreSlash(ServerPlayerEntity player) {
-        ModifierLayer<IAnimation> layer = SabreComboData.animLayers.get(player.getUuid());
-        if (layer == null) return;
-        var playable = PlayerAnimationRegistry.getAnimation(Identifier.of("dungeonmod", "animation.sabre.slash"));
-        if (playable == null) return;
-        layer.replaceAnimationWithFade(
-            AbstractFadeModifier.standardFadeIn(2, Ease.LINEAR),
-            playable.playAnimation()
-                .setFirstPersonMode(FirstPersonMode.THIRD_PERSON_MODEL)
-                .setFirstPersonConfiguration(new FirstPersonConfiguration()
-                    .setShowRightItem(true).setShowRightArm(true))
-        );
-    }
+
 }

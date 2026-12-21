@@ -3,6 +3,7 @@ package com.dungeonmod;
 import com.dungeonmod.client.BoomerangEntityRenderer;
 import com.dungeonmod.client.DentDeLoupHandler;
 import com.dungeonmod.client.SpinCameraHandler;
+import com.dungeonmod.client.SabreAnimationClient;
 import com.dungeonmod.client.SubtitleOverlay;
 import com.dungeonmod.entity.BoomerangEntity;
 import com.dungeonmod.util.SabreComboData;
@@ -46,6 +47,7 @@ public class DungeonModClient implements ClientModInitializer {
         DentDeLoupHandler.init();
         SyrinxHandler.init();
         SubtitleOverlay.init();
+        SabreComboData.setSlashAnimator(SabreAnimationClient::play);
 
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             ClientPlayNetworking.registerReceiver(TradesPayload.ID, (payload, context) -> {
@@ -77,7 +79,7 @@ public class DungeonModClient implements ClientModInitializer {
             var animStack = PlayerAnimationAccess.getPlayerAnimLayer(client.player);
             ModifierLayer<IAnimation> layer = new ModifierLayer<>();
             animStack.addAnimLayer(42, layer);
-            SabreComboData.animLayers.put(client.player.getUuid(), layer);
+            SabreAnimationClient.registerLayer(client.player.getUuid(), layer);
         });
 
         // Signale au serveur quand la touche ESPACE est pressée/relâchée (cape du voyageur)

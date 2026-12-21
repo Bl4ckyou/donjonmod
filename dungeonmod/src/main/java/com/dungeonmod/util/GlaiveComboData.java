@@ -14,11 +14,8 @@ import org.spongepowered.asm.mixin.Unique;
 
 import java.util.*;
 import java.util.concurrent.*;
-import dev.kosmx.playerAnim.api.layered.IAnimation;
-import dev.kosmx.playerAnim.api.layered.ModifierLayer;
 
 public class GlaiveComboData {
-    public static final Map<UUID, ModifierLayer<IAnimation>> spinLayers = new HashMap<>();
     private static final Map<UUID, Integer> comboStage = new ConcurrentHashMap<>(); // stage(0-3)
     private static final Map<UUID, Long> lastHitTime = new HashMap<>();
     private static final long RESET_TIME = 3000;
