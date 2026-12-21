@@ -527,7 +527,6 @@ public class DungeonMod implements ModInitializer {
         com.dungeonmod.entity.boss.CyclopsCutscene.removePlayer(uuid);
         capeJumpHeld.remove(uuid);
         npcShopCache.remove(uuid);
-        lastAnchorSpawn.remove(uuid);
         sacBackup.remove(uuid);
         heavyPieceGiven.remove(uuid);
         heavyPieceStored.remove(uuid);
