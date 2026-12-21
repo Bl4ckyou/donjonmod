@@ -1,7 +1,6 @@
 package com.dungeonmod.client.dialogue;
 
 import java.util.List;
-import java.util.ArrayList;
 
 public class GaspardDialogue {
     public static final List<String> FIRST_MEETING = List.of(

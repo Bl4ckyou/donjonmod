@@ -1,7 +1,6 @@
 package com.dungeonmod.client;
 
 import com.dungeonmod.DungeonMod;
-import com.dungeonmod.util.SabreComboData;
 import dev.kosmx.playerAnim.api.firstPerson.FirstPersonConfiguration;
 import dev.kosmx.playerAnim.api.firstPerson.FirstPersonMode;
 import dev.kosmx.playerAnim.api.layered.IAnimation;

@@ -43,7 +43,6 @@
     "WeaponKnockbackMixin",
     "AdvancementMixin",
     "DagueDamageMixin",
-    "SabreComboMixin",
     "SabreMixin",
     "FlecheUsingMixin",
     "BaguetteMixin",

@@ -1,6 +1,5 @@
 package com.dungeonmod.entity;
 
-import com.dungeonmod.util.BoomerangHelper;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.FlyingItemEntity;

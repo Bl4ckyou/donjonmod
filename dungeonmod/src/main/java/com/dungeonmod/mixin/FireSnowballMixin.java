@@ -1,7 +1,6 @@
 package com.dungeonmod.mixin;
 
 import net.minecraft.entity.projectile.thrown.SnowballEntity;
-import net.minecraft.item.Items;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.world.ServerWorld;
 import org.spongepowered.asm.mixin.Mixin;

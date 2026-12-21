@@ -5,7 +5,6 @@ import com.dungeonmod.network.SellPayload;
 import com.dungeonmod.network.TradeData;
 import com.dungeonmod.village.SellTradeRegistry;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
 import net.minecraft.client.render.RenderLayer;

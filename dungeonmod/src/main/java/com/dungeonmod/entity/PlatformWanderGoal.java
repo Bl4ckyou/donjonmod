@@ -1,6 +1,5 @@
 package com.dungeonmod.entity;
 
-import com.dungeonmod.DungeonMod;
 import net.minecraft.entity.ai.goal.Goal;
 import net.minecraft.entity.mob.PathAwareEntity;
 import net.minecraft.util.math.BlockPos;
