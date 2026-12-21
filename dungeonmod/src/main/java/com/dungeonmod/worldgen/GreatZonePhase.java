@@ -136,6 +136,37 @@ final class GreatZonePhase {
 
     private static boolean isStraight(Point p1, Point p2) { return p1.x() == p2.x() || p1.y() == p2.y(); }
 
+    /**
+     * Salle Orc : sur le chemin bibliotheque -> hub, une petite branche laterale
+     * derriere une PorteDonjon (couloir droit) puis la salle Orc en cul-de-sac.
+     */
+    private static boolean placeOrcBranch(Map<Point, Set<Point>> adj, List<Point> pathNodes,
+                                          DungeonLabelState labelState, Random rng) {
+        if (pathNodes == null || pathNodes.isEmpty()) return false;
+        List<Point> candidates = new ArrayList<>(pathNodes);
+        Collections.shuffle(candidates, rng);
+        int[][] dirs = {{1, 0}, {0, 1}, {-1, 0}, {0, -1}};
+        for (Point p : candidates) {
+            if (adj.getOrDefault(p, Set.of()).size() != 2) continue;
+            List<int[]> order = new ArrayList<>(Arrays.asList(dirs));
+            Collections.shuffle(order, rng);
+            for (int[] d : order) {
+                Point door = p.move(d);
+                Point orc = door.move(d);
+                if (door.isOutOfBounds() || orc.isOutOfBounds()) continue;
+                if (adj.containsKey(door) || adj.containsKey(orc)) continue;
+                if (DungeonConstraints.colinearRunAfterEdge(p, door, adj) > DungeonGenerator.MAX_COLINEAR_RUN) continue;
+                adj.put(door, new HashSet<>()); adj.put(orc, new HashSet<>());
+                adj.get(p).add(door); adj.get(door).add(p);
+                adj.get(door).add(orc); adj.get(orc).add(door);
+                labelState.putSpecial(door, RoomType.DOOR_DONJON);
+                labelState.putSpecial(orc, RoomType.ORC);
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static boolean validatePart3SpecialShapes(Map<Point, RoomType> labels, Map<Point, Set<Point>> adj) {
         for (var e : labels.entrySet()) {
             RoomType label = e.getValue();
@@ -266,6 +297,7 @@ final class GreatZonePhase {
         else { cdx = 0; cdz = 1; }
 
         boolean hubOk = false;
+        List<Point> hubPathNodes = new ArrayList<>();
         // Mesures : L4 reussit ~24 % ; L5-L9 seulement 0.1-2 % (pour ~26k constructions inutiles).
         // On ne garde que L4 : les relances (24x) rejouent L4 -> cout batch negligeable, gros gain CPU.
         for (int corridorLen : new int[]{4}) {
@@ -303,9 +335,11 @@ final class GreatZonePhase {
             adj.get(hubEntry).add(wKey); adj.get(wKey).add(hubEntry);
             labelState.setTheme(corrNodes, Theme.P12); labelState.putSpecial(hubKey, RoomType.CENTRALE);
             HUB_OK.merge(corridorLen, 1, Integer::sum);
+            hubPathNodes.addAll(corrNodes);
             hubOk = true;
         }
         if (!hubOk) { DungeonGenerator.fail("P3:hubNull"); bibNodes = null; return null; }
+        if (!placeOrcBranch(adj, hubPathNodes, labelState, rng)) { DungeonGenerator.fail("P3:orcNull"); return null; }
         cjList.remove(bibNodes[0]);
         if (shopNode != null) { labelState.putSpecial(shopNode, RoomType.SHOP); leaves.remove(shopNode); }
         leaves.remove(bibNodes[1]); leaves.remove(bibNodes[0]);

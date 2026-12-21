@@ -101,6 +101,23 @@ public enum RoomType {
     GOBLIN_HOUSE_1("MG1"),
     GOBLIN_HOUSE_2("MG2"),
     GOBLIN_HOUSE_3("MG3"),
+
+    // ===================== P2 branche / nouvelles salles =====================
+    CAMP_CENTRAL_1("CC1"),
+    CAMP_CENTRAL_2("CC2"),
+    CAMP_CENTRAL_3("CC3"),
+    CAMP_CENTRAL_4("CC4"),
+    INTENDANT_1("Int1"),
+    INTENDANT_2("Int2"),
+    INTENDANT_3("Int3"),
+    TREE("Arbre", new Size3D(2, 2, 2)),
+    ORC("Orc"),
+    DOOR_DONJON("PorteDonjon"),
+    TEMPLE("Temple", new Size3D(2, 2, 2)),
+    GOBLIN_THRONE_1("TroneG1"),
+    GOBLIN_THRONE_2("TroneG2"),
+    FIN_1("Fin1", new Size3D(2, 1, 4)),
+    FIN_2("Fin2", new Size3D(2, 1, 4)),
     ;
 
     // ===================== Fields =====================
@@ -190,6 +207,17 @@ public enum RoomType {
         return this == CAMP_1 || this == CAMP_2 || this == CAMP_3 || this == CAMP_4;
     }
 
+    /** Vrai pour les salles du camp central (carrefour P2). */
+    public boolean isCampCentral() {
+        return this == CAMP_CENTRAL_1 || this == CAMP_CENTRAL_2
+            || this == CAMP_CENTRAL_3 || this == CAMP_CENTRAL_4;
+    }
+
+    /** Vrai pour les salles de l'intendant. */
+    public boolean isIntendant() {
+        return this == INTENDANT_1 || this == INTENDANT_2 || this == INTENDANT_3;
+    }
+
     /** Vrai pour les salles de prison centrale. */
     public boolean isPrisonCentral() {
         return this == PRISON_C1 || this == PRISON_C2 || this == PRISON_C3 || this == PRISON_C4;
@@ -197,7 +225,8 @@ public enum RoomType {
 
     /** Vrai si le label est une porte. */
     public boolean isDoor() {
-        return this == DOOR_1 || this == DOOR_2 || this == DOOR_3 || this == GOBLIN_DOOR;
+        return this == DOOR_1 || this == DOOR_2 || this == DOOR_3
+            || this == DOOR_DONJON || this == GOBLIN_DOOR;
     }
 
     // ===================== Pools (ex-RoomPools) =====================

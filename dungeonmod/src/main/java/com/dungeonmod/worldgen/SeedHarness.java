@@ -389,7 +389,10 @@ public class SeedHarness {
             RoomType t = e.getValue();
             if (t == null) continue;
             DungeonGenerator.Shape expected = switch (t) {
-                case DOOR_1, DOOR_2, DOOR_3 -> DungeonGenerator.Shape.STRAIGHT;
+                case DOOR_1, DOOR_2, DOOR_3, DOOR_DONJON, INTENDANT_1, GOBLIN_THRONE_1 -> DungeonGenerator.Shape.STRAIGHT;
+                case INTENDANT_2, CAMP_CENTRAL_4 -> DungeonGenerator.Shape.TURN;
+                case INTENDANT_3, CAMP_CENTRAL_1, GOBLIN_THRONE_2, ORC -> DungeonGenerator.Shape.DEAD_END;
+                case CAMP_CENTRAL_2, CAMP_CENTRAL_3 -> DungeonGenerator.Shape.CROSS_3;
                 default -> null;
             };
             if (expected == null) continue;
@@ -499,6 +502,9 @@ public class SeedHarness {
         }
         if (!l0.contains(RoomType.OGRE)) problems.add(tag + " : ETAGE 0 sans Ogre");
         if (!l0.contains(RoomType.CENTRALE)) problems.add(tag + " : ETAGE 0 sans Centrale");
+        if (!l0.contains(RoomType.ORC) || !l0.contains(RoomType.DOOR_DONJON)) {
+            problems.add(tag + " : ETAGE 0 sans salle Orc / PorteDonjon");
+        }
         // M5 : une avant porte1 (chemin taverne) + une en P2 (couloir droit) = 2 attendues.
         long nbM5 = dr.labels.values().stream().filter(v -> v == RoomType.MONSTER_5).count();
         if (nbM5 < 2) problems.add(tag + " : ETAGE 0 avec seulement " + nbM5 + " M5 (2 attendues)");
@@ -511,6 +517,16 @@ public class SeedHarness {
         if (!l1.contains(RoomType.WELL_DJ)) problems.add(tag + " : ETAGE 1 sans PuitDJ");
         if (l1.stream().noneMatch(v -> v != null && v.isDjLoot())) {
             problems.add(tag + " : ETAGE 1 sans aucun lootdj");
+        }
+        if (!(l1.contains(RoomType.GOBLIN_THRONE_1) && l1.contains(RoomType.GOBLIN_THRONE_2))) {
+            problems.add(tag + " : ETAGE 1 sans Trone Gobelin 1/2");
+        }
+        if (!(l0.containsAll(List.of(RoomType.CAMP_CENTRAL_1, RoomType.CAMP_CENTRAL_2,
+                RoomType.CAMP_CENTRAL_3, RoomType.CAMP_CENTRAL_4)))) {
+            problems.add(tag + " : ETAGE 0 sans Camp central complet");
+        }
+        if (!(l0.containsAll(List.of(RoomType.INTENDANT_1, RoomType.INTENDANT_2, RoomType.INTENDANT_3)))) {
+            problems.add(tag + " : ETAGE 0 sans branche Intendant 1/2/3");
         }
     }
 }

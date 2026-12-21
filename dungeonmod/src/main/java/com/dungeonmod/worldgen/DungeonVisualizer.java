@@ -25,6 +25,12 @@ public class DungeonVisualizer {
         put(RoomType.MONSTER_DJ_1, "#D32F2F", "Monstre Donjon"); put(RoomType.MONSTER_DJ_2, "#D32F2F", "Monstre Donjon");
         put(RoomType.LOOT_DJ_1, "#FFC107", "Loot Donjon"); put(RoomType.LOOT_DJ_2, "#FFC107", "Loot Donjon");
         put(RoomType.CAMP_1, "#FF8A65", "Camp 1"); put(RoomType.CAMP_2, "#FF8A65", "Camp 2"); put(RoomType.CAMP_3, "#FF8A65", "Camp 3"); put(RoomType.CAMP_4, "#FF8A65", "Camp 4");
+        put(RoomType.CAMP_CENTRAL_1, "#FF7043", "CampC 1"); put(RoomType.CAMP_CENTRAL_2, "#FF7043", "CampC 2");
+        put(RoomType.CAMP_CENTRAL_3, "#FF7043", "CampC 3"); put(RoomType.CAMP_CENTRAL_4, "#FF7043", "CampC 4");
+        put(RoomType.INTENDANT_1, "#CE93D8", "Intend 1"); put(RoomType.INTENDANT_2, "#BA68C8", "Intend 2"); put(RoomType.INTENDANT_3, "#AB47BC", "Intend 3");
+        put(RoomType.TREE, "#2E7D32", "Arbre"); put(RoomType.ORC, "#4E342E", "Orc"); put(RoomType.DOOR_DONJON, "#616161", "Porte DJ");
+        put(RoomType.TEMPLE, "#D4A574", "Temple"); put(RoomType.GOBLIN_THRONE_1, "#FFD600", "Trone G1"); put(RoomType.GOBLIN_THRONE_2, "#FFC107", "Trone G2");
+        put(RoomType.FIN_1, "#B71C1C", "Fin 1"); put(RoomType.FIN_2, "#880E4F", "Fin 2");
         put(RoomType.BIB_1, "#9C27B0", "Biblio 1"); put(RoomType.BIB_2, "#9C27B0", "Biblio 2"); put(RoomType.SHOP, "#FFD700", "Shop");
         put(RoomType.CUL_DJ, "#616161", "Cul-de-sac DJ"); put(RoomType.MONSTER_3, "#E57373", "Monstre 3"); put(RoomType.MONSTER_4, "#EF5350", "Monstre 4");
         put(RoomType.OGRE, "#880E4F", "Ogre"); put(RoomType.MONSTER_DJ_3, "#E91E63", "Monstre DJ 3"); put(RoomType.MONSTER_DJ_4, "#AD1457", "Monstre DJ 4"); put(RoomType.MONSTER_DJ_5, "#880E4F", "Monstre DJ 5");

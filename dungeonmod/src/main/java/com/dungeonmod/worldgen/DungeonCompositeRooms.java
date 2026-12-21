@@ -40,6 +40,39 @@ final class DungeonCompositeRooms {
             .edge(1, -1, 2, -1)
             .build();
 
+    /**
+     * Camp central (P2) : 4 salles en T, 1 entree (cote CC4) et 2 sorties
+     * (cote CC3) vers la branche campement/P3 et la branche intendant.
+     * Disposition deduite des ports/laines des NBT camp_central_1..4.
+     */
+    static final Spec CAMP_CENTRAL = Spec.builder()
+            .name("CAMP_CENTRAL")
+            .entry(0, 0)
+            .label(0, 0, RoomType.CAMP_CENTRAL_4)
+            .label(0, 1, RoomType.CAMP_CENTRAL_2)
+            .label(0, 2, RoomType.CAMP_CENTRAL_3)
+            .label(-1, 1, RoomType.CAMP_CENTRAL_1)
+            .edge(0, 0, 0, 1)
+            .edge(0, 1, 0, 2)
+            .edge(0, 1, -1, 1)
+            .exit(0, 3)
+            .exit(-1, 2)
+            .edge(0, 2, 0, 3)
+            .edge(0, 2, -1, 2)
+            .build();
+
+    /** Branche intendant : Int1 -> Int2 (virage) -> Int3 (cul-de-sac). */
+    static final Spec INTENDANT = Spec.builder()
+            .name("INTENDANT")
+            .entry(0, 0)
+            .label(0, 0, RoomType.INTENDANT_1)
+            .label(1, 0, RoomType.INTENDANT_2)
+            .label(1, 1, RoomType.INTENDANT_3)
+            .edge(0, 0, 1, 0)
+            .edge(1, 0, 1, 1)
+            .exit(1, 1)
+            .build();
+
     static final Spec PRISON_CENTRAL = Spec.builder()
             .name("PRISON_CENTRAL")
             .entry(0, 0)
@@ -60,16 +93,16 @@ final class DungeonCompositeRooms {
     static final class Spec {
         private final String name;
         private final LocalPoint entry;
-        private final LocalPoint exit;
+        private final List<LocalPoint> exits;
         private final Map<LocalPoint, RoomType> labels;
         private final Set<LocalPoint> nodes;
         private final List<LocalEdge> edges;
 
-        private Spec(String name, LocalPoint entry, LocalPoint exit, Map<LocalPoint, RoomType> labels,
+        private Spec(String name, LocalPoint entry, List<LocalPoint> exits, Map<LocalPoint, RoomType> labels,
                      Set<LocalPoint> nodes, List<LocalEdge> edges) {
             this.name = name;
             this.entry = entry;
-            this.exit = exit;
+            this.exits = List.copyOf(exits);
             this.labels = Map.copyOf(labels);
             this.nodes = Set.copyOf(nodes);
             this.edges = List.copyOf(edges);
@@ -83,7 +116,7 @@ final class DungeonCompositeRooms {
     static final class Builder {
         private String name = "ANONYMOUS_COMPOSITE";
         private LocalPoint entry;
-        private LocalPoint exit;
+        private final List<LocalPoint> exits = new ArrayList<>();
         private final Map<LocalPoint, RoomType> labels = new LinkedHashMap<>();
         private final Set<LocalPoint> nodes = new LinkedHashSet<>();
         private final List<LocalEdge> edges = new ArrayList<>();
@@ -100,7 +133,8 @@ final class DungeonCompositeRooms {
         }
 
         Builder exit(int forward, int side) {
-            this.exit = point(forward, side);
+            LocalPoint p = point(forward, side);
+            if (!exits.contains(p)) exits.add(p);
             node(forward, side);
             return this;
         }
@@ -128,8 +162,8 @@ final class DungeonCompositeRooms {
 
         Spec build() {
             if (entry == null) throw new IllegalStateException("CompositeRoom sans entry");
-            if (exit == null) throw new IllegalStateException("CompositeRoom sans exit");
-            return new Spec(name, entry, exit, labels, nodes, edges);
+            if (exits.isEmpty()) throw new IllegalStateException("CompositeRoom sans exit");
+            return new Spec(name, entry, exits, labels, nodes, edges);
         }
 
         private static LocalPoint point(int forward, int side) {
@@ -154,7 +188,17 @@ final class DungeonCompositeRooms {
 
         String name() { return spec.name; }
 
-        Point exitPoint() { return worldCells.get(spec.exit); }
+        Point exitPoint() { return worldCells.get(spec.exits.get(0)); }
+
+        Point exitPoint(int index) {
+            return worldCells.get(spec.exits.get(Math.floorMod(index, spec.exits.size())));
+        }
+
+        List<Point> exitPoints() {
+            List<Point> out = new ArrayList<>(spec.exits.size());
+            for (LocalPoint p : spec.exits) out.add(worldCells.get(p));
+            return out;
+        }
 
         Point point(int forward, int side) {
             return worldCells.get(new LocalPoint(forward, side));

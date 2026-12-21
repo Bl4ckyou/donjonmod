@@ -149,6 +149,22 @@ final class StructureLibrary {
             registerRoom("Ca3", "/test_structures/campement_3_ferme.nbt");
             CACHE.put("Ca3Open", loadNbt("/test_structures/campement_3_ouvert.nbt"));
             registerRoom("Ca4", "/test_structures/campement_4.nbt");
+            registerRoom("CC1", "/test_structures/camp_central_1.nbt");
+            registerRoom("CC2", "/test_structures/camp_central_2.nbt");
+            registerRoom("CC3", "/test_structures/camp_central_3.nbt");
+            registerRoom("CC4", "/test_structures/camp_central_4.nbt");
+            registerRoom("Int1", "/test_structures/salle_intendant_1.nbt");
+            registerRoom("Int2", "/test_structures/salle_intendant_2.nbt");
+            registerRoom("Int3", "/test_structures/salle_intendant_3.nbt");
+            registerRoom("Arbre", "/test_structures/salle_arbre.nbt");
+            registerRoom("Orc", "/test_structures/salle_orc.nbt");
+            registerRoom("PorteDonjon", "/test_structures/porte_donjon.nbt");
+            registerRoom("Temple", "/test_structures/temple_ferme.nbt");
+            CACHE.put("TempleOpen", loadNbt("/test_structures/temple_ouvert.nbt"));
+            registerRoom("TroneG1", "/test_structures/salle_trone_gobelin_1.nbt");
+            registerRoom("TroneG2", "/test_structures/salle_trone_gobelin_2.nbt");
+            registerRoom("Fin1", "/test_structures/salle_fin.nbt");
+            registerRoom("Fin2", "/test_structures/salle_fin2.nbt");
 
             // Donjon Salles Hautes
             registerRoom("Bib1", "/test_structures/bibliotheque_1.nbt");

@@ -86,6 +86,24 @@ final class UpperFloorPhase {
         if (gli < gl.size()) { putSpecial(labelState, topLabels, gl.get(gli), RoomType.GOBLIN_MARCH); gli++; }
         if (gli < gl.size()) { putSpecial(labelState, topLabels, gl.get(gli), RoomType.GOBLIN_ARMORY); gli++; }
         if (gli < gl.size()) { putSpecial(labelState, topLabels, gl.get(gli), RoomType.GOBLIN_TREASURE); gli++; }
+        // Trone gobelin : salle 1 (passage droit, sortie violette) -> salle 2 (cul-de-sac).
+        // On l'accroche sur un cul-de-sac dont le parent est un couloir droit encore libre.
+        boolean thronePlaced = false;
+        List<Point> leavesForThrone = new ArrayList<>(gl);
+        Collections.shuffle(leavesForThrone, rng);
+        for (Point leaf : leavesForThrone) {
+            if (labelState.hasSpecial(leaf)) continue;
+            Point par = ga.get(leaf).size() == 1 ? ga.get(leaf).iterator().next() : null;
+            if (par == null || labelState.hasSpecial(par)) continue;
+            if (ga.getOrDefault(par, Set.of()).size() != 2) continue;
+            List<Point> pnb = new ArrayList<>(ga.get(par));
+            if (!isStraight(pnb.get(0), pnb.get(1))) continue;
+            putSpecial(labelState, topLabels, par, RoomType.GOBLIN_THRONE_1);
+            putSpecial(labelState, topLabels, leaf, RoomType.GOBLIN_THRONE_2);
+            thronePlaced = true;
+            break;
+        }
+        if (!thronePlaced) return false;
         for (Point k : gco) if (!topLabels.containsKey(k)) putGeneric(labelState, topLabels, k, Theme.GOBLIN, ga.get(k), rng);
         for (Point k : gl) if (!topLabels.containsKey(k)) putGeneric(labelState, topLabels, k, Theme.GOBLIN, ga.get(k), rng);
         List<Point> hl = new ArrayList<>();
@@ -347,7 +365,8 @@ final class UpperFloorPhase {
         int gbc = 0; for (RoomType v : topLabels.values()) if (v == RoomType.GOBLIN_WELL || v == RoomType.GOBLIN_MARCH || v == RoomType.GOBLIN_ARMORY || v == RoomType.GOBLIN_TREASURE) gbc++;
         boolean hmg = false; int hmgCount = 0; for (RoomType v : topLabels.values()) if (v != null && v.isGoblinHouse()) { hmgCount++; }
         hmg = hmgCount >= 3;
-        boolean ok = hc1 && hpr && hpg && hmn && hlt && hPuitDJ && hmg && gbc == 4 && mjPlacedKeys.size() >= 5;
+        boolean htrone = topLabels.containsValue(RoomType.GOBLIN_THRONE_1) && topLabels.containsValue(RoomType.GOBLIN_THRONE_2);
+        boolean ok = hc1 && hpr && hpg && hmn && hlt && hPuitDJ && hmg && htrone && gbc == 4 && mjPlacedKeys.size() >= 5;
         if (!ok) DungeonGenerator.fail("P4:guarantees");
         return ok;
     }

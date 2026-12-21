@@ -174,96 +174,125 @@ final class DungeonPhase {
     }
 
     static CampResult placeCampAndPath(Map<Point, Set<Point>> adj, Point porte2, Random rng) {
-        Point parent = adj.get(porte2).iterator().next();
-        int dx = porte2.x() - parent.x(), dy = porte2.y() - parent.y();
+        if (adj.get(porte2) == null || adj.get(porte2).isEmpty()) return null;
+        Map<Point, Set<Point>> work = DungeonTreeBuilder.copyAdj(adj);
+        Point porteParent = work.get(porte2).iterator().next();
+        Set<Point> allPathCells = new HashSet<>();
+        Map<RoomType, Point> allNodes = new LinkedHashMap<>();
 
-        int maxLen = 2 + rng.nextInt(4);
-        int cx = porte2.x(), cy = porte2.y();
-        boolean lastStraight = false;
-        List<Point> pathCells = new ArrayList<>();
-        Map<Point, Set<Point>> tmpAdj = DungeonTreeBuilder.copyAdj(adj);
-        Point curTmp = porte2;
+        // 1) Porte2 -> Camp central (carrefour 2 sorties : campement/P3 + intendant)
+        DungeonCompositeRooms.Placement central = appendBranch(
+            work, porte2, porteParent, DungeonCompositeRooms.CAMP_CENTRAL, rng, allPathCells, 2, true);
+        if (central == null) return null;
+        allNodes.putAll(central.labelPoints());
+        List<Point> exits = central.exitPoints();
+        if (exits.size() < 2) return null;
 
-        for (int i = 0; i < maxLen; i++) {
-            Point straight = new Point(cx + dx, cy + dy);
-            // La porte coupe la ligne droite : au 1er pas on ne compte pas la run arriere du couloir.
-            boolean straightOk = !straight.isOutOfBounds() && !tmpAdj.containsKey(straight)
-                    && (i == 0 || DungeonConstraints.colinearRunAfterEdge(curTmp, straight, tmpAdj) <= DungeonGenerator.MAX_COLINEAR_RUN);
-            if (i == 0 && !straightOk) return null;
-            boolean goStraight = (i == 0) || (straightOk && (lastStraight ? rng.nextBoolean() : rng.nextFloat() < 0.35f));
-            int ndx = dx, ndy = dy;
-            if (!goStraight) {
-                int[][] perp = {{dy, -dx}, {-dy, dx}};
-                boolean turned = false;
-                int startP = rng.nextInt(2);
-                for (int k = 0; k < 2; k++) {
-                    int[] turn = perp[(startP + k) % 2];
-                    Point t = new Point(cx + turn[0], cy + turn[1]);
-                    if (t.isOutOfBounds() || tmpAdj.containsKey(t)) continue;
-                    if (DungeonConstraints.colinearRunAfterEdge(curTmp, t, tmpAdj) > DungeonGenerator.MAX_COLINEAR_RUN) continue;
-                    ndx = turn[0]; ndy = turn[1];
-                    dx = ndx; dy = ndy;
-                    turned = true; break;
-                }
-                if (!turned) {
-                    if (!straightOk) break;
-                    ndx = dx; ndy = dy;
-                    goStraight = true;
-                }
-            } else {
-                ndx = dx; ndy = dy;
-            }
-            Point next = new Point(cx + ndx, cy + ndy);
-            if (tmpAdj.containsKey(next) || next.isOutOfBounds()) break;
-            if (i > 0 && DungeonConstraints.colinearRunAfterEdge(curTmp, next, tmpAdj) > DungeonGenerator.MAX_COLINEAR_RUN) break;
-            tmpAdj.putIfAbsent(curTmp, new HashSet<>());
-            tmpAdj.putIfAbsent(next, new HashSet<>());
-            tmpAdj.get(curTmp).add(next);
-            tmpAdj.get(next).add(curTmp);
-            pathCells.add(next);
-            curTmp = next;
-            cx = next.x(); cy = next.y();
-            lastStraight = goStraight;
-        }
-        if (pathCells.size() < 2) return null;
-
-        Point c1 = new Point(cx + dx, cy + dy);
-        Point lastPath = pathCells.get(pathCells.size() - 1);
-        if (c1.isOutOfBounds() || adj.containsKey(c1)
-                || DungeonConstraints.colinearRunAfterEdge(lastPath, c1, tmpAdj) > DungeonGenerator.MAX_COLINEAR_RUN) {
-            int[][] perp = {{dy, -dx}, {-dy, dx}};
-            boolean okC = false;
-            for (int[] turn : perp) {
-                Point cand = new Point(cx + turn[0], cy + turn[1]);
-                if (cand.isOutOfBounds() || adj.containsKey(cand) || tmpAdj.containsKey(cand)) continue;
-                if (DungeonConstraints.colinearRunAfterEdge(lastPath, cand, tmpAdj) > DungeonGenerator.MAX_COLINEAR_RUN) continue;
-                c1 = cand; dx = turn[0]; dy = turn[1]; okC = true; break;
-            }
-            if (!okC) return null;
-        }
-        DungeonCompositeRooms.Placement camp = null;
-        int[] crdx = {dx, -dy, -dx, dy};
-        int[] crdy = {dy, dx, -dy, -dx};
-        for (int rot = 0; rot < 4 && camp == null; rot++) {
-            int rdx = crdx[rot], rdy = crdy[rot];
-            Point ct = new Point(cx + rdx, cy + rdy);
-            if (ct.isOutOfBounds() || adj.containsKey(ct) || tmpAdj.containsKey(ct)) continue;
-            camp = DungeonCompositeRooms.plan(adj, ct, rdx, rdy, DungeonCompositeRooms.CAMP);
-        }
+        // 2) Sortie 0 -> Campement (transition P3)
+        Point exitCamp = exits.get(0);
+        allPathCells.add(exitCamp);
+        Point campParent = work.get(exitCamp) == null || work.get(exitCamp).isEmpty()
+            ? null : work.get(exitCamp).iterator().next();
+        if (campParent == null) return null;
+        DungeonCompositeRooms.Placement camp = appendBranch(
+            work, exitCamp, campParent, DungeonCompositeRooms.CAMP, rng, allPathCells, 1, false);
         if (camp == null) return null;
+        allNodes.putAll(camp.labelPoints());
 
-        Set<Point> campPathSet = new HashSet<>();
-        Point cur = porte2;
-        for (Point cell : pathCells) {
-            campPathSet.add(cell);
-            adj.put(cell, new HashSet<>()); adj.get(cell).add(cur); adj.get(cur).add(cell); cur = cell;
-        }
-        DungeonCompositeRooms.place(adj, cur, camp);
+        // 3) Sortie 1 -> branche intendant 1 -> 2 -> 3
+        Point exitInt = exits.get(1);
+        allPathCells.add(exitInt);
+        Point intParent = work.get(exitInt) == null || work.get(exitInt).isEmpty()
+            ? null : work.get(exitInt).iterator().next();
+        if (intParent == null) return null;
+        DungeonCompositeRooms.Placement intendant = appendBranch(
+            work, exitInt, intParent, DungeonCompositeRooms.INTENDANT, rng, allPathCells, 1, false);
+        if (intendant == null) return null;
+        allNodes.putAll(intendant.labelPoints());
+
+        adj.clear();
+        for (var e : work.entrySet()) adj.put(e.getKey(), new HashSet<>(e.getValue()));
 
         CampResult cr = new CampResult();
-        cr.campExit = camp.exitPoint(); cr.campPathSet = campPathSet;
-        cr.campNodes = camp.labelPoints();
+        cr.campExit = camp.exitPoint();
+        cr.campPathSet = allPathCells;
+        cr.campNodes = allNodes;
         return cr;
+    }
+
+    /**
+     * Ajoute un court chemin depuis {@code start} (dans la direction start-parent)
+     * puis place un composite devant l'extremite. Transactionnel : n'affecte
+     * {@code adj} qu'en cas de succes complet.
+     */
+    private static DungeonCompositeRooms.Placement appendBranch(Map<Point, Set<Point>> adj,
+            Point start, Point parent, DungeonCompositeRooms.Spec spec, Random rng,
+            Set<Point> allPathCells, int minLen, boolean requireFirstStraight) {
+        int baseDx = start.x() - parent.x();
+        int baseDy = start.y() - parent.y();
+        if (baseDx == 0 && baseDy == 0) return null;
+        int maxExtra = Math.max(1, 2);
+        for (int extra = 0; extra <= maxExtra; extra++) {
+            int desiredLen = minLen + extra;
+            Map<Point, Set<Point>> work = DungeonTreeBuilder.copyAdj(adj);
+            List<Point> path = new ArrayList<>();
+            Point cur = start;
+            int dx = baseDx, dy = baseDy;
+            boolean okPath = true;
+            for (int i = 0; i < desiredLen; i++) {
+                Point straight = cur.move(dx, dy);
+                // Le 1er pas d'une porte doit rester droit (shape DOOR_2 STRAIGHT) et saute
+                // le test de colinearite (la porte coupe la ligne). Les noeuds de sortie
+                // virtuels, eux, sont de vraies cellules de couloir qui peuvent tourner.
+                boolean colinearOk = (i == 0 && requireFirstStraight)
+                        || DungeonConstraints.colinearRunAfterEdge(cur, straight, work) <= DungeonGenerator.MAX_COLINEAR_RUN;
+                boolean straightOk = !straight.isOutOfBounds() && !work.containsKey(straight) && colinearOk;
+                boolean firstMustStraight = i == 0 && requireFirstStraight;
+                if (firstMustStraight && !straightOk) { okPath = false; break; }
+                boolean goStraight = straightOk && (i == 0 || rng.nextFloat() < 0.72f);
+                Point next;
+                if (goStraight) {
+                    next = straight;
+                } else {
+                    int[][] perp = {{dy, -dx}, {-dy, dx}};
+                    boolean turned = false;
+                    int first = rng.nextInt(2);
+                    next = null;
+                    for (int k = 0; k < 2; k++) {
+                        int[] t = perp[(first + k) % 2];
+                        Point cand = cur.move(t[0], t[1]);
+                        if (cand.isOutOfBounds() || work.containsKey(cand)) continue;
+                        if (DungeonConstraints.colinearRunAfterEdge(cur, cand, work) > DungeonGenerator.MAX_COLINEAR_RUN) continue;
+                        dx = t[0]; dy = t[1]; next = cand; turned = true; break;
+                    }
+                    if (!turned) { okPath = false; break; }
+                }
+                work.putIfAbsent(next, new HashSet<>());
+                work.get(cur).add(next); work.get(next).add(cur);
+                path.add(next);
+                cur = next;
+            }
+            if (!okPath || path.size() < minLen) continue;
+
+            int[][] dirs = {{dx, dy}, {-dy, dx}, {dy, -dx}, {-dx, -dy}};
+            int startDir = rng.nextInt(4);
+            for (int k = 0; k < 4; k++) {
+                int[] d = dirs[(startDir + k) % 4];
+                int rdx = d[0], rdy = d[1];
+                Point ct = cur.move(rdx, rdy);
+                if (ct.isOutOfBounds() || work.containsKey(ct)) continue;
+                if (DungeonConstraints.colinearRunAfterEdge(cur, ct, work) > DungeonGenerator.MAX_COLINEAR_RUN) continue;
+                DungeonCompositeRooms.Placement placement =
+                    DungeonCompositeRooms.plan(work, ct, rdx, rdy, spec, Set.of());
+                if (placement == null) continue;
+                DungeonCompositeRooms.place(work, cur, placement);
+                adj.clear();
+                for (var e : work.entrySet()) adj.put(e.getKey(), new HashSet<>(e.getValue()));
+                allPathCells.addAll(path);
+                return placement;
+            }
+        }
+        return null;
     }
 
     private static boolean validatePart2SpecialShapes(Map<Point, RoomType> labels, Map<Point, Set<Point>> adj) {
