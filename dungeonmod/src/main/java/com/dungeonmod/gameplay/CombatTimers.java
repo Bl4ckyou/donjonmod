@@ -107,53 +107,53 @@ public final class CombatTimers {
     }
 
     public static void guideGoblinsHome(net.minecraft.server.MinecraftServer server) {
+        if (server.getTicks() % 5 != 0) return;
         for (ServerWorld world : server.getWorlds()) {
-            for (java.util.Map.Entry<UUID, BlockPos> entry : zombieSpawns.entrySet()) {
-                net.minecraft.entity.Entity entity = world.getEntity(entry.getKey());
-                if (!(entity instanceof net.minecraft.entity.mob.ZombieEntity zombie)) continue;
-                BlockPos spawn = entry.getValue();
-
-                var attr = zombie.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.FOLLOW_RANGE);
-                var target = zombie.getTarget();
-
-                // Determine follow ranges based on skull
-                double idleRange, chaseRange;
-                if (target instanceof ServerPlayerEntity sp && hasSkull(sp)) {
-                    idleRange = 4.0;
-                    chaseRange = 6.0;
-                } else {
-                    idleRange = 5.0;
-                    chaseRange = 15.0;
-                }
-
-                if (target != null) {
-                    // Prone hunters are invisible to goblins
-                    if (target instanceof ServerPlayerEntity sp && isHunterProne(sp)) {
-                        zombie.setTarget(null);
-                    }
-                    if (zombie.getTarget() == null) {
-                        if (attr != null) attr.setBaseValue(idleRange);
-                        // Return to spawn if too far
-                        if (zombie.squaredDistanceTo(spawn.getX(), spawn.getY(), spawn.getZ()) > 25.0) {
-                            var nav = zombie.getNavigation();
-                            if (nav != null) nav.startMovingTo(spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5, 1.0);
-                        }
-                    } else {
-                        if (attr != null) attr.setBaseValue(chaseRange);
-                        if (target.squaredDistanceTo(spawn.getX(), spawn.getY(), spawn.getZ()) > chaseRange * chaseRange * 4) {
-                            zombie.setTarget(null);
-                            if (attr != null) attr.setBaseValue(idleRange);
-                        }
-                    }
-                } else {
-                    if (attr != null) attr.setBaseValue(idleRange);
-                    // Return to spawn if too far
-                    if (zombie.squaredDistanceTo(spawn.getX(), spawn.getY(), spawn.getZ()) > 25.0) {
-                        var nav = zombie.getNavigation();
-                        if (nav != null) nav.startMovingTo(spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5, 1.0);
-                    }
+            for (Map.Entry<UUID, BlockPos> entry : zombieSpawns.entrySet()) {
+                Entity entity = world.getEntity(entry.getKey());
+                if (entity instanceof net.minecraft.entity.mob.ZombieEntity zombie) {
+                    guideGoblin(zombie, entry.getValue());
                 }
             }
+        }
+    }
+
+    private static void guideGoblin(net.minecraft.entity.mob.ZombieEntity zombie, BlockPos spawn) {
+        Entity target = zombie.getTarget();
+        if (target instanceof ServerPlayerEntity sp && isHunterProne(sp)) {
+            zombie.setTarget(null);
+            target = null;
+        }
+
+        boolean skull = target instanceof ServerPlayerEntity sp && hasSkull(sp);
+        double idleRange = skull ? 4.0 : 5.0;
+        double chaseRange = skull ? 6.0 : 15.0;
+        double sx = spawn.getX() + 0.5, sy = spawn.getY(), sz = spawn.getZ() + 0.5;
+
+        if (target == null) {
+            setFollowRange(zombie, idleRange);
+            returnHomeIfFar(zombie, sx, sy, sz);
+            return;
+        }
+
+        setFollowRange(zombie, chaseRange);
+        if (target.squaredDistanceTo(sx, sy, sz) > chaseRange * chaseRange * 4) {
+            zombie.setTarget(null);
+            setFollowRange(zombie, idleRange);
+            returnHomeIfFar(zombie, sx, sy, sz);
+        }
+    }
+
+    private static void setFollowRange(net.minecraft.entity.mob.ZombieEntity zombie, double range) {
+        var attr = zombie.getAttributeInstance(EntityAttributes.FOLLOW_RANGE);
+        if (attr != null && attr.getBaseValue() != range) attr.setBaseValue(range);
+    }
+
+    private static void returnHomeIfFar(net.minecraft.entity.mob.ZombieEntity zombie, double x, double y, double z) {
+        if (zombie.squaredDistanceTo(x, y, z) <= 25.0) return;
+        var nav = zombie.getNavigation();
+        if (nav != null && nav.isIdle()) {
+            nav.startMovingTo(x, y, z, 1.0);
         }
     }
 

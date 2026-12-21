@@ -443,20 +443,20 @@ public class DungeonMod implements ModInitializer {
         });
 
         ServerTickEvents.END_SERVER_TICK.register(server -> {
+            int tick = server.getTicks();
             for (ServerWorld world : server.getWorlds()) {
                 for (ServerPlayerEntity player : world.getPlayers()) {
                     handleMinerHelmet(player);
                     handleTorchLight(player);
-                    preventAzaleaGrowth(player);
                     handleHeavyChestplate(player);
                     handleVoyageurLeggings(player);
                     showHunterCooldown(player);
                     handleVoyageurCape(player);
-                    handleDentDeLoup(player);
                     checkFlecheTimers(player, System.currentTimeMillis());
                     handleTetralame(player);
                     handleDungeonFood(player);
-                    handleCompasRepare(player);
+                    if (tick % 5 == 0) handleDentDeLoup(player);
+                    if (tick % 10 == 0) handleCompasRepare(player);
                 }
             }
             // Grappin de l'ancre

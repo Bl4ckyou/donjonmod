@@ -41,6 +41,10 @@ public class SubtitleOverlay {
     private static final int BOX_W = 216;
     private static final int BOX_H = 50;
     private static float boxScale = 1.4f;
+    private static int cachedLineIndex = -1;
+    private static int cachedDisplayLength = -1;
+    private static int cachedMaxWidth = -1;
+    private static List<String> cachedWrapped = List.of();
 
     public static void init() {
         HudRenderCallback.EVENT.register((drawContext, tickDelta) -> {
@@ -83,12 +87,18 @@ public class SubtitleOverlay {
             int nColor = ((int)(alpha * 255) << 24) | 0xFFFFFF;
             drawContext.drawText(renderer, speakerName, nx + 36, ny + 3, nColor, false);
 
-            String displayText = line.substring(0, Math.min((int)charIndex, line.length()));
-            int tColor = ((int)(alpha * 255) << 24) | 0x3C3C3C;
             int textAreaW = BOX_W - 24;
+            int displayLength = Math.min((int) charIndex, line.length());
+            if (cachedLineIndex != currentIndex || cachedDisplayLength != displayLength || cachedMaxWidth != textAreaW) {
+                cachedLineIndex = currentIndex;
+                cachedDisplayLength = displayLength;
+                cachedMaxWidth = textAreaW;
+                cachedWrapped = wrapText(renderer, line.substring(0, displayLength), textAreaW);
+            }
+            int tColor = ((int)(alpha * 255) << 24) | 0x3C3C3C;
             int textStartY = ny + 14;
             int textAreaH = (ny + BOX_H - 6) - textStartY;
-            var wrapped = wrapText(renderer, displayText, textAreaW);
+            var wrapped = cachedWrapped;
             int lineH = renderer.fontHeight + 2;
             int blockH = wrapped.size() * lineH;
             int ty = textStartY + (textAreaH - blockH) / 2;
@@ -188,6 +198,7 @@ public class SubtitleOverlay {
         prevHurtTime = 0;
         active = true;
         dialogueActive = true;
+        cachedLineIndex = -1;
     }
 
     public static boolean isActive() { return active; }
@@ -195,6 +206,7 @@ public class SubtitleOverlay {
     public static void setBoxScale(float scale) { boxScale = scale; }
     public static void stop() {
         active = false; currentLines = List.of(); dialogueActive = false;
+        cachedLineIndex = -1;
     }
 
     private static List<String> wrapText(TextRenderer renderer, String text, int maxWidth) {
@@ -219,6 +231,7 @@ public class SubtitleOverlay {
 
     private static void advanceLine() {
         currentIndex++;
+        cachedLineIndex = -1;
         fadingOut = false;
         fadeTimer = 0;
         charIndex = 0f;

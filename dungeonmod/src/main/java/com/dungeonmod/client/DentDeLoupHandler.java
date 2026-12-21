@@ -41,10 +41,10 @@ public class DentDeLoupHandler {
 
             drawContext.getMatrices().scale(0.8f, 0.8f, 0.8f);
             drawContext.drawText(client.textRenderer,
-                "§7Protection: §a" + String.format("%.0f", armorPct) + "%",
+                "§7Protection: §a" + Math.round(armorPct) + "%",
                 (int)(x / 0.8f), (int)(y / 0.8f), color, true);
             drawContext.drawText(client.textRenderer,
-                "§7Force: §e" + String.format("%.0f", totalPercent) + "%",
+                "§7Force: §e" + Math.round(totalPercent) + "%",
                 (int)(x / 0.8f), (int)((y + 10) / 0.8f), color, true);
             drawContext.getMatrices().scale(1.25f, 1.25f, 1.25f);
         });

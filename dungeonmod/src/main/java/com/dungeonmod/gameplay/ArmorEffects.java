@@ -38,7 +38,6 @@ public final class ArmorEffects {
     public static final Map<UUID, Long> hunterCooldown = new java.util.concurrent.ConcurrentHashMap<>();
     public static final Map<UUID, Boolean> hadHunterLegs = new java.util.concurrent.ConcurrentHashMap<>();
     public static final Map<UUID, BlockPos> torchLightPositions = new HashMap<>();
-    public static int azaleaTick = 0;
     public static final java.util.Set<java.util.UUID> capeJumpHeld = java.util.concurrent.ConcurrentHashMap.newKeySet();
     public static final double CAPE_DIVE_SPEED = -3.5;
     public static final double CAPE_HOVER_SPEED = -0.05;
@@ -65,7 +64,6 @@ public final class ArmorEffects {
         torchLightPositions.clear();
         HeavyArmorEffects.clearAll();
         capeJumpHeld.clear();
-        azaleaTick = 0;
     }
 
     public static Set<UUID> getHealthSet() { return healthSet; }
@@ -85,32 +83,25 @@ public final class ArmorEffects {
 
         BlockPos bestCorner = null;
         double bestDist = Double.MAX_VALUE;
+        BlockPos fallbackCorner = null;
+        double fallbackDist = Double.MAX_VALUE;
         double px = player.getX();
         double pz = player.getZ();
         for (BlockPos p : puits) {
-            boolean puitTop = p.getY() >= originY + 5;
-            if (puitTop != playerTop) continue;
             // Distance au centre réel de la salle (pas au coin de la structure)
             double cx = p.getX() + half + 0.5;
             double cz = p.getZ() + half + 0.5;
             double d = (cx - px) * (cx - px) + (cz - pz) * (cz - pz);
-            if (d < bestDist) {
+            if (d < fallbackDist) {
+                fallbackDist = d;
+                fallbackCorner = p;
+            }
+            if ((p.getY() >= originY + 5) == playerTop && d < bestDist) {
                 bestDist = d;
                 bestCorner = p;
             }
         }
-        if (bestCorner == null) {
-            // Fallback : puit le plus proche tous étages
-            for (BlockPos p : puits) {
-                double cx = p.getX() + half + 0.5;
-                double cz = p.getZ() + half + 0.5;
-                double d = (cx - px) * (cx - px) + (cz - pz) * (cz - pz);
-                if (d < bestDist) {
-                    bestDist = d;
-                    bestCorner = p;
-                }
-            }
-        }
+        if (bestCorner == null) bestCorner = fallbackCorner;
         if (bestCorner == null) return;
 
         // Bloc au centre de la salle (milieu X/Z), hauteur sol + 1 pour l'eau du puits
@@ -149,31 +140,38 @@ public final class ArmorEffects {
 
         ServerWorld world = player.getServerWorld();
         var scoreboard = world.getScoreboard();
-
         Team redTeam = scoreboard.getTeam("red_glowing");
+
+        // Sans dent : on nettoie simplement les entités précédemment marquées.
+        if (!hasDent) {
+            if (redTeam != null) removeGlowTeamMembers(world, scoreboard, redTeam, true);
+            return;
+        }
+
         if (redTeam == null) {
             redTeam = scoreboard.addTeam("red_glowing");
             redTeam.setColor(net.minecraft.util.Formatting.RED);
         }
 
-        double radius = 10.0;
+        final double radius = 10.0;
+        final double radiusSq = radius * radius;
         Box box = player.getBoundingBox().expand(radius);
 
         for (var entity : world.getOtherEntities(player, box)) {
-            if (!(entity instanceof LivingEntity living)) continue;
-            if (living instanceof PlayerEntity) continue;
+            if (!(entity instanceof LivingEntity living) || living instanceof PlayerEntity) continue;
             String uuidStr = living.getUuidAsString();
 
-            if (hasDent && living.getHealth() / living.getMaxHealth() <= 0.4f
-                && player.squaredDistanceTo(living) <= radius * radius) {
-                living.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(
-                    net.minecraft.entity.effect.StatusEffects.GLOWING, 10, 0, true, false, false));
+            if (living.getHealth() / living.getMaxHealth() <= 0.4f
+                && player.squaredDistanceTo(living) <= radiusSq) {
+                if (!living.hasStatusEffect(StatusEffects.GLOWING)) {
+                    living.addStatusEffect(new StatusEffectInstance(StatusEffects.GLOWING, 15, 0, true, false, false));
+                }
                 if (scoreboard.getScoreHolderTeam(uuidStr) != redTeam) {
                     scoreboard.addScoreHolderToTeam(uuidStr, redTeam);
                 }
             } else {
-                if (living.hasStatusEffect(net.minecraft.entity.effect.StatusEffects.GLOWING)) {
-                    living.removeStatusEffect(net.minecraft.entity.effect.StatusEffects.GLOWING);
+                if (living.hasStatusEffect(StatusEffects.GLOWING)) {
+                    living.removeStatusEffect(StatusEffects.GLOWING);
                 }
                 if (scoreboard.getScoreHolderTeam(uuidStr) == redTeam) {
                     scoreboard.removeScoreHolderFromTeam(uuidStr, redTeam);
@@ -181,16 +179,30 @@ public final class ArmorEffects {
             }
         }
 
-        // Nettoyage : retirer de l'équipe les entités mortes/disparues
-        for (String member : java.util.List.copyOf(redTeam.getPlayerList())) {
+        removeGlowTeamMembers(world, scoreboard, redTeam, false);
+    }
+
+    private static void removeGlowTeamMembers(ServerWorld world, net.minecraft.scoreboard.Scoreboard scoreboard,
+                                              Team team, boolean stripGlow) {
+        for (String member : List.copyOf(team.getPlayerList())) {
+            UUID uuid;
             try {
-                java.util.UUID uuid = java.util.UUID.fromString(member);
-                Entity memberEntity = world.getEntity(uuid);
-                if (memberEntity == null || !memberEntity.isAlive()
-                    || (memberEntity instanceof LivingEntity l && !l.hasStatusEffect(net.minecraft.entity.effect.StatusEffects.GLOWING))) {
-                    scoreboard.removeScoreHolderFromTeam(member, redTeam);
-                }
-            } catch (IllegalArgumentException ignored) {}
+                uuid = UUID.fromString(member);
+            } catch (IllegalArgumentException ignored) {
+                continue;
+            }
+            Entity entity = world.getEntity(uuid);
+            if (entity == null || !entity.isAlive()) {
+                scoreboard.removeScoreHolderFromTeam(member, team);
+                continue;
+            }
+            if (stripGlow && entity instanceof LivingEntity living && living.hasStatusEffect(StatusEffects.GLOWING)) {
+                living.removeStatusEffect(StatusEffects.GLOWING);
+                scoreboard.removeScoreHolderFromTeam(member, team);
+            } else if (!stripGlow && entity instanceof LivingEntity living
+                && !living.hasStatusEffect(StatusEffects.GLOWING)) {
+                scoreboard.removeScoreHolderFromTeam(member, team);
+            }
         }
     }
 
@@ -318,32 +330,17 @@ public final class ArmorEffects {
         lightPositions.put(uuid, lightPos);
     }
 
-    public static void preventAzaleaGrowth(ServerPlayerEntity player) {
-        if (++azaleaTick % 100 != 0) return; // tous les ~5 secondes
-        BlockPos center = player.getBlockPos();
-        ServerWorld world = player.getServerWorld();
-        int r = 8;
-        for (int dx = -r; dx <= r; dx++) {
-            for (int dz = -r; dz <= r; dz++) {
-                for (int dy = -3; dy <= 5; dy++) {
-                    BlockPos p = center.add(dx, dy, dz);
-                    BlockState bs = world.getBlockState(p);
-                    if (bs.isOf(Blocks.AZALEA) || bs.isOf(Blocks.FLOWERING_AZALEA)) {
-                        world.setBlockState(p, bs, 3);
-                    }
-                }
-            }
-        }
-    }
-
     public static void handleVoyageurCape(ServerPlayerEntity player) {
         var chest = player.getInventory().getArmorStack(2);
         if (chest.isEmpty() || !chest.isOf(Items.LEATHER_CHESTPLATE)) return;
         if (!chest.contains(DataComponentTypes.CUSTOM_NAME)) return;
         if (!chest.get(DataComponentTypes.CUSTOM_NAME).getString().contains("Cape du voyageur")) return;
 
-        player.addStatusEffect(new StatusEffectInstance(
-            StatusEffects.SLOW_FALLING, 15, 0, true, false, false));
+        var slowFalling = player.getStatusEffect(StatusEffects.SLOW_FALLING);
+        if (slowFalling == null || slowFalling.getDuration() <= 5) {
+            player.addStatusEffect(new StatusEffectInstance(
+                StatusEffects.SLOW_FALLING, 20, 0, true, false, false));
+        }
 
         // Contrôles aériens (inactifs au sol et en vol plané élytra)
         if (player.isOnGround() || player.isGliding()) return;
@@ -401,8 +398,9 @@ public final class ArmorEffects {
         }
         UUID uuid = player.getUuid();
         if (inDungeon) {
-            player.getHungerManager().setFoodLevel(17);
-            player.getHungerManager().setSaturationLevel(5.0f);
+            var hunger = player.getHungerManager();
+            if (hunger.getFoodLevel() != 17) hunger.setFoodLevel(17);
+            if (hunger.getSaturationLevel() != 5.0f) hunger.setSaturationLevel(5.0f);
             if (healthSet.add(uuid)) {
                 var attr = player.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.MAX_HEALTH);
                 if (attr != null) {

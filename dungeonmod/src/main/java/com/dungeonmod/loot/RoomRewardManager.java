@@ -38,6 +38,8 @@ public final class RoomRewardManager {
     private static final int ROOM_SIZE = 10;
     /** Ticks consecutifs sans trouver l'entite (et chunk charge) avant de la declarer morte. */
     private static final int MISSING_DEAD_TICKS = 30;
+    /** Verification des salles toutes les N ticks (evite un scan inutile a chaque tick). */
+    private static final int CHECK_INTERVAL = 8;
 
     public static void clear() {
         ROOM_MOBS.clear();
@@ -63,6 +65,7 @@ public final class RoomRewardManager {
      */
     public static void checkRooms(ServerWorld world) {
         if (ROOM_MOBS.isEmpty()) return;
+        if (world.getTime() % CHECK_INTERVAL != 0) return;
         var it = ROOM_MOBS.entrySet().iterator();
         while (it.hasNext()) {
             var e = it.next();
