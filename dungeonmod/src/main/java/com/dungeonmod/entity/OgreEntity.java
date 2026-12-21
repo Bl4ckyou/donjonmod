@@ -509,7 +509,7 @@ public class OgreEntity extends BossEntity
         tradeManager.processBuyRequest(player, originalIndex);
     }
     public void sendSubtitles(PlayerEntity player, java.util.List<String> lines) {
-        tradeManager.sendSubtitles(player, lines);
+        tradeManager.sendSubtitles(player, lines, true);
     }
     public void openShop(ServerPlayerEntity player) { openTradeShop(player); }
     public void processBuy(ServerPlayerEntity player, int tradeIndex, int quantity) {

@@ -26,7 +26,7 @@ public class CyclopsTradeManager {
         }
 
         if (ogre.usedTradeIndices.size() >= 4 || ogre.clothsGiven >= 4) {
-            sendSubtitles(player, com.dungeonmod.client.dialogue.CyclopsDialogue.ALL_GIVEN);
+            sendSubtitles(player, com.dungeonmod.client.dialogue.CyclopsDialogue.ALL_GIVEN, false);
             return;
         }
 
@@ -44,9 +44,10 @@ public class CyclopsTradeManager {
 
     public ActionResult openTradeShop(PlayerEntity player) {
         if (!(player instanceof ServerPlayerEntity sp)) return ActionResult.PASS;
-        if (ogre.dialogueTicks > 0) return ActionResult.SUCCESS;
         if (ogre.usedTradeIndices.size() >= 4 || ogre.clothsGiven >= 4) {
-            sendSubtitles(player, com.dungeonmod.client.dialogue.CyclopsDialogue.ALL_GIVEN);
+            // Pas de canOpenShop ici : sinon le client renvoie OpenShopPayload à la fin
+            // de la ligne et le message « plus rien » boucle indéfiniment.
+            sendSubtitles(player, com.dungeonmod.client.dialogue.CyclopsDialogue.ALL_GIVEN, false);
             return ActionResult.SUCCESS;
         }
         net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(sp, new com.dungeonmod.network.SubtitlePayload("", java.util.List.of(), false));
@@ -109,6 +110,10 @@ public class CyclopsTradeManager {
     }
 
     public void sendSubtitles(PlayerEntity player, List<String> lines) {
+        sendSubtitles(player, lines, true);
+    }
+
+    public void sendSubtitles(PlayerEntity player, List<String> lines, boolean openShopOnEnd) {
         if (player instanceof ServerPlayerEntity sp) {
             // Cooldown anti-spam côté serveur. Le compteur est lu par
             // BossEntity.damage() via OgreEntity.getPostMortemCooldown() et
@@ -120,7 +125,7 @@ public class CyclopsTradeManager {
             // cooldown serveur alors que le client affiche encore, et ça
             // relance le même dialogue.
             ogre.dialogueTicks = 100;
-            net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(sp, new com.dungeonmod.network.SubtitlePayload("Cyclope", lines, true));
+            net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(sp, new com.dungeonmod.network.SubtitlePayload("Cyclope", lines, openShopOnEnd));
         }
     }
 }
