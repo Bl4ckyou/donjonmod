@@ -24,22 +24,15 @@ public final class CombatTimers {
     private CombatTimers() {}
     public static final Set<BlockPos> openedDoors = new HashSet<>();
     public static final Set<UUID> stunnedEntities = new HashSet<>();
-    public static final java.util.Map<java.util.UUID, Long> flechePause = new java.util.HashMap<>();
-    public static final java.util.Map<java.util.UUID, java.util.List<Long>> holyWaterTimers = new java.util.HashMap<>();
-    public static final java.util.Map<java.util.UUID, Long> holyWaterLastHeal = new java.util.HashMap<>();
 
     public static void clearAll() {
         openedDoors.clear();
         stunnedEntities.clear();
-        flechePause.clear();
-        holyWaterTimers.clear();
-        holyWaterLastHeal.clear();
     }
 
-    public static void clearPlayer(UUID uuid) {
-        flechePause.remove(uuid);
-        holyWaterTimers.remove(uuid);
-        holyWaterLastHeal.remove(uuid);
+    public static void addHolyWater(PlayerEntity player, long durationMs) {
+        PlayerModState state = PlayerModState.of(player);
+        state.holyWaterExpirations.add(System.currentTimeMillis() + durationMs);
     }
 
     public static boolean tryOpenIronDoor(ServerWorld world, BlockPos pos) {
@@ -165,25 +158,20 @@ public final class CombatTimers {
     }
 
     public static void checkFlecheTimers(ServerPlayerEntity player, long now) {
-        java.util.UUID uid = player.getUuid();
-        boolean isUsingFleche = player.isUsingItem() && com.dungeonmod.item.FlecheComboData.isFleche(player.getActiveItem());
+        PlayerModState state = PlayerModState.of(player);
+        boolean isUsingFleche = player.isUsingItem() && FlecheComboData.isFleche(player.getActiveItem());
         var activeStack = player.getActiveItem();
 
         // Pause ou reprise du timer Sang
         if (isUsingFleche) {
-            if (!flechePause.containsKey(uid)) {
-                flechePause.put(uid, now); // début de la pause
-            }
-        } else {
-            Long pauseStart = flechePause.remove(uid);
-            if (pauseStart != null) {
-                long pausedMs = now - pauseStart;
-                // Décaler la date d'expiration du temps de pause
-                for (int i = 0; i < player.getInventory().size(); i++) {
-                    var stack = player.getInventory().getStack(i);
-                    if (com.dungeonmod.item.FlecheComboData.isFleche(stack)) {
-                        com.dungeonmod.item.FlecheComboData.extendEndTime(stack, pausedMs);
-                    }
+            if (state.flechePauseMs == null) state.flechePauseMs = now;
+        } else if (state.flechePauseMs != null) {
+            long pausedMs = now - state.flechePauseMs;
+            state.flechePauseMs = null;
+            for (int i = 0; i < player.getInventory().size(); i++) {
+                var stack = player.getInventory().getStack(i);
+                if (FlecheComboData.isFleche(stack)) {
+                    FlecheComboData.extendEndTime(stack, pausedMs);
                 }
             }
         }
@@ -191,32 +179,31 @@ public final class CombatTimers {
         // Vérifier expiration (sauf pour la flèche active)
         for (int i = 0; i < player.getInventory().size(); i++) {
             var stack = player.getInventory().getStack(i);
-            if (!com.dungeonmod.item.FlecheComboData.isFleche(stack)) continue;
+            if (!FlecheComboData.isFleche(stack)) continue;
             if (isUsingFleche && stack == activeStack) continue;
-            com.dungeonmod.item.FlecheComboData.checkExpired(stack);
+            FlecheComboData.checkExpired(stack);
         }
     }
 
     public static void processHolyWater(net.minecraft.server.MinecraftServer server) {
         long now = System.currentTimeMillis();
-        var it2 = holyWaterTimers.entrySet().iterator();
-        while (it2.hasNext()) {
-            var entry = it2.next();
-            UUID uuid = entry.getKey();
-            java.util.List<Long> expirations = entry.getValue();
-            // Retirer les fioles expirees
-            expirations.removeIf(exp -> now >= exp);
-            if (expirations.isEmpty()) { it2.remove(); holyWaterLastHeal.remove(uuid); continue; }
-            Long lastHeal = holyWaterLastHeal.get(uuid);
-            if (lastHeal != null && now - lastHeal < 1000) continue;
-            for (ServerWorld world : server.getWorlds()) {
-                net.minecraft.entity.player.PlayerEntity player = world.getPlayerByUuid(uuid);
-                if (player == null || !player.isAlive()) { it2.remove(); holyWaterLastHeal.remove(uuid); break; }
-                // Chaque fiole active soigne 0.5 coeur (1 HP) par seconde
-                player.heal(expirations.size() * 1.0f);
-                holyWaterLastHeal.put(uuid, now);
-                break;
+        for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
+            PlayerModState state = PlayerModState.of(player);
+            if (state.holyWaterExpirations.isEmpty()) continue;
+            if (!player.isAlive()) {
+                state.holyWaterExpirations.clear();
+                state.holyWaterLastHeal = 0L;
+                continue;
             }
+            state.holyWaterExpirations.removeIf(exp -> now >= exp);
+            if (state.holyWaterExpirations.isEmpty()) {
+                state.holyWaterLastHeal = 0L;
+                continue;
+            }
+            if (state.holyWaterLastHeal != 0L && now - state.holyWaterLastHeal < 1000) continue;
+            // Chaque fiole active soigne 0.5 coeur (1 HP) par seconde
+            player.heal(state.holyWaterExpirations.size() * 1.0f);
+            state.holyWaterLastHeal = now;
         }
     }
 

@@ -4,34 +4,20 @@ import net.minecraft.entity.player.PlayerEntity;
 import java.util.*;
 
 public class DagueParryData {
-    private static final Set<UUID> activeParry = new HashSet<>();
-    private static final Map<UUID, Long> lastToggle = new HashMap<>();
-
     public static boolean isActive(PlayerEntity player) {
-        return activeParry.contains(player.getUuid());
+        return com.dungeonmod.gameplay.PlayerModState.of(player).dagueParry;
     }
 
     public static void setActive(PlayerEntity player, boolean active) {
-        if (active) activeParry.add(player.getUuid());
-        else activeParry.remove(player.getUuid());
+        com.dungeonmod.gameplay.PlayerModState.of(player).dagueParry = active;
     }
 
     /** Anti-spam du toggle de parade (400 ms). */
     public static boolean canToggle(PlayerEntity player) {
+        var state = com.dungeonmod.gameplay.PlayerModState.of(player);
         long now = System.currentTimeMillis();
-        Long last = lastToggle.get(player.getUuid());
-        if (last != null && now - last < 400) return false;
-        lastToggle.put(player.getUuid(), now);
+        if (state.dagueLastToggle != 0L && now - state.dagueLastToggle < 400) return false;
+        state.dagueLastToggle = now;
         return true;
-    }
-
-    public static void clearPlayer(UUID uuid) {
-        activeParry.remove(uuid);
-        lastToggle.remove(uuid);
-    }
-
-    public static void clearAll() {
-        activeParry.clear();
-        lastToggle.clear();
     }
 }

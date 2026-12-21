@@ -6,22 +6,12 @@ import java.util.*;
 
 public class EpeeBlockData {
 
-    private static final Map<UUID, EpeeBlockData> DATA = new HashMap<>();
-
     public int blockedHits;
     public long lastBlockTime;
     public long cooldownEnd;
 
-    public static void clear() {
-        DATA.clear();
-    }
-
-    public static void clearPlayer(UUID uuid) {
-        DATA.remove(uuid);
-    }
-
     public static EpeeBlockData get(PlayerEntity player) {
-        return DATA.computeIfAbsent(player.getUuid(), k -> new EpeeBlockData());
+        return com.dungeonmod.gameplay.PlayerModState.of(player).epeeBlockData;
     }
 
     public boolean isOnCooldown() {

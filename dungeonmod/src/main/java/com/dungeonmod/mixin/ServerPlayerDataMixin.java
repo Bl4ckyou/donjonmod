@@ -1,7 +1,7 @@
 package com.dungeonmod.mixin;
 
 import com.dungeonmod.DungeonMod;
-import com.dungeonmod.gameplay.ArmorEffects;
+import com.dungeonmod.gameplay.PlayerModState;
 import com.dungeonmod.item.SacItem;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.damage.DamageSource;
@@ -27,7 +27,7 @@ public class ServerPlayerDataMixin {
         if (attr != null) {
             nbt.putDouble("dungeonmod_max_health", attr.getBaseValue());
         }
-        nbt.putBoolean("dungeonmod_in_dungeon", ArmorEffects.getHealthSet().contains(player.getUuid()));
+        nbt.putBoolean("dungeonmod_in_dungeon", PlayerModState.of(player).inDungeon);
     }
 
     @Inject(method = "readCustomDataFromNbt", at = @At("TAIL"))
@@ -39,7 +39,7 @@ public class ServerPlayerDataMixin {
             attr.setBaseValue(nbt.getDouble("dungeonmod_max_health"));
         }
         if (nbt.getBoolean("dungeonmod_in_dungeon")) {
-            ArmorEffects.getHealthSet().add(player.getUuid());
+            PlayerModState.of(player).inDungeon = true;
         }
     }
 

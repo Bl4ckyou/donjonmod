@@ -1,8 +1,6 @@
 package com.dungeonmod.mixin;
 
-import com.dungeonmod.DungeonMod;
-import com.dungeonmod.gameplay.ArmorEffects;
-import com.dungeonmod.gameplay.HeavyArmorEffects;
+import com.dungeonmod.gameplay.PlayerModState;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.util.math.BlockPos;
@@ -11,67 +9,58 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import java.util.UUID;
-
-/** Regroupe la persistance NBT spécifique au joueur : ancre, armure lourde et Tétralame. */
+/** Persistance NBT du joueur : ancre, armure lourde et Tétralame (stockée dans l'attachment joueur). */
 @Mixin(PlayerEntity.class)
 public class PlayerNbtMixin {
 
     @Inject(method = "writeCustomDataToNbt", at = @At("TAIL"))
     private void onWriteNbt(NbtCompound nbt, CallbackInfo ci) {
         PlayerEntity player = (PlayerEntity) (Object) this;
-        UUID uuid = player.getUuid();
+        PlayerModState state = PlayerModState.of(player);
 
-        BlockPos anchorPos = DungeonMod.lastAnchorSpawn.get(uuid);
-        if (anchorPos != null) {
+        if (state.anchorSpawn != null) {
             NbtCompound anchor = new NbtCompound();
-            anchor.putInt("x", anchorPos.getX());
-            anchor.putInt("y", anchorPos.getY());
-            anchor.putInt("z", anchorPos.getZ());
+            anchor.putInt("x", state.anchorSpawn.getX());
+            anchor.putInt("y", state.anchorSpawn.getY());
+            anchor.putInt("z", state.anchorSpawn.getZ());
             nbt.put("dungeonmod_anchor_spawn", anchor);
         }
 
-        var pieces = HeavyArmorEffects.getHeavyClaimed(uuid);
-        if (pieces != null && !pieces.isEmpty()) {
+        if (!state.heavyGiven.isEmpty()) {
             NbtCompound heavy = new NbtCompound();
-            for (String p : pieces) heavy.putBoolean(p, true);
+            for (String p : state.heavyGiven) heavy.putBoolean(p, true);
             nbt.put("dungeonmod_heavy", heavy);
             nbt.putFloat("dungeonmod_heavy_absorption", player.getAbsorptionAmount());
             NbtCompound storedNbt = new NbtCompound();
-            var stored = HeavyArmorEffects.getHeavyStored(uuid);
-            if (stored != null) {
-                for (var e : stored.entrySet()) storedNbt.putFloat(e.getKey(), e.getValue());
-            }
+            for (var e : state.heavyStored.entrySet()) storedNbt.putFloat(e.getKey(), e.getValue());
             nbt.put("dungeonmod_heavy_stored", storedNbt);
         }
 
-        Double saved = ArmorEffects.tetralameSavedHealth.get(uuid);
-        if (saved != null) {
-            nbt.putDouble("dungeonmod_tetralame_health", saved);
+        if (state.tetralameSavedHealth != null) {
+            nbt.putDouble("dungeonmod_tetralame_health", state.tetralameSavedHealth);
         }
     }
 
     @Inject(method = "readCustomDataFromNbt", at = @At("TAIL"))
     private void onReadNbt(NbtCompound nbt, CallbackInfo ci) {
         PlayerEntity player = (PlayerEntity) (Object) this;
-        UUID uuid = player.getUuid();
+        PlayerModState state = PlayerModState.of(player);
 
         if (nbt.contains("dungeonmod_anchor_spawn")) {
             NbtCompound anchor = nbt.getCompound("dungeonmod_anchor_spawn");
-            BlockPos pos = new BlockPos(anchor.getInt("x"), anchor.getInt("y"), anchor.getInt("z"));
-            DungeonMod.lastAnchorSpawn.put(uuid, pos);
+            state.anchorSpawn = new BlockPos(anchor.getInt("x"), anchor.getInt("y"), anchor.getInt("z"));
         }
 
         if (nbt.contains("dungeonmod_heavy")) {
             NbtCompound heavy = nbt.getCompound("dungeonmod_heavy");
-            var pieces = HeavyArmorEffects.getOrCreateHeavyClaimed(uuid);
+            state.heavyGiven.clear();
             for (String key : heavy.getKeys()) {
-                if (heavy.getBoolean(key)) pieces.add(key);
+                if (heavy.getBoolean(key)) state.heavyGiven.add(key);
             }
             if (nbt.contains("dungeonmod_heavy_stored")) {
                 NbtCompound storedNbt = nbt.getCompound("dungeonmod_heavy_stored");
-                var stored = HeavyArmorEffects.getOrCreateHeavyStored(uuid);
-                for (String key : storedNbt.getKeys()) stored.put(key, storedNbt.getFloat(key));
+                state.heavyStored.clear();
+                for (String key : storedNbt.getKeys()) state.heavyStored.put(key, storedNbt.getFloat(key));
             }
             if (nbt.contains("dungeonmod_heavy_absorption")) {
                 player.setAbsorptionAmount(nbt.getFloat("dungeonmod_heavy_absorption"));
@@ -79,7 +68,7 @@ public class PlayerNbtMixin {
         }
 
         if (nbt.contains("dungeonmod_tetralame_health")) {
-            ArmorEffects.tetralameSavedHealth.put(uuid, nbt.getDouble("dungeonmod_tetralame_health"));
+            state.tetralameSavedHealth = nbt.getDouble("dungeonmod_tetralame_health");
         }
     }
 }

@@ -17,7 +17,6 @@ public class FlecheComboData {
 
     public static final Set<UUID> SANG2_ARROWS = new HashSet<>();
 
-    private static final Map<UUID, FlecheComboData> COMBO_DATA = new HashMap<>();
     private static final String SANG_END_KEY = "dungeonmod:sangEnd";
     private static final String SANG_LEVEL_KEY = "dungeonmod:sangLevel";
 
@@ -26,15 +25,10 @@ public class FlecheComboData {
 
     public static void clear() {
         SANG2_ARROWS.clear();
-        COMBO_DATA.clear();
-    }
-
-    public static void clearPlayer(UUID uuid) {
-        COMBO_DATA.remove(uuid);
     }
 
     public static FlecheComboData getCombo(PlayerEntity player) {
-        return COMBO_DATA.computeIfAbsent(player.getUuid(), k -> new FlecheComboData());
+        return com.dungeonmod.gameplay.PlayerModState.of(player).flecheCombo;
     }
 
     public static long getSangEnd(ItemStack stack) {

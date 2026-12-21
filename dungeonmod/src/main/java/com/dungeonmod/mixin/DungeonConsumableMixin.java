@@ -124,8 +124,7 @@ public class DungeonConsumableMixin {
             // 8 s → 16 s avec glouton. Chaque fiole est une instance independante :
             // elle ajoute sa propre expiration a la liste du joueur.
             long durationMs = 8000L * durationMult;
-            com.dungeonmod.gameplay.CombatTimers.holyWaterTimers.computeIfAbsent(player.getUuid(), k -> new java.util.ArrayList<>())
-                .add(System.currentTimeMillis() + durationMs);
+            com.dungeonmod.gameplay.CombatTimers.addHolyWater(player, durationMs);
             // Remplace par fiole vide
             ItemStack empty = com.dungeonmod.gameplay.ItemChecks.createFlask();
             if (!player.isCreative()) {

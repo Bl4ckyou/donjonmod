@@ -14,34 +14,37 @@ import java.util.*;
 import net.minecraft.component.type.LoreComponent;
 
 public class BaguetteData {
-    private static final Map<UUID, Long> cooldowns = new HashMap<>();
     public static final Map<UUID, Long> iceDot = new HashMap<>();
     public static final Map<UUID, Long> iceDotLastDamage = new HashMap<>();
     public static final Map<UUID, Long> darkDot = new HashMap<>();
     public static final Map<UUID, Long> darkDotLastDamage = new HashMap<>();
-    public static final Map<UUID, java.util.AbstractMap.SimpleEntry<UUID, Long>> darkLink = new HashMap<>(); // joueur → (ennemi, expireAt)
-
     public static void clear() {
-        cooldowns.clear();
         iceDot.clear();
         iceDotLastDamage.clear();
         darkDot.clear();
         darkDotLastDamage.clear();
-        darkLink.clear();
     }
 
-    public static void clearPlayer(UUID uuid) {
-        cooldowns.remove(uuid);
-        darkLink.remove(uuid);
+    public static void setDarkLink(PlayerEntity player, UUID target, long durationMs) {
+        com.dungeonmod.gameplay.PlayerModState.of(player).darkLink =
+            new java.util.AbstractMap.SimpleEntry<>(target, System.currentTimeMillis() + durationMs);
+    }
+
+    public static java.util.AbstractMap.SimpleEntry<UUID, Long> getDarkLink(PlayerEntity player) {
+        return com.dungeonmod.gameplay.PlayerModState.of(player).darkLink;
+    }
+
+    public static void clearDarkLink(PlayerEntity player) {
+        com.dungeonmod.gameplay.PlayerModState.of(player).darkLink = null;
     }
 
     public static void resetCooldown(PlayerEntity player) {
-        cooldowns.put(player.getUuid(), System.currentTimeMillis());
+        com.dungeonmod.gameplay.PlayerModState.of(player).baguetteCooldown = System.currentTimeMillis();
     }
 
     public static boolean isOnCooldown(PlayerEntity player) {
-        Long last = cooldowns.get(player.getUuid());
-        return last != null && System.currentTimeMillis() - last < 1000;
+        long last = com.dungeonmod.gameplay.PlayerModState.of(player).baguetteCooldown;
+        return last != 0L && System.currentTimeMillis() - last < 1000;
     }
 
     public static boolean isBaguette(ItemStack stack) {
@@ -121,9 +124,7 @@ public class BaguetteData {
     // Appelé depuis le SERVEUR (multiplayer) pour tirer sur entité
     public static void tryWandAttackServer(PlayerEntity player) {
         long now = System.currentTimeMillis();
-        UUID uid = player.getUuid();
-        Long last = cooldowns.get(uid);
-        if (last != null && now - last < 1000) return;
+        if (isOnCooldown(player)) return;
 
         ItemStack stack = player.getMainHandStack();
         if (!isBaguette(stack)) return;
@@ -137,7 +138,7 @@ public class BaguetteData {
             snowball.setFireTicks(2000);
         }
         sw.spawnEntity(snowball);
-        cooldowns.put(uid, now);
+        com.dungeonmod.gameplay.PlayerModState.of(player).baguetteCooldown = now;
     }
 
     // Appelé depuis le CLIENT (doAttack) pour tirer même dans le vide
@@ -148,11 +149,8 @@ public class BaguetteData {
         if (!isBaguette(stack)) return;
         String type = getWandType(stack);
 
-        long now = System.currentTimeMillis();
-        UUID uid = player.getUuid();
-        Long last = cooldowns.get(uid);
-        if (last != null && now - last < 1000) return; // cooldown 1s
-        cooldowns.put(uid, now);
+        if (isOnCooldown(player)) return; // cooldown 1s
+        com.dungeonmod.gameplay.PlayerModState.of(player).baguetteCooldown = System.currentTimeMillis();
 
         // En solo, le serveur intégré est accessible
         var mc = net.minecraft.client.MinecraftClient.getInstance();

@@ -54,6 +54,7 @@ Toutes les commandes sont réservées aux opérateurs (niveau 2).
 - **PNJ** : Mira (taverne), Gaspard (troc de bières contre des conseils), Elias (fiole), Cyclope après sa mort.
 - **Boss Cyclope** : combos contextuels (lancer de pierre, cloche, coup de tête, charge), œil vulnérable, mort scénarisée avec mini-cinématique puis marchand.
 - **Boutiques** : écran custom `ShopScreen` / `ShopScreenHandler` (onglet troc isolé dans `ShopSellTab`), échanges validés côté serveur.
+- **État joueur** : les effets/cooldowns/combos par joueur sont portés par une data attachment Fabric (`gameplay/PlayerModState`), libérée automatiquement avec le joueur (aucune Map statique par UUID). Les données persistantes (ancre, armure lourde, Tétralame, PV max) restent sérialisées en NBT via les mixins.
 
 ## Organisation du dépôt
 
@@ -69,7 +70,7 @@ Toutes les commandes sont réservées aux opérateurs (niveau 2).
         │   ├── worldgen/              # algorithme + placement du donjon (.nbt)
         │   ├── entity/ + entity/boss/ # mobs, PNJ, boss et leurs capacités
         │   ├── item/                  # items custom, registre + logique armes/armures
-        │   ├── gameplay/              # effets d'items/armures par tick (ItemChecks, ArmorEffects, HeavyArmorEffects, CombatTimers)
+        │   ├── gameplay/              # effets par tick + état joueur attaché (PlayerModState, ArmorEffects, CombatTimers…)
         │   ├── loot/                  # tables de loot et récompenses de salle
         │   ├── shop/                  # offres de vente des PNJ
         │   ├── client/                # HUD, caméra, dialogues, rendu (client/render)

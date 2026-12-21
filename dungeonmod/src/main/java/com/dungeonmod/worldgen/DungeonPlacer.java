@@ -198,7 +198,6 @@ public class DungeonPlacer {
         lastSpecialRooms.clear();
         lastBib2Positions.clear();
         lastPuitPositions.clear();
-        DungeonMod.lastAnchorSpawn.clear();
         RoomRewardManager.clear();
     }
 

@@ -30,46 +30,9 @@ import static com.dungeonmod.gameplay.CombatTimers.*;
 
 public final class ArmorEffects {
     private ArmorEffects() {}
-    public static final Map<UUID, Double> tetralameSavedHealth = new HashMap<>();
-    public static final Set<UUID> healthSet = new HashSet<>();
-    public static final Map<UUID, BlockPos> minerLightPositions = new HashMap<>();
-    public static final Set<UUID> voyageurSpeedSet = new HashSet<>();
     public static final Identifier VOYAGEUR_SPEED_ID = Identifier.of("dungeonmod", "voyageur_speed_boost");
-    public static final Map<UUID, Long> hunterCooldown = new java.util.concurrent.ConcurrentHashMap<>();
-    public static final Map<UUID, Boolean> hadHunterLegs = new java.util.concurrent.ConcurrentHashMap<>();
-    public static final Map<UUID, Boolean> wasProne = new java.util.concurrent.ConcurrentHashMap<>();
-    public static final Map<UUID, BlockPos> torchLightPositions = new HashMap<>();
-    public static final java.util.Set<java.util.UUID> capeJumpHeld = java.util.concurrent.ConcurrentHashMap.newKeySet();
     public static final double CAPE_DIVE_SPEED = -3.5;
     public static final double CAPE_HOVER_SPEED = -0.05;
-
-    public static void clearPlayer(UUID uuid) {
-        capeJumpHeld.remove(uuid);
-        HeavyArmorEffects.clearPlayer(uuid);
-        hunterCooldown.remove(uuid);
-        hadHunterLegs.remove(uuid);
-        wasProne.remove(uuid);
-        healthSet.remove(uuid);
-        minerLightPositions.remove(uuid);
-        torchLightPositions.remove(uuid);
-        voyageurSpeedSet.remove(uuid);
-        tetralameSavedHealth.remove(uuid);
-    }
-
-    public static void clearAll() {
-        tetralameSavedHealth.clear();
-        healthSet.clear();
-        minerLightPositions.clear();
-        voyageurSpeedSet.clear();
-        hunterCooldown.clear();
-        hadHunterLegs.clear();
-        wasProne.clear();
-        torchLightPositions.clear();
-        HeavyArmorEffects.clearAll();
-        capeJumpHeld.clear();
-    }
-
-    public static Set<UUID> getHealthSet() { return healthSet; }
 
     public static void handleCompasRepare(ServerPlayerEntity player) {
         var puits = com.dungeonmod.worldgen.DungeonPlacer.lastPuitPositions;
@@ -218,20 +181,21 @@ public final class ArmorEffects {
     }
 
     public static void handleTetralame(ServerPlayerEntity player) {
-        UUID u = player.getUuid();
+        PlayerModState state = PlayerModState.of(player);
         var attr = player.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.MAX_HEALTH);
         if (attr == null) return;
 
         if (hasTetralame(player)) {
             if (attr.getBaseValue() > 1.0) {
-                tetralameSavedHealth.put(u, attr.getBaseValue());
+                state.tetralameSavedHealth = attr.getBaseValue();
                 attr.setBaseValue(1.0);
             }
             if (player.getHealth() > 1.0f) {
                 player.setHealth(1.0f);
             }
         } else {
-            Double saved = tetralameSavedHealth.remove(u);
+            Double saved = state.tetralameSavedHealth;
+            state.tetralameSavedHealth = null;
             if (saved != null) {
                 double prevMax = saved;
                 float prevHealth = player.getHealth();
@@ -246,38 +210,33 @@ public final class ArmorEffects {
     }
 
     public static void showHunterCooldown(ServerPlayerEntity player) {
-        UUID uuid = player.getUuid();
+        PlayerModState state = PlayerModState.of(player);
         boolean hasLegs = isHunterLeggings(player.getInventory().getArmorStack(1));
 
         // Detect equip → set cooldown
-        if (hasLegs && !Boolean.TRUE.equals(hadHunterLegs.get(uuid))) {
-            hunterCooldown.put(uuid, System.currentTimeMillis());
+        if (hasLegs && !state.hadHunterLegs) {
+            state.hunterCooldown = System.currentTimeMillis();
         }
-        hadHunterLegs.put(uuid, hasLegs);
+        state.hadHunterLegs = hasLegs;
 
         if (!hasLegs) {
-            hunterCooldown.remove(uuid);
+            state.hunterCooldown = 0L;
             return;
         }
 
-        Long start = hunterCooldown.get(uuid);
-        if (start != null) {
-            long remaining = 2000 - (System.currentTimeMillis() - start);
-            if (remaining > 0) {
-                return;
-            }
-            hunterCooldown.remove(uuid);
+        if (state.hunterCooldown != 0L) {
+            long remaining = 2000 - (System.currentTimeMillis() - state.hunterCooldown);
+            if (remaining > 0) return;
+            state.hunterCooldown = 0L;
         }
-
     }
 
     public static boolean isHunterProne(PlayerEntity player) {
         if (!isHunterLeggings(player.getInventory().getArmorStack(1))) return false;
         if (!player.isSneaking()) return false;
 
-        Long start = hunterCooldown.get(player.getUuid());
-        if (start != null && System.currentTimeMillis() - start < 2000) return false;
-        return true;
+        PlayerModState state = PlayerModState.of(player);
+        return state.hunterCooldown == 0L || System.currentTimeMillis() - state.hunterCooldown >= 2000;
     }
 
     public static boolean hasSkull(PlayerEntity player) {
@@ -289,38 +248,37 @@ public final class ArmorEffects {
     }
 
     public static void handleMinerHelmet(ServerPlayerEntity player) {
-        updatePlayerLight(player, minerLightPositions, hasMinerHelmet(player));
+        PlayerModState state = PlayerModState.of(player);
+        state.minerLightPos = updatePlayerLight(player, state.minerLightPos, hasMinerHelmet(player));
     }
 
     public static void handleTorchLight(ServerPlayerEntity player) {
         boolean hasTorch = com.dungeonmod.item.TorcheHelper.isTorche(player.getMainHandStack())
             || com.dungeonmod.item.TorcheHelper.isTorche(player.getOffHandStack());
-        updatePlayerLight(player, torchLightPositions, hasTorch);
+        PlayerModState state = PlayerModState.of(player);
+        state.torchLightPos = updatePlayerLight(player, state.torchLightPos, hasTorch);
     }
 
-    /** Pose/retire une source de lumière au-dessus de la tête du joueur selon l'équipement actif. */
-    private static void updatePlayerLight(ServerPlayerEntity player, Map<UUID, BlockPos> lightPositions, boolean active) {
-        UUID uuid = player.getUuid();
-        BlockPos prevPos = lightPositions.get(uuid);
+    /** Pose/retire une source de lumière au-dessus de la tête du joueur ; retourne la nouvelle position ou null. */
+    private static BlockPos updatePlayerLight(ServerPlayerEntity player, BlockPos prevPos, boolean active) {
         ServerWorld world = player.getServerWorld();
         if (!active) {
             if (prevPos != null) {
                 if (world.getBlockState(prevPos).isOf(Blocks.LIGHT)) {
                     world.setBlockState(prevPos, Blocks.AIR.getDefaultState(), 3);
                 }
-                lightPositions.remove(uuid);
             }
-            return;
+            return null;
         }
         BlockPos lightPos = player.getBlockPos().up();
-        if (lightPos.equals(prevPos)) return;
+        if (lightPos.equals(prevPos)) return prevPos;
         if (prevPos != null && world.getBlockState(prevPos).isOf(Blocks.LIGHT)) {
             world.setBlockState(prevPos, Blocks.AIR.getDefaultState(), 3);
         }
         if (world.getBlockState(lightPos).isAir()) {
             world.setBlockState(lightPos, Blocks.LIGHT.getDefaultState().with(LightBlock.LEVEL_15, 14), 3);
         }
-        lightPositions.put(uuid, lightPos);
+        return lightPos;
     }
 
     public static void handleVoyageurCape(ServerPlayerEntity player) {
@@ -343,7 +301,7 @@ public final class ArmorEffects {
             // SHIFT en l'air : plongée rapide vers le sol
             player.setVelocity(vx, CAPE_DIVE_SPEED, vz);
             player.velocityModified = true;
-        } else if (capeJumpHeld.contains(player.getUuid())) {
+        } else if (PlayerModState.of(player).capeJumpHeld) {
             // ESPACE maintenu : descente ultra lente
             if (vy < CAPE_HOVER_SPEED) {
                 player.setVelocity(vx, CAPE_HOVER_SPEED, vz);
@@ -357,18 +315,20 @@ public final class ArmorEffects {
     }
 
     public static void handleVoyageurLeggings(ServerPlayerEntity player) {
-        UUID uuid = player.getUuid();
+        PlayerModState state = PlayerModState.of(player);
         // Seuil : 20% de la sante max (ex. 20 PV → 4, 30 PV → 6)
         boolean lowHealth = player.getHealth() <= player.getMaxHealth() * 0.2f;
         boolean hasLegs = hasVoyageurLeggings(player);
         var attr = player.getAttributeInstance(EntityAttributes.MOVEMENT_SPEED);
 
         if (hasLegs && lowHealth) {
-            if (voyageurSpeedSet.add(uuid) && attr != null) {
+            if (!state.voyageurSpeed && attr != null) {
+                state.voyageurSpeed = true;
                 attr.addPersistentModifier(new EntityAttributeModifier(VOYAGEUR_SPEED_ID, 0.5, EntityAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
             }
-        } else if (voyageurSpeedSet.remove(uuid) && attr != null) {
-            attr.removeModifier(VOYAGEUR_SPEED_ID);
+        } else if (state.voyageurSpeed) {
+            state.voyageurSpeed = false;
+            if (attr != null) attr.removeModifier(VOYAGEUR_SPEED_ID);
         }
     }
 
@@ -383,12 +343,13 @@ public final class ArmorEffects {
                 inDungeon = true; break;
             }
         }
-        UUID uuid = player.getUuid();
+        PlayerModState state = PlayerModState.of(player);
         if (inDungeon) {
             var hunger = player.getHungerManager();
             if (hunger.getFoodLevel() != 17) hunger.setFoodLevel(17);
             if (hunger.getSaturationLevel() != 5.0f) hunger.setSaturationLevel(5.0f);
-            if (healthSet.add(uuid)) {
+            if (!state.inDungeon) {
+                state.inDungeon = true;
                 var attr = player.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.MAX_HEALTH);
                 if (attr != null) {
                     double ratio = player.getHealth() / attr.getBaseValue();
@@ -396,14 +357,15 @@ public final class ArmorEffects {
                     player.setHealth((float)(ratio * 10.0));
                 }
             }
-            BlockPos spawnTarget = lastAnchorSpawn.getOrDefault(uuid, lastDepartPos);
+            BlockPos spawnTarget = state.anchorSpawn != null ? state.anchorSpawn : lastDepartPos;
             if (spawnTarget != null) {
                 player.setSpawnPoint(net.minecraft.registry.RegistryKey.of(
                     net.minecraft.registry.RegistryKeys.WORLD,
                     player.getWorld().getRegistryKey().getValue()),
                     spawnTarget, 0.0f, true, false);
             }
-        } else if (healthSet.remove(uuid)) {
+        } else if (state.inDungeon) {
+            state.inDungeon = false;
             var attr = player.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.MAX_HEALTH);
             if (attr != null) {
                 double ratio = player.getHealth() / attr.getBaseValue();

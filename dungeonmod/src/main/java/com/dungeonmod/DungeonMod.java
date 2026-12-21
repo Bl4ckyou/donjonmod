@@ -4,7 +4,6 @@ import com.dungeonmod.worldgen.DungeonPlacer;
 import static com.dungeonmod.gameplay.ItemChecks.*;
 import static com.dungeonmod.gameplay.ArmorEffects.*;
 import static com.dungeonmod.gameplay.HeavyArmorEffects.*;
-import com.dungeonmod.gameplay.ArmorEffects;
 import com.dungeonmod.gameplay.CombatTimers;
 import static com.dungeonmod.gameplay.CombatTimers.*;
 import com.dungeonmod.item.FlecheComboData;
@@ -45,7 +44,6 @@ public class DungeonMod implements ModInitializer {
 
     public static final List<DungeonData> dungeons = new ArrayList<>();
     public static BlockPos lastDepartPos = null;
-    public static final Map<UUID, BlockPos> lastAnchorSpawn = new HashMap<>();
 
     public static final String FLASK_NAME = "§aFiole";
     public static final String FLASK_BLESSED_NAME = "§9Fiole d'eau bénite";
@@ -136,8 +134,7 @@ public class DungeonMod implements ModInitializer {
         net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.registerGlobalReceiver(
             com.dungeonmod.network.JumpStatePayload.ID, (payload, context) -> {
                 // Mémorise si le joueur maintient la touche espace (cape du voyageur)
-                if (payload.jumping()) capeJumpHeld.add(context.player().getUuid());
-                else capeJumpHeld.remove(context.player().getUuid());
+                com.dungeonmod.gameplay.PlayerModState.of(context.player()).capeJumpHeld = payload.jumping();
             });
 
         net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register(
@@ -212,7 +209,9 @@ public class DungeonMod implements ModInitializer {
         ServerPlayerEvents.COPY_FROM.register((oldPlayer, newPlayer, alive) -> {
                 if (!alive) {
                 UUID u = newPlayer.getUuid();
-                clearPlayerGameplayState(u);
+                var oldState = com.dungeonmod.gameplay.PlayerModState.of(oldPlayer);
+                var newState = com.dungeonmod.gameplay.PlayerModState.of(newPlayer);
+                newState.anchorSpawn = oldState.anchorSpawn;
                 // Restaurer le Sac dans l'inventaire après la mort
                 List<ItemStack> savedSacs = sacBackup.remove(u);
                 if (savedSacs != null) {
@@ -221,7 +220,7 @@ public class DungeonMod implements ModInitializer {
                     }
                 }
                 // Forcer le spawn sur l'ancre si elle a été utilisée
-                BlockPos myAnchor = lastAnchorSpawn.get(u);
+                BlockPos myAnchor = newState.anchorSpawn;
                 if (myAnchor != null) {
                     // Téléporter le joueur au puit après le respawn
                     BlockPos anchorPos = myAnchor;
@@ -292,7 +291,7 @@ public class DungeonMod implements ModInitializer {
                                 net.minecraft.registry.RegistryKeys.WORLD,
                                 world.getRegistryKey().getValue()),
                                 spawnPos, 0.0f, true, false);
-                            lastAnchorSpawn.put(sp.getUuid(), waterPos);
+                            com.dungeonmod.gameplay.PlayerModState.of(sp).anchorSpawn = waterPos;
                             sp.sendMessage(Text.literal("§6Point de réapparition défini sur l'eau du puits !"), true);
                             buffGoblinsOnAnchor(sw);
                             resetHeavyAbsorption(sp);
@@ -500,53 +499,28 @@ public class DungeonMod implements ModInitializer {
         return shop;
     }
 
-    private static void clearPlayerGameplayState(UUID uuid) {
-        ArmorEffects.clearPlayer(uuid);
-        CombatTimers.clearPlayer(uuid);
-        com.dungeonmod.item.AncreGrappling.clearPlayer(uuid);
-        com.dungeonmod.item.BaguetteData.clearPlayer(uuid);
-        com.dungeonmod.item.BeerStrengthData.clearPlayer(uuid);
-        com.dungeonmod.item.CraftingHelper.clearPlayer(uuid);
-        com.dungeonmod.item.DagueParryData.clearPlayer(uuid);
-        com.dungeonmod.item.EpeeBlockData.clearPlayer(uuid);
-        com.dungeonmod.item.FlecheComboData.clearPlayer(uuid);
-        com.dungeonmod.item.GlaiveComboData.clearPlayer(uuid);
-        com.dungeonmod.item.HacheComboData.clearPlayer(uuid);
-        com.dungeonmod.item.SabreComboData.clearPlayer(uuid);
-    }
-
     private static void clearPlayerState(UUID uuid) {
         com.dungeonmod.entity.boss.CyclopsCutscene.removePlayer(uuid);
         npcShopCache.remove(uuid);
         sacBackup.remove(uuid);
-        clearPlayerGameplayState(uuid);
     }
 
     /** Purge tout l'etat statique de session quand le serveur s'arrete (solo/multi, changement de monde). */
     private static void resetSessionState() {
         dungeons.clear();
         lastDepartPos = null;
-        lastAnchorSpawn.clear();
         sacBackup.clear();
         npcShopCache.clear();
         customZombies.clear();
         zombieTextures.clear();
         zombieSpawns.clear();
         deadGoblins.clear();
-        ArmorEffects.clearAll();
         CombatTimers.clearAll();
         goblinBuffStacks = 0;
         goblinKillCount = 0;
         com.dungeonmod.item.AncreGrappling.clearAll();
         com.dungeonmod.item.BaguetteData.clear();
-        com.dungeonmod.item.BeerStrengthData.clearAll();
-        com.dungeonmod.item.CraftingHelper.clearAll();
-        com.dungeonmod.item.DagueParryData.clearAll();
-        com.dungeonmod.item.EpeeBlockData.clear();
         com.dungeonmod.item.FlecheComboData.clear();
-        com.dungeonmod.item.GlaiveComboData.clearAll();
-        com.dungeonmod.item.HacheComboData.clearAll();
-        com.dungeonmod.item.SabreComboData.clearAll();
         com.dungeonmod.loot.RoomRewardManager.clear();
         com.dungeonmod.entity.boss.CyclopsCutscene.clear();
     }

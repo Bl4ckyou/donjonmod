@@ -14,33 +14,18 @@ import java.util.*;
 import java.util.concurrent.*;
 
 public class GlaiveComboData {
-    private static final Map<UUID, Integer> comboStage = new ConcurrentHashMap<>(); // stage(0-3)
-    private static final Map<UUID, Long> lastHitTime = new HashMap<>();
-    private static final Map<UUID, Set<Integer>> spinHitEntities = new HashMap<>();
     private static final long RESET_TIME = 3000;
 
     public static void startSpin(PlayerEntity player) {
-        spinHitEntities.put(player.getUuid(), new HashSet<>());
+        com.dungeonmod.gameplay.PlayerModState.of(player).glaiveSpinHits = new HashSet<>();
     }
 
     public static Set<Integer> getSpinHitEntities(PlayerEntity player) {
-        return spinHitEntities.get(player.getUuid());
+        return com.dungeonmod.gameplay.PlayerModState.of(player).glaiveSpinHits;
     }
 
     public static void stopSpin(PlayerEntity player) {
-        spinHitEntities.remove(player.getUuid());
-    }
-
-    public static void clearPlayer(UUID uuid) {
-        comboStage.remove(uuid);
-        lastHitTime.remove(uuid);
-        spinHitEntities.remove(uuid);
-    }
-
-    public static void clearAll() {
-        comboStage.clear();
-        lastHitTime.clear();
-        spinHitEntities.clear();
+        com.dungeonmod.gameplay.PlayerModState.of(player).glaiveSpinHits = null;
     }
 
     public static boolean isGlaive(ItemStack stack) {
@@ -48,33 +33,28 @@ public class GlaiveComboData {
     }
 
     public static boolean isOnCooldown(PlayerEntity player) {
-        Integer stage = comboStage.get(player.getUuid());
-        if (stage == null) return false;
-        long lastHit = lastHitTime.getOrDefault(player.getUuid(), 0L);
-        long elapsed = System.currentTimeMillis() - lastHit;
+        var state = com.dungeonmod.gameplay.PlayerModState.of(player);
+        if (state.glaiveStage == null) return false;
+        long elapsed = System.currentTimeMillis() - state.glaiveLastHit;
         if (elapsed > RESET_TIME) {
-            comboStage.remove(player.getUuid());
-            lastHitTime.remove(player.getUuid());
+            state.glaiveStage = null;
+            state.glaiveLastHit = 0L;
             return false;
         }
-        int cd = getCooldownForStage(stage);
-        return elapsed < cd;
+        return elapsed < getCooldownForStage(state.glaiveStage);
     }
 
     public static void applyNextStage(PlayerEntity player) {
-        Integer stage = comboStage.get(player.getUuid());
+        var state = com.dungeonmod.gameplay.PlayerModState.of(player);
         long now = System.currentTimeMillis();
-        Long lastHit = lastHitTime.get(player.getUuid());
-
         int newStage;
-        if (stage == null || lastHit == null || now - lastHit > RESET_TIME) {
+        if (state.glaiveStage == null || now - state.glaiveLastHit > RESET_TIME) {
             newStage = 0;
         } else {
-            newStage = Math.min(stage + 1, 3);
+            newStage = Math.min(state.glaiveStage + 1, 3);
         }
-
-        comboStage.put(player.getUuid(), newStage);
-        lastHitTime.put(player.getUuid(), now);
+        state.glaiveStage = newStage;
+        state.glaiveLastHit = now;
 
         // Mettre à jour l'ATTACK_SPEED sur l'item en main
         var stack = player.getMainHandStack();
@@ -99,7 +79,8 @@ public class GlaiveComboData {
     }
 
     public static int getComboStage(PlayerEntity player) {
-        return comboStage.getOrDefault(player.getUuid(), 0);
+        Integer stage = com.dungeonmod.gameplay.PlayerModState.of(player).glaiveStage;
+        return stage == null ? 0 : stage;
     }
 
     private static int getCooldownForStage(int stage) {

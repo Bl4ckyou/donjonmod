@@ -6,12 +6,9 @@ import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.item.ItemStack;
 import net.minecraft.server.network.ServerPlayerEntity;
 
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
 
 /** Armure lourde : absorption par pièce, stock de dégâts et restauration à l'équipement. */
 public final class HeavyArmorEffects {
@@ -25,70 +22,37 @@ public final class HeavyArmorEffects {
         new Piece("boots", "bottes_lourdes", 0, 2.0f)
     );
 
-    public static final Map<UUID, Set<String>> heavyPieceGiven = new HashMap<>();
-    public static final Map<UUID, Map<String, Float>> heavyPieceStored = new HashMap<>();
-    public static final Map<UUID, Float> pendingDamage = new HashMap<>();
-
     private HeavyArmorEffects() {}
-
-    public static void clearPlayer(UUID uuid) {
-        heavyPieceGiven.remove(uuid);
-        heavyPieceStored.remove(uuid);
-        pendingDamage.remove(uuid);
-    }
-
-    public static void clearAll() {
-        heavyPieceGiven.clear();
-        heavyPieceStored.clear();
-        pendingDamage.clear();
-    }
 
     public static boolean isHeavyPiece(ItemStack stack, String itemId) {
         return CustomItemName.is(stack, itemId);
     }
 
-    public static Set<String> getHeavyClaimed(UUID uuid) {
-        return heavyPieceGiven.get(uuid);
-    }
-
-    public static Set<String> getOrCreateHeavyClaimed(UUID uuid) {
-        return heavyPieceGiven.computeIfAbsent(uuid, k -> new HashSet<>());
-    }
-
-    public static Map<String, Float> getHeavyStored(UUID uuid) {
-        return heavyPieceStored.get(uuid);
-    }
-
-    public static Map<String, Float> getOrCreateHeavyStored(UUID uuid) {
-        return heavyPieceStored.computeIfAbsent(uuid, k -> new HashMap<>());
-    }
 
     /** Réinitialise l'absorption au montant total des pièces lourdes équipées. */
     public static void resetHeavyAbsorption(ServerPlayerEntity player) {
-        UUID uuid = player.getUuid();
-        clearPlayer(uuid);
+        PlayerModState state = PlayerModState.of(player);
+        state.heavyGiven.clear();
+        state.heavyStored.clear();
+        state.heavyPendingDamage = 0f;
 
-        Set<String> given = new HashSet<>();
-        Map<String, Float> stored = new HashMap<>();
         float total = 0f;
         for (Piece piece : PIECES) {
             if (isHeavyPiece(player.getInventory().getArmorStack(piece.slot), piece.itemId)) {
-                given.add(piece.key);
-                given.add("prev_" + piece.key);
-                stored.put(piece.key, piece.capacity);
+                state.heavyGiven.add(piece.key);
+                state.heavyGiven.add("prev_" + piece.key);
+                state.heavyStored.put(piece.key, piece.capacity);
                 total += piece.capacity;
             }
         }
-        if (!given.isEmpty()) {
-            heavyPieceGiven.put(uuid, given);
-            heavyPieceStored.put(uuid, stored);
-            stored.put("_last_abs", total);
+        if (!state.heavyGiven.isEmpty()) {
+            state.heavyStored.put("_last_abs", total);
             player.setAbsorptionAmount(total);
         }
     }
 
     public static void handleHeavyChestplate(ServerPlayerEntity player) {
-        UUID uuid = player.getUuid();
+        PlayerModState state = PlayerModState.of(player);
 
         // S'assurer que MAX_ABSORPTION est assez grand pour ne pas clamper setAbsorptionAmount
         var maxAbsAttr = player.getAttributeInstance(EntityAttributes.MAX_ABSORPTION);
@@ -101,18 +65,20 @@ public final class HeavyArmorEffects {
 
         // Nettoyage uniquement si joueur n'est plus dans le monde (spectateur/déconnecté)
         if (player.isSpectator()) {
-            clearPlayer(uuid);
+            state.heavyGiven.clear();
+            state.heavyStored.clear();
+            state.heavyPendingDamage = 0f;
             return;
         }
 
-        Set<String> given = heavyPieceGiven.computeIfAbsent(uuid, k -> new HashSet<>());
-        Map<String, Float> stored = heavyPieceStored.computeIfAbsent(uuid, k -> new HashMap<>());
+        Set<String> given = state.heavyGiven;
+        Map<String, Float> stored = state.heavyStored;
 
         // Mettre à jour pendingDamage (dégâts pris depuis la dernière modif d'équipement)
         float newAbs = player.getAbsorptionAmount();
         Float lastAbs = stored.get("_last_abs");
         if (lastAbs != null && lastAbs > newAbs) {
-            pendingDamage.merge(uuid, lastAbs - newAbs, Float::sum);
+            state.heavyPendingDamage += lastAbs - newAbs;
         }
         stored.put("_last_abs", newAbs);
 
@@ -130,10 +96,10 @@ public final class HeavyArmorEffects {
         for (int i = 0; i < PIECES.size(); i++) {
             if (!prev[i] || has[i]) continue;
             Piece piece = PIECES.get(i);
-            float pd = pendingDamage.getOrDefault(uuid, 0f);
+            float pd = state.heavyPendingDamage;
             float s = stored.getOrDefault(piece.key, piece.capacity);
             float pay = Math.min(s, pd);
-            pendingDamage.put(uuid, pd - pay);
+            state.heavyPendingDamage = pd - pay;
             stored.put(piece.key, s - pay);
             float sub = s - pay;
             if (sub > 0) {

@@ -7,7 +7,6 @@ import net.minecraft.server.world.ServerWorld;
 import java.util.*;
 
 public class SabreComboData {
-    private static final Map<UUID, Integer> comboMap = new HashMap<>();
     /** Hook installé par le client (DungeonModClient) pour jouer l'animation de sabre. */
     private static java.util.function.Consumer<net.minecraft.server.network.ServerPlayerEntity> slashAnimator = p -> {};
     public static boolean animRegistered = false;
@@ -20,24 +19,17 @@ public class SabreComboData {
         slashAnimator.accept(player);
     }
 
-    public static void clearPlayer(UUID uuid) {
-        comboMap.remove(uuid);
-    }
-
-    public static void clearAll() {
-        comboMap.clear();
-    }
-
     public static int getCombo(PlayerEntity player) {
-        return comboMap.getOrDefault(player.getUuid(), 0);
+        return com.dungeonmod.gameplay.PlayerModState.of(player).sabreCombo;
     }
 
     public static void addCombo(PlayerEntity player) {
-        comboMap.put(player.getUuid(), Math.min(getCombo(player) + 1, 3));
+        var state = com.dungeonmod.gameplay.PlayerModState.of(player);
+        state.sabreCombo = Math.min(state.sabreCombo + 1, 3);
     }
 
     public static void resetCombo(PlayerEntity player) {
-        comboMap.put(player.getUuid(), 0);
+        com.dungeonmod.gameplay.PlayerModState.of(player).sabreCombo = 0;
     }
 
     /** @return true si le combo a touché un ennemi */

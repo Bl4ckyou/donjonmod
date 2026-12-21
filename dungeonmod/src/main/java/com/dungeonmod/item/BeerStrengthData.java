@@ -9,8 +9,6 @@ import java.util.*;
 
 public class BeerStrengthData {
 
-    private static final Map<UUID, List<BeerBoost>> DATA = new HashMap<>();
-
     /** Bonus d'attaque des armures custom, indexés directement par id logique d'item. */
     private static final Map<String, Float> ARMOR_ATTACK_BONUSES = new HashMap<>();
 
@@ -19,7 +17,7 @@ public class BeerStrengthData {
     }
 
     public static void applyBoost(PlayerEntity player, String typeId, float multiplier, int durationTicks) {
-        List<BeerBoost> boosts = DATA.computeIfAbsent(player.getUuid(), k -> new ArrayList<>());
+        List<BeerBoost> boosts = com.dungeonmod.gameplay.PlayerModState.of(player).beerBoosts;
         long now = System.currentTimeMillis();
         boosts.removeIf(b -> now >= b.endTime);
         // Chaque biere est une instance independante : elle a son propre timer et
@@ -27,23 +25,12 @@ public class BeerStrengthData {
         boosts.add(new BeerBoost(typeId, multiplier, now + durationTicks * 50L));
     }
 
-    public static void clearPlayer(UUID uuid) {
-        DATA.remove(uuid);
-    }
-
-    public static void clearAll() {
-        DATA.clear();
-    }
-
     public static float getMultiplier(PlayerEntity player) {
-        List<BeerBoost> boosts = DATA.get(player.getUuid());
+        List<BeerBoost> boosts = com.dungeonmod.gameplay.PlayerModState.of(player).beerBoosts;
         long now = System.currentTimeMillis();
         float total = 1.0f;
-        if (boosts != null) {
-            boosts.removeIf(b -> now >= b.endTime);
-            if (boosts.isEmpty()) DATA.remove(player.getUuid());
-            else for (BeerBoost b : boosts) total += (b.multiplier - 1.0f);
-        }
+        boosts.removeIf(b -> now >= b.endTime);
+        for (BeerBoost b : boosts) total += (b.multiplier - 1.0f);
         // Bonus d'attaque des armures custom équipées
         for (var slot : net.minecraft.entity.EquipmentSlot.values()) {
             var stack = player.getEquippedStack(slot);
@@ -80,5 +67,5 @@ public class BeerStrengthData {
         return null;
     }
 
-    private record BeerBoost(String typeId, float multiplier, long endTime) {}
+    public record BeerBoost(String typeId, float multiplier, long endTime) {}
 }

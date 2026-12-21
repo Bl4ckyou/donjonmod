@@ -10,7 +10,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-import java.util.UUID;
 
 @Mixin(Entity.class)
 public class LivingEntityPoseMixin {
@@ -22,24 +21,25 @@ public class LivingEntityPoseMixin {
 
         if (!CustomItemName.wears(player, 1, "jambiere_chasseur")) return;
 
-        UUID uuid = player.getUuid();
+        var state = com.dungeonmod.gameplay.PlayerModState.of(player);
+        long now = System.currentTimeMillis();
 
         if (!player.isSneaking()) {
             // Set cooldown ONLY if was actually prone (was camouflaged)
-            if (Boolean.TRUE.equals(com.dungeonmod.gameplay.ArmorEffects.wasProne.remove(uuid))) {
-                com.dungeonmod.gameplay.ArmorEffects.hunterCooldown.put(uuid, System.currentTimeMillis());
+            if (state.wasProne) {
+                state.wasProne = false;
+                state.hunterCooldown = now;
             }
             return;
         }
 
         // Check cooldown
-        Long start = com.dungeonmod.gameplay.ArmorEffects.hunterCooldown.get(uuid);
-        if (start != null && System.currentTimeMillis() - start < 2000) {
-            com.dungeonmod.gameplay.ArmorEffects.wasProne.remove(uuid);
+        if (state.hunterCooldown != 0L && now - state.hunterCooldown < 2000) {
+            state.wasProne = false;
             return;
         }
 
-        com.dungeonmod.gameplay.ArmorEffects.wasProne.put(uuid, true);
+        state.wasProne = true;
         cir.setReturnValue(EntityPose.SWIMMING);
     }
 }

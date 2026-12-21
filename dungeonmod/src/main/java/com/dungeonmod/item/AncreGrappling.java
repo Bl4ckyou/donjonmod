@@ -24,11 +24,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public class AncreGrappling {
 
-    private static final Map<UUID, Vec3d> ANCRE_HOOKS = new ConcurrentHashMap<>();
-    private static final Map<UUID, Boolean> ANCRE_FIRST_PULL = new ConcurrentHashMap<>();
-    /** Cooldown d'attaque du joueur en grappin (anti-spam, 0.5s = 10 ticks). */
-    private static final Map<UUID, Long> ANCRE_ATTACK_COOLDOWN = new ConcurrentHashMap<>();
-    /** Entites traversees : UUID → expiration (worldTime + 10). Le joueur est
+    /** Entites traversees : UUID → expiration (millis). Le joueur est
      *  immunise contre leurs attaques pendant 0.5 seconde. */
     private static final Map<UUID, Long> ANCRE_IMMUNIZED_ENTITIES = new ConcurrentHashMap<>();
 
@@ -44,16 +40,7 @@ public class AncreGrappling {
         return true;
     }
 
-    public static void clearPlayer(UUID uuid) {
-        ANCRE_HOOKS.remove(uuid);
-        ANCRE_FIRST_PULL.remove(uuid);
-        ANCRE_ATTACK_COOLDOWN.remove(uuid);
-    }
-
     public static void clearAll() {
-        ANCRE_HOOKS.clear();
-        ANCRE_FIRST_PULL.clear();
-        ANCRE_ATTACK_COOLDOWN.clear();
         ANCRE_IMMUNIZED_ENTITIES.clear();
     }
 
@@ -74,8 +61,9 @@ public class AncreGrappling {
         HitResult hitResult = player.raycast(maxDistance, 0.0f, false);
         if (hitResult.getType() == HitResult.Type.BLOCK) {
             Vec3d hookPos = ((BlockHitResult) hitResult).getPos();
-            ANCRE_HOOKS.put(player.getUuid(), hookPos);
-            ANCRE_FIRST_PULL.put(player.getUuid(), true);
+            var state = com.dungeonmod.gameplay.PlayerModState.of(player);
+            state.ancreHook = hookPos;
+            state.ancreFirstPull = true;
             world.playSound(null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.ENTITY_WIND_CHARGE_THROW, SoundCategory.PLAYERS, 1.0f, 1.4f);
             return true;
@@ -88,45 +76,39 @@ public class AncreGrappling {
         if (!ANCRE_IMMUNIZED_ENTITIES.isEmpty()) {
             ANCRE_IMMUNIZED_ENTITIES.entrySet().removeIf(e -> nowMs >= e.getValue());
         }
-        for (var it = ANCRE_HOOKS.entrySet().iterator(); it.hasNext();) {
-            var entry = it.next();
-            UUID uuid = entry.getKey();
-            Vec3d target = entry.getValue();
-
-            PlayerEntity player = world.getPlayerByUuid(uuid);
-            if (player == null || !player.isAlive()) {
-                it.remove();
-                ANCRE_FIRST_PULL.remove(uuid);
+        for (ServerPlayerEntity player : world.getPlayers()) {
+            var state = com.dungeonmod.gameplay.PlayerModState.of(player);
+            if (state.ancreHook == null) continue;
+            if (!player.isAlive() || !isAncreGrappling(player)) {
+                state.ancreHook = null;
+                state.ancreFirstPull = false;
                 continue;
             }
-            if (!isAncreGrappling(player)) {
-                it.remove();
-                ANCRE_FIRST_PULL.remove(uuid);
-                continue;
-            }
-
+            Vec3d target = state.ancreHook;
             Vec3d playerPos = player.getEyePos();
             Vec3d dir = target.subtract(playerPos);
             double distance = dir.length();
 
             if (distance < 1.5) {
-                it.remove();
-                ANCRE_FIRST_PULL.remove(uuid);
+                state.ancreHook = null;
+                state.ancreFirstPull = false;
                 continue;
             }
 
             // Direct velocity toward target, speed based on distance
             double speed = Math.min(distance * 0.6, 3.0);
-            if (ANCRE_FIRST_PULL.remove(uuid) != null) speed = Math.max(speed, 2.0);
+            if (state.ancreFirstPull) {
+                state.ancreFirstPull = false;
+                speed = Math.max(speed, 2.0);
+            }
             Vec3d newVel = dir.normalize().multiply(speed);
             player.setVelocity(newVel);
             player.velocityModified = true;
             player.fallDistance = 0;
 
             // Traversee d'entite : 0.5 coeur de degats, le joueur devient immunise
-            // contre cette entite pendant 0.5s (10 ticks).
-            Long cd = ANCRE_ATTACK_COOLDOWN.get(uuid);
-            if (cd == null || nowMs >= cd) {
+            // contre cette entite pendant 0.5s.
+            if (state.ancreAttackCooldown == 0L || nowMs >= state.ancreAttackCooldown) {
                 boolean hit = false;
                 for (Entity e : world.getOtherEntities(player, player.getBoundingBox().expand(0.8),
                         ent -> ent instanceof LivingEntity living && living.isAlive())) {
@@ -135,7 +117,7 @@ public class AncreGrappling {
                     hit = true;
                 }
                 if (hit) {
-                    ANCRE_ATTACK_COOLDOWN.put(uuid, nowMs + 500);
+                    state.ancreAttackCooldown = nowMs + 500;
                 }
             }
 
@@ -143,7 +125,7 @@ public class AncreGrappling {
             double dist = start.distanceTo(target);
             int count = Math.max(1, Math.min((int) (dist * 0.625), 10));
             for (int i = 0; i <= count; i++) {
-                Vec3d point = start.lerp(target, (double)i / count);
+                Vec3d point = start.lerp(target, (double) i / count);
                 world.spawnParticles(ParticleTypes.SMALL_GUST, point.x, point.y, point.z, 1, 0, 0, 0, 0);
             }
         }
@@ -157,7 +139,7 @@ public class AncreGrappling {
         Vec3d hitPos = target.getPos().add(0, target.getHeight() * 0.5, 0);
         if (player.squaredDistanceTo(hitPos) > 289.0) return;
 
-        ANCRE_HOOKS.put(player.getUuid(), hitPos);
+        com.dungeonmod.gameplay.PlayerModState.of(player).ancreHook = hitPos;
         player.getWorld().playSound(null, player.getX(), player.getY(), player.getZ(),
             SoundEvents.ENTITY_WIND_CHARGE_THROW, SoundCategory.PLAYERS, 1.0f, 1.4f);
     }
@@ -171,8 +153,9 @@ public class AncreGrappling {
 
         if (hitResult.getType() == HitResult.Type.BLOCK) {
             Vec3d hookPos = ((BlockHitResult) hitResult).getPos();
-            ANCRE_HOOKS.put(player.getUuid(), hookPos);
-            ANCRE_FIRST_PULL.put(player.getUuid(), true);
+            var state = com.dungeonmod.gameplay.PlayerModState.of(player);
+            state.ancreHook = hookPos;
+            state.ancreFirstPull = true;
             player.getWorld().playSound(null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.ENTITY_WIND_CHARGE_THROW, SoundCategory.PLAYERS, 1.0f, 1.4f);
             return true;
@@ -183,8 +166,9 @@ public class AncreGrappling {
             if (target instanceof LivingEntity) {
                 Vec3d hitPos = target.getPos().add(0, target.getHeight() * 0.5, 0);
                 if (player.squaredDistanceTo(hitPos) <= 289.0) {
-                    ANCRE_HOOKS.put(player.getUuid(), hitPos);
-                    ANCRE_FIRST_PULL.put(player.getUuid(), true);
+                    var state = com.dungeonmod.gameplay.PlayerModState.of(player);
+                    state.ancreHook = hitPos;
+                    state.ancreFirstPull = true;
                     player.getWorld().playSound(null, player.getX(), player.getY(), player.getZ(),
                         SoundEvents.ENTITY_WIND_CHARGE_THROW, SoundCategory.PLAYERS, 1.0f, 1.4f);
                     return true;

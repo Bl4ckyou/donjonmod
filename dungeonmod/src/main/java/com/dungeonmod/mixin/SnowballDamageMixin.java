@@ -86,8 +86,7 @@ public class SnowballDamageMixin {
                     com.dungeonmod.item.BaguetteData.darkDot.put(target.getUuid(), System.currentTimeMillis() + 5000);
                 }
                 // Lien sombre : 5s, les dégâts sur CET ennemi soignent
-                com.dungeonmod.item.BaguetteData.darkLink.put(p.getUuid(),
-                    new java.util.AbstractMap.SimpleEntry<>(target.getUuid(), System.currentTimeMillis() + 5000));
+                com.dungeonmod.item.BaguetteData.setDarkLink(p, target.getUuid(), 5000);
             }
         }
     }

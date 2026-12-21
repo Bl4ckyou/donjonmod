@@ -19,10 +19,10 @@ public class DarkBuffMixin {
         PlayerEntity player = (PlayerEntity)(Object)this;
         if (player.getWorld().isClient()) return;
         if (!(target instanceof LivingEntity living) || !living.isAlive()) return;
-        AbstractMap.SimpleEntry<UUID, Long> link = BaguetteData.darkLink.get(player.getUuid());
+        AbstractMap.SimpleEntry<UUID, Long> link = BaguetteData.getDarkLink(player);
         if (link == null) return;
         if (System.currentTimeMillis() > link.getValue()) {
-            BaguetteData.darkLink.remove(player.getUuid());
+            BaguetteData.clearDarkLink(player);
             return;
         }
         // Vérifier que c'est le même ennemi

@@ -1,6 +1,6 @@
 package com.dungeonmod.mixin;
 
-import com.dungeonmod.DungeonMod;
+import com.dungeonmod.gameplay.PlayerModState;
 import net.minecraft.network.packet.Packet;
 import net.minecraft.network.packet.s2c.play.GameStateChangeS2CPacket;
 import net.minecraft.server.MinecraftServer;
@@ -23,7 +23,7 @@ public class NoRespawnBlockMessageMixin {
         if (gameState.getReason() != GameStateChangeS2CPacket.NO_RESPAWN_BLOCK) return;
         if (server == null) return;
         for (var p : server.getPlayerManager().getPlayerList()) {
-            if (p.networkHandler == (Object)this && DungeonMod.lastAnchorSpawn.containsKey(p.getUuid())) {
+            if (p.networkHandler == (Object)this && PlayerModState.of(p).anchorSpawn != null) {
                 ci.cancel();
                 return;
             }
