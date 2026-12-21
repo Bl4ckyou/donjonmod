@@ -45,6 +45,8 @@ public final class MusicController {
     private static final int BOSS_CONFIRM_CHECKS = 2;  // entrée en combat plus réactive
     private static final int INITIAL_DELAY = 40;
     private static final int BETWEEN_TRACKS_DELAY = 100;
+    private static final int FADE_TICKS = 50; // ~2,5 s de fondu enchaîné
+    private static final float FADE_STEP = 1.0f / FADE_TICKS;
     private static final double BOSS_RANGE = 40.0;
 
     private static final Map<Identifier, String> TITLES = new java.util.HashMap<>();
@@ -67,8 +69,19 @@ public final class MusicController {
     private static final Map<Zone, Integer> CURSOR = new EnumMap<>(Zone.class);
     private static final Random RNG = new Random();
 
+    private static final class FadingSound {
+        final SoundInstance sound;
+        float volume;
+        FadingSound(SoundInstance sound, float volume) {
+            this.sound = sound;
+            this.volume = volume;
+        }
+    }
+
     private static SoundInstance current;
     private static String currentTitle;
+    private static float currentVolume = 1.0f;
+    private static final List<FadingSound> FADING_OUT = new ArrayList<>();
     private static Zone currentZone;
     private static Zone candidateZone;
     private static int candidateChecks;
@@ -124,7 +137,7 @@ public final class MusicController {
                 int needed = zone == Zone.BOSS ? BOSS_CONFIRM_CHECKS : ZONE_CONFIRM_CHECKS;
                 if (candidateChecks >= needed) {
                     boolean wasNull = currentZone == null;
-                    stopSound(client);
+                    if (!wasNull) fadeOutCurrent(client);
                     currentZone = zone;
                     candidateZone = null;
                     candidateChecks = 0;
@@ -135,7 +148,6 @@ public final class MusicController {
                 candidateChecks = 1;
                 if (currentZone == null) {
                     // Première détection à la connexion : on démarre tout de suite.
-                    stopSound(client);
                     currentZone = zone;
                     candidateZone = null;
                     candidateChecks = 0;
@@ -144,11 +156,7 @@ public final class MusicController {
             }
         }
 
-        if (current != null && !client.getSoundManager().isPlaying(current)) {
-            current = null;
-            currentTitle = null;
-            delayTicks = BETWEEN_TRACKS_DELAY;
-        }
+        updateFades(client);
 
         if (current == null) {
             if (delayTicks > 0) {
@@ -156,6 +164,37 @@ public final class MusicController {
                 return;
             }
             if (currentZone != null) playNext(client, currentZone);
+        }
+    }
+
+    /** Gère le fondu entrant de la piste courante et le fondu sortant des anciennes. */
+    private static void updateFades(MinecraftClient client) {
+        var soundManager = client.getSoundManager();
+        if (current != null) {
+            if (!soundManager.isPlaying(current)) {
+                current = null;
+                currentTitle = null;
+                currentVolume = 1.0f;
+                delayTicks = BETWEEN_TRACKS_DELAY;
+            } else if (currentVolume < 1.0f) {
+                currentVolume = Math.min(1.0f, currentVolume + FADE_STEP);
+                soundManager.setVolume(current, currentVolume);
+            }
+        }
+        var it = FADING_OUT.iterator();
+        while (it.hasNext()) {
+            FadingSound fading = it.next();
+            if (!soundManager.isPlaying(fading.sound)) {
+                it.remove();
+                continue;
+            }
+            fading.volume -= FADE_STEP;
+            if (fading.volume <= 0.0f) {
+                soundManager.stop(fading.sound);
+                it.remove();
+            } else {
+                soundManager.setVolume(fading.sound, fading.volume);
+            }
         }
     }
 
@@ -205,22 +244,45 @@ public final class MusicController {
         SoundEvent event = SoundEvent.of(id);
         current = PositionedSoundInstance.music(event);
         currentTitle = TITLES.getOrDefault(id, id.getPath());
+        currentVolume = 0.0f;
         client.getSoundManager().play(current);
+        client.getSoundManager().setVolume(current, 0.0f);
     }
 
-    private static void stopSound(MinecraftClient client) {
+    /** Démarre le fondu sortant de la piste courante (sans la couper brutalement). */
+    private static void fadeOutCurrent(MinecraftClient client) {
+        if (current != null) {
+            if (client.getSoundManager().isPlaying(current) && currentVolume > 0.01f) {
+                FADING_OUT.add(new FadingSound(current, currentVolume));
+            } else if (client.getSoundManager().isPlaying(current)) {
+                client.getSoundManager().stop(current);
+            }
+            current = null;
+        }
+        currentTitle = null;
+        currentVolume = 1.0f;
+    }
+
+    private static void stopAllSounds(MinecraftClient client) {
         if (current != null) {
             client.getSoundManager().stop(current);
             current = null;
         }
+        for (FadingSound fading : FADING_OUT) {
+            client.getSoundManager().stop(fading.sound);
+        }
+        FADING_OUT.clear();
         currentTitle = null;
+        currentVolume = 1.0f;
     }
 
     public static void stop() {
         MinecraftClient client = MinecraftClient.getInstance();
-        if (client != null) stopSound(client);
+        if (client != null) stopAllSounds(client);
         current = null;
         currentTitle = null;
+        currentVolume = 1.0f;
+        FADING_OUT.clear();
         currentZone = null;
         candidateZone = null;
         candidateChecks = 0;
