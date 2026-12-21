@@ -31,9 +31,8 @@ def server_is_running():
 
 if server_is_running():
     address = f"127.0.0.1:{port}"
-    os.environ["DUNGEONMOD_QUICKPLAY_MULTIPLAYER"] = address
     print(f"Serveur local détecté sur {address} : connexion automatique du client...")
+    run_gradle(f"-Pdungeon.quickPlayMultiplayer={address}", "runClient")
 else:
-    os.environ.pop("DUNGEONMOD_QUICKPLAY_MULTIPLAYER", None)
-
-run_gradle("runClient")
+    print("Aucun serveur local détecté : lancement du client normal.")
+    run_gradle("runClient")

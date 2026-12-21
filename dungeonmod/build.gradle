@@ -45,9 +45,9 @@ tasks.withType(JavaCompile).configureEach {
 loom {
 	runs {
 		client {
-			def quickPlay = System.getenv("DUNGEONMOD_QUICKPLAY_MULTIPLAYER")
-			if (quickPlay != null && !quickPlay.trim().isEmpty()) {
-				programArgs "--quickPlayMultiplayer", quickPlay.trim()
+			def quickPlay = findProperty("dungeon.quickPlayMultiplayer")
+			if (quickPlay != null && !quickPlay.toString().trim().isEmpty()) {
+				programArgs "--quickPlayMultiplayer", quickPlay.toString().trim()
 			}
 		}
 	}
