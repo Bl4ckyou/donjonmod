@@ -2,15 +2,13 @@ package com.dungeonmod.item;
 
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.item.Items;
-import net.minecraft.util.Identifier;
 
 
 final class WeaponItems extends ItemRegistrar {
 
     static void registerArmes() {
-        register("tetralame_mort_subite", "§4Tétralame mort subite", Items.NETHERITE_SWORD,
+        registerModeled("tetralame_mort_subite", "§4Tétralame mort subite", Items.NETHERITE_SWORD,
             stack -> {
-                stack.set(DataComponentTypes.ITEM_MODEL, Identifier.of("dungeonmod", "tetralame_mort_subite"));
                 stack.set(DataComponentTypes.ATTRIBUTE_MODIFIERS,
                     new AttrBuilder()
                         .damage("tetralame_damage", 39.0)
@@ -26,9 +24,8 @@ final class WeaponItems extends ItemRegistrar {
                     .range("baton_range", -0.2)
                     .build()),
             "§7Un bâton ordinaire.", "§7Clic droit pour le lancer.");
-        register("dague", "§9Dague", Items.FLINT,
+        registerModeled("dague", "§9Dague", Items.FLINT,
             stack -> {
-                stack.set(DataComponentTypes.ITEM_MODEL, Identifier.of("dungeonmod", "dague"));
                 stack.set(DataComponentTypes.ATTRIBUTE_MODIFIERS,
                     new AttrBuilder()
                         .damage("dague_attack", 2.0)
@@ -44,16 +41,14 @@ final class WeaponItems extends ItemRegistrar {
                     .speed("os_speed", -2.75)
                     .build()),
             "§7n'attend qu'à être fracassé sur un ennemi", "§7(clic droit pour fracasser)");
-        register("hache_fer", "§9Hache en fer", Items.IRON_AXE,
+        registerModeled("hache_fer", "§9Hache en fer", Items.IRON_AXE,
             stack -> {
-                stack.set(DataComponentTypes.ITEM_MODEL, Identifier.of("dungeonmod", "hache_fer"));
                 stack.set(DataComponentTypes.ATTRIBUTE_MODIFIERS,
                     new AttrBuilder().speed("hache_fer_speed", -2.0).build());
             },
             "§7Une hache en fer.", "§7Les dégâts augmentent si vous frappez", "§7le même ennemi (1→1.5→2.5→5.5 coeurs)");
-        register("faux_fer", "§9Faux de fer", Items.IRON_HOE,
+        registerModeled("faux_fer", "§9Faux de fer", Items.IRON_HOE,
             stack -> {
-                stack.set(DataComponentTypes.ITEM_MODEL, Identifier.of("dungeonmod", "faux_fer"));
                 stack.set(DataComponentTypes.ATTRIBUTE_MODIFIERS,
                     new AttrBuilder()
                         .speed("faux_fer_speed", -2.333)
@@ -61,9 +56,8 @@ final class WeaponItems extends ItemRegistrar {
                         .build());
             },
             "§7Une faux en fer.", "§7Inflige 1.5 coeurs de zone.", "§7Portée: 3.5 blocs.");
-        register("epee", "§9Epée", Items.STONE_SWORD,
+        registerModeled("epee", "§9Epée", Items.STONE_SWORD,
             stack -> {
-                stack.set(DataComponentTypes.ITEM_MODEL, Identifier.of("dungeonmod", "epee"));
                 stack.set(DataComponentTypes.ATTRIBUTE_MODIFIERS,
                     new AttrBuilder()
                         .damage("epee_attack", 3.0)
@@ -73,9 +67,8 @@ final class WeaponItems extends ItemRegistrar {
                 stack.set(DataComponentTypes.FOOD, new net.minecraft.component.type.FoodComponent.Builder().nutrition(0).saturationModifier(0).alwaysEdible().build());
             },
             "§7Une épée en pierre.", "§7Inflige 2 coeurs.", "§7Clic droit pour bloquer.");
-        register("lance", "§9Lance", Items.TRIDENT,
+        registerModeled("lance", "§9Lance", Items.TRIDENT,
             stack -> {
-                stack.set(DataComponentTypes.ITEM_MODEL, Identifier.of("dungeonmod", "lance"));
                 stack.set(DataComponentTypes.ATTRIBUTE_MODIFIERS,
                     new AttrBuilder()
                         .damage("lance_attack", 2.0)
@@ -94,16 +87,14 @@ final class WeaponItems extends ItemRegistrar {
                         .build());
             },
             "§7Une flèche simple.", "§7Utilisable comme poignard ou projectile.");
-        register("arc_heros", "§eArc du héros", Items.BOW,
+        registerModeled("arc_heros", "§eArc du héros", Items.BOW,
             stack -> {
-                stack.set(DataComponentTypes.ITEM_MODEL, Identifier.of("dungeonmod", "arc_heros"));
                 stack.set(DataComponentTypes.ATTRIBUTE_MODIFIERS,
                     new AttrBuilder().damage("arc_heros_damage", 0.0).build());
             },
             "§7Un arc légendaire.", "§7Base: 2 coeurs, Sang I: 3.33 coeurs, Sang II: 4.66 coeurs.", "§7Seulement compatible avec les flèches custom.");
-        register("fouet", "§9Fouet", Items.STICK,
+        registerModeled("fouet", "§9Fouet", Items.STICK,
             stack -> {
-                stack.set(DataComponentTypes.ITEM_MODEL, Identifier.of("dungeonmod", "fouet"));
                 stack.set(DataComponentTypes.ATTRIBUTE_MODIFIERS,
                     new AttrBuilder()
                         .speed("fouet_speed", -2.75)
@@ -111,16 +102,14 @@ final class WeaponItems extends ItemRegistrar {
                         .build());
             },
             "§7Un fouet en cuir.", "§70.5 cœur en mêlée.", "§7Clic droit: charge + ralentit.");
-        register("torche", "§9Torche", Items.STICK,
+        registerModeled("torche", "§9Torche", Items.STICK,
             stack -> {
-                stack.set(DataComponentTypes.ITEM_MODEL, Identifier.of("dungeonmod", "torche"));
                 stack.set(DataComponentTypes.ATTRIBUTE_MODIFIERS,
                     new AttrBuilder().speed("torche_speed", -2.182).build());
             },
             "§7Une torche qui éclaire.", "§7Enflamme les ennemis (0.5 cœur/s 3s).", "§7Clic droit pour lancer.");
-        register("boomerang", "§aBoomerang", Items.STICK,
+        registerModeled("boomerang", "§aBoomerang", Items.STICK,
             stack -> {
-                stack.set(DataComponentTypes.ITEM_MODEL, Identifier.of("dungeonmod", "boomerang"));
                 stack.set(DataComponentTypes.ATTRIBUTE_MODIFIERS,
                     new AttrBuilder()
                         .damage("boomerang_attack", 1.0)
@@ -129,9 +118,8 @@ final class WeaponItems extends ItemRegistrar {
                         .build());
             },
             "§7Un boomerang en bois.", "§7Clic gauche pour lancer (1 cœur).", "§7Revient après 1.5s.");
-        register("sabre", "§9Sabre", Items.IRON_SWORD,
+        registerModeled("sabre", "§9Sabre", Items.IRON_SWORD,
             stack -> {
-                stack.set(DataComponentTypes.ITEM_MODEL, Identifier.of("dungeonmod", "sabre"));
                 stack.set(DataComponentTypes.ATTRIBUTE_MODIFIERS,
                     new AttrBuilder()
                         .damage("sabre_attack", 3.0)
@@ -140,9 +128,8 @@ final class WeaponItems extends ItemRegistrar {
                         .build());
             },
             "§7Un sabre léger.", "§7Attaquer dans le vide charge", "§7le combo (max 3).", "§7Clic droit : décharge le combo.", "§7Dégâts: 2 coeurs.");
-        register("glaive", "§9Glaive", Items.STICK,
+        registerModeled("glaive", "§9Glaive", Items.STICK,
             stack -> {
-                stack.set(DataComponentTypes.ITEM_MODEL, Identifier.of("dungeonmod", "glaive"));
                 stack.set(DataComponentTypes.ATTRIBUTE_MODIFIERS,
                     new AttrBuilder()
                         .damage("glaive_attack", 5.0)

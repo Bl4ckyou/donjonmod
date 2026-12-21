@@ -1,5 +1,6 @@
 package com.dungeonmod.item;
 
+import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.AttributeModifierSlot;
 import net.minecraft.component.type.AttributeModifiersComponent;
 import net.minecraft.entity.attribute.EntityAttributeModifier;
@@ -37,6 +38,37 @@ public abstract class ItemRegistrar {
     protected static void register(String id, String displayName, Item vanillaItem,
                                    Consumer<ItemStack> modifier, String... lore) {
         putItem(new CustomItem(id, displayName, vanillaItem, modifier, lore));
+    }
+
+    /** Enregistre un item dont le modèle porte le même id que l'item. */
+    protected static void registerModeled(String id, String displayName, Item vanillaItem, String... lore) {
+        registerModeled(id, displayName, vanillaItem, null, lore);
+    }
+
+    protected static void registerModeled(String id, String displayName, Item vanillaItem,
+                                          Consumer<ItemStack> modifier, String... lore) {
+        register(id, displayName, vanillaItem, stack -> {
+            setModel(stack, id);
+            if (modifier != null) modifier.accept(stack);
+        }, lore);
+    }
+
+    /** Enregistre un item avec un chemin de modèle différent de son id (ex. cle → key). */
+    protected static void registerModeledAs(String id, String displayName, Item vanillaItem,
+                                            String modelPath, String... lore) {
+        registerModeledAs(id, displayName, vanillaItem, modelPath, null, lore);
+    }
+
+    protected static void registerModeledAs(String id, String displayName, Item vanillaItem,
+                                            String modelPath, Consumer<ItemStack> modifier, String... lore) {
+        register(id, displayName, vanillaItem, stack -> {
+            setModel(stack, modelPath);
+            if (modifier != null) modifier.accept(stack);
+        }, lore);
+    }
+
+    private static void setModel(ItemStack stack, String modelPath) {
+        stack.set(DataComponentTypes.ITEM_MODEL, Identifier.of("dungeonmod", modelPath));
     }
 
     protected static void putItem(CustomItem item) {
