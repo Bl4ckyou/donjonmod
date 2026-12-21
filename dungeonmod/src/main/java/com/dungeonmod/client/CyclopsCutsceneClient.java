@@ -158,11 +158,10 @@ public final class CyclopsCutsceneClient {
     }
 
     private static void renderOverlay(DrawContext context) {
+        if (!active) return;
         MinecraftClient client = MinecraftClient.getInstance();
         int width = client.getWindow().getScaledWidth();
         int height = client.getWindow().getScaledHeight();
-
-        if (!active) return;
         float bars = MathHelper.clamp(Math.min(elapsed / (float) BAR_FADE_TICKS,
             (duration - elapsed) / (float) BAR_FADE_TICKS), 0.0f, 1.0f);
         if (bars <= 0.001f) return;

@@ -1,10 +1,10 @@
 package com.dungeonmod.mixin;
 
 import com.dungeonmod.util.CustomItemName;
-
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.entity.LivingEntityRenderer;
 import net.minecraft.client.render.entity.state.LivingEntityRenderState;
+import net.minecraft.entity.EntityAttachmentType;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.mob.Monster;
 import net.minecraft.item.Items;
@@ -14,43 +14,50 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import java.util.Locale;
+
 @Mixin(LivingEntityRenderer.class)
 public class LivingEntityRendererMixin {
 
+    private static final double DISPLAY_RANGE_SQ = 25.0 * 25.0;
+
+    /**
+     * Affiche nom + PV/dégâts au-dessus des monstres proches (détail complet avec
+     * le casque du chasseur). On modifie uniquement le render state déjà préparé
+     * pour la frame : pas de setCustomName sur l'entité (qui déclenchait des
+     * mises à jour de data tracker et des allocations à chaque frame).
+     */
     @Inject(method = "updateRenderState(Lnet/minecraft/entity/LivingEntity;Lnet/minecraft/client/render/entity/state/LivingEntityRenderState;F)V", at = @At("TAIL"))
     private void onUpdateRenderState(LivingEntity entity, LivingEntityRenderState state, float tickDelta, CallbackInfo ci) {
         if (!(entity instanceof Monster)) return;
 
         MinecraftClient client = MinecraftClient.getInstance();
-        if (client.player == null) return;
+        if (client.player == null || client.player.squaredDistanceTo(entity) > DISPLAY_RANGE_SQ) return;
 
-        // Always strip old health/damage suffix to get base name
-        String displayName = entity.getDisplayName().getString();
-        int idx = displayName.indexOf(" \u00a7c");
-        if (idx >= 0) displayName = displayName.substring(0, idx);
+        boolean fullInfo = CustomItemName.wears(client.player, 3, Items.CHAINMAIL_HELMET, "Casque du chasseur");
+        if (fullInfo) {
+            String displayName = entity.getDisplayName().getString();
+            int suffix = displayName.indexOf(" \u00a7c");
+            if (suffix >= 0) displayName = displayName.substring(0, suffix);
 
-        boolean canSee = CustomItemName.wears(client.player, 3, Items.CHAINMAIL_HELMET, "Casque du chasseur")
-            && client.player.squaredDistanceTo(entity) <= 25.0;
-
-        if (canSee) {
             float hp = entity.getHealth();
             float dmg = 1;
             if (entity.hasCustomName() && entity.getCustomName().getString().contains("Gobelin")) {
                 dmg = 2;
             } else {
                 var dmgAttr = entity.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.ATTACK_DAMAGE);
-                if (dmgAttr != null) dmg = (float)dmgAttr.getValue();
+                if (dmgAttr != null) dmg = (float) dmgAttr.getValue();
             }
-            entity.setCustomName(Text.literal(displayName + " \u00a7c" + String.format("%.0f", hp / 2.0f) + "\u2764 \u00a7e" + String.format("%.1f", dmg / 2.0f) + "\u2764"));
-            entity.setCustomNameVisible(true);
-        } else if (client.player.squaredDistanceTo(entity) <= 25.0) {
-            entity.setCustomName(Text.literal(displayName));
-            entity.setCustomNameVisible(true);
+            state.displayName = Text.literal(displayName
+                + " \u00a7c" + Math.round(hp / 2.0f) + "\u2764"
+                + " \u00a7e" + String.format(Locale.ROOT, "%.1f", dmg / 2.0f) + "\u2764");
         } else {
-            if (entity.hasCustomName()) {
-                entity.setCustomName(Text.literal(displayName));
-            }
-            entity.setCustomNameVisible(false);
+            state.displayName = entity.getDisplayName();
+        }
+
+        if (state.nameLabelPos == null) {
+            state.nameLabelPos = entity.getAttachments()
+                .getPointNullable(EntityAttachmentType.NAME_TAG, 0, entity.getLerpedYaw(tickDelta));
         }
     }
 }

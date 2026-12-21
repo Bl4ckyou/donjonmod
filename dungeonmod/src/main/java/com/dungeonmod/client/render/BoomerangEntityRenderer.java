@@ -11,16 +11,8 @@ import net.minecraft.util.math.RotationAxis;
 
 public class BoomerangEntityRenderer extends FlyingItemEntityRenderer<BoomerangEntity> {
 
-    private int entityAge;
-
     public BoomerangEntityRenderer(EntityRendererFactory.Context ctx) {
         super(ctx, 4.0F, false);
-    }
-
-    @Override
-    public void updateRenderState(BoomerangEntity entity, FlyingItemEntityRenderState state, float tickDelta) {
-        super.updateRenderState(entity, state, tickDelta);
-        this.entityAge = entity.getAge();
     }
 
     @Override
@@ -28,7 +20,7 @@ public class BoomerangEntityRenderer extends FlyingItemEntityRenderer<BoomerangE
         matrices.push();
         matrices.scale(4.0F, 4.0F, 4.0F);
         matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-60));
-        matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(entityAge * 20));
+        matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(state.age * 20.0f));
         state.itemRenderState.render(matrices, vertexConsumers, light, OverlayTexture.DEFAULT_UV);
         matrices.pop();
     }
