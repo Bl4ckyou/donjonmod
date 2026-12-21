@@ -7,16 +7,12 @@ import net.minecraft.server.world.ServerWorld;
 import java.util.*;
 
 public class SabreComboData {
-    /** Hook installé par le client (DungeonModClient) pour jouer l'animation de sabre. */
-    private static java.util.function.Consumer<net.minecraft.server.network.ServerPlayerEntity> slashAnimator = p -> {};
     public static boolean animRegistered = false;
 
-    public static void setSlashAnimator(java.util.function.Consumer<net.minecraft.server.network.ServerPlayerEntity> hook) {
-        slashAnimator = hook != null ? hook : p -> {};
-    }
-
+    /** Envoie l'ordre au client du joueur de jouer l'animation de tranche. */
     public static void playSlashAnimation(net.minecraft.server.network.ServerPlayerEntity player) {
-        slashAnimator.accept(player);
+        net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
+            new com.dungeonmod.network.SabreSlashPayload());
     }
 
     public static int getCombo(PlayerEntity player) {

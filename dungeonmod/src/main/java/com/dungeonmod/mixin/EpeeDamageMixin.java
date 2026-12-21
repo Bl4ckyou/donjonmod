@@ -9,6 +9,7 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.math.Vec3d;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -43,6 +44,10 @@ public class EpeeDamageMixin {
             // Break guard
             player.stopUsingItem();
             data.startCooldown();
+            if (player instanceof ServerPlayerEntity sp) {
+                net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(sp,
+                    new com.dungeonmod.network.EpeeCooldownPayload(1500));
+            }
 
             // Larger knockback away from attacker
             Vec3d push = player.getPos().subtract(attacker.getPos()).normalize();

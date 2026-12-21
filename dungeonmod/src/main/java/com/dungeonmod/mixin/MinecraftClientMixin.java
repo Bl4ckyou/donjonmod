@@ -3,7 +3,6 @@ package com.dungeonmod.mixin;
 import com.dungeonmod.client.CyclopsCutsceneClient;
 import com.dungeonmod.client.SubtitleOverlay;
 import com.dungeonmod.item.BaguetteData;
-import com.dungeonmod.item.SabreComboData;
 import com.dungeonmod.util.CustomItemName;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.player.PlayerEntity;
@@ -41,7 +40,7 @@ public class MinecraftClientMixin {
         var stack = player.getMainHandStack();
         if (CustomItemName.is(stack, "sabre")) {
             if (client.crosshairTarget == null || client.crosshairTarget.getType() != HitResult.Type.ENTITY) {
-                SabreComboData.addCombo(player);
+                net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new com.dungeonmod.network.SabreSwingPayload());
             }
         }
         // Baguette: tir dans le vide/clique gauche

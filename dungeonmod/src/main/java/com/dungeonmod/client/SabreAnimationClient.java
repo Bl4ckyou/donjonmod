@@ -8,7 +8,6 @@ import dev.kosmx.playerAnim.api.layered.ModifierLayer;
 import dev.kosmx.playerAnim.api.layered.modifier.AbstractFadeModifier;
 import dev.kosmx.playerAnim.core.util.Ease;
 import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationRegistry;
-import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
 
 import java.util.HashMap;
@@ -29,8 +28,8 @@ public final class SabreAnimationClient {
         LAYERS.clear();
     }
 
-    public static void play(ServerPlayerEntity player) {
-        ModifierLayer<IAnimation> layer = LAYERS.get(player.getUuid());
+    public static void play(UUID playerId) {
+        ModifierLayer<IAnimation> layer = LAYERS.get(playerId);
         if (layer == null) return;
         var anim = PlayerAnimationRegistry.getAnimation(Identifier.of(DungeonMod.MOD_ID, "animation.sabre.slash"));
         if (anim == null) return;

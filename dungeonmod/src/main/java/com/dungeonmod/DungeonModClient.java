@@ -7,6 +7,7 @@ import com.dungeonmod.client.SpinCameraHandler;
 import com.dungeonmod.client.SabreAnimationClient;
 import com.dungeonmod.client.SubtitleOverlay;
 import com.dungeonmod.entity.BoomerangEntity;
+import com.dungeonmod.item.BeerStrengthData;
 import com.dungeonmod.item.SabreComboData;
 import dev.kosmx.playerAnim.api.layered.IAnimation;
 import dev.kosmx.playerAnim.api.layered.ModifierLayer;
@@ -48,7 +49,6 @@ public class DungeonModClient implements ClientModInitializer {
         SyrinxHandler.init();
         SubtitleOverlay.init();
         CyclopsCutsceneClient.init();
-        SabreComboData.setSlashAnimator(SabreAnimationClient::play);
 
         // Receivers enregistrés une seule fois (et non à chaque connexion au monde).
         ClientPlayNetworking.registerGlobalReceiver(TradesPayload.ID, (payload, context) -> {
@@ -73,6 +73,22 @@ public class DungeonModClient implements ClientModInitializer {
             context.client().execute(() -> {
                 if (payload.start()) CyclopsCutsceneClient.start(payload);
                 else CyclopsCutsceneClient.stop();
+            });
+        });
+        ClientPlayNetworking.registerGlobalReceiver(com.dungeonmod.network.BeerStrengthPayload.ID, (payload, context) -> {
+            context.client().execute(() -> BeerStrengthData.setClientBeerMultiplier(payload.multiplier()));
+        });
+        ClientPlayNetworking.registerGlobalReceiver(com.dungeonmod.network.SabreSlashPayload.ID, (payload, context) -> {
+            context.client().execute(() -> {
+                if (context.client().player != null) SabreAnimationClient.play(context.client().player.getUuid());
+            });
+        });
+        ClientPlayNetworking.registerGlobalReceiver(com.dungeonmod.network.EpeeCooldownPayload.ID, (payload, context) -> {
+            context.client().execute(() -> {
+                if (context.client().player != null) {
+                    com.dungeonmod.gameplay.PlayerModState.of(context.client().player)
+                        .epeeBlockData.cooldownEnd = System.currentTimeMillis() + payload.durationMs();
+                }
             });
         });
 
@@ -112,5 +128,6 @@ public class DungeonModClient implements ClientModInitializer {
         DentDeLoupHandler.reset();
         SubtitleOverlay.stop();
         CyclopsCutsceneClient.stop();
+        BeerStrengthData.resetClient();
     }
 }

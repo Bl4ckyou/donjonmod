@@ -130,11 +130,29 @@ public class DungeonMod implements ModInitializer {
             com.dungeonmod.network.SellPayload.ID, com.dungeonmod.network.SellPayload.CODEC);
         net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playC2S().register(
             com.dungeonmod.network.JumpStatePayload.ID, com.dungeonmod.network.JumpStatePayload.CODEC);
+        net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C().register(
+            com.dungeonmod.network.BeerStrengthPayload.ID, com.dungeonmod.network.BeerStrengthPayload.CODEC);
+        net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playC2S().register(
+            com.dungeonmod.network.SabreSwingPayload.ID, com.dungeonmod.network.SabreSwingPayload.CODEC);
+        net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C().register(
+            com.dungeonmod.network.SabreSlashPayload.ID, com.dungeonmod.network.SabreSlashPayload.CODEC);
+        net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C().register(
+            com.dungeonmod.network.EpeeCooldownPayload.ID, com.dungeonmod.network.EpeeCooldownPayload.CODEC);
 
         net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.registerGlobalReceiver(
             com.dungeonmod.network.JumpStatePayload.ID, (payload, context) -> {
                 // Mémorise si le joueur maintient la touche espace (cape du voyageur)
                 com.dungeonmod.gameplay.PlayerModState.of(context.player()).capeJumpHeld = payload.jumping();
+            });
+
+        net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.registerGlobalReceiver(
+            com.dungeonmod.network.SabreSwingPayload.ID, (payload, context) -> {
+                context.server().execute(() -> {
+                    var player = context.player();
+                    if (!com.dungeonmod.util.CustomItemName.is(player.getMainHandStack(), "sabre")) return;
+                    if (player.getAttackCooldownProgress(0.5f) < 1.0f) return;
+                    com.dungeonmod.item.SabreComboData.addCombo(player);
+                });
             });
 
         net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register(
@@ -449,7 +467,10 @@ public class DungeonMod implements ModInitializer {
                     checkFlecheTimers(player, System.currentTimeMillis());
                     handleTetralame(player);
                     handleDungeonFood(player);
-                    if (tick % 5 == 0) handleDentDeLoup(player);
+                    if (tick % 5 == 0) {
+                        handleDentDeLoup(player);
+                        com.dungeonmod.item.BeerStrengthData.syncPlayer(player);
+                    }
                     if (tick % 10 == 0) handleCompasRepare(player);
                 }
             }

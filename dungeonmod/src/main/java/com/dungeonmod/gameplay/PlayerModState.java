@@ -60,6 +60,8 @@ public final class PlayerModState {
     public long baguetteCooldown;
     public AbstractMap.SimpleEntry<UUID, Long> darkLink;
     public final List<com.dungeonmod.item.BeerStrengthData.BeerBoost> beerBoosts = new ArrayList<>();
+    /** Dernier multiplicateur de bière envoyé au client (-1 = jamais envoyé). */
+    public float syncedBeerMultiplier = -1f;
     public long justCraftedAt;
     public boolean dagueParry;
     public long dagueLastToggle;
