@@ -7,7 +7,7 @@ import software.bernie.geckolib.renderer.GeoRenderer;
 public class OgreModel extends GeoModel<OgreEntity> {
     @Override
     public Identifier getModelResource(OgreEntity object, GeoRenderer<OgreEntity> renderer) {
-        return Identifier.of("dungeonmod", "geckolib/models/ogre.geo.json");
+        return Identifier.of("dungeonmod", "geo/ogre.geo.json");
     }
 
     @Override
@@ -17,6 +17,6 @@ public class OgreModel extends GeoModel<OgreEntity> {
 
     @Override
     public Identifier getAnimationResource(OgreEntity object) {
-        return Identifier.of("dungeonmod", "geckolib/animations/ogre.animation.json");
+        return Identifier.of("dungeonmod", "animations/ogre.animation.json");
     }
 }

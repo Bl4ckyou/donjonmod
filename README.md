@@ -78,7 +78,7 @@ Toutes les commandes sont réservées aux opérateurs (niveau 2).
         ├── art/blockbench/            # sources Blockbench (hors jar)
         └── resources/
             ├── assets/dungeonmod/
-            │   ├── geckolib/{models,animations}/  # modèles/anims GeckoLib
+            │   ├── geo/ · animations/          # modèles/anims GeckoLib
             │   ├── textures/{entity,gui/{shop,dialogue,sac,common},item,block,misc}/
             │   ├── items/ · models/item/          # définitions et modèles d'items 1.21
             │   └── sounds/ · sounds.json · player_animations/ · equipment/

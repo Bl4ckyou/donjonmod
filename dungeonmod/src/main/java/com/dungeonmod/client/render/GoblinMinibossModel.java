@@ -7,7 +7,7 @@ import software.bernie.geckolib.renderer.GeoRenderer;
 public class GoblinMinibossModel extends GeoModel<GoblinMinibossEntity> {
     @Override
     public Identifier getModelResource(GoblinMinibossEntity object, GeoRenderer<GoblinMinibossEntity> renderer) {
-        return Identifier.of("dungeonmod", "geckolib/models/goblin_miniboss.geo.json");
+        return Identifier.of("dungeonmod", "geo/goblin_miniboss.geo.json");
     }
 
     @Override
@@ -17,6 +17,6 @@ public class GoblinMinibossModel extends GeoModel<GoblinMinibossEntity> {
 
     @Override
     public Identifier getAnimationResource(GoblinMinibossEntity object) {
-        return Identifier.of("dungeonmod", "geckolib/animations/goblin_miniboss.animation.json");
+        return Identifier.of("dungeonmod", "animations/goblin_miniboss.animation.json");
     }
 }
