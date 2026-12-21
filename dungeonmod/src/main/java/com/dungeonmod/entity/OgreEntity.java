@@ -24,6 +24,7 @@ import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import com.dungeonmod.entity.boss.BossAnimation;
@@ -222,40 +223,68 @@ public class OgreEntity extends BossEntity
             }
         }
 
+        if (animTimer == 0) {
+            // Entre deux attaques / pendant une pause de combo : regarde doucement le joueur
+            // au lieu de rester figé puis de pivoter d'un coup au début de l'attaque suivante.
+            LivingEntity threat = currentThreat();
+            if (threat != null) {
+                faceTowards(threat.getX(), threat.getZ(), comboTimer > 0 ? 16.0f : 7.0f);
+            }
+        }
+
         if (animTimer > 0) {
             animTimer++;
             getNavigation().stop();
             int as = getAttackState();
-            if (attackTarget != null) {
-                double dx = attackTarget.getX() - getX(), dz = attackTarget.getZ() - getZ();
-                float yaw = (float)(Math.atan2(dz, dx) * 180.0 / Math.PI) - 90.0f;
-                if (as != 5) { // charge keeps its own yaw
-                    setBodyYaw(yaw); setHeadYaw(yaw); setYaw(yaw);
-                    prevBodyYaw = yaw; prevHeadYaw = yaw; prevYaw = yaw;
-                }
+            LivingEntity threat = currentThreat();
+
+            // Suit la cible pendant l'anticipation, puis verrouille l'orientation au moment
+            // de l'impact/lancer pour que le boss ne pivote plus pendant sa récupération.
+            boolean canTurn = switch (as) {
+                case 1 -> animTimer <= 18; // lancer : verrouille au lâcher
+                case 2 -> animTimer <= 35; // clap : verrouille à l'impact
+                case 3 -> animTimer <= 15; // coup de tête : verrouille à l'impact
+                case 4 -> animTimer <= 35; // œil caché : suit pendant la garde
+                case 5 -> animTimer < 10;  // charge : visée pendant la préparation
+                default -> false;
+            };
+            if (canTurn && threat != null) {
+                faceTowards(threat.getX(), threat.getZ(), as == 5 ? 24.0f : 12.0f);
+            } else if (as == 5 && animTimer >= 10) {
+                setBodyYaw(chargeYaw); setHeadYaw(chargeYaw); setYaw(chargeYaw);
+                prevBodyYaw = chargeYaw; prevHeadYaw = chargeYaw; prevYaw = chargeYaw;
             }
             setVelocity(0, getVelocity().y, 0);
 
             if (as == 1) { // Lancer
-                if (animTimer == 12) setStackInHand(Hand.MAIN_HAND, new ItemStack(StoneEntity.STONE_ITEM));
+                if (animTimer == 12) setStackInHand(Hand.MAIN_HAND, new ItemStack(StoneEntity.CYCLOPS_STONE_ITEM));
                 else if (animTimer == 18) {
                     setStackInHand(Hand.MAIN_HAND, ItemStack.EMPTY);
-                    if (attackTarget != null && attackTarget.isAlive() && !stoneThrown) {
+                    LivingEntity target = threat;
+                    if (target != null && target.isAlive() && !stoneThrown) {
                         stoneThrown = true;
                         var look = getRotationVec(1.0f);
-                        var spawnPos = getPos().add(look.x * 2.0, 1.2, look.z * 2.0);
+                        // Main levée du Cyclope (modèle x2) : le projectile part à hauteur de bras.
+                        var spawnPos = getPos().add(look.x * 2.2, 2.8, look.z * 2.2);
                         var s = new StoneEntity.CyclopsStoneEntity(StoneEntity.CYCLOPS_STONE_TYPE, getWorld());
                         s.setPosition(spawnPos.x, spawnPos.y, spawnPos.z);
-                        Vec3d targetPos = attackTarget.getPos().add(0, attackTarget.getHeight() * 0.3, 0);
+                        Vec3d targetPos = target.getPos().add(0, target.getHeight() * 0.3, 0);
                         double dx = targetPos.x - spawnPos.x, dy = targetPos.y - spawnPos.y, dz = targetPos.z - spawnPos.z;
                         double horizDist = Math.sqrt(dx * dx + dz * dz);
                         if (horizDist > 0.01) {
-                            double speed = Math.min(3.0, 0.8 + horizDist * 0.15);
+                            double speed = Math.min(3.2, 1.0 + horizDist * 0.16);
                             double time = horizDist / speed;
                             double vy = dy / time + 0.5 * 0.03 * time;
                             s.setVelocity(dx / time, vy, dz / time);
                         }
-                        s.setOwner(this); getWorld().spawnEntity(s);
+                        s.setOwner(this);
+                        getWorld().spawnEntity(s);
+                        if (getWorld() instanceof ServerWorld sw) {
+                            sw.playSound(null, getX(), getY(), getZ(), SoundEvents.ENTITY_SNOWBALL_THROW,
+                                SoundCategory.HOSTILE, 1.3f, 0.75f);
+                            sw.spawnParticles(ParticleTypes.CLOUD, spawnPos.x, spawnPos.y, spawnPos.z,
+                                6, 0.15, 0.15, 0.15, 0.02);
+                        }
                     }
                 } else if (animTimer >= 30) endAttack(1);
             } else if (as == 2 && animTimer >= 35 && animTimer <= 40) {
@@ -278,15 +307,13 @@ public class OgreEntity extends BossEntity
             else if (as == 3 && animTimer >= 60) endAttack(3);
             else if (as == 4 && animTimer >= 50) endAttack(4);
             else if (as == 5) { // Charge
-                if (animTimer == 10 && attackTarget != null) {
-                    double dx = attackTarget.getX() - getX();
-                    double dz = attackTarget.getZ() - getZ();
-                    chargeYaw = (float)(Math.atan2(dz, dx) * 180.0 / Math.PI) - 90.0f;
+                if (animTimer == 10) {
+                    // L'orientation a déjà suivi la cible pendant la préparation : on la fige
+                    // telle quelle au lieu de faire un snap.
+                    chargeYaw = getYaw();
                     chargeHitApplied = false;
                 }
                 if (animTimer >= 10 && animTimer <= 35) {
-                    setBodyYaw(chargeYaw); setHeadYaw(chargeYaw); setYaw(chargeYaw);
-                    prevBodyYaw = chargeYaw; prevHeadYaw = chargeYaw; prevYaw = chargeYaw;
                     float rad = chargeYaw * (float)Math.PI / 180.0f;
                     double speed = 4.0 / 25.0;
                     setVelocity(-Math.sin(rad) * speed, getVelocity().y, Math.cos(rad) * speed);
@@ -298,7 +325,6 @@ public class OgreEntity extends BossEntity
                                 double kx = p.getX() - getX(), kz = p.getZ() - getZ();
                                 if (kx*kx + kz*kz > 0.01) { double len = Math.sqrt(kx*kx + kz*kz); p.setVelocity(p.getVelocity().add(kx/len*4.0, 0.4, kz/len*4.0)); p.velocityModified = true; }
                                 p.damage(sw, getDamageSources().mobAttack(this), 5.0f);
-                                // (Slowness removed — charge reste un burst dégât + knockback)
                             }
                         }
                     }
@@ -308,6 +334,29 @@ public class OgreEntity extends BossEntity
                 if (animTimer >= 35) endCharge();
             }
         }
+    }
+
+    /** Cible vivante actuelle (cible de combo ou joueur le plus proche à portée). */
+    private LivingEntity currentThreat() {
+        if (attackTarget != null && attackTarget.isAlive()) return attackTarget;
+        var p = getWorld().getClosestPlayer(this, 16.0);
+        if (p != null && p.isAlive() && !p.isSpectator()) return p;
+        return null;
+    }
+
+    /** Rotation progressive (corps + tête) vers un point, en degrés par tick max. */
+    private void faceTowards(double tx, double tz, float maxStepDeg) {
+        double dx = tx - getX(), dz = tz - getZ();
+        if (dx * dx + dz * dz < 0.0001) return;
+        float targetYaw = (float)(Math.atan2(dz, dx) * 180.0 / Math.PI) - 90.0f;
+        float current = getYaw();
+        float next = current + MathHelper.clamp(MathHelper.wrapDegrees(targetYaw - current), -maxStepDeg, maxStepDeg);
+        setYaw(next);
+        setBodyYaw(next);
+        setHeadYaw(next);
+        prevYaw = next;
+        prevBodyYaw = next;
+        prevHeadYaw = next;
     }
 
     private void endCharge() {
