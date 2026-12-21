@@ -185,13 +185,20 @@ public class OgreEntity extends BossEntity
                 deathTurnFromYaw = moveYaw;
                 deathStage = 2;
                 animTimer = 0;
+                if (getWorld() instanceof ServerWorld sw) {
+                    // Petit impact sourd + poussière quand le Cyclope s'assoit au centre.
+                    sw.playSound(null, targetX, getY(), targetZ, SoundEvents.BLOCK_ANVIL_LAND,
+                        SoundCategory.HOSTILE, 0.7f, 0.45f);
+                    sw.spawnParticles(ParticleTypes.CLOUD, targetX, getY() + 0.3, targetZ,
+                        14, 1.2, 0.15, 1.2, 0.03);
+                }
             }
         }
         if (deathStage == 2) {
             // Assis au centre, puis tourne la tête vers la porte.
             setPosition(targetX, getY(), targetZ);
             setVelocity(0, 0, 0);
-            float turn = Math.min(1.0f, animTimer / 12.0f);
+            float turn = Math.min(1.0f, animTimer / 16.0f);
             float eased = turn * turn * (3.0f - 2.0f * turn);
             float yaw = MathHelper.wrapDegrees(
                 deathTurnFromYaw + MathHelper.wrapDegrees(targetDoorYaw - deathTurnFromYaw) * eased);

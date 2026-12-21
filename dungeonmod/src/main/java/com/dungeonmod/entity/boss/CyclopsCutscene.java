@@ -23,8 +23,8 @@ public final class CyclopsCutscene {
 
     /** Durées partagées entre le serveur (téléport/caméra) et le mouvement du boss. */
     public static final int WALK_TICKS = 20;
-    public static final int SIT_TICKS = 30;
-    public static final int HOLD_TICKS = 20;
+    public static final int SIT_TICKS = 50;
+    public static final int HOLD_TICKS = 40;
     public static final int DURATION_TICKS = WALK_TICKS + SIT_TICKS + HOLD_TICKS;
 
     /** Distance du centre de la salle vers la porte où le joueur est déposé. */

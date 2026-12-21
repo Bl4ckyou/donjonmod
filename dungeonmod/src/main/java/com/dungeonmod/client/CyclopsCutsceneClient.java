@@ -15,9 +15,9 @@ public final class CyclopsCutsceneClient {
 
     public record CameraFrame(Vec3d pos, float yaw, float pitch) {}
 
-    private static final int BLEND_TICKS = 16;
-    private static final int FADE_OUT_TICKS = 10;
-    private static final int FADE_BACK_TICKS = 12;
+    private static final int BLEND_TICKS = 20;
+    private static final int FADE_OUT_TICKS = 12;
+    private static final int FADE_BACK_TICKS = 14;
 
     private static boolean active = false;
     private static int elapsed = 0;
@@ -87,19 +87,24 @@ public final class CyclopsCutsceneClient {
         double sideX = -dirZ;           // perpendiculaire
         double sideZ = dirX;
 
-        // Cadre cinématique : face/3/4 côté porte, léger travelling latéral et push-in.
-        double along = 2.2 + 0.7 * eased;
-        double lateral = 2.4 - 1.1 * eased;
+        // Cadre cinématique : orbite lente de 3/4 arrière vers 3/4 face côté porte,
+        // avec léger push-in et descente douce pour cadrer le Cyclope assis.
+        double angle = Math.toRadians(130.0 - 84.0 * eased);
+        double radius = 3.70 - 0.45 * eased;
+        double along = Math.cos(angle) * radius;
+        double lateral = Math.sin(angle) * radius;
+        double height = center.y + 3.25 - 0.35 * eased + 0.04 * Math.sin(eased * Math.PI);
         Vec3d cinePos = new Vec3d(
             center.x + dirX * along + sideX * lateral,
-            center.y + 2.7 + 0.5 * eased,
+            height,
             center.z + dirZ * along + sideZ * lateral);
 
-        Vec3d focus = center.add(0.0, 1.8, 0.0);
+        double focusHeight = 1.90 - 0.35 * eased;
+        Vec3d focus = center.add(0.0, focusHeight, 0.0);
         MinecraftClient client = MinecraftClient.getInstance();
         Entity boss = client.world != null ? client.world.getEntityById(bossEntityId) : null;
         if (boss != null) {
-            focus = boss.getLerpedPos(tickDelta).add(0.0, 1.8, 0.0);
+            focus = boss.getLerpedPos(tickDelta).add(0.0, focusHeight, 0.0);
         }
 
         double dx = focus.x - cinePos.x;
