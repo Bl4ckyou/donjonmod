@@ -7,7 +7,7 @@ import net.minecraft.util.Identifier;
 
 public class EliasRenderer extends ZombieEntityRenderer {
 
-    private static final Identifier TEXTURE = Identifier.of("dungeonmod", "textures/entity/elyas.png");
+    private static final Identifier TEXTURE = Identifier.of("dungeonmod", "textures/entity/elias.png");
 
     public EliasRenderer(EntityRendererFactory.Context context) {
         super(context);

@@ -74,8 +74,13 @@ Toutes les commandes sont réservées aux opérateurs (niveau 2).
         │   ├── client/                # HUD, caméra, dialogues, rendu (client/render)
         │   ├── mixin/                 # hooks gameplay, HUD, items, caméra
         │   └── network/ · screen/ · util/ · accessor/
+        ├── art/blockbench/            # sources Blockbench (hors jar)
         └── resources/
-            ├── assets/dungeonmod/     # textures, modèles, sons, animations
+            ├── assets/dungeonmod/
+            │   ├── geckolib/{models,animations}/  # modèles/anims GeckoLib
+            │   ├── textures/{entity,gui/{shop,dialogue,sac,common},item,block,misc}/
+            │   ├── items/ · models/item/          # définitions et modèles d'items 1.21
+            │   └── sounds/ · sounds.json · player_animations/ · equipment/
             ├── data/                  # recettes / tags
             └── test_structures/       # salles .nbt du donjon
 ```

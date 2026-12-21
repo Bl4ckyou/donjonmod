@@ -1,8 +1,8 @@
 {
   "entity.cyclops.growl1": {
-    "sounds": ["dungeonmod:entity/cyclops/grognement_cyclops_1"]
+    "sounds": ["dungeonmod:entity/cyclops/growl1"]
   },
   "entity.cyclops.growl2": {
-    "sounds": ["dungeonmod:entity/cyclops/grognement_cyclops_2"]
+    "sounds": ["dungeonmod:entity/cyclops/growl2"]
   }
 }

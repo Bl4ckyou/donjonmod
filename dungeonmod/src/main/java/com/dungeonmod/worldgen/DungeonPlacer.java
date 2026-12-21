@@ -706,7 +706,7 @@ public class DungeonPlacer {
         if (speedAttr != null) speedAttr.setBaseValue(speedAttr.getBaseValue() * 1.4);
 
         DungeonMod.customZombies.add(zombie.getUuid());
-        DungeonMod.zombieTextures.put(zombie.getUuid(), Identifier.of("dungeonmod", "textures/entity/gobelin_1.png"));
+        DungeonMod.zombieTextures.put(zombie.getUuid(), Identifier.of("dungeonmod", "textures/entity/goblin_1.png"));
         DungeonMod.zombieSpawns.put(zombie.getUuid(), new BlockPos((int)x, (int)y, (int)z));
 
         zombie.addCommandTag("dg_" + (int)x + "_" + (int)y + "_" + (int)z);
@@ -732,7 +732,7 @@ public class DungeonPlacer {
         goblin.setPlatformPos(new BlockPos((int)x, (int)y, (int)z));
 
         DungeonMod.customZombies.add(goblin.getUuid());
-        DungeonMod.zombieTextures.put(goblin.getUuid(), Identifier.of("dungeonmod", "textures/entity/gobelin_2.png"));
+        DungeonMod.zombieTextures.put(goblin.getUuid(), Identifier.of("dungeonmod", "textures/entity/goblin_2.png"));
         DungeonMod.zombieSpawns.put(goblin.getUuid(), new BlockPos((int)x, (int)y, (int)z));
 
         goblin.addCommandTag("dg_" + (int)x + "_" + (int)y + "_" + (int)z);

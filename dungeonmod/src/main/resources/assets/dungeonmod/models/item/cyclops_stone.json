@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:block/cube_all",
   "textures": {
-    "all": "dungeonmod:block/rock_cyclope"
+    "all": "dungeonmod:block/ogre_stone"
   }
 }

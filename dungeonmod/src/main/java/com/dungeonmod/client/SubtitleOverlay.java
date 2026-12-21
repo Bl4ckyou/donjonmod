@@ -32,10 +32,10 @@ public class SubtitleOverlay {
     private static int prevHurtTime = 0;
     private static final int TICKS_PER_LINE = 90;
 
-    private static final Identifier DIALOGUE_BOX = Identifier.of("dungeonmod", "textures/gui/dialogue_box.png");
-    private static final Identifier BTN_NEXT = Identifier.of("dungeonmod", "textures/gui/bouton_passer_a_la_suivante.png");
-    private static final Identifier BTN_SPEED = Identifier.of("dungeonmod", "textures/gui/bouton_aller_plus_vite.png");
-    private static final Identifier BTN_ESCAPE = Identifier.of("dungeonmod", "textures/gui/bouton_echap.png");
+    private static final Identifier DIALOGUE_BOX = Identifier.of("dungeonmod", "textures/gui/dialogue/box.png");
+    private static final Identifier BTN_NEXT = Identifier.of("dungeonmod", "textures/gui/dialogue/next.png");
+    private static final Identifier BTN_SPEED = Identifier.of("dungeonmod", "textures/gui/dialogue/speed.png");
+    private static final Identifier BTN_ESCAPE = Identifier.of("dungeonmod", "textures/gui/common/close.png");
     private static final int BTN_W = 38;
     private static final int BTN_H = 11;
     private static final int BOX_W = 216;

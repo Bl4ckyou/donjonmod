@@ -9,7 +9,7 @@ import net.minecraft.util.Identifier;
 
 public class SacScreen extends HandledScreen<SacScreenHandler> {
 
-    private static final Identifier SAC_BG = Identifier.of("dungeonmod", "textures/gui/sac_interface.png");
+    private static final Identifier SAC_BG = Identifier.of("dungeonmod", "textures/gui/sac/background.png");
     private static final Identifier SLOT_TEXTURE = Identifier.of("container/slot");
 
     public SacScreen(SacScreenHandler handler, PlayerInventory inventory, Text title) {

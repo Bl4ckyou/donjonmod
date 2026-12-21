@@ -83,8 +83,8 @@ public class DungeonMod implements ModInitializer {
     }
     public static com.dungeonmod.item.BoutTissuItem BOUT_TISSU;
     private static final Set<UUID> alertedGoblins = new HashSet<>(); // permanently hostile
-    public static final Identifier TEXTURE_GOBELIN_1 = Identifier.of("dungeonmod", "textures/entity/gobelin_1.png");
-    public static final Identifier TEXTURE_GOBELIN_2 = Identifier.of("dungeonmod", "textures/entity/gobelin_2.png");
+    public static final Identifier TEXTURE_GOBELIN_1 = Identifier.of("dungeonmod", "textures/entity/goblin_1.png");
+    public static final Identifier TEXTURE_GOBELIN_2 = Identifier.of("dungeonmod", "textures/entity/goblin_2.png");
 
     @Override
     public void onInitialize() {
@@ -499,10 +499,10 @@ public class DungeonMod implements ModInitializer {
         // Register cyclops sounds
         net.minecraft.registry.Registry.register(net.minecraft.registry.Registries.SOUND_EVENT,
             Identifier.of("dungeonmod", "entity.cyclops.growl1"),
-            net.minecraft.sound.SoundEvent.of(Identifier.of("dungeonmod", "entity.cyclops.grognement_cyclops_1")));
+            net.minecraft.sound.SoundEvent.of(Identifier.of("dungeonmod", "entity.cyclops.growl1")));
         net.minecraft.registry.Registry.register(net.minecraft.registry.Registries.SOUND_EVENT,
             Identifier.of("dungeonmod", "entity.cyclops.growl2"),
-            net.minecraft.sound.SoundEvent.of(Identifier.of("dungeonmod", "entity.cyclops.grognement_cyclops_2")));
+            net.minecraft.sound.SoundEvent.of(Identifier.of("dungeonmod", "entity.cyclops.growl2")));
 
         LOGGER.info("Dungeon Mod loaded!");
     }
