@@ -62,7 +62,7 @@ Toutes les commandes sont réservées aux opérateurs (niveau 2).
 
 ## Musique
 
-Les musiques d'ambiance sont diffusées côté client en OGG Vorbis (44,1 kHz, `stream: true`) et changent automatiquement selon la zone. Un petit encadré en haut à droite affiche le titre en cours, les changements de zone utilisent un fondu enchaîné (~2,5 s), et le `MusicTracker` vanilla est bloqué pendant que le mod gère la musique pour éviter toute superposition :
+Les musiques d'ambiance sont diffusées côté client en OGG Vorbis (44,1 kHz, `stream: true`) et changent automatiquement selon la zone. Un petit encadré en haut à droite affiche le titre en cours, les changements de zone utilisent un fondu enchaîné (~2,5 s), et le `MusicTracker` vanilla est bloqué pendant que le mod gère la musique pour éviter toute superposition. Hors combat, un silence aléatoire de 10 à 25 s sépare deux pistes pour laisser respirer les bruitages ; en combat, les pistes s'enchaînent directement. Des bruitages d'ambiance ponctuels (gobelins au loin, gouttes d'eau, craquements, vaisselle de taverne, vent/grotte, feu de camp) sont joués discrètement autour du joueur toutes les 7 à 18 s environ :
 
 - **Lobby / taverne** (overworld ou près de Mira) : *Light the Bonfire* (Vindsvept), *And Then We Rest* (Scott Buckley), *Magic Tavern* (Alexander Nakarada).
 - **Exploration** (donjon éclairé) : *The Long Dark* (Scott Buckley), *The Weight of Air – Katabasis I* (Scott Buckley), *Hiding in Solitude* (Vindsvept).
@@ -75,6 +75,13 @@ Les musiques d'ambiance sont diffusées côté client en OGG Vorbis (44,1 kHz, `
 - Musique d'**Alexander Nakarada** — *Magic Tavern*, *Vetur Frosti* — https://creatorchords.com, sous licence CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
 
 Fichiers convertis en OGG Vorbis et intégrés dans `assets/dungeonmod/sounds/music/`.
+
+**Bruitages d'ambiance (CC0)** :
+- *Goblins Sound Pack* par **artisticdude** (OpenGameArt, CC0).
+- *Fantasy Sound Effects (Tinysized SFX)* par **Vehicle** (OpenGameArt, CC0) : gouttes d'eau, craquements, vaisselle, pièces, pages.
+- *50 RPG Sound Effects* par **Kenney** (OpenGameArt / kenney.nl, CC0) : craquements.
+- *Ambient Sound Loops* par **SpritePilot** (spritepilot.com, CC0) : extraits de vent, grotte et feu de camp.
+Fichiers convertis en OGG Vorbis dans `assets/dungeonmod/sounds/ambient/`.
 
 ## Organisation du dépôt
 

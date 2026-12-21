@@ -3,6 +3,7 @@ package com.dungeonmod;
 import com.dungeonmod.client.render.BoomerangEntityRenderer;
 import com.dungeonmod.client.CyclopsCutsceneClient;
 import com.dungeonmod.client.DentDeLoupHandler;
+import com.dungeonmod.client.AmbientSoundController;
 import com.dungeonmod.client.MusicController;
 import com.dungeonmod.client.SpinCameraHandler;
 import com.dungeonmod.client.SabreAnimationClient;
@@ -32,6 +33,7 @@ public class DungeonModClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         MusicController.init();
+        AmbientSoundController.init();
         HandledScreens.register(ModScreenHandlers.SAC_SCREEN_HANDLER, SacScreen::new);
         HandledScreens.register(ModScreenHandlers.SHOP_SCREEN_HANDLER, ShopScreen::new);
         EntityRendererRegistry.register(BoomerangEntity.BOOMERANG_TYPE, BoomerangEntityRenderer::new);
@@ -126,6 +128,7 @@ public class DungeonModClient implements ClientModInitializer {
     /** Libère les couches d'animation et états HUD liés à l'ancienne session client. */
     private static void resetClientState() {
         MusicController.stop();
+        AmbientSoundController.reset();
         capeJumpSent = false;
         SabreComboData.animRegistered = false;
         SabreAnimationClient.clear();

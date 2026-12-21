@@ -128,5 +128,124 @@
         "volume": 0.8
       }
     ]
+  },
+  "ambient.goblin": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "dungeonmod:ambient/goblin_1"
+      },
+      {
+        "name": "dungeonmod:ambient/goblin_2"
+      },
+      {
+        "name": "dungeonmod:ambient/goblin_3"
+      },
+      {
+        "name": "dungeonmod:ambient/goblin_4"
+      },
+      {
+        "name": "dungeonmod:ambient/goblin_5"
+      },
+      {
+        "name": "dungeonmod:ambient/goblin_6"
+      },
+      {
+        "name": "dungeonmod:ambient/goblin_7"
+      },
+      {
+        "name": "dungeonmod:ambient/goblin_8"
+      }
+    ]
+  },
+  "ambient.water_drip": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "dungeonmod:ambient/water_drop_1"
+      },
+      {
+        "name": "dungeonmod:ambient/water_drop_2"
+      },
+      {
+        "name": "dungeonmod:ambient/water_drop_3"
+      }
+    ]
+  },
+  "ambient.creak": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "dungeonmod:ambient/creak_1"
+      },
+      {
+        "name": "dungeonmod:ambient/creak_2"
+      },
+      {
+        "name": "dungeonmod:ambient/creak_3"
+      }
+    ]
+  },
+  "ambient.wood_crack": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "dungeonmod:ambient/wood_crack_1"
+      },
+      {
+        "name": "dungeonmod:ambient/wood_crack_2"
+      }
+    ]
+  },
+  "ambient.tavern_dish": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "dungeonmod:ambient/tavern_dish_1"
+      },
+      {
+        "name": "dungeonmod:ambient/tavern_dish_2"
+      }
+    ]
+  },
+  "ambient.tavern_coins": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "dungeonmod:ambient/tavern_coins_1"
+      }
+    ]
+  },
+  "ambient.tavern_book": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "dungeonmod:ambient/tavern_book_1"
+      }
+    ]
+  },
+  "ambient.wind": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "dungeonmod:ambient/wind_gust"
+      }
+    ]
+  },
+  "ambient.cave": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "dungeonmod:ambient/cave_breath"
+      }
+    ]
+  },
+  "ambient.fire": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "dungeonmod:ambient/fire_crackle"
+      }
+    ]
   }
 }

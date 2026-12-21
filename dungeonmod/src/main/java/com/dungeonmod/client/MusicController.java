@@ -24,7 +24,7 @@ import java.util.Random;
 public final class MusicController {
     private MusicController() {}
 
-    private enum Zone { LOBBY, EXPLORATION, DARK, BOSS }
+    enum Zone { LOBBY, EXPLORATION, DARK, BOSS }
 
     private static final Map<Zone, List<Identifier>> PLAYLISTS = new EnumMap<>(Zone.class);
     static {
@@ -42,7 +42,8 @@ public final class MusicController {
     private static final int ZONE_CONFIRM_CHECKS = 12; // ~6 s pour éviter les changements trop fréquents
     private static final int BOSS_CONFIRM_CHECKS = 2;  // entrée/sortie de combat plus réactive
     private static final int INITIAL_DELAY = 40;
-    private static final int BETWEEN_TRACKS_DELAY = 100;
+    private static final int SILENCE_MIN_TICKS = 200; // 10 s
+    private static final int SILENCE_MAX_TICKS = 500; // 25 s
     private static final int FADE_TICKS = 50; // ~2,5 s de fondu enchaîné
     private static final float FADE_STEP = 1.0f / FADE_TICKS;
 
@@ -94,6 +95,15 @@ public final class MusicController {
     public static void init() {
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(MusicController::tick);
         HudLayers.registerOnTop("music", MusicController::renderHud);
+    }
+
+    static Zone getCurrentZone() {
+        return currentZone;
+    }
+
+    private static int nextSilenceDelay(Zone zone) {
+        if (zone == Zone.BOSS) return 0; // enchaînement direct en combat
+        return SILENCE_MIN_TICKS + RNG.nextInt(SILENCE_MAX_TICKS - SILENCE_MIN_TICKS + 1);
     }
 
     /** Vrai quand le mod gère la musique : utilisé pour bloquer le MusicTracker vanilla. */
@@ -149,7 +159,7 @@ public final class MusicController {
                     currentZone = zone;
                     candidateZone = null;
                     candidateChecks = 0;
-                    delayTicks = wasNull ? INITIAL_DELAY : 20;
+                    delayTicks = wasNull ? INITIAL_DELAY : (zone == Zone.BOSS ? 5 : 20);
                 }
             } else {
                 candidateZone = zone;
@@ -183,7 +193,7 @@ public final class MusicController {
                 current = null;
                 currentTitle = null;
                 currentVolume = 1.0f;
-                delayTicks = BETWEEN_TRACKS_DELAY;
+                delayTicks = nextSilenceDelay(currentZone);
             } else if (currentVolume < 1.0f) {
                 currentVolume = Math.min(1.0f, currentVolume + FADE_STEP);
                 soundManager.setVolume(current, currentVolume);
