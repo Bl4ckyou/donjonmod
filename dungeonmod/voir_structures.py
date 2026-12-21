@@ -1,12 +1,18 @@
 #!/usr/bin/env python3
 """Génère structures_viz.html : visualiseur isométrique des structures NBT du donjon."""
+import base64
 import colorsys
+import glob
 import gzip
 import hashlib
+import io
 import json
 import os
 import struct
 import sys
+import zipfile
+
+from PIL import Image
 
 from _env import open_html
 
@@ -126,6 +132,201 @@ SKIP_BLOCKS = {"air", "cave_air", "void_air", "structure_void", "barrier", "ligh
 def hsl_hex(h, s, l):
     r, g, b = colorsys.hls_to_rgb((h % 360) / 360.0, l, s)
     return "#%02x%02x%02x" % (int(r * 255), int(g * 255), int(b * 255))
+
+
+# ---------------------------------------------------------------------------
+# Textures Minecraft (lues dans le jar client Loom)
+# ---------------------------------------------------------------------------
+
+TEXTURE_MAP = {}       # nom de bloc -> (index texture côté, index texture dessus)
+ATLAS_URI = ""
+ATLAS_SIZE = 512
+ATLAS_TILES_PER_ROW = ATLAS_SIZE // 16
+
+_WOODS = ["oak", "spruce", "birch", "jungle", "acacia", "dark_oak",
+          "mangrove", "cherry", "bamboo", "crimson", "warped", "pale_oak"]
+
+_TEXTURE_ALIASES = {
+    "grass_block": "grass_block_side", "stone_brick": "stone_bricks",
+    "deepslate_brick": "deepslate_bricks", "deepslate_tile": "deepslate_tiles",
+    "quartz": "quartz_block_side", "smooth_quartz": "quartz_block_side",
+    "quartz_stairs": "quartz_block_side", "smooth_quartz_stairs": "quartz_block_side",
+    "iron_door": "iron_block", "azalea": "azalea_side",
+    "flowering_azalea": "flowering_azalea_side", "barrel": "barrel_side",
+    "bell": "bell_side", "blast_furnace": "blast_furnace_side",
+    "campfire": "campfire_log", "cauldron": "cauldron_side",
+    "chest": "barrel_side", "composter": "composter_side",
+    "decorated_pot": "terracotta", "dried_kelp_block": "dried_kelp_side",
+    "end_portal_frame": "end_portal_frame_side", "flower_pot": "flower_pot",
+    "grindstone": "grindstone_side", "hay_block": "hay_block_side",
+    "jukebox": "jukebox_side", "lava": "lava_still", "lectern": "lectern_sides",
+    "loom": "loom_side", "pearlescent_froglight": "pearlescent_froglight_side",
+    "piglin_wall_head": "gilded_blackstone", "pointed_dripstone": "pointed_dripstone_up_tip",
+    "skeleton_skull": "bone_block_side", "smoker": "smoker_side",
+    "stonecutter": "stonecutter_side", "target": "target_side",
+    "water": "water_still", "water_cauldron": "water_still",
+    "wither_skeleton_skull": "coal_block", "chipped_anvil": "anvil",
+    "chiseled_bookshelf": "chiseled_bookshelf_side", "moss_carpet": "moss_block",
+    "red_carpet": "red_wool", "redstone_wire": "redstone_dust_dot",
+    "stripped_mangrove_wood": "stripped_mangrove_log",
+}
+
+_TOP_OVERRIDES = {
+    "grass_block": "grass_block_top",
+    "bookshelf": "oak_planks",
+    "hay_block": "hay_block_top",
+    "barrel": "barrel_top",
+    "target": "target_top",
+    "quartz_pillar": "quartz_pillar_top",
+    "campfire": "campfire_log_lit",
+}
+
+
+def _find_minecraft_jar():
+    candidates = [
+        os.path.expanduser("~/.gradle/caches/fabric-loom/1.21.4/minecraft-client.jar"),
+    ]
+    candidates += glob.glob(os.path.join(BASE, ".gradle", "loom-cache", "minecraftMaven",
+                                         "net", "minecraft", "minecraft-merged", "*", "minecraft-merged-*.jar"))
+    candidates += glob.glob(os.path.expanduser(
+        "~/.var/app/org.prismlauncher.PrismLauncher/data/PrismLauncher/libraries/com/mojang/minecraft/1.21.4/minecraft-1.21.4-client.jar"))
+    for path in candidates:
+        if os.path.isfile(path):
+            try:
+                with zipfile.ZipFile(path) as z:
+                    if "assets/minecraft/textures/block/stone.png" in z.namelist():
+                        return path
+            except Exception:
+                continue
+    return None
+
+
+def _load_block_images():
+    jar = _find_minecraft_jar()
+    if not jar:
+        return {}
+    images = {}
+    with zipfile.ZipFile(jar) as z:
+        for info in z.infolist():
+            name = info.filename
+            prefix = "assets/minecraft/textures/block/"
+            if not (name.startswith(prefix) and name.endswith(".png")):
+                continue
+            key = name[len(prefix):-4]
+            try:
+                img = Image.open(io.BytesIO(z.read(name))).convert("RGBA")
+                if img.size != (16, 16):
+                    img = img.resize((16, 16), Image.Resampling.NEAREST)
+                images[key] = img
+            except Exception:
+                continue
+    return images
+
+
+def _resolve_texture(block_name, available):
+    b = block_name.split(":")[-1]
+    cands = []
+    if b in _TEXTURE_ALIASES:
+        cands.append(_TEXTURE_ALIASES[b])
+    cands.append(b)
+    for suffix in ("_wall_sign", "_wall_banner", "_fence_gate", "_pressure_plate",
+                   "_trapdoor", "_stairs", "_button", "_fence", "_door", "_slab",
+                   "_wall", "_sign", "_banner", "_carpet", "_pane"):
+        if b.endswith(suffix):
+            core = b[:-len(suffix)]
+            if suffix in ("_wall_banner", "_banner"):
+                cands.append(core + "_wool")
+            elif suffix in ("_door", "_trapdoor"):
+                cands.extend([core + "_door_top", core + "_planks"])
+            elif suffix in ("_sign", "_wall_sign", "_button", "_fence", "_fence_gate",
+                            "_pressure_plate", "_carpet"):
+                cands.extend([core + "_planks", core, core + "_wool"])
+            else:
+                cands.extend([core, core + "s", core + "_planks"])
+    for wood in _WOODS:
+        if b.startswith(wood + "_"):
+            rest = b[len(wood) + 1:]
+            if rest in ("slab", "stairs", "fence", "fence_gate", "button",
+                        "pressure_plate", "sign", "wall_sign", "door", "trapdoor"):
+                cands.extend([wood + "_planks", wood + "_door_top"])
+            elif rest == "wood":
+                cands.append(wood + "_log")
+    if b.startswith("potted_"):
+        cands.append("flower_pot")
+    for c in cands:
+        if c in available:
+            return c
+    for c in cands:
+        for alt in (c + "_side", c + "_top", c.replace("_wall", ""), c.replace("_brick", "_bricks")):
+            if alt in available:
+                return alt
+    return None
+
+
+def _top_texture(block_name, side, available):
+    b = block_name.split(":")[-1]
+    if b in _TOP_OVERRIDES and _TOP_OVERRIDES[b] in available:
+        return _TOP_OVERRIDES[b]
+    for wood in _WOODS:
+        if b == wood + "_log" and (wood + "_log_top") in available:
+            return wood + "_log_top"
+        if b == "stripped_" + wood + "_log" and ("stripped_" + wood + "_log_top") in available:
+            return "stripped_" + wood + "_log_top"
+        if b == wood + "_stem" and (wood + "_stem_top") in available:
+            return wood + "_stem_top"
+        if b == "stripped_" + wood + "_stem" and ("stripped_" + wood + "_stem_top") in available:
+            return "stripped_" + wood + "_stem_top"
+    return side
+
+
+def build_texture_atlas(used_names):
+    """Construit l'atlas PNG (base64) et la table bloc -> (tex côté, tex dessus)."""
+    global TEXTURE_MAP, ATLAS_URI
+    images = _load_block_images()
+    if not images:
+        print("[textures] jar Minecraft introuvable : rendu en couleurs unies.")
+        TEXTURE_MAP = {}
+        ATLAS_URI = ""
+        return
+    available = set(images.keys())
+    keys = []
+    key_to_tile = {}
+    mapping = {}
+
+    def tile_for(key):
+        if key not in key_to_tile:
+            key_to_tile[key] = len(keys)
+            keys.append(key)
+        return key_to_tile[key]
+
+    def is_opaque_enough(key):
+        img = images[key]
+        alpha = list(img.getdata(3))
+        return sum(1 for a in alpha if a > 32) / max(1, len(alpha)) >= 0.5
+
+    for name in sorted(used_names):
+        side = _resolve_texture(name, available)
+        if side is None or not is_opaque_enough(side):
+            continue
+        top = _top_texture(name, side, available)
+        if not is_opaque_enough(top):
+            top = side
+        mapping[name] = (tile_for(side), tile_for(top))
+
+    if len(keys) > ATLAS_TILES_PER_ROW * ATLAS_TILES_PER_ROW:
+        print(f"[textures] {len(keys)} textures > capacité atlas, troncature.")
+        keys = keys[:ATLAS_TILES_PER_ROW * ATLAS_TILES_PER_ROW]
+
+    atlas = Image.new("RGBA", (ATLAS_SIZE, ATLAS_SIZE), (0, 0, 0, 0))
+    for idx, key in enumerate(keys):
+        tx = (idx % ATLAS_TILES_PER_ROW) * 16
+        ty = (idx // ATLAS_TILES_PER_ROW) * 16
+        atlas.paste(images[key], (tx, ty))
+    buf = io.BytesIO()
+    atlas.save(buf, format="PNG", optimize=True)
+    ATLAS_URI = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+    TEXTURE_MAP = mapping
+    print(f"[textures] {len(keys)} textures chargées dans l'atlas ({len(buf.getvalue()) / 1024:.0f} Ko)")
 
 
 def block_visual(name):
@@ -260,11 +461,13 @@ def block_visual(name):
         alpha = 0.35
 
     short = base.replace("minecraft:", "")
-    return [short, color, round(height, 2), round(width, 2), round(alpha, 2)]
+    tex = TEXTURE_MAP.get(base, (-1, -1))
+    return [short, color, round(height, 2), round(width, 2), round(alpha, 2), tex[0], tex[1]]
 
 
-def load_structure(path):
-    root = read_nbt(path)
+def load_structure(path, root=None):
+    if root is None:
+        root = read_nbt(path)
     size = [int(v) for v in root.get("size", [0, 0, 0])]
     if len(size) < 3:
         size = (size + [0, 0, 0])[:3]
@@ -308,11 +511,31 @@ def build_data():
     for f in files:
         with open(os.path.join(STRUCT_DIR, f), "rb") as fh:
             hashes.setdefault(hashlib.md5(fh.read()).hexdigest(), []).append(f)
-    structures = []
+
+    roots = {}
+    used_names = set()
     for f in files:
         path = os.path.join(STRUCT_DIR, f)
         try:
-            s = load_structure(path)
+            root = read_nbt(path)
+        except Exception as e:
+            print(f"[skip] {f}: {e}")
+            continue
+        roots[f] = root
+        for entry in root.get("palette", []) or []:
+            if isinstance(entry, dict):
+                name = str(entry.get("Name", "")).split(":")[-1]
+                if name and name not in SKIP_BLOCKS:
+                    used_names.add(name)
+    build_texture_atlas(used_names)
+
+    structures = []
+    for f in files:
+        if f not in roots:
+            continue
+        path = os.path.join(STRUCT_DIR, f)
+        try:
+            s = load_structure(path, roots[f])
         except Exception as e:
             print(f"[skip] {f}: {e}")
             continue
@@ -323,7 +546,6 @@ def build_data():
         s["duplicateOf"] = dups[0] if dups else None
         structures.append(s)
     return structures
-
 
 # ---------------------------------------------------------------------------
 # Template HTML
@@ -369,8 +591,11 @@ HTML_TEMPLATE = r'''<!DOCTYPE html>
   .dialog { width:min(1120px, 100%); max-height:96vh; overflow:auto; background:var(--panel); border:1px solid #444c56; border-radius:14px; box-shadow:0 20px 70px rgba(0,0,0,.65); }
   .dialog-head { display:flex; align-items:center; gap:10px; padding:13px 16px; border-bottom:1px solid var(--line); position:sticky; top:0; background:var(--panel); z-index:2; }
   .dialog-head h2 { font-size:17px; margin:0; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .dialog-canvas-wrap { background:radial-gradient(circle at 50% 38%, #1d2634, #080b10); }
+  .dialog-canvas-wrap { background:radial-gradient(circle at 50% 38%, #1d2634, #080b10); position:relative; }
   #bigCanvas { width:100%; height:min(62vh, 660px); display:block; }
+  #bigCanvas.spectator { height:auto; aspect-ratio: 3 / 2; image-rendering: pixelated; cursor: crosshair; }
+  #spectHint { display:none; position:absolute; left:12px; top:12px; padding:7px 11px; border-radius:8px; background:rgba(0,0,0,.68); color:#dbe7f3; font-size:12px; line-height:1.5; pointer-events:none; max-width:calc(100% - 24px); }
+  #spectTools { display:none; align-items:center; gap:12px; color:#cfd8e3; font-size:12.5px; }
   .controls { display:flex; gap:14px; flex-wrap:wrap; align-items:center; padding:11px 16px; border-top:1px solid var(--line); }
   .controls label { font-size:13px; color:var(--muted); display:flex; gap:7px; align-items:center; }
   input[type=range] { accent-color:var(--gold); width:150px; }
@@ -405,26 +630,46 @@ HTML_TEMPLATE = r'''<!DOCTYPE html>
       <button class="btn" id="copyBtn">Copier le nom</button>
       <button class="btn" id="closeBtn">Fermer ✕</button>
     </div>
-    <div class="dialog-canvas-wrap"><canvas id="bigCanvas" width="1100" height="680"></canvas></div>
+    <div class="dialog-canvas-wrap">
+      <canvas id="bigCanvas" width="1100" height="680"></canvas>
+      <div id="spectHint"><b>Mode spectateur</b> — Clique dans la vue pour capturer la souris · ZQSD/WASD se déplacer · Espace/Shift monter/descendre · Échap libère la souris</div>
+    </div>
     <div class="controls">
-      <label>Couche Y : <input id="layerSlider" type="range" min="0" max="0" value="0"> <b id="layerVal">0</b></label>
-      <label><input id="cutOnly" type="checkbox"> Coupe seule</label>
-      <button class="btn" id="rotBtn">↻ Tourner 90°</button>
+      <button class="btn" id="walkBtn">🚶 Visiter en spectateur</button>
+      <span id="isoTools" style="display:flex; gap:14px; align-items:center; flex-wrap:wrap;">
+        <label>Couche Y : <input id="layerSlider" type="range" min="0" max="0" value="0"> <b id="layerVal">0</b></label>
+        <label><input id="cutOnly" type="checkbox"> Coupe seule</label>
+        <button class="btn" id="rotBtn">↻ Tourner 90°</button>
+      </span>
+      <span id="spectTools">ZQSD / WASD : se déplacer · Espace / Shift : monter / descendre · Clic : capturer la souris</span>
     </div>
     <div class="info" id="modalInfo"></div>
   </div>
 </div>
 <script>
 const STRUCTURES = __DATA__;
+const ATLAS_URI = "__ATLAS__";
+const ATLAS_SIZE = 512;
+const ATLAS_TILES_PER_ROW = ATLAS_SIZE / 16;
 
 const $ = (id) => document.getElementById(id);
 const grid = $("grid");
-let filterMode = "all"; // all | new | nodup
+let filterMode = "all";
 let query = "";
 let current = null;
 let currentRot = 0;
 let currentLayer = 0;
 let currentCut = false;
+
+let atlasReady = false;
+let atlasPixels = null;
+const atlasImg = new Image();
+
+const spect = {
+  active: false, raf: 0, last: 0, keys: new Set(), dragging: false,
+  yaw: 0, pitch: 0, x: 0, y: 0, z: 0,
+  struct: null, grid: null, W: 420, H: 280, imgData: null, ctx: null
+};
 
 function shade(hex, f) {
   const n = parseInt(hex.slice(1), 16);
@@ -441,6 +686,33 @@ function rotateBlock(x, z, rot, sx, sz) {
   if (rot === 1) return [z, sx - 1 - x];
   if (rot === 2) return [sx - 1 - x, sz - 1 - z];
   return [sz - 1 - z, x];
+}
+
+function drawPolygon(ctx, pts, fill) {
+  ctx.beginPath();
+  ctx.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+}
+
+function drawTexturedFace(ctx, pts, texIndex, color, darken, lighten) {
+  const hasTex = atlasReady && texIndex != null && texIndex >= 0;
+  if (hasTex) {
+    const a = pts[0], b = pts[1], d = pts[3];
+    const sx = (texIndex % ATLAS_TILES_PER_ROW) * 16;
+    const sy = Math.floor(texIndex / ATLAS_TILES_PER_ROW) * 16;
+    ctx.save();
+    ctx.transform((b[0] - a[0]) / 16, (b[1] - a[1]) / 16,
+                  (d[0] - a[0]) / 16, (d[1] - a[1]) / 16, a[0], a[1]);
+    ctx.drawImage(atlasImg, sx, sy, 16, 16, 0, 0, 16, 16);
+    ctx.restore();
+  } else {
+    drawPolygon(ctx, pts, shade(color, darken ? 1 - darken : 1 + (lighten || 0)));
+  }
+  if (hasTex && darken) drawPolygon(ctx, pts, `rgba(0,0,0,${darken})`);
+  else if (hasTex && lighten) drawPolygon(ctx, pts, `rgba(255,255,255,${lighten})`);
 }
 
 function drawStructure(canvas, s, opts = {}) {
@@ -463,7 +735,7 @@ function drawStructure(canvas, s, opts = {}) {
     if (state >= s.palette.length) continue;
     const p = s.palette[state];
     if (!p || p[2] <= 0) continue;
-    let [rx, rz] = rotateBlock(x, z, rot, sx, sz);
+    const [rx, rz] = rotateBlock(x, z, rot, sx, sz);
     visible.push([rx, y, rz, state]);
     occ.add(rx + "," + y + "," + rz);
   }
@@ -484,7 +756,6 @@ function drawStructure(canvas, s, opts = {}) {
   const originX = W / 2 + (dsz - dsx) * tile / 4;
   const centerY = ((dsx + dsz) * tile / 4 - sy * tile / 2) / 2;
   const originY = H / 2 - centerY;
-
   const proj = (rx, ry, rz) => [
     originX + (rx - rz) * tile / 2,
     originY + (rx + rz) * tile / 4 - ry * tile / 2
@@ -495,6 +766,8 @@ function drawStructure(canvas, s, opts = {}) {
   for (const [rx, y, rz, state] of visible) {
     const p = s.palette[state];
     const color = p[1], h = p[2], w = p[3], alpha = p[4];
+    const texSide = p[5] == null ? -1 : p[5];
+    const texTop = p[6] == null ? -1 : p[6];
     const off = (1 - w) / 2;
     const x0 = rx + off, x1 = rx + off + w;
     const z0 = rz + off, z1 = rz + off + w;
@@ -504,26 +777,254 @@ function drawStructure(canvas, s, opts = {}) {
     const zVisible = !occ.has(rx + "," + y + "," + (rz + 1));
 
     ctx.globalAlpha = alpha;
-    // Face +X
     if (xVisible) {
-      const a = proj(x1, y1, z0), b = proj(x1, y1, z1), c = proj(x1, y0, z1), d = proj(x1, y0, z0);
-      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(d[0], d[1]); ctx.closePath();
-      ctx.fillStyle = shade(color, 0.68); ctx.fill();
+      drawTexturedFace(ctx, [proj(x1, y1, z0), proj(x1, y1, z1), proj(x1, y0, z1), proj(x1, y0, z0)],
+        texSide, color, 0.28, 0);
     }
-    // Face +Z
     if (zVisible) {
-      const a = proj(x0, y1, z1), b = proj(x1, y1, z1), c = proj(x1, y0, z1), d = proj(x0, y0, z1);
-      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(d[0], d[1]); ctx.closePath();
-      ctx.fillStyle = shade(color, 0.52); ctx.fill();
+      drawTexturedFace(ctx, [proj(x0, y1, z1), proj(x1, y1, z1), proj(x1, y0, z1), proj(x0, y0, z1)],
+        texSide, color, 0.46, 0);
     }
-    // Face dessus
     if (topVisible) {
-      const a = proj(x0, y1, z0), b = proj(x1, y1, z0), c = proj(x1, y1, z1), d = proj(x0, y1, z1);
-      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(d[0], d[1]); ctx.closePath();
-      ctx.fillStyle = shade(color, 1.08); ctx.fill();
+      drawTexturedFace(ctx, [proj(x0, y1, z0), proj(x1, y1, z0), proj(x1, y1, z1), proj(x0, y1, z1)],
+        texTop, color, 0, 0.04);
     }
     ctx.globalAlpha = 1;
   }
+}
+
+// ---------------------------------------------------------------------------
+// Mode spectateur : voxel raycaster 3D + textures
+// ---------------------------------------------------------------------------
+
+function buildVoxelGrid(s) {
+  const [sx, sy, sz] = s.size;
+  const g = new Uint16Array(sx * sy * sz);
+  for (const b of s.blocks) {
+    const [x, y, z, state] = b;
+    if (x < 0 || y < 0 || z < 0 || x >= sx || y >= sy || z >= sz) continue;
+    const p = s.palette[state];
+    if (!p || p[2] < 0.45 || p[3] < 0.5) continue; // petits décors (torches, fleurs, rails...)
+    g[x + sx * (z + sz * y)] = state + 1;
+  }
+  return g;
+}
+
+function findSpectatorSpawn(s, g) {
+  const [sx, sy, sz] = s.size;
+  const solid = (x, y, z) => x >= 0 && x < sx && y >= 0 && y < sy && z >= 0 && z < sz && g[x + sx * (z + sz * y)] !== 0;
+  let best = null, bestScore = 1e18;
+  for (let y = 1; y < sy - 1; y++) {
+    for (let z = 0; z < sz; z++) {
+      for (let x = 0; x < sx; x++) {
+        if (solid(x, y, z) || solid(x, y + 1, z)) continue;
+        const floor = solid(x, y - 1, z);
+        let neighbors = 0;
+        if (solid(x + 1, y, z)) neighbors++;
+        if (solid(x - 1, y, z)) neighbors++;
+        if (solid(x, y, z + 1)) neighbors++;
+        if (solid(x, y, z - 1)) neighbors++;
+        if (solid(x + 1, y + 1, z)) neighbors++;
+        if (solid(x - 1, y + 1, z)) neighbors++;
+        if (solid(x, y + 1, z + 1)) neighbors++;
+        if (solid(x, y + 1, z - 1)) neighbors++;
+        const score = Math.pow(x + 0.5 - sx / 2, 2) + Math.pow(z + 0.5 - sz / 2, 2)
+          + (floor ? -8 : 6) + neighbors * 5;
+        if (score < bestScore) {
+          bestScore = score;
+          best = { x: x + 0.5, y: y + 1.62, z: z + 0.5 };
+        }
+      }
+    }
+  }
+  if (!best) best = { x: sx / 2 + 0.5, y: Math.max(1.7, sy / 2), z: sz / 2 + 0.5 };
+  return best;
+}
+
+function renderSpectatorFrame() {
+  if (!spect.active) return;
+  const s = spect.struct, g = spect.grid, pal = s.palette;
+  const [sx, sy, sz] = s.size;
+  const W = spect.W, H = spect.H, data = spect.imgData.data;
+  const cp = Math.cos(spect.pitch), sp = Math.sin(spect.pitch);
+  const cy = Math.cos(spect.yaw), syw = Math.sin(spect.yaw);
+  const fx = cp * cy, fy = sp, fz = cp * syw;
+  const rx = -syw, rz = cy;
+  // cross(right, forward) = up
+  const ux = -cy * fy, uy = cy * fx + syw * fz, uz = -syw * fy;
+  const tanHalf = Math.tan((75 * Math.PI / 180) / 2);
+  const aspect = W / H;
+  const ox = spect.x, oy = spect.y, oz = spect.z;
+
+  for (let py = 0; py < H; py++) {
+    const vy = (1 - (py + 0.5) / H * 2) * tanHalf;
+    const skyT = py / H;
+    const bgR = Math.round(8 + 18 * (1 - skyT));
+    const bgG = Math.round(12 + 26 * (1 - skyT));
+    const bgB = Math.round(20 + 38 * (1 - skyT));
+    for (let px = 0; px < W; px++) {
+      const vx = ((px + 0.5) / W * 2 - 1) * tanHalf * aspect;
+      let dx = fx + rx * vx + ux * vy;
+      let dy = fy + uy * vy;
+      let dz = fz + rz * vx + uz * vy;
+      const invLen = 1 / Math.hypot(dx, dy, dz);
+      dx *= invLen; dy *= invLen; dz *= invLen;
+
+      let ix = Math.floor(ox), iy = Math.floor(oy), iz = Math.floor(oz);
+      const stepX = dx > 0 ? 1 : -1, stepY = dy > 0 ? 1 : -1, stepZ = dz > 0 ? 1 : -1;
+      const tDX = dx === 0 ? 1e30 : Math.abs(1 / dx);
+      const tDY = dy === 0 ? 1e30 : Math.abs(1 / dy);
+      const tDZ = dz === 0 ? 1e30 : Math.abs(1 / dz);
+      let tMX = dx === 0 ? 1e30 : (dx > 0 ? ix + 1 - ox : ox - ix) * tDX;
+      let tMY = dy === 0 ? 1e30 : (dy > 0 ? iy + 1 - oy : oy - iy) * tDY;
+      let tMZ = dz === 0 ? 1e30 : (dz > 0 ? iz + 1 - oz : oz - iz) * tDZ;
+
+      let hit = false, t = 0, face = 0, state = 0;
+      for (let steps = 0; steps < 180; steps++) {
+        if (tMX < tMY) {
+          if (tMX < tMZ) { t = tMX; ix += stepX; tMX += tDX; face = 1; }
+          else { t = tMZ; iz += stepZ; tMZ += tDZ; face = 3; }
+        } else {
+          if (tMY < tMZ) { t = tMY; iy += stepY; tMY += tDY; face = 2; }
+          else { t = tMZ; iz += stepZ; tMZ += tDZ; face = 3; }
+        }
+        if (t > 90) break;
+        if (ix < 0 || ix >= sx || iy < 0 || iy >= sy || iz < 0 || iz >= sz) break;
+        const v = g[ix + sx * (iz + sz * iy)];
+        if (v !== 0) { hit = true; state = v - 1; break; }
+      }
+
+      const out = (py * W + px) * 4;
+      if (!hit) {
+        data[out] = bgR; data[out + 1] = bgG; data[out + 2] = bgB; data[out + 3] = 255;
+        continue;
+      }
+      const p = pal[state] || ["?", "#888888", 1, 1, 1, -1, -1];
+      const hx = ox + dx * t, hy = oy + dy * t, hz = oz + dz * t;
+      let u, v, texIndex, shadeFactor;
+      if (face === 1) {
+        u = hz - Math.floor(hz);
+        v = 1 - (hy - Math.floor(hy));
+        texIndex = p[5] >= 0 ? p[5] : p[6];
+        shadeFactor = 0.78;
+      } else if (face === 3) {
+        u = hx - Math.floor(hx);
+        v = 1 - (hy - Math.floor(hy));
+        texIndex = p[5] >= 0 ? p[5] : p[6];
+        shadeFactor = 0.62;
+      } else {
+        u = hx - Math.floor(hx);
+        v = hz - Math.floor(hz);
+        texIndex = p[6] >= 0 ? p[6] : p[5];
+        shadeFactor = stepY > 0 ? 0.45 : 1.0;
+      }
+      let r, gg, b;
+      if (atlasReady && atlasPixels && texIndex >= 0) {
+        const tu = Math.max(0, Math.min(15, Math.floor(u * 16)));
+        const tv = Math.max(0, Math.min(15, Math.floor(v * 16)));
+        const ax = (texIndex % ATLAS_TILES_PER_ROW) * 16 + tu;
+        const ay = Math.floor(texIndex / ATLAS_TILES_PER_ROW) * 16 + tv;
+        const ai = (ay * ATLAS_SIZE + ax) * 4;
+        if (atlasPixels[ai + 3] < 64) {
+          const hex = p[1] || "#888888";
+          const n = parseInt(hex.slice(1), 16);
+          r = ((n >> 16) & 255) * shadeFactor;
+          gg = ((n >> 8) & 255) * shadeFactor;
+          b = (n & 255) * shadeFactor;
+        } else {
+          r = atlasPixels[ai] * shadeFactor;
+          gg = atlasPixels[ai + 1] * shadeFactor;
+          b = atlasPixels[ai + 2] * shadeFactor;
+        }
+      } else {
+        const hex = p[1] || "#888888";
+        const n = parseInt(hex.slice(1), 16);
+        r = ((n >> 16) & 255) * shadeFactor;
+        gg = ((n >> 8) & 255) * shadeFactor;
+        b = (n & 255) * shadeFactor;
+      }
+      const fog = Math.min(0.35, t / 90 * 0.45);
+      data[out] = r * (1 - fog) + bgR * fog;
+      data[out + 1] = gg * (1 - fog) + bgG * fog;
+      data[out + 2] = b * (1 - fog) + bgB * fog;
+      data[out + 3] = 255;
+    }
+  }
+  spect.ctx.putImageData(spect.imgData, 0, 0);
+}
+
+function spectatorLoop(ts) {
+  if (!spect.active) return;
+  const dt = Math.min(0.05, (ts - spect.last) / 1000 || 0.016);
+  spect.last = ts;
+  const k = spect.keys;
+  const fwd = ((k.has("KeyW") || k.has("KeyZ") || k.has("ArrowUp")) ? 1 : 0) -
+              ((k.has("KeyS") || k.has("ArrowDown")) ? 1 : 0);
+  const strafe = ((k.has("KeyD") || k.has("ArrowRight")) ? 1 : 0) -
+                 ((k.has("KeyA") || k.has("KeyQ") || k.has("ArrowLeft")) ? 1 : 0);
+  const up = (k.has("Space") ? 1 : 0) - ((k.has("ShiftLeft") || k.has("ShiftRight")) ? 1 : 0);
+  const speed = 4.2;
+  const cp = Math.cos(spect.pitch), cy = Math.cos(spect.yaw), sy = Math.sin(spect.yaw), sp = Math.sin(spect.pitch);
+  // Avant/arrière le long du regard, strafe horizontal
+  spect.x += (cp * cy * fwd + (-sy) * strafe) * speed * dt;
+  spect.y += (sp * fwd + up) * speed * dt;
+  spect.z += (cp * sy * fwd + cy * strafe) * speed * dt;
+  const s = spect.struct;
+  if (s) {
+    // On autorise de sortir un peu pour admirer la structure de l'extérieur
+    spect.x = Math.max(-8, Math.min(s.size[0] + 8, spect.x));
+    spect.y = Math.max(-4, Math.min(s.size[1] + 10, spect.y));
+    spect.z = Math.max(-8, Math.min(s.size[2] + 8, spect.z));
+  }
+  renderSpectatorFrame();
+  spect.raf = requestAnimationFrame(spectatorLoop);
+}
+
+function startSpectator() {
+  if (!current) return;
+  spect.active = true;
+  spect.struct = current;
+  spect.grid = buildVoxelGrid(current);
+  const sp = findSpectatorSpawn(current, spect.grid);
+  spect.x = sp.x; spect.y = sp.y; spect.z = sp.z;
+  const [sx,, sz] = current.size;
+  spect.yaw = Math.atan2(sz / 2 - spect.z, sx / 2 - spect.x);
+  spect.pitch = 0;
+  spect.keys.clear();
+  const canvas = $("bigCanvas");
+  canvas.width = spect.W;
+  canvas.height = spect.H;
+  canvas.classList.add("spectator");
+  spect.ctx = canvas.getContext("2d");
+  spect.ctx.imageSmoothingEnabled = false;
+  spect.imgData = spect.ctx.createImageData(spect.W, spect.H);
+  $("spectHint").style.display = "block";
+  $("isoTools").style.display = "none";
+  $("spectTools").style.display = "flex";
+  $("modalInfo").style.display = "none";
+  $("walkBtn").textContent = "✕ Quitter le spectateur";
+  spect.last = performance.now();
+  spect.raf = requestAnimationFrame(spectatorLoop);
+  canvas.focus();
+}
+
+function stopSpectator() {
+  if (!spect.active) return;
+  spect.active = false;
+  cancelAnimationFrame(spect.raf);
+  if (document.pointerLockElement) document.exitPointerLock();
+  spect.keys.clear();
+  spect.dragging = false;
+  const canvas = $("bigCanvas");
+  canvas.classList.remove("spectator");
+  canvas.width = 1100;
+  canvas.height = 680;
+  $("spectHint").style.display = "none";
+  $("isoTools").style.display = "flex";
+  $("spectTools").style.display = "none";
+  $("modalInfo").style.display = "";
+  $("walkBtn").textContent = "🚶 Visiter en spectateur";
+  renderModal();
 }
 
 const observer = new IntersectionObserver((entries) => {
@@ -535,7 +1036,7 @@ const observer = new IntersectionObserver((entries) => {
     const s = STRUCTURES[Number(c.dataset.idx)];
     requestAnimationFrame(() => drawStructure(c, s, {rot: 0}));
   }
-}, {rootMargin: "160px"});
+}, {rootMargin: "200px"});
 
 function fmtBytes(n) {
   if (n < 1024) return n + " o";
@@ -573,12 +1074,9 @@ function makeCard(s, idx) {
   return card;
 }
 
-const cards = STRUCTURES.map((s, i) => makeCard(s, i));
-for (const c of cards) grid.appendChild(c);
-
 function applyFilter() {
   let shown = 0;
-  for (const c of cards) {
+  for (const c of document.querySelectorAll(".card")) {
     const nameOk = !query || c.dataset.name.includes(query);
     const modeOk = filterMode === "all" ||
       (filterMode === "new" && c.dataset.new === "1") ||
@@ -587,21 +1085,14 @@ function applyFilter() {
     c.style.display = vis ? "" : "none";
     if (vis) shown++;
   }
-  $("count").textContent = shown + " / " + STRUCTURES.length + " structures";
-  $("empty").style.display = shown ? "none" : "block";
-}
-
-$("search").addEventListener("input", (e) => { query = e.target.value.trim().toLowerCase(); applyFilter(); });
-for (const [id, mode] of [["allBtn", "all"], ["newBtn", "new"], ["dupBtn", "nodup"]]) {
-  $(id).addEventListener("click", () => {
-    filterMode = mode;
-    for (const b of ["allBtn", "newBtn", "dupBtn"]) $(b).classList.toggle("active", b === id);
-    applyFilter();
-  });
+  const count = document.getElementById("count");
+  if (count) count.textContent = shown + " / " + STRUCTURES.length + " structures";
+  const empty = document.getElementById("empty");
+  if (empty) empty.style.display = shown ? "none" : "block";
 }
 
 function renderModal() {
-  if (!current) return;
+  if (!current || spect.active) return;
   const s = current;
   drawStructure($("bigCanvas"), s, {rot: currentRot, layer: currentLayer, cutOnly: currentCut});
   $("layerVal").textContent = (currentLayer + 1) + " / " + s.size[1];
@@ -609,6 +1100,7 @@ function renderModal() {
 }
 
 function openModal(idx) {
+  if (spect.active) stopSpectator();
   current = STRUCTURES[idx];
   currentRot = 0;
   currentCut = false;
@@ -628,27 +1120,95 @@ function openModal(idx) {
   $("modal").classList.add("open");
 }
 
-$("closeBtn").addEventListener("click", () => $("modal").classList.remove("open"));
-$("modal").addEventListener("click", (e) => { if (e.target === $("modal")) $("modal").classList.remove("open"); });
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("modal").classList.remove("open"); });
-$("layerSlider").addEventListener("input", (e) => { currentLayer = Number(e.target.value); renderModal(); });
-$("cutOnly").addEventListener("change", (e) => { currentCut = e.target.checked; renderModal(); });
-$("rotBtn").addEventListener("click", () => { currentRot = (currentRot + 1) % 4; renderModal(); });
-$("copyBtn").addEventListener("click", async () => {
-  if (!current) return;
-  try {
-    await navigator.clipboard.writeText(current.name);
-    $("copyBtn").textContent = "Copié ✓";
-    setTimeout(() => $("copyBtn").textContent = "Copier le nom", 1400);
-  } catch (err) {
-    const ta = document.createElement("textarea");
-    ta.value = current.name; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove();
-    $("copyBtn").textContent = "Copié ✓";
-    setTimeout(() => $("copyBtn").textContent = "Copier le nom", 1400);
-  }
-});
+function initApp() {
+  const cards = STRUCTURES.map((s, i) => makeCard(s, i));
+  for (const c of cards) grid.appendChild(c);
 
-applyFilter();
+  $("search").addEventListener("input", (e) => { query = e.target.value.trim().toLowerCase(); applyFilter(); });
+  for (const [id, mode] of [["allBtn", "all"], ["newBtn", "new"], ["dupBtn", "nodup"]]) {
+    $(id).addEventListener("click", () => {
+      filterMode = mode;
+      for (const b of ["allBtn", "newBtn", "dupBtn"]) $(b).classList.toggle("active", b === id);
+      applyFilter();
+    });
+  }
+  $("closeBtn").addEventListener("click", () => { stopSpectator(); $("modal").classList.remove("open"); });
+  $("modal").addEventListener("click", (e) => {
+    if (e.target === $("modal")) { stopSpectator(); $("modal").classList.remove("open"); }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !document.pointerLockElement) { stopSpectator(); $("modal").classList.remove("open"); }
+    if (spect.active && ["KeyW", "KeyZ", "KeyA", "KeyQ", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space", "ShiftLeft", "ShiftRight"].includes(e.code)) {
+      e.preventDefault();
+      spect.keys.add(e.code);
+    }
+  });
+  document.addEventListener("keyup", (e) => { spect.keys.delete(e.code); });
+  $("layerSlider").addEventListener("input", (e) => { currentLayer = Number(e.target.value); renderModal(); });
+  $("cutOnly").addEventListener("change", (e) => { currentCut = e.target.checked; renderModal(); });
+  $("rotBtn").addEventListener("click", () => { currentRot = (currentRot + 1) % 4; renderModal(); });
+  $("walkBtn").addEventListener("click", () => { if (spect.active) stopSpectator(); else startSpectator(); });
+  $("copyBtn").addEventListener("click", async () => {
+    if (!current) return;
+    try {
+      await navigator.clipboard.writeText(current.name);
+      $("copyBtn").textContent = "Copié ✓";
+      setTimeout(() => $("copyBtn").textContent = "Copier le nom", 1400);
+    } catch (err) {
+      const ta = document.createElement("textarea");
+      ta.value = current.name; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove();
+      $("copyBtn").textContent = "Copié ✓";
+      setTimeout(() => $("copyBtn").textContent = "Copier le nom", 1400);
+    }
+  });
+
+  const bigCanvas = $("bigCanvas");
+  bigCanvas.addEventListener("click", () => {
+    if (spect.active && document.pointerLockElement !== bigCanvas) {
+      if (bigCanvas.requestPointerLock) bigCanvas.requestPointerLock();
+    }
+  });
+  bigCanvas.addEventListener("mousedown", (e) => {
+    if (spect.active && document.pointerLockElement !== bigCanvas) { spect.dragging = true; e.preventDefault(); }
+  });
+  window.addEventListener("mouseup", () => { spect.dragging = false; });
+  document.addEventListener("mousemove", (e) => {
+    if (!spect.active) return;
+    if (document.pointerLockElement === bigCanvas) {
+      spect.yaw += e.movementX * 0.0025;
+      spect.pitch = Math.max(-1.45, Math.min(1.45, spect.pitch - e.movementY * 0.0025));
+    } else if (spect.dragging) {
+      spect.yaw += e.movementX * 0.004;
+      spect.pitch = Math.max(-1.45, Math.min(1.45, spect.pitch - e.movementY * 0.004));
+    }
+  });
+  document.addEventListener("pointerlockchange", () => {
+    if (!spect.active) return;
+    $("spectHint").innerHTML = document.pointerLockElement === bigCanvas
+      ? "<b>Souris capturée</b> — ZQSD/WASD se déplacer · Espace/Shift monter/descendre · Échap libère la souris"
+      : "<b>Mode spectateur</b> — Clique dans la vue pour capturer la souris · ZQSD/WASD se déplacer · Espace/Shift monter/descendre";
+  });
+
+  applyFilter();
+  // Si l'atlas est arrivé avant initApp, les cartes viennent d'être créées : rien d'autre à faire.
+}
+
+atlasImg.onload = () => {
+  try {
+    const c = document.createElement("canvas");
+    c.width = ATLAS_SIZE; c.height = ATLAS_SIZE;
+    const ctx = c.getContext("2d");
+    ctx.drawImage(atlasImg, 0, 0);
+    atlasPixels = ctx.getImageData(0, 0, ATLAS_SIZE, ATLAS_SIZE).data;
+    atlasReady = true;
+  } catch (err) {
+    atlasReady = false;
+  }
+  initApp();
+};
+atlasImg.onerror = () => { atlasReady = false; initApp(); };
+if (ATLAS_URI && ATLAS_URI.length > 50) atlasImg.src = ATLAS_URI;
+else initApp();
 </script>
 </body>
 </html>
@@ -660,7 +1220,9 @@ def main():
     no_open = "--no-open" in args
     print("Lecture des structures NBT…")
     data = build_data()
-    html = HTML_TEMPLATE.replace("__DATA__", json.dumps(data, ensure_ascii=False, separators=(",", ":")))
+    html = (HTML_TEMPLATE
+            .replace("__DATA__", json.dumps(data, ensure_ascii=False, separators=(",", ":")))
+            .replace("__ATLAS__", ATLAS_URI))
     with open(OUT_HTML, "w", encoding="utf-8") as f:
         f.write(html)
     size = os.path.getsize(OUT_HTML)

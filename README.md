@@ -19,7 +19,7 @@ Scripts pratiques à la racine de `dungeonmod/` :
 | `run_client.py` | Lance le client avec le pseudo dev `DevDungeon` ; se connecte automatiquement au serveur local s'il écoute déjà (sinon lancement normal) |
 | `clean_build.py` | Lance un `clean build` complet |
 | `ouvrir_donjon.py [seed]` | Génère `dungeon_viz.html` et valide la structure |
-| `voir_structures.py` | Génère `structures_viz.html` : visualiseur isométrique interactif de toutes les structures NBT (recherche, calques, rotation, doublons) |
+| `voir_structures.py` | Génère `structures_viz.html` : visualiseur interactif des structures NBT avec vraies textures Minecraft, recherche, calques, rotation et mode spectateur 3D (ZQSD/WASD + souris) |
 | `run_server.py` | Lance le serveur dédié de test (`online-mode=false`, auto-acceptation EULA, auto-op de `DevDungeon` niveau 4) |
 | `test_algo.py [n]` | Harnais de régression de la génération (100 % attendu) |
 | `check_nbt.py` | Vérifie les ports violet/blanc de quelques structures |
