@@ -1,8 +1,132 @@
 {
   "entity.cyclops.growl1": {
-    "sounds": ["dungeonmod:entity/cyclops/growl1"]
+    "sounds": [
+      "dungeonmod:entity/cyclops/growl1"
+    ]
   },
   "entity.cyclops.growl2": {
-    "sounds": ["dungeonmod:entity/cyclops/growl2"]
+    "sounds": [
+      "dungeonmod:entity/cyclops/growl2"
+    ]
+  },
+  "music.tavern_teller": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "dungeonmod:music/tavern_teller",
+        "stream": true,
+        "volume": 0.8
+      }
+    ]
+  },
+  "music.tavern_village": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "dungeonmod:music/tavern_village",
+        "stream": true,
+        "volume": 0.8
+      }
+    ]
+  },
+  "music.tavern_luth": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "dungeonmod:music/tavern_luth",
+        "stream": true,
+        "volume": 0.8
+      }
+    ]
+  },
+  "music.explore_sovereign": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "dungeonmod:music/explore_sovereign",
+        "stream": true,
+        "volume": 0.8
+      }
+    ]
+  },
+  "music.explore_lost_time": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "dungeonmod:music/explore_lost_time",
+        "stream": true,
+        "volume": 0.8
+      }
+    ]
+  },
+  "music.explore_deeper": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "dungeonmod:music/explore_deeper",
+        "stream": true,
+        "volume": 0.8
+      }
+    ]
+  },
+  "music.dark_ossuary_begin": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "dungeonmod:music/dark_ossuary_begin",
+        "stream": true,
+        "volume": 0.8
+      }
+    ]
+  },
+  "music.dark_ossuary_rest": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "dungeonmod:music/dark_ossuary_rest",
+        "stream": true,
+        "volume": 0.8
+      }
+    ]
+  },
+  "music.dark_shadowlands": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "dungeonmod:music/dark_shadowlands",
+        "stream": true,
+        "volume": 0.8
+      }
+    ]
+  },
+  "music.boss_clash": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "dungeonmod:music/boss_clash",
+        "stream": true,
+        "volume": 0.8
+      }
+    ]
+  },
+  "music.boss_volatile": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "dungeonmod:music/boss_volatile",
+        "stream": true,
+        "volume": 0.8
+      }
+    ]
+  },
+  "music.boss_descent": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "dungeonmod:music/boss_descent",
+        "stream": true,
+        "volume": 0.8
+      }
+    ]
   }
 }
