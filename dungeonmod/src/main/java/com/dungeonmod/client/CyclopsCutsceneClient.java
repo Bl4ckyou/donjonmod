@@ -2,7 +2,6 @@ package com.dungeonmod.client;
 
 import com.dungeonmod.network.BossCutscenePayload;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.entity.Entity;
@@ -39,7 +38,7 @@ public final class CyclopsCutsceneClient {
             elapsed++;
             if (elapsed > duration + 100) active = false;
         });
-        HudRenderCallback.EVENT.register((context, tickDelta) -> renderOverlay(context));
+        HudLayers.registerOnTop("cyclops_cutscene", CyclopsCutsceneClient::renderOverlay);
     }
 
     public static void start(BossCutscenePayload payload) {

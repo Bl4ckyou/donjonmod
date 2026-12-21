@@ -23,8 +23,6 @@ public class DungeonGenerator {
     static final int PART2_TRUNK_MIN = 8;
     static final int PART2_TRUNK_MAX = 12;
     static final int MAX_COLINEAR_RUN = 3;
-    @Deprecated
-    static final int PART2_MAX_COLINEAR_RUN = MAX_COLINEAR_RUN;
 
     static final int PART3_TARGET = 45;
     static final int PART3_MAX_IJ3 = 3;

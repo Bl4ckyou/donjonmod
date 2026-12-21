@@ -428,9 +428,9 @@ public final class DungeonCommand {
                 EntityAttributeModifier modifier = entry.modifier();
                 if (modifier.operation() != EntityAttributeModifier.Operation.ADD_VALUE) continue;
                 var attribute = entry.attribute();
-                if (attribute.matches(EntityAttributes.ATTACK_DAMAGE)) damage += modifier.value();
-                else if (attribute.matches(EntityAttributes.ATTACK_SPEED)) speed += modifier.value();
-                else if (attribute.matches(EntityAttributes.ENTITY_INTERACTION_RANGE)) range += modifier.value();
+                if (attribute.value() == EntityAttributes.ATTACK_DAMAGE.value()) damage += modifier.value();
+                else if (attribute.value() == EntityAttributes.ATTACK_SPEED.value()) speed += modifier.value();
+                else if (attribute.value() == EntityAttributes.ENTITY_INTERACTION_RANGE.value()) range += modifier.value();
             }
         }
 

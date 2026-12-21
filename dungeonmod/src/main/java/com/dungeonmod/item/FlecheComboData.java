@@ -36,13 +36,13 @@ public class FlecheComboData {
     public static long getSangEnd(ItemStack stack) {
         NbtComponent comp = stack.get(DataComponentTypes.CUSTOM_DATA);
         if (comp == null) return 0;
-        return comp.getNbt().getLong(SANG_END_KEY);
+        return comp.copyNbt().getLong(SANG_END_KEY);
     }
 
     public static int getSangLevel(ItemStack stack) {
         NbtComponent comp = stack.get(DataComponentTypes.CUSTOM_DATA);
         if (comp == null) return 0;
-        return comp.getNbt().getInt(SANG_LEVEL_KEY);
+        return comp.copyNbt().getInt(SANG_LEVEL_KEY);
     }
 
     public static boolean isSangActive(ItemStack stack) {
@@ -93,7 +93,7 @@ public class FlecheComboData {
         if (end <= 0) return;
         NbtComponent comp = stack.get(DataComponentTypes.CUSTOM_DATA);
         if (comp == null) return;
-        NbtCompound nbt = comp.getNbt().copy();
+        NbtCompound nbt = comp.copyNbt();
         nbt.putLong(SANG_END_KEY, end + extraMs);
         stack.set(DataComponentTypes.CUSTOM_DATA, NbtComponent.of(nbt));
     }

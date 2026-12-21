@@ -5,7 +5,6 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import org.lwjgl.glfw.GLFW;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.render.RenderLayer;
@@ -47,7 +46,7 @@ public class SubtitleOverlay {
     private static List<String> cachedWrapped = List.of();
 
     public static void init() {
-        HudRenderCallback.EVENT.register((drawContext, tickDelta) -> {
+        HudLayers.registerOnTop("dialogue", drawContext -> {
             if (!active || currentLines.isEmpty() || currentIndex >= currentLines.size()) return;
             MinecraftClient client = MinecraftClient.getInstance();
             if (client.player == null || client.options.hudHidden || client.currentScreen != null) return;

@@ -1,13 +1,12 @@
 plugins {
 	id 'fabric-loom' version '1.9.2'
-	id 'maven-publish'
 }
 
 version = project.mod_version
 group = project.maven_group
 
 repositories {
-    maven { url "https://maven.kosmx.dev/" }
+    maven { url = "https://maven.kosmx.dev/" }
     maven {
         name = "Modrinth"
         url = "https://api.modrinth.com/maven"
@@ -15,7 +14,7 @@ repositories {
             includeGroup "maven.modrinth"
         }
     }
-    maven { url "https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/" }
+    maven { url = "https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/" }
 }
 
 dependencies {
@@ -37,12 +36,12 @@ processResources {
 
 tasks.withType(JavaCompile).configureEach {
 	it.options.release = 21
+	it.options.encoding = 'UTF-8'
 }
 
 java {
 	sourceCompatibility = JavaVersion.VERSION_21
 	targetCompatibility = JavaVersion.VERSION_21
-	withSourcesJar()
 }
 
 jar {

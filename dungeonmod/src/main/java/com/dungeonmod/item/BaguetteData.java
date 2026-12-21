@@ -81,13 +81,13 @@ public class BaguetteData {
     public static boolean hasRune(ItemStack stack, String type) {
         var comp = stack.get(DataComponentTypes.CUSTOM_DATA);
         if (comp == null) return false;
-        String runes = comp.getNbt().getString("runes");
+        String runes = comp.copyNbt().getString("runes");
         return runes.contains(type);
     }
 
     public static void appliquerRune(ItemStack wand, String runeType, PlayerEntity player) {
         var comp = wand.get(DataComponentTypes.CUSTOM_DATA);
-        net.minecraft.nbt.NbtCompound nbt = comp != null ? comp.getNbt().copy() : new net.minecraft.nbt.NbtCompound();
+        net.minecraft.nbt.NbtCompound nbt = comp != null ? comp.copyNbt() : new net.minecraft.nbt.NbtCompound();
         String runes = nbt.getString("runes");
         if (!runes.contains(runeType)) {
             runes = runes.isEmpty() ? runeType : runes + "," + runeType;

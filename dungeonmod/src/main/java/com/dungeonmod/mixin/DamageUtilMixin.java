@@ -10,6 +10,7 @@ import org.spongepowered.asm.mixin.Overwrite;
 public class DamageUtilMixin {
 
     /**
+     * @author DungeonMod
      * @reason Remplace la formule de dégâts vanilla : dégâts × (1 - armure/100)
      *         (1 point d'armure = 1 % de réduction, formule propre au donjon).
      */

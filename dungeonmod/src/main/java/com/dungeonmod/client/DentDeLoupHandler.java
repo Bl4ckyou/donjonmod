@@ -3,7 +3,6 @@ package com.dungeonmod.client;
 import com.dungeonmod.gameplay.ItemChecks;
 import com.dungeonmod.item.BeerStrengthData;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.effect.StatusEffects;
@@ -45,7 +44,7 @@ public class DentDeLoupHandler {
             visible = true;
         });
 
-        HudRenderCallback.EVENT.register((drawContext, tickDelta) -> {
+        HudLayers.registerOnTop("dent_de_loup", drawContext -> {
             if (!visible) return;
             MinecraftClient client = MinecraftClient.getInstance();
             if (client.player == null) return;

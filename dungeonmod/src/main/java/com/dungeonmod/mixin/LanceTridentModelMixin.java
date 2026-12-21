@@ -9,6 +9,7 @@ import org.spongepowered.asm.mixin.Overwrite;
 public class LanceTridentModelMixin {
 
     /**
+     * @author DungeonMod
      * @reason Modèle de la lance (trident custom) : cuboïdes simplifiés
      *         conformes au modèle attendu par le rendu du mod.
      */

@@ -324,16 +324,16 @@ final class DungeonPhase {
         int trunkTarget = DungeonGenerator.PART2_TRUNK_MIN + rng.nextInt(DungeonGenerator.PART2_TRUNK_MAX - DungeonGenerator.PART2_TRUNK_MIN + 1);
         for (int t = 1; t < trunkTarget; t++) {
             int runIfStraight = DungeonConstraints.colinearRunAfterEdge(c, c.move(DungeonGenerator.DIR_OFFSET[dir]), adj);
-            boolean forceTurn = runIfStraight > DungeonGenerator.PART2_MAX_COLINEAR_RUN;
+            boolean forceTurn = runIfStraight > DungeonGenerator.MAX_COLINEAR_RUN;
             boolean maybeTurn = runIfStraight >= 2 && rng.nextFloat() < 0.40f;
             if (forceTurn || maybeTurn) dir = (dir + (rng.nextBoolean() ? 1 : 3)) % 4;
             Point n = c.move(DungeonGenerator.DIR_OFFSET[dir]);
-            if (n.isOutOfBounds() || occupied.contains(n) || DungeonConstraints.colinearRunAfterEdge(c, n, adj) > DungeonGenerator.PART2_MAX_COLINEAR_RUN) {
+            if (n.isOutOfBounds() || occupied.contains(n) || DungeonConstraints.colinearRunAfterEdge(c, n, adj) > DungeonGenerator.MAX_COLINEAR_RUN) {
                 int od = dir; boolean found = false;
                 for (int a = 0; a < 4; a++) {
                     int td = (od + a) % 4; Point cand = c.move(DungeonGenerator.DIR_OFFSET[td]);
                     if (cand.isOutOfBounds() || occupied.contains(cand)) continue;
-                    if (DungeonConstraints.colinearRunAfterEdge(c, cand, adj) > DungeonGenerator.PART2_MAX_COLINEAR_RUN) continue;
+                    if (DungeonConstraints.colinearRunAfterEdge(c, cand, adj) > DungeonGenerator.MAX_COLINEAR_RUN) continue;
                     dir = td; n = cand; found = true; break;
                 }
                 if (!found) break;
@@ -375,7 +375,7 @@ final class DungeonPhase {
                 for (int[] d : DungeonGenerator.DIR_OFFSET) {
                     Point next = node.move(d);
                     if (next.isOutOfBounds() || occupied.contains(next)) continue;
-                    if (DungeonConstraints.colinearRunAfterEdge(node, next, adj) > DungeonGenerator.PART2_MAX_COLINEAR_RUN) continue;
+                    if (DungeonConstraints.colinearRunAfterEdge(node, next, adj) > DungeonGenerator.MAX_COLINEAR_RUN) continue;
                     int w = trunkCells.contains(node) ? 2 : 1;
                     for (int wi = 0; wi < w; wi++) candidates.add(new Point[]{node, next});
                 }
@@ -395,21 +395,21 @@ final class DungeonPhase {
     static void growMiniTreeBounded(Point root, int pDir, Map<Point, Set<Point>> adj, Set<Point> occupied, Random rng) {
         Point n = root.move(DungeonGenerator.DIR_OFFSET[pDir]);
         if (n.isOutOfBounds() || occupied.contains(n)) return;
-        if (DungeonConstraints.colinearRunAfterEdge(root, n, adj) > DungeonGenerator.PART2_MAX_COLINEAR_RUN) return;
+        if (DungeonConstraints.colinearRunAfterEdge(root, n, adj) > DungeonGenerator.MAX_COLINEAR_RUN) return;
         DungeonTreeBuilder.addEdge(adj, occupied, root, n);
         int cDir = pDir; Point c = n;
         int branchLen = 1 + rng.nextInt(3);
         for (int i = 0; i < branchLen; i++) {
-            boolean mustTurn = DungeonConstraints.colinearRunAfterEdge(c, c.move(DungeonGenerator.DIR_OFFSET[cDir]), adj) > DungeonGenerator.PART2_MAX_COLINEAR_RUN;
+            boolean mustTurn = DungeonConstraints.colinearRunAfterEdge(c, c.move(DungeonGenerator.DIR_OFFSET[cDir]), adj) > DungeonGenerator.MAX_COLINEAR_RUN;
             if (mustTurn || rng.nextFloat() < 0.4f) cDir = (cDir + (rng.nextBoolean() ? 1 : 3)) % 4;
             Point nn = c.move(DungeonGenerator.DIR_OFFSET[cDir]);
             if (nn.isOutOfBounds() || occupied.contains(nn)) break;
-            if (DungeonConstraints.colinearRunAfterEdge(c, nn, adj) > DungeonGenerator.PART2_MAX_COLINEAR_RUN) {
+            if (DungeonConstraints.colinearRunAfterEdge(c, nn, adj) > DungeonGenerator.MAX_COLINEAR_RUN) {
                 boolean ok = false;
                 for (int side : new int[]{1, 3}) {
                     int td = (cDir + side) % 4; Point cand = c.move(DungeonGenerator.DIR_OFFSET[td]);
                     if (cand.isOutOfBounds() || occupied.contains(cand)) continue;
-                    if (DungeonConstraints.colinearRunAfterEdge(c, cand, adj) > DungeonGenerator.PART2_MAX_COLINEAR_RUN) continue;
+                    if (DungeonConstraints.colinearRunAfterEdge(c, cand, adj) > DungeonGenerator.MAX_COLINEAR_RUN) continue;
                     cDir = td; nn = cand; ok = true; break;
                 }
                 if (!ok) break;

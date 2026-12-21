@@ -80,13 +80,14 @@ public class DungeonModClient implements ClientModInitializer {
         });
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            if (client.world == null || client.player == null) return;
+            var player = client.player;
+            if (client.world == null || player == null) return;
             if (SabreComboData.animRegistered) return;
             SabreComboData.animRegistered = true;
-            var animStack = PlayerAnimationAccess.getPlayerAnimLayer(client.player);
+            var animStack = PlayerAnimationAccess.getPlayerAnimLayer(player);
             ModifierLayer<IAnimation> layer = new ModifierLayer<>();
             animStack.addAnimLayer(42, layer);
-            SabreAnimationClient.registerLayer(client.player.getUuid(), layer);
+            SabreAnimationClient.registerLayer(player.getUuid(), layer);
         });
 
         // Signale au serveur quand la touche ESPACE est pressée/relâchée (cape du voyageur)
