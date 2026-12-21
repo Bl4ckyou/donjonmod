@@ -36,7 +36,8 @@ final class DungeonLayoutMapper {
             int[] structPorts = StructureLibrary.getPorts(typeKey);
             if (structPorts == null) structPorts = new int[]{3};
             int rot = findRotation(requiredDirs, structPorts);
-            rot = applyPurplePortRotation(rot, typeKey, entryDirs.getOrDefault(p, -1));
+            rot = applyPurplePortRotation(rot, typeKey, entryDirs.getOrDefault(p, -1),
+                    requiredDirs, structPorts);
 
             int x = p.x(), y = p.y();
             int corrIdx = typeKey.startsWith("C") ? rng.nextInt(3) : Math.floorMod(x * 31 + y * 17, 3);
@@ -128,7 +129,8 @@ final class DungeonLayoutMapper {
         return 0;
     }
 
-    private static int applyPurplePortRotation(int rot, String typeKey, int entryDir) {
+    private static int applyPurplePortRotation(int rot, String typeKey, int entryDir,
+                                              int[] requiredDirs, int[] structPorts) {
         int[] purplePorts = StructureLibrary.getPurplePorts(typeKey);
         if (purplePorts == null || purplePorts.length != 1 || entryDir < 0) return rot;
 
@@ -138,7 +140,21 @@ final class DungeonLayoutMapper {
         else if ("Chapelle2".equals(typeKey)) targetDir = entryDir;
         else targetDir = (entryDir + 2) % 4;
 
-        return rotationForPort(purplePorts[0], targetDir, rot);
+        int candidate = rotationForPort(purplePorts[0], targetDir, rot);
+        // Le marqueur violet oriente la porte vers le parent, mais ne doit jamais
+        // casser les ports exiges par le graphe (ex. place centrale du camp).
+        return candidate == rot || coversRequired(requiredDirs, structPorts, candidate) ? candidate : rot;
+    }
+
+    private static boolean coversRequired(int[] requiredDirs, int[] structPorts, int rotation) {
+        for (int rd : requiredDirs) {
+            boolean found = false;
+            for (int sp : structPorts) {
+                if ((sp + rotation) % 4 == rd) { found = true; break; }
+            }
+            if (!found) return false;
+        }
+        return true;
     }
 
     private static int[] collectPorts(String typeKey) {

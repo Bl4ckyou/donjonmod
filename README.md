@@ -47,7 +47,7 @@ Toutes les commandes sont réservées aux opérateurs (niveau 2).
 ## Génération des donjons
 
 - `com.dungeonmod.worldgen` contient la logique pure de génération : 4 phases enchaînées (grotte, donjon, grande zone, étage P4), sans cycles.
-- **P2 / bifurcation** : le **Camp central** (`camp_central_1..4`, composite carré 2×2) est placé à la séparation de P2 ; il a une entrée et deux sorties : l'une mène au **Campement** (`Ca1..Ca4`) puis à P3, l'autre à la branche **Intendant 1 → 2 → 3**.
+- **P2 / bifurcation** : le **Camp central** (`camp_central_1..4`, composite carré 2×2) est placé à la séparation de P2. Ses quatre pièces sont assemblées coins ouverts vers le centre (place vide au milieu) : porte d'entrée depuis P2 sur `CC3`, sorties sur `CC4` vers le **Campement** (`Ca1..Ca4`) puis P3 et sur `CC2` vers la branche **Intendant 1 → 2 → 3** ; `CC1` est le coin intérieur sans porte extérieure.
 - **P3** : la **salle Orc** est accrochée sur le chemin Bibliothèque → Hub, derrière une **PorteDonjon**.
 - **P4 / village gobelin** : le **Trône gobelin 1 → 2** est placé sur un cul-de-sac derrière un couloir droit du village.
 - `DungeonPlacer` orchestre la génération ; il s'appuie sur `DungeonLayoutMapper` (graphe → salles), `StructureLibrary` (plans `.nbt` de `src/main/resources/test_structures/`), `DungeonSpawns` (entités) et `DungeonPersistence` (sauvegarde disque). Les phases sont séparées dans `CavePhase`, `DungeonPhase`, `GreatZonePhase` et `UpperFloorPhase`.

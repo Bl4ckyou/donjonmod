@@ -41,24 +41,29 @@ final class DungeonCompositeRooms {
             .build();
 
     /**
-     * Camp central (P2) : 4 salles en carre 2x2 dans le meme ordre que la taverne
-     * et le campement (chemin 1 -> 2 -> 3 -> 4). CC1 est l'entree depuis P2,
-     * et les 2 sorties partent de CC2 et CC3 vers les suites de P2.
+     * Camp central (P2) : les 4 NBT forment un carre 2x2 dont le centre est une
+     * place vide (les coins ouverts de chaque salle se font face au milieu).
+     * L'assemblage naturel est CC1 en haut-gauche, CC2 en haut-droite, CC3 en
+     * bas-droite et CC4 en bas-gauche ; on le tourne ici pour que l'entree de
+     * P2 arrive par la porte de CC3 (cote ouest local). Les deux autres portes
+     * exterieures, CC4 au nord et CC2 au sud, servent de sorties vers la suite
+     * de P2. CC1 n'a pas de porte exterieure : c'est le coin interieur.
+     * Chaine : CC3 -> CC4, CC3 -> CC2 -> CC1 (le 4e cote reste ouvert au centre).
      */
     static final Spec CAMP_CENTRAL = Spec.builder()
             .name("CAMP_CENTRAL")
             .entry(0, 0)
-            .label(0, 0, RoomType.CAMP_CENTRAL_1)
-            .label(0, -1, RoomType.CAMP_CENTRAL_2)
-            .label(1, -1, RoomType.CAMP_CENTRAL_3)
+            .label(0, 0, RoomType.CAMP_CENTRAL_3)
             .label(1, 0, RoomType.CAMP_CENTRAL_4)
-            .edge(0, 0, 0, -1)   // 1 -> 2
-            .edge(0, -1, 1, -1)  // 2 -> 3
-            .edge(1, -1, 1, 0)   // 3 -> 4
-            .exit(0, -2)         // sortie depuis CC2
-            .exit(2, -1)         // sortie depuis CC3
-            .edge(0, -1, 0, -2)
-            .edge(1, -1, 2, -1)
+            .label(0, 1, RoomType.CAMP_CENTRAL_2)
+            .label(1, 1, RoomType.CAMP_CENTRAL_1)
+            .exit(1, -1)         // sortie depuis CC4 (vers Campement/P3)
+            .exit(0, 2)          // sortie depuis CC2 (vers Intendant)
+            .edge(0, 0, 1, 0)    // 3 -> 4
+            .edge(0, 0, 0, 1)    // 3 -> 2
+            .edge(0, 1, 1, 1)    // 2 -> 1
+            .edge(1, 0, 1, -1)   // 4 -> sortie 0
+            .edge(0, 1, 0, 2)    // 2 -> sortie 1
             .build();
 
     /** Branche intendant : Int1 -> Int2 (virage) -> Int3 (cul-de-sac). */

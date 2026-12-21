@@ -390,8 +390,8 @@ public class SeedHarness {
             if (t == null) continue;
             DungeonGenerator.Shape expected = switch (t) {
                 case DOOR_1, DOOR_2, DOOR_3, DOOR_DONJON, INTENDANT_1, GOBLIN_THRONE_1 -> DungeonGenerator.Shape.STRAIGHT;
-                case INTENDANT_2, CAMP_CENTRAL_1 -> DungeonGenerator.Shape.TURN;
-                case INTENDANT_3, CAMP_CENTRAL_4, GOBLIN_THRONE_2, ORC -> DungeonGenerator.Shape.DEAD_END;
+                case INTENDANT_2, CAMP_CENTRAL_4 -> DungeonGenerator.Shape.TURN;
+                case INTENDANT_3, CAMP_CENTRAL_1, GOBLIN_THRONE_2, ORC -> DungeonGenerator.Shape.DEAD_END;
                 case CAMP_CENTRAL_2, CAMP_CENTRAL_3 -> DungeonGenerator.Shape.CROSS_3;
                 default -> null;
             };
