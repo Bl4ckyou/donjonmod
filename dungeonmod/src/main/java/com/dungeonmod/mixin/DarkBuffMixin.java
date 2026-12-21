@@ -1,6 +1,6 @@
 package com.dungeonmod.mixin;
 
-import com.dungeonmod.util.BaguetteData;
+import com.dungeonmod.item.BaguetteData;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;

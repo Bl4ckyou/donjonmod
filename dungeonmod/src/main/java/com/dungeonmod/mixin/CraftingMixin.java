@@ -1,7 +1,7 @@
 package com.dungeonmod.mixin;
 
-import com.dungeonmod.util.CraftingHelper;
-import com.dungeonmod.util.TorcheHelper;
+import com.dungeonmod.item.CraftingHelper;
+import com.dungeonmod.item.TorcheHelper;
 import net.minecraft.block.Blocks;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.item.ItemStack;

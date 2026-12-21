@@ -40,7 +40,7 @@ html = os.path.join(base, "dungeon_viz.html")
 seed = sys.argv[1] if len(sys.argv) > 1 else str(random.randint(0, 2**60))
 
 r = subprocess.run(
-    [java_command(), "-cp", classes, "com.dungeonmod.debug.DungeonViz", "-s", seed, "-o", html],
+    [java_command(), "-cp", classes, "com.dungeonmod.worldgen.DungeonVisualizer", "-s", seed, "-o", html],
     capture_output=True, text=True
 )
 print(r.stdout)

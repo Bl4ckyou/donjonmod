@@ -1,6 +1,6 @@
 package com.dungeonmod.mixin;
 
-import com.dungeonmod.util.FlecheComboData;
+import com.dungeonmod.item.FlecheComboData;
 import net.minecraft.entity.ItemEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;

@@ -1,6 +1,6 @@
 package com.dungeonmod.mixin;
 
-import com.dungeonmod.util.EpeeHelper;
+import com.dungeonmod.item.EpeeHelper;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
@@ -27,7 +27,7 @@ public class EpeeMixin {
     private void onUse(World world, PlayerEntity user, Hand hand, CallbackInfoReturnable<ActionResult> cir) {
         ItemStack stack = user.getStackInHand(hand);
         if (EpeeHelper.isEpee(stack)) {
-            if (com.dungeonmod.util.EpeeBlockData.get(user).isOnCooldown()) {
+            if (com.dungeonmod.item.EpeeBlockData.get(user).isOnCooldown()) {
                 cir.setReturnValue(ActionResult.FAIL);
                 return;
             }

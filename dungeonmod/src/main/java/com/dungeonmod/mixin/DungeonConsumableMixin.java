@@ -117,9 +117,9 @@ public class DungeonConsumableMixin {
             if (stack.isOf(Items.POTION)) {
                 // Bière périmée : nausée inchangée, boost force × durée si glouton
                 player.addStatusEffect(new StatusEffectInstance(StatusEffects.NAUSEA, 400, 0, false, false));
-                com.dungeonmod.util.BeerStrengthData.applyBoost(player, "brune", 1.5f, 400 * durationMult);
+                com.dungeonmod.item.BeerStrengthData.applyBoost(player, "brune", 1.5f, 400 * durationMult);
             } else {
-                com.dungeonmod.util.BeerStrengthData.applyBoost(player, "viking", 2.5f, 600 * durationMult);
+                com.dungeonmod.item.BeerStrengthData.applyBoost(player, "viking", 2.5f, 600 * durationMult);
             }
             ItemStack chope = makeChope();
             consumeOne(player, stack, cir, chope);

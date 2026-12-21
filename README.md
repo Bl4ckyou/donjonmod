@@ -41,9 +41,9 @@ Toutes les commandes sont réservées aux opérateurs (niveau 2).
 
 ## Génération des donjons
 
-- `com.dungeonmod.debug` contient la logique pure de génération : 4 phases enchaînées (grotte, donjon, grande zone, étage P4), sans cycles.
-- `com.dungeonmod.test.TestGenerator` convertit le graphe logique en salles `.nbt` (structures dans `src/main/resources/test_structures/`).
-- `DungeonViz` produit la visualisation HTML (`dungeon_viz.html`, régénérée à chaque génération).
+- `com.dungeonmod.worldgen` contient la logique pure de génération : 4 phases enchaînées (grotte, donjon, grande zone, étage P4), sans cycles.
+- `com.dungeonmod.worldgen.DungeonPlacer` convertit le graphe logique en salles `.nbt` (structures dans `src/main/resources/test_structures/`). Les phases sont séparées dans `CavePhase`, `DungeonPhase`, `GreatZonePhase` et `UpperFloorPhase`.
+- `DungeonVisualizer` produit la visualisation HTML (`dungeon_viz.html`, régénérée à chaque génération).
 - En cas de layout invalide, l'algorithme réessaie avant de livrer un résultat ; `test_algo.py` vérifie la cohérence labels/adjacence, la connexité et les garanties de contenu.
 
 ## Gameplay
@@ -65,14 +65,15 @@ Toutes les commandes sont réservées aux opérateurs (niveau 2).
     ├── build.gradle · gradle.properties · scripts Python
     └── src/main/
         ├── java/com/dungeonmod/
-        │   ├── DungeonMod · ModItems · DungeonCommand
-        │   ├── debug/                 # algorithme de génération pur
-        │   ├── test/                  # TestGenerator (placement .nbt)
-        │   ├── entity/                # boss, PNJ, gobelins, entités custom
-        │   ├── mixin/                 # gameplay, HUD, items, caméra
-        │   ├── client/ + client/dialogue/
-        │   ├── network/ · screen/ · util/ · village/ · item/
-        │   └── ...
+        │   ├── DungeonMod · ModItems · DungeonCommand · DungeonModClient
+        │   ├── worldgen/              # algorithme + placement du donjon (.nbt)
+        │   ├── entity/ + entity/boss/ # mobs, PNJ, boss et leurs capacités
+        │   ├── item/                  # items custom et logique des armes/armures
+        │   ├── loot/                  # tables de loot et récompenses de salle
+        │   ├── shop/                  # offres de vente des PNJ
+        │   ├── client/                # HUD, caméra, dialogues, rendu (client/render)
+        │   ├── mixin/                 # hooks gameplay, HUD, items, caméra
+        │   └── network/ · screen/ · util/ · accessor/
         └── resources/
             ├── assets/dungeonmod/     # textures, modèles, sons, animations
             ├── data/                  # recettes / tags

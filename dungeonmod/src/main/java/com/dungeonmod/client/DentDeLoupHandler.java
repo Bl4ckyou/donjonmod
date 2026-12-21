@@ -29,7 +29,7 @@ public class DentDeLoupHandler {
                 strengthPercent = (strength.getAmplifier() + 1) * 50.0;
             }
             // Bonus des bières + armures (additif, via BeerStrengthData)
-            float beerMult = com.dungeonmod.util.BeerStrengthData.getMultiplier(player);
+            float beerMult = com.dungeonmod.item.BeerStrengthData.getMultiplier(player);
             double beerPercent = (beerMult - 1.0f) * 100.0;
             // Attaque naturelle : 100 % (main nue) + force potion + bonus armure/bière
             double totalPercent = 100.0 + strengthPercent + beerPercent;

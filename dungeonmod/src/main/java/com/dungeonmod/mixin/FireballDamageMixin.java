@@ -1,6 +1,6 @@
 package com.dungeonmod.mixin;
 
-import com.dungeonmod.util.BaguetteData;
+import com.dungeonmod.item.BaguetteData;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.projectile.SmallFireballEntity;
 import net.minecraft.util.hit.EntityHitResult;

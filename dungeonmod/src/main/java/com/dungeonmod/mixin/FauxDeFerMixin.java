@@ -1,6 +1,6 @@
 package com.dungeonmod.mixin;
 
-import com.dungeonmod.util.FauxDeFerHelper;
+import com.dungeonmod.item.FauxDeFerHelper;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
 import org.spongepowered.asm.mixin.Mixin;

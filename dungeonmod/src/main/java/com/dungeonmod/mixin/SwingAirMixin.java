@@ -1,7 +1,7 @@
 package com.dungeonmod.mixin;
 
-import com.dungeonmod.util.AncreGrappling;
-import com.dungeonmod.util.FauxDeFerHelper;
+import com.dungeonmod.item.AncreGrappling;
+import com.dungeonmod.item.FauxDeFerHelper;
 import net.minecraft.network.packet.c2s.play.HandSwingC2SPacket;
 import net.minecraft.server.network.ServerPlayNetworkHandler;
 import net.minecraft.server.network.ServerPlayerEntity;

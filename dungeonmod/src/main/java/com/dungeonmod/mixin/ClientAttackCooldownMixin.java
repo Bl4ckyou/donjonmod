@@ -1,6 +1,6 @@
 package com.dungeonmod.mixin;
 
-import com.dungeonmod.util.BaguetteData;
+import com.dungeonmod.item.BaguetteData;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Items;
@@ -33,7 +33,7 @@ public class ClientAttackCooldownMixin {
             && stack.get(net.minecraft.component.DataComponentTypes.CUSTOM_NAME).getString().contains("Sabre")) {
             MinecraftClient client = MinecraftClient.getInstance();
             if (client.crosshairTarget == null || client.crosshairTarget.getType() != HitResult.Type.ENTITY) {
-                com.dungeonmod.util.SabreComboData.addCombo(player);
+                com.dungeonmod.item.SabreComboData.addCombo(player);
             }
         }
         // Baguette: tir dans le vide/clique gauche
@@ -42,7 +42,7 @@ public class ClientAttackCooldownMixin {
                 cir.setReturnValue(false);
                 return;
             }
-            com.dungeonmod.util.BaguetteData.tryWandAttackClient(player);
+            com.dungeonmod.item.BaguetteData.tryWandAttackClient(player);
         }
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.crosshairTarget != null && client.crosshairTarget.getType() == HitResult.Type.BLOCK) {

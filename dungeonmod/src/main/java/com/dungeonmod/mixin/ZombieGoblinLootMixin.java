@@ -1,7 +1,7 @@
 package com.dungeonmod.mixin;
 
 import com.dungeonmod.DungeonMod;
-import com.dungeonmod.util.DungeonLoot;
+import com.dungeonmod.loot.DungeonLoot;
 import net.minecraft.entity.ItemEntity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.damage.DamageSource;

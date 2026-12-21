@@ -62,7 +62,7 @@ public class OgreEntity extends BossEntity
     /** Dernier déclenchement de l'œil caché (âge de l'entité) ; -cooldown pour autoriser dès le début. */
     private long lastHiddenEyeTime = -COOLDOWN_HIDDEN_EYE;
     public boolean throwTestMode = false;
-    // Champs room conservés publics pour compat (TestGenerator, etc.)
+    // Champs room conservés publics pour compat (DungeonPlacer, etc.)
     public int roomMinX, roomMaxX, roomMinZ, roomMaxZ;
     public float roomFacing = 0f;
     public int deathStage = 0;
@@ -628,10 +628,10 @@ public class OgreEntity extends BossEntity
         for (int i = 0; i < quantity; i++) processBuyRequest(player, tradeIndex);
     }
 
-    boolean hasItemGiven(String id) { return givenItems.contains(id); }
-    void markItemGiven(String id) { givenItems.add(id); }
+    public boolean hasItemGiven(String id) { return givenItems.contains(id); }
+    public void markItemGiven(String id) { givenItems.add(id); }
 
-    String getRandomUngivenReward() {
+    public String getRandomUngivenReward() {
         String[] allRewards = {"os", "pomme_rouge", "bottes_sept_lieues", "ongle_cyclope"};
         java.util.List<String> available = new java.util.ArrayList<>();
         for (String r : allRewards) { if (!givenItems.contains(r)) available.add(r); }
@@ -639,7 +639,7 @@ public class OgreEntity extends BossEntity
         return available.get(random.nextInt(available.size()));
     }
 
-    ItemStack createReward(String id) {
+    public ItemStack createReward(String id) {
         var custom = com.dungeonmod.ModItems.get(id);
         if (custom != null) return custom.createStack();
         var key = Identifier.of("dungeonmod", id);
@@ -745,7 +745,7 @@ public class OgreEntity extends BossEntity
         }
     }
 
-    // ---------- Synchro room (public pour TestGenerator / spawn helpers) ----------
+    // ---------- Synchro room (public pour DungeonPlacer / spawn helpers) ----------
 
     public void setRoom(int minX, int maxX, int minZ, int maxZ, float facing) {
         this.roomMinX = minX; this.roomMaxX = maxX;

@@ -1,7 +1,7 @@
 package com.dungeonmod.mixin;
 
-import com.dungeonmod.util.BeerStrengthData;
-import com.dungeonmod.util.TorcheHelper;
+import com.dungeonmod.item.BeerStrengthData;
+import com.dungeonmod.item.TorcheHelper;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;

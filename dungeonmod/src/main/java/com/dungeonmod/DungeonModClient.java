@@ -1,13 +1,13 @@
 package com.dungeonmod;
 
-import com.dungeonmod.client.BoomerangEntityRenderer;
+import com.dungeonmod.client.render.BoomerangEntityRenderer;
 import com.dungeonmod.client.CyclopsCutsceneClient;
 import com.dungeonmod.client.DentDeLoupHandler;
 import com.dungeonmod.client.SpinCameraHandler;
 import com.dungeonmod.client.SabreAnimationClient;
 import com.dungeonmod.client.SubtitleOverlay;
 import com.dungeonmod.entity.BoomerangEntity;
-import com.dungeonmod.util.SabreComboData;
+import com.dungeonmod.item.SabreComboData;
 import dev.kosmx.playerAnim.api.layered.IAnimation;
 import dev.kosmx.playerAnim.api.layered.ModifierLayer;
 import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationAccess;
@@ -35,11 +35,11 @@ public class DungeonModClient implements ClientModInitializer {
         EntityRendererRegistry.register(StoneEntity.STONE_TYPE, ctx -> new net.minecraft.client.render.entity.FlyingItemEntityRenderer<>(ctx, 6.0f, false));
         EntityRendererRegistry.register(StoneEntity.CYCLOPS_STONE_TYPE, ctx -> new net.minecraft.client.render.entity.FlyingItemEntityRenderer<>(ctx, 6.0f, false));
         EntityRendererRegistry.register(StoneThrowerGoblinEntity.THROWER_TYPE, net.minecraft.client.render.entity.ZombieEntityRenderer::new);
-        EntityRendererRegistry.register(com.dungeonmod.entity.OgreEntity.TYPE, com.dungeonmod.entity.OgreRenderer::new);
-        EntityRendererRegistry.register(com.dungeonmod.entity.GoblinMinibossEntity.TYPE, com.dungeonmod.entity.GoblinMinibossRenderer::new);
-        EntityRendererRegistry.register(com.dungeonmod.entity.BarmanEntity.TYPE, com.dungeonmod.entity.BarmanRenderer::new);
-        EntityRendererRegistry.register(com.dungeonmod.entity.GaspardEntity.TYPE, com.dungeonmod.entity.GaspardRenderer::new);
-        EntityRendererRegistry.register(com.dungeonmod.entity.EliasEntity.TYPE, com.dungeonmod.entity.EliasRenderer::new);
+        EntityRendererRegistry.register(com.dungeonmod.entity.OgreEntity.TYPE, com.dungeonmod.client.render.OgreRenderer::new);
+        EntityRendererRegistry.register(com.dungeonmod.entity.GoblinMinibossEntity.TYPE, com.dungeonmod.client.render.GoblinMinibossRenderer::new);
+        EntityRendererRegistry.register(com.dungeonmod.entity.BarmanEntity.TYPE, com.dungeonmod.client.render.BarmanRenderer::new);
+        EntityRendererRegistry.register(com.dungeonmod.entity.GaspardEntity.TYPE, com.dungeonmod.client.render.GaspardRenderer::new);
+        EntityRendererRegistry.register(com.dungeonmod.entity.EliasEntity.TYPE, com.dungeonmod.client.render.EliasRenderer::new);
 
 
 

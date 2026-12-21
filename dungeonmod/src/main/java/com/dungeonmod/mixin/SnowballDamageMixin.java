@@ -1,8 +1,8 @@
 package com.dungeonmod.mixin;
 
 import com.dungeonmod.DungeonMod;
-import com.dungeonmod.util.BeerStrengthData;
-import com.dungeonmod.util.FlecheComboData;
+import com.dungeonmod.item.BeerStrengthData;
+import com.dungeonmod.item.FlecheComboData;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
@@ -75,18 +75,18 @@ public class SnowballDamageMixin {
                     target.damage(sw, owner.getDamageSources().playerAttack(p), 2.0f);
                     target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 100, 0, false, false, false));
                     // DOT personnalisé (sans particules Wither)
-                    com.dungeonmod.util.BaguetteData.iceDot.put(target.getUuid(), System.currentTimeMillis() + 5000);
+                    com.dungeonmod.item.BaguetteData.iceDot.put(target.getUuid(), System.currentTimeMillis() + 5000);
                 }
             }
         } else if (name.contains("Boule sombre")) {
             if (owner instanceof PlayerEntity p) {
                 target.damage(sw, owner.getDamageSources().playerAttack(p), 4.0f);
                 // DOT 1 cœur/s pendant 5s (non cumulable)
-                if (!com.dungeonmod.util.BaguetteData.darkDot.containsKey(target.getUuid())) {
-                    com.dungeonmod.util.BaguetteData.darkDot.put(target.getUuid(), System.currentTimeMillis() + 5000);
+                if (!com.dungeonmod.item.BaguetteData.darkDot.containsKey(target.getUuid())) {
+                    com.dungeonmod.item.BaguetteData.darkDot.put(target.getUuid(), System.currentTimeMillis() + 5000);
                 }
                 // Lien sombre : 5s, les dégâts sur CET ennemi soignent
-                com.dungeonmod.util.BaguetteData.darkLink.put(p.getUuid(),
+                com.dungeonmod.item.BaguetteData.darkLink.put(p.getUuid(),
                     new java.util.AbstractMap.SimpleEntry<>(target.getUuid(), System.currentTimeMillis() + 5000));
             }
         }

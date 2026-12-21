@@ -1,7 +1,7 @@
 package com.dungeonmod;
 
-import com.dungeonmod.test.TestGenerator;
-import com.dungeonmod.util.FlecheComboData;
+import com.dungeonmod.worldgen.DungeonPlacer;
+import com.dungeonmod.item.FlecheComboData;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
@@ -81,7 +81,7 @@ public class DungeonMod implements ModInitializer {
         }
         return NO_INVULNERABILITY_TYPES.contains(entity.getType());
     }
-    public static com.dungeonmod.entity.BoutTissuItem BOUT_TISSU;
+    public static com.dungeonmod.item.BoutTissuItem BOUT_TISSU;
     private static final Set<UUID> alertedGoblins = new HashSet<>(); // permanently hostile
     public static final Identifier TEXTURE_GOBELIN_1 = Identifier.of("dungeonmod", "textures/entity/gobelin_1.png");
     public static final Identifier TEXTURE_GOBELIN_2 = Identifier.of("dungeonmod", "textures/entity/gobelin_2.png");
@@ -124,7 +124,7 @@ public class DungeonMod implements ModInitializer {
         BOUT_TISSU = net.minecraft.registry.Registry.register(
             net.minecraft.registry.Registries.ITEM,
             net.minecraft.util.Identifier.of("dungeonmod", "bout_tissu"),
-            new com.dungeonmod.entity.BoutTissuItem(new Item.Settings().maxCount(1).registryKey(
+            new com.dungeonmod.item.BoutTissuItem(new Item.Settings().maxCount(1).registryKey(
                 net.minecraft.registry.RegistryKey.of(net.minecraft.registry.Registries.ITEM.getKey(),
                 net.minecraft.util.Identifier.of("dungeonmod", "bout_tissu")))));
         net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C().register(
@@ -202,12 +202,12 @@ public class DungeonMod implements ModInitializer {
         com.dungeonmod.entity.NpcRegistry.init();
 
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
-            com.dungeonmod.village.SellTradeRegistry.init();
-            TestGenerator.loadFromDisk(server);
-            if (TestGenerator.getLastSeed() != 0) {
+            com.dungeonmod.shop.SellTradeRegistry.init();
+            DungeonPlacer.loadFromDisk(server);
+            if (DungeonPlacer.getLastSeed() != 0) {
                 ServerWorld world = server.getOverworld();
                 addDungeon("LastGen",
-                    new BlockPos(TestGenerator.getLastOriginX(), TestGenerator.getLastOriginY(), TestGenerator.getLastOriginZ()),
+                    new BlockPos(DungeonPlacer.getLastOriginX(), DungeonPlacer.getLastOriginY(), DungeonPlacer.getLastOriginZ()),
                     10, 10,
                     world.getRegistryKey().getValue(), 0, null);
             }
@@ -255,7 +255,7 @@ public class DungeonMod implements ModInitializer {
         AttackBlockCallback.EVENT.register((player, world, hand, pos, direction) -> {
             if (!world.isClient()) {
                 LOGGER.info("[AttackBlock] pos={}, hand={}", pos, hand);
-                if (com.dungeonmod.util.AncreGrappling.onAttackBlock(player, world, hand, pos))
+                if (com.dungeonmod.item.AncreGrappling.onAttackBlock(player, world, hand, pos))
                     return ActionResult.SUCCESS;
             }
             return ActionResult.PASS;
@@ -294,9 +294,9 @@ public class DungeonMod implements ModInitializer {
                     boolean isWater = isNearWater(world, pos);
                     LOGGER.info("[Ancre] isNearWater={}", isWater);
                     if (isWater) {
-                        LOGGER.info("[Ancre] lastPuitPositions count={}", com.dungeonmod.test.TestGenerator.lastPuitPositions.size());
+                        LOGGER.info("[Ancre] lastPuitPositions count={}", com.dungeonmod.worldgen.DungeonPlacer.lastPuitPositions.size());
                         boolean inPuit = false;
-                        for (BlockPos p : com.dungeonmod.test.TestGenerator.lastPuitPositions) {
+                        for (BlockPos p : com.dungeonmod.worldgen.DungeonPlacer.lastPuitPositions) {
                             boolean inRange = pos.getX() >= p.getX() && pos.getX() < p.getX() + 10
                                 && pos.getZ() >= p.getZ() && pos.getZ() < p.getZ() + 10;
                             LOGGER.info("[Ancre] Checking puit pos p={}, pos={}, inRange={}", p, pos, inRange);
@@ -333,7 +333,7 @@ public class DungeonMod implements ModInitializer {
                         return ActionResult.FAIL;
                     }
                 }
-                boolean toggled = TestGenerator.toggleBib2(sw, pos);
+                boolean toggled = DungeonPlacer.toggleBib2(sw, pos);
                 if (toggled) {
                     return ActionResult.SUCCESS;
                 }
@@ -344,7 +344,7 @@ public class DungeonMod implements ModInitializer {
                     player.getInventory().setStack(player.getInventory().selectedSlot, torche);
                     return ActionResult.SUCCESS;
                 }
-                if (com.dungeonmod.util.TorcheHelper.isTorche(stack) && isNearWater(world, pos)) {
+                if (com.dungeonmod.item.TorcheHelper.isTorche(stack) && isNearWater(world, pos)) {
                     ItemStack baton = Items.STICK.getDefaultStack();
                     baton.set(DataComponentTypes.CUSTOM_NAME, net.minecraft.text.Text.literal("§9Bâton"));
                     player.getInventory().setStack(player.getInventory().selectedSlot, baton);
@@ -438,19 +438,19 @@ public class DungeonMod implements ModInitializer {
                 return ActionResult.PASS;
             }
 
-            if (com.dungeonmod.util.TorcheHelper.isTorche(stack)) {
+            if (com.dungeonmod.item.TorcheHelper.isTorche(stack)) {
                 // Charge au clic droit puis relâcher (ThrownItemChargeMixin)
                 return ActionResult.PASS;
             }
 
-            if (com.dungeonmod.util.BoomerangHelper.isBoomerang(stack)) {
+            if (com.dungeonmod.item.BoomerangHelper.isBoomerang(stack)) {
                 if (!world.isClient() && player instanceof ServerPlayerEntity sp) {
-                    com.dungeonmod.util.BoomerangHelper.throwBoomerang(sp, stack);
+                    com.dungeonmod.item.BoomerangHelper.throwBoomerang(sp, stack);
                 }
                 return ActionResult.SUCCESS;
             }
 
-            if (com.dungeonmod.util.FlecheComboData.isFleche(stack)) {
+            if (com.dungeonmod.item.FlecheComboData.isFleche(stack)) {
                 if (!world.isClient()) {
                     player.setCurrentHand(hand);
                 }
@@ -479,14 +479,14 @@ public class DungeonMod implements ModInitializer {
             }
             // Grappin de l'ancre
             for (ServerWorld world : server.getWorlds()) {
-                com.dungeonmod.util.AncreGrappling.tickHooks(world);
+                com.dungeonmod.item.AncreGrappling.tickHooks(world);
             }
             spawnBoneStars(server);
             processHolyWater(server);
             processIceDot(server);
             com.dungeonmod.entity.BoomerangEntity.processPending();
             for (net.minecraft.server.world.ServerWorld sw : server.getWorlds()) {
-                com.dungeonmod.util.RoomRewardManager.checkRooms(sw);
+                com.dungeonmod.loot.RoomRewardManager.checkRooms(sw);
             }
             if (!dungeons.isEmpty()) {
 
@@ -567,9 +567,9 @@ public class DungeonMod implements ModInitializer {
         capeJumpHeld.clear();
         goblinBuffStacks = 0;
         goblinKillCount = 0;
-        com.dungeonmod.util.BaguetteData.clear();
-        com.dungeonmod.util.EpeeBlockData.clear();
-        com.dungeonmod.util.FlecheComboData.clear();
+        com.dungeonmod.item.BaguetteData.clear();
+        com.dungeonmod.item.EpeeBlockData.clear();
+        com.dungeonmod.item.FlecheComboData.clear();
         com.dungeonmod.entity.boss.CyclopsCutscene.clear();
     }
 
@@ -644,7 +644,7 @@ public class DungeonMod implements ModInitializer {
     }
 
     public static boolean canThrow(ServerPlayerEntity player) {
-        return !com.dungeonmod.util.EpeeBlockData.get(player).isOnCooldown();
+        return !com.dungeonmod.item.EpeeBlockData.get(player).isOnCooldown();
     }
 
     public static boolean isFlask(ItemStack stack) {
@@ -714,15 +714,15 @@ public class DungeonMod implements ModInitializer {
      * tracked=false : pas de lodestone physique requis.
      */
     private static void handleCompasRepare(ServerPlayerEntity player) {
-        var puits = com.dungeonmod.test.TestGenerator.lastPuitPositions;
+        var puits = com.dungeonmod.worldgen.DungeonPlacer.lastPuitPositions;
         if (puits == null || puits.isEmpty()) return;
 
         // Taille réelle des salles placées (10 par défaut)
-        final int cell = Math.max(1, com.dungeonmod.test.TestGenerator.getStructSizeX());
+        final int cell = Math.max(1, com.dungeonmod.worldgen.DungeonPlacer.getStructSizeX());
         // Centre géométrique : coin + cell/2 (ex. 10 → +5 = milieu de la pièce)
         final int half = cell / 2;
 
-        int originY = com.dungeonmod.test.TestGenerator.getLastOriginY();
+        int originY = com.dungeonmod.worldgen.DungeonPlacer.getLastOriginY();
         // Étage bas = autour de originY ; étage haut (P4) = originY + 10
         boolean playerTop = player.getY() >= originY + 5.0;
 
@@ -1173,8 +1173,8 @@ public class DungeonMod implements ModInitializer {
     private static void handleTorchLight(ServerPlayerEntity player) {
         UUID uuid = player.getUuid();
         BlockPos prevPos = torchLightPositions.get(uuid);
-        boolean hasTorch = com.dungeonmod.util.TorcheHelper.isTorche(player.getMainHandStack())
-            || com.dungeonmod.util.TorcheHelper.isTorche(player.getOffHandStack());
+        boolean hasTorch = com.dungeonmod.item.TorcheHelper.isTorche(player.getMainHandStack())
+            || com.dungeonmod.item.TorcheHelper.isTorche(player.getOffHandStack());
         if (hasTorch) {
             BlockPos handPos = player.getBlockPos().up();
             if (!handPos.equals(prevPos)) {
@@ -1611,7 +1611,7 @@ public class DungeonMod implements ModInitializer {
 
     private static void checkFlecheTimers(ServerPlayerEntity player, long now) {
         java.util.UUID uid = player.getUuid();
-        boolean isUsingFleche = player.isUsingItem() && com.dungeonmod.util.FlecheComboData.isFleche(player.getActiveItem());
+        boolean isUsingFleche = player.isUsingItem() && com.dungeonmod.item.FlecheComboData.isFleche(player.getActiveItem());
         var activeStack = player.getActiveItem();
 
         // Pause ou reprise du timer Sang
@@ -1626,8 +1626,8 @@ public class DungeonMod implements ModInitializer {
                 // Décaler la date d'expiration du temps de pause
                 for (int i = 0; i < player.getInventory().size(); i++) {
                     var stack = player.getInventory().getStack(i);
-                    if (com.dungeonmod.util.FlecheComboData.isFleche(stack)) {
-                        com.dungeonmod.util.FlecheComboData.extendEndTime(stack, pausedMs);
+                    if (com.dungeonmod.item.FlecheComboData.isFleche(stack)) {
+                        com.dungeonmod.item.FlecheComboData.extendEndTime(stack, pausedMs);
                     }
                 }
             }
@@ -1636,9 +1636,9 @@ public class DungeonMod implements ModInitializer {
         // Vérifier expiration (sauf pour la flèche active)
         for (int i = 0; i < player.getInventory().size(); i++) {
             var stack = player.getInventory().getStack(i);
-            if (!com.dungeonmod.util.FlecheComboData.isFleche(stack)) continue;
+            if (!com.dungeonmod.item.FlecheComboData.isFleche(stack)) continue;
             if (isUsingFleche && stack == activeStack) continue;
-            com.dungeonmod.util.FlecheComboData.checkExpired(stack);
+            com.dungeonmod.item.FlecheComboData.checkExpired(stack);
         }
     }
 
@@ -1667,9 +1667,9 @@ public class DungeonMod implements ModInitializer {
 
     private static void processIceDot(net.minecraft.server.MinecraftServer server) {
         long now = System.currentTimeMillis();
-        processDotMap(com.dungeonmod.util.BaguetteData.iceDot, com.dungeonmod.util.BaguetteData.iceDotLastDamage, server, now,
+        processDotMap(com.dungeonmod.item.BaguetteData.iceDot, com.dungeonmod.item.BaguetteData.iceDotLastDamage, server, now,
             net.minecraft.particle.ParticleTypes.SNOWFLAKE);
-        processDotMap(com.dungeonmod.util.BaguetteData.darkDot, com.dungeonmod.util.BaguetteData.darkDotLastDamage, server, now,
+        processDotMap(com.dungeonmod.item.BaguetteData.darkDot, com.dungeonmod.item.BaguetteData.darkDotLastDamage, server, now,
             net.minecraft.particle.ParticleTypes.HAPPY_VILLAGER);
     }
 

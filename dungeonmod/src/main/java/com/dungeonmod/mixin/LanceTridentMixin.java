@@ -1,6 +1,6 @@
 package com.dungeonmod.mixin;
 
-import com.dungeonmod.util.LanceHelper;
+import com.dungeonmod.item.LanceHelper;
 import net.minecraft.entity.projectile.TridentEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;

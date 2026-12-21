@@ -1,7 +1,7 @@
 package com.dungeonmod.mixin;
 
-import com.dungeonmod.util.EpeeBlockData;
-import com.dungeonmod.util.EpeeHelper;
+import com.dungeonmod.item.EpeeBlockData;
+import com.dungeonmod.item.EpeeHelper;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.damage.DamageSource;

@@ -3,7 +3,7 @@ package com.dungeonmod.screen;
 import com.dungeonmod.network.BuyPayload;
 import com.dungeonmod.network.SellPayload;
 import com.dungeonmod.network.TradeData;
-import com.dungeonmod.village.SellTradeRegistry;
+import com.dungeonmod.shop.SellTradeRegistry;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
@@ -461,7 +461,7 @@ public class ShopScreen extends HandledScreen<ShopScreenHandler> {
             context.fill(0, 0, this.width, this.height, 0xAA000000);
             context.drawTexture(RenderLayer::getGuiTextured, OVERLAY_BG, ox, oy, 0, 0, 176, 176, 176, 176);
             context.drawText(this.textRenderer, "§0Offre de " + this.handler.npcName, ox + 8, oy + 5, 0x3C3C3C, false);
-            var offers = com.dungeonmod.village.SellTradeRegistry.getOffers(this.handler.npcId);
+            var offers = com.dungeonmod.shop.SellTradeRegistry.getOffers(this.handler.npcId);
             int rowW = 156, rowH = 21;
             int maxVisRows = 7;
             int visibleRows = Math.min(offers.size(), maxVisRows);
@@ -633,7 +633,7 @@ public class ShopScreen extends HandledScreen<ShopScreenHandler> {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
         if (showingRewards) {
-            var offers = com.dungeonmod.village.SellTradeRegistry.getOffers(this.handler.npcId);
+            var offers = com.dungeonmod.shop.SellTradeRegistry.getOffers(this.handler.npcId);
             int maxOffset = Math.max(0, offers.size() - 7);
             if (verticalAmount > 0) rewardScrollOffset = Math.max(0, rewardScrollOffset - 1);
             else if (verticalAmount < 0) rewardScrollOffset = Math.min(maxOffset, rewardScrollOffset + 1);
@@ -651,7 +651,7 @@ public class ShopScreen extends HandledScreen<ShopScreenHandler> {
         if (showingRewards) {
             int ox = (this.width - 176) / 2;
             int oy = (this.height - 176) / 2;
-            var offers = com.dungeonmod.village.SellTradeRegistry.getOffers(this.handler.npcId);
+            var offers = com.dungeonmod.shop.SellTradeRegistry.getOffers(this.handler.npcId);
             int rowW = 156, rowH = 21;
             int maxVisRows = 7;
             int visibleRows = Math.min(offers.size(), maxVisRows);

@@ -118,7 +118,7 @@ public class GaspardEntity extends BaseNpcEntity implements NpcShopProvider {
 
     @Override
     public void processSell(ServerPlayerEntity player, int tradeIndex) {
-        var offers = com.dungeonmod.village.SellTradeRegistry.getOffers("gaspard");
+        var offers = com.dungeonmod.shop.SellTradeRegistry.getOffers("gaspard");
         if (tradeIndex < 0 || tradeIndex >= offers.size()) return;
         var offer = offers.get(tradeIndex);
         var inv = player.getInventory();

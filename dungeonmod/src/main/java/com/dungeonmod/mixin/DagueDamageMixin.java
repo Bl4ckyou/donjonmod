@@ -12,7 +12,7 @@ public class DagueDamageMixin {
     private float reduceDagueParryDamage(float amount, net.minecraft.server.world.ServerWorld world,
                                           net.minecraft.entity.damage.DamageSource source, float originalAmount) {
         if (!(((Object) this) instanceof PlayerEntity player)) return amount;
-        if (!com.dungeonmod.util.DagueParryData.isActive(player)) return amount;
+        if (!com.dungeonmod.item.DagueParryData.isActive(player)) return amount;
         return amount * 0.5f;
     }
 }

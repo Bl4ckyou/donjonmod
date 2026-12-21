@@ -1,6 +1,6 @@
 package com.dungeonmod.client;
 
-import com.dungeonmod.util.GlaiveComboData;
+import com.dungeonmod.item.GlaiveComboData;
 import dev.kosmx.playerAnim.api.firstPerson.FirstPersonConfiguration;
 import dev.kosmx.playerAnim.api.firstPerson.FirstPersonMode;
 import dev.kosmx.playerAnim.api.layered.IAnimation;

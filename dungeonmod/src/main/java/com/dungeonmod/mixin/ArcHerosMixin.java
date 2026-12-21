@@ -1,6 +1,6 @@
 package com.dungeonmod.mixin;
 
-import com.dungeonmod.util.FlecheComboData;
+import com.dungeonmod.item.FlecheComboData;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.projectile.ArrowEntity;
@@ -55,7 +55,7 @@ public class ArcHerosMixin {
         }
 
         if (sangLevel[0] == 2) {
-            com.dungeonmod.util.FlecheComboData.SANG2_ARROWS.add(arrow.getUuid());
+            com.dungeonmod.item.FlecheComboData.SANG2_ARROWS.add(arrow.getUuid());
         }
 
         com.dungeonmod.DungeonMod.LOGGER.info("ArcHeros: Damage=" + damage + " Sang=" + sangLevel[0] + " Crit=" + (charge >= 1.0));

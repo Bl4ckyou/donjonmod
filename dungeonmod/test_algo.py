@@ -56,7 +56,7 @@ if not os.path.isdir(classes):
     pause()
     sys.exit(1)
 
-cmd = [java_command(), "-cp", classes, "com.dungeonmod.debug.SeedHarness"]
+cmd = [java_command(), "-cp", classes, "com.dungeonmod.worldgen.SeedHarness"]
 
 # Parse args souple pour rester compatible avec l'ancienne CLI
 #   ancienne : test_algo.py [nb] [seedDepart] [v]
@@ -111,7 +111,7 @@ if r.stderr:
 html = os.path.join(base, "dungeon_viz.html")
 try:
     subprocess.run(
-        [java_command(), "-cp", classes, "com.dungeonmod.debug.DungeonViz", "-s", "0", "-o", html],
+        [java_command(), "-cp", classes, "com.dungeonmod.worldgen.DungeonVisualizer", "-s", "0", "-o", html],
         capture_output=True, text=True,
     )
     open_in_brave(html)
