@@ -134,6 +134,8 @@ public class DungeonMod implements ModInitializer {
             com.dungeonmod.network.SubtitlePayload.ID, com.dungeonmod.network.SubtitlePayload.CODEC);
         net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C().register(
             com.dungeonmod.network.TradesPayload.ID, com.dungeonmod.network.TradesPayload.CODEC);
+        net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C().register(
+            com.dungeonmod.network.BossCutscenePayload.ID, com.dungeonmod.network.BossCutscenePayload.CODEC);
         net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playC2S().register(
             com.dungeonmod.network.OpenShopPayload.ID, com.dungeonmod.network.OpenShopPayload.CODEC);
         net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playC2S().register(
@@ -494,6 +496,7 @@ public class DungeonMod implements ModInitializer {
 
                 guideGoblinsHome(server);
             }
+            com.dungeonmod.entity.boss.CyclopsCutscene.tick(server);
         });
 
         // Register cyclops sounds
@@ -524,6 +527,7 @@ public class DungeonMod implements ModInitializer {
     }
 
     private static void clearPlayerState(UUID uuid) {
+        com.dungeonmod.entity.boss.CyclopsCutscene.removePlayer(uuid);
         capeJumpHeld.remove(uuid);
         npcShopCache.remove(uuid);
         lastAnchorSpawn.remove(uuid);
@@ -570,6 +574,7 @@ public class DungeonMod implements ModInitializer {
         com.dungeonmod.util.BaguetteData.clear();
         com.dungeonmod.util.EpeeBlockData.clear();
         com.dungeonmod.util.FlecheComboData.clear();
+        com.dungeonmod.entity.boss.CyclopsCutscene.clear();
     }
 
     /**

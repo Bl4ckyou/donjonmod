@@ -12,6 +12,6 @@ public class PauseMenuMixin {
 
     @Inject(method = "openGameMenu", at = @At("HEAD"), cancellable = true)
     private void cancelPauseDuringDialogue(boolean pause, CallbackInfo ci) {
-        if (SubtitleOverlay.isActive()) ci.cancel();
+        if (SubtitleOverlay.isActive() || com.dungeonmod.client.CyclopsCutsceneClient.isActive()) ci.cancel();
     }
 }

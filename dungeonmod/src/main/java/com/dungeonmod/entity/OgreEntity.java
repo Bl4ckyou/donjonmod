@@ -69,6 +69,8 @@ public class OgreEntity extends BossEntity
     public int clothsGiven = 0;
     public boolean hasTalked = false;
     public int dialogueTicks = 0;
+    private double deathFromX, deathFromZ;
+    private float deathTurnFromYaw = 0f;
 
     private boolean stoneThrown = false;
     private StoneEntity groundStone = null;
@@ -154,37 +156,72 @@ public class OgreEntity extends BossEntity
 
     @Override
     public void tickDeathSequence() {
-        int cx = room.isDefined() ? room.centerX() : 0;
-        int cz = room.isDefined() ? room.centerZ() : 0;
+        double targetX = room.centerX() + 0.5;
+        double targetZ = room.centerZ() + 0.5;
+        float targetDoorYaw = room.facingYaw();
         animTimer++;
+
         if (deathStage == 0) {
-            double dx = cx - getX(), dz = cz - getZ();
-            float targetYaw = (float)(Math.atan2(dz, dx) * 180.0 / Math.PI) - 90.0f;
-            setBodyYaw(targetYaw); setHeadYaw(targetYaw); setYaw(targetYaw);
-            getNavigation().startMovingTo(cx, getY(), cz, 0.8);
+            deathFromX = getX();
+            deathFromZ = getZ();
             deathStage = 1;
+            animTimer = 0;
+            getNavigation().stop();
+            setVelocity(0, getVelocity().y, 0);
         }
         if (deathStage == 1) {
-            // 20 ticks (1s) de marche au centre, c'est suffisant pour voir
-            // la cinématique sans faire trop attendre le joueur.
-            if (animTimer >= 20) {
-                getNavigation().stop(); setVelocity(0, getVelocity().y, 0);
-                setBodyYaw(roomFacing); setHeadYaw(roomFacing); setYaw(roomFacing);
-                prevBodyYaw = roomFacing; prevHeadYaw = roomFacing; prevYaw = roomFacing;
-                deathStage = 2; animTimer = 0;
+            // Marche scriptée jusqu'au centre de la salle en WALK_TICKS ticks exactement.
+            double t = Math.min(1.0, animTimer / (double) com.dungeonmod.entity.boss.CyclopsCutscene.WALK_TICKS);
+            double eased = t * t * (3.0 - 2.0 * t);
+            double nx = MathHelper.lerp(eased, deathFromX, targetX);
+            double nz = MathHelper.lerp(eased, deathFromZ, targetZ);
+            float moveYaw = yawTowards(targetX, targetZ);
+            setYaw(moveYaw); setBodyYaw(moveYaw); setHeadYaw(moveYaw);
+            prevYaw = moveYaw; prevBodyYaw = moveYaw; prevHeadYaw = moveYaw;
+            setPosition(nx, getY(), nz);
+            setVelocity(0, 0, 0);
+            if (t >= 1.0) {
+                setPosition(targetX, getY(), targetZ);
+                deathTurnFromYaw = moveYaw;
+                deathStage = 2;
+                animTimer = 0;
             }
         }
         if (deathStage == 2) {
-            getNavigation().stop(); setVelocity(0, getVelocity().y, 0);
-            // 30 ticks (1.5s) de gel avant mort permanente.
-            if (animTimer >= 30) {
-                deathStage = 3; deadPermanent = true;
+            // Assis au centre, puis tourne la tête vers la porte.
+            setPosition(targetX, getY(), targetZ);
+            setVelocity(0, 0, 0);
+            float turn = Math.min(1.0f, animTimer / 12.0f);
+            float eased = turn * turn * (3.0f - 2.0f * turn);
+            float yaw = MathHelper.wrapDegrees(
+                deathTurnFromYaw + MathHelper.wrapDegrees(targetDoorYaw - deathTurnFromYaw) * eased);
+            setYaw(yaw); setBodyYaw(yaw); setHeadYaw(yaw);
+            prevYaw = yaw; prevBodyYaw = yaw; prevHeadYaw = yaw;
+            if (animTimer >= com.dungeonmod.entity.boss.CyclopsCutscene.SIT_TICKS) {
+                setYaw(targetDoorYaw); setBodyYaw(targetDoorYaw); setHeadYaw(targetDoorYaw);
+                prevYaw = targetDoorYaw; prevBodyYaw = targetDoorYaw; prevHeadYaw = targetDoorYaw;
+                deathStage = 3;
+                deadPermanent = true;
             }
         }
         if (deathStage == 3) {
-            getNavigation().stop(); setVelocity(0, getVelocity().y, 0);
-            setInvulnerable(true); setHealth(0.01f);
+            setPosition(targetX, getY(), targetZ);
+            setVelocity(0, 0, 0);
+            setBodyYaw(targetDoorYaw); setHeadYaw(targetDoorYaw); setYaw(targetDoorYaw);
+            prevBodyYaw = targetDoorYaw; prevHeadYaw = targetDoorYaw; prevYaw = targetDoorYaw;
+            setInvulnerable(true);
+            setHealth(0.01f);
         }
+    }
+
+    @Override
+    public boolean isPushable() {
+        return getPhase() != BossPhase.DEAD && !deadPermanent && super.isPushable();
+    }
+
+    @Override
+    public void pushAwayFrom(net.minecraft.entity.Entity entity) {
+        if (getPhase() != BossPhase.DEAD && !deadPermanent) super.pushAwayFrom(entity);
     }
 
     @Override
@@ -351,7 +388,7 @@ public class OgreEntity extends BossEntity
 
     /** Yaw (degrés) permettant de regarder vers le point (tx, tz). */
     private float yawTowards(double tx, double tz) {
-        return (float)(Math.atan2(tz - getZ(), tx - getX()) * 180.0 / Math.PI) - 90.0f;
+        return MathHelper.wrapDegrees((float)(Math.atan2(tz - getZ(), tx - getX()) * 180.0 / Math.PI) - 90.0f);
     }
 
     /** Rotation progressive (corps + tête) vers un point, en degrés par tick max. */
@@ -501,6 +538,7 @@ public class OgreEntity extends BossEntity
         // Démarre la séquence de mort scénarisée.
         this.deathStage = 0;
         this.animTimer = 0;
+        com.dungeonmod.entity.boss.CyclopsCutscene.start(this);
         // Vider les mains (le bloc de pierre du lancer ne doit pas rester
         // affiché pendant l'anim de mort).
         setStackInHand(Hand.MAIN_HAND, ItemStack.EMPTY);
@@ -688,6 +726,15 @@ public class OgreEntity extends BossEntity
         if (nbt.contains("usedTradeIndices")) {
             usedTradeIndices.clear();
             for (var t : nbt.getList("usedTradeIndices", net.minecraft.nbt.NbtElement.INT_TYPE)) usedTradeIndices.add(((net.minecraft.nbt.NbtInt)t).intValue());
+        }
+        if (room != null) {
+            roomMinX = room.minX(); roomMaxX = room.maxX();
+            roomMinZ = room.minZ(); roomMaxZ = room.maxZ();
+            roomFacing = room.facingYaw();
+        }
+        if (deathStage == 1) {
+            deathFromX = getX();
+            deathFromZ = getZ();
         }
     }
 

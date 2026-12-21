@@ -13,7 +13,7 @@ public class KeyboardInputMixin {
 
     @Inject(method = "tick", at = @At("TAIL"))
     private void disableMovementDuringDialogue(CallbackInfo ci) {
-        if (SubtitleOverlay.isActive()) {
+        if (SubtitleOverlay.isActive() || com.dungeonmod.client.CyclopsCutsceneClient.isActive()) {
             KeyboardInput self = (KeyboardInput)(Object)this;
             self.movementForward = 0.0f;
             self.movementSideways = 0.0f;

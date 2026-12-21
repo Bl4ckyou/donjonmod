@@ -1,6 +1,7 @@
 package com.dungeonmod;
 
 import com.dungeonmod.client.BoomerangEntityRenderer;
+import com.dungeonmod.client.CyclopsCutsceneClient;
 import com.dungeonmod.client.DentDeLoupHandler;
 import com.dungeonmod.client.SpinCameraHandler;
 import com.dungeonmod.client.SabreAnimationClient;
@@ -47,6 +48,7 @@ public class DungeonModClient implements ClientModInitializer {
         DentDeLoupHandler.init();
         SyrinxHandler.init();
         SubtitleOverlay.init();
+        CyclopsCutsceneClient.init();
         SabreComboData.setSlashAnimator(SabreAnimationClient::play);
 
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
@@ -68,6 +70,12 @@ public class DungeonModClient implements ClientModInitializer {
             ClientPlayNetworking.registerReceiver(SubtitlePayload.ID, (payload, context) -> {
                 context.client().execute(() -> {
                     SubtitleOverlay.showSubtitles(payload.speakerName(), payload.lines(), payload.canOpenShop());
+                });
+            });
+            ClientPlayNetworking.registerReceiver(com.dungeonmod.network.BossCutscenePayload.ID, (payload, context) -> {
+                context.client().execute(() -> {
+                    if (payload.start()) CyclopsCutsceneClient.start(payload);
+                    else CyclopsCutsceneClient.stop();
                 });
             });
         });

@@ -115,6 +115,7 @@ public abstract class BossEntity extends PathAwareEntity implements GeoEntity {
         dataTracker.set(ATTACK_STATE, v);
         animTimer = (v == 0) ? 0 : 1;
     }
+    public BossRoom getRoom() { return room; }
     public boolean getDeadPermanent() { return deadPermanent; }
     public void setDeadPermanent(boolean v) { this.deadPermanent = v; }
     public boolean isAnimating() {

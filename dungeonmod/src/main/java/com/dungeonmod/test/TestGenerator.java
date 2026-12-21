@@ -610,7 +610,8 @@ public class TestGenerator {
                 ogre.setCustomName(net.minecraft.text.Text.literal("§eCyclope"));
                 ogre.setCustomNameVisible(false);
                 int[] ports = getWorldPorts(rc.typeKey, rc.rot);
-                float facing = (ports.length > 0) ? ports[0] * 90.0f : 0f;
+                // ports: 0=Est(+X), 1=Sud(+Z), 2=Ouest(-X), 3=Nord(-Z) -> yaw Minecraft.
+                float facing = (ports.length > 0) ? ports[0] * 90.0f - 90.0f : 0f;
                 ogre.setRoom(wx, wx + CELL, wz, wz + CELL, facing);
                 world.spawnEntity(ogre);
             } else if ("M3".equals(rc.typeKey) || "M4".equals(rc.typeKey)) {

@@ -17,6 +17,10 @@ public class ClientAttackCooldownMixin {
 
     @Inject(method = "doAttack", at = @At("HEAD"), cancellable = true)
     private void onDoAttack(CallbackInfoReturnable<Boolean> cir) {
+        if (com.dungeonmod.client.CyclopsCutsceneClient.isActive()) {
+            cir.setReturnValue(false);
+            return;
+        }
         PlayerEntity player = MinecraftClient.getInstance().player;
         if (player == null) return;
         float progress = player.getAttackCooldownProgress(0.5f);

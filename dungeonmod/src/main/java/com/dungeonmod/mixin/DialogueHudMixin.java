@@ -14,21 +14,21 @@ public class DialogueHudMixin {
 
     @Inject(method = "renderHotbar", at = @At("HEAD"), cancellable = true)
     private void hideHotbar(DrawContext context, RenderTickCounter tickCounter, CallbackInfo ci) {
-        if (SubtitleOverlay.isActive()) ci.cancel();
+        if (SubtitleOverlay.isActive() || com.dungeonmod.client.CyclopsCutsceneClient.isActive()) ci.cancel();
     }
 
     @Inject(method = "renderStatusBars", at = @At("HEAD"), cancellable = true)
     private void hideStatusBars(DrawContext context, CallbackInfo ci) {
-        if (SubtitleOverlay.isActive()) ci.cancel();
+        if (SubtitleOverlay.isActive() || com.dungeonmod.client.CyclopsCutsceneClient.isActive()) ci.cancel();
     }
 
     @Inject(method = "renderCrosshair", at = @At("HEAD"), cancellable = true)
     private void hideCrosshair(DrawContext context, RenderTickCounter tickCounter, CallbackInfo ci) {
-        if (SubtitleOverlay.isActive()) ci.cancel();
+        if (SubtitleOverlay.isActive() || com.dungeonmod.client.CyclopsCutsceneClient.isActive()) ci.cancel();
     }
 
     @Inject(method = "renderExperienceBar", at = @At("HEAD"), cancellable = true)
     private void hideExperienceBar(DrawContext context, int x, CallbackInfo ci) {
-        if (SubtitleOverlay.isActive()) ci.cancel();
+        if (SubtitleOverlay.isActive() || com.dungeonmod.client.CyclopsCutsceneClient.isActive()) ci.cancel();
     }
 }
