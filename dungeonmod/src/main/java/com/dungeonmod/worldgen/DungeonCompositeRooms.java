@@ -41,24 +41,24 @@ final class DungeonCompositeRooms {
             .build();
 
     /**
-     * Camp central (P2) : 4 salles en T, 1 entree (cote CC4) et 2 sorties
-     * (cote CC3) vers la branche campement/P3 et la branche intendant.
+     * Camp central (P2) : 4 salles en carre 2x2, 1 entree (cote CC2) et
+     * 2 sorties (cote CC3) vers la branche campement/P3 et la branche intendant.
      * Disposition deduite des ports/laines des NBT camp_central_1..4.
      */
     static final Spec CAMP_CENTRAL = Spec.builder()
             .name("CAMP_CENTRAL")
             .entry(0, 0)
-            .label(0, 0, RoomType.CAMP_CENTRAL_4)
-            .label(0, 1, RoomType.CAMP_CENTRAL_2)
-            .label(0, 2, RoomType.CAMP_CENTRAL_3)
-            .label(-1, 1, RoomType.CAMP_CENTRAL_1)
+            .label(0, 0, RoomType.CAMP_CENTRAL_2)
+            .label(0, 1, RoomType.CAMP_CENTRAL_3)
+            .label(1, 0, RoomType.CAMP_CENTRAL_4)
+            .label(1, 1, RoomType.CAMP_CENTRAL_1)
             .edge(0, 0, 0, 1)
+            .edge(0, 0, 1, 0)
+            .edge(1, 0, 1, 1)
+            .exit(0, 2)
+            .exit(-1, 1)
             .edge(0, 1, 0, 2)
             .edge(0, 1, -1, 1)
-            .exit(0, 3)
-            .exit(-1, 2)
-            .edge(0, 2, 0, 3)
-            .edge(0, 2, -1, 2)
             .build();
 
     /** Branche intendant : Int1 -> Int2 (virage) -> Int3 (cul-de-sac). */
