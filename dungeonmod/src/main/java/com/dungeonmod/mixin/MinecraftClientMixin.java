@@ -1,8 +1,10 @@
 package com.dungeonmod.mixin;
 
-import com.dungeonmod.util.CustomItemName;
-
+import com.dungeonmod.client.CyclopsCutsceneClient;
+import com.dungeonmod.client.SubtitleOverlay;
 import com.dungeonmod.item.BaguetteData;
+import com.dungeonmod.item.SabreComboData;
+import com.dungeonmod.util.CustomItemName;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Items;
@@ -10,30 +12,37 @@ import net.minecraft.util.hit.HitResult;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+/** Regroupe les hooks client globaux : coup d'attaque custom et pause bloquée pendant les dialogues. */
 @Mixin(MinecraftClient.class)
-public class ClientAttackCooldownMixin {
+public class MinecraftClientMixin {
+
+    @Inject(method = "openGameMenu", at = @At("HEAD"), cancellable = true)
+    private void cancelPauseDuringDialogue(boolean pause, CallbackInfo ci) {
+        if (SubtitleOverlay.isActive() || CyclopsCutsceneClient.isActive()) ci.cancel();
+    }
 
     @Inject(method = "doAttack", at = @At("HEAD"), cancellable = true)
     private void onDoAttack(CallbackInfoReturnable<Boolean> cir) {
-        if (com.dungeonmod.client.CyclopsCutsceneClient.isActive()) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (CyclopsCutsceneClient.isActive()) {
             cir.setReturnValue(false);
             return;
         }
-        PlayerEntity player = MinecraftClient.getInstance().player;
+        PlayerEntity player = client.player;
         if (player == null) return;
-        float progress = player.getAttackCooldownProgress(0.5f);
-        if (progress < 1.0f) {
+
+        if (player.getAttackCooldownProgress(0.5f) < 1.0f) {
             cir.setReturnValue(false);
             return;
         }
         // Sabre: air swing → charge combo
         var stack = player.getMainHandStack();
         if (CustomItemName.isNamed(stack, Items.IRON_SWORD, "Sabre")) {
-            MinecraftClient client = MinecraftClient.getInstance();
             if (client.crosshairTarget == null || client.crosshairTarget.getType() != HitResult.Type.ENTITY) {
-                com.dungeonmod.item.SabreComboData.addCombo(player);
+                SabreComboData.addCombo(player);
             }
         }
         // Baguette: tir dans le vide/clique gauche
@@ -42,9 +51,8 @@ public class ClientAttackCooldownMixin {
                 cir.setReturnValue(false);
                 return;
             }
-            com.dungeonmod.item.BaguetteData.tryWandAttackClient(player);
+            BaguetteData.tryWandAttackClient(player);
         }
-        MinecraftClient client = MinecraftClient.getInstance();
         if (client.crosshairTarget != null && client.crosshairTarget.getType() == HitResult.Type.BLOCK) {
             player.resetLastAttackedTicks();
         }

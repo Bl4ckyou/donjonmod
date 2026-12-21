@@ -6,8 +6,6 @@
   "mixins": [
     "AncreGrapplingMixin",
     "NoRespawnBlockMessageMixin",
-    "HeavyPersistenceMixin",
-    "AnchorSpawnMixin",
     "MaxAbsorptionMixin",
     "ZombieEntityMixin",
     "ItemStackMixin",
@@ -30,7 +28,6 @@
     "ItemEntityMixin",
     "TorcheMixin",
     "BeerStrengthMixin",
-    "AttackCooldownMixin",
     "NoXpMixin",
     "NoVanillaRecipeMixin",
     "FouetMixin",
@@ -55,28 +52,25 @@
     "RingOfBloodMixin",
     "GlaiveAttackMixin",
     "GlaiveMixin",
-    "SacKeepMixin",
     "NoHitInvulnerabilityMixin",
     "ThrownItemChargeMixin",
     "AncreImmunityMixin",
     "ZombieGoblinLootMixin",
     "IdoleBonheurMixin",
-    "TetralameHealthMixin",
-    "MaxHealthPersistMixin",
     "SyrinxMixin",
     "OgreEyeMixin",
     "PlayerScreenHandlerMixin",
     "ScreenHandlerInvoker",
     "ScreenHandlerMixin",
     "InteractionBlockerMixin",
-    "SlotAccessor"
+    "SlotAccessor",
+    "PlayerNbtMixin",
+    "ServerPlayerDataMixin"
   ],
   "client": [
     "CameraMixin",
-    "ArmorHudMixin",
     "DoubleJumpMixin",
     "LanceTridentModelMixin",
-    "ClientAttackCooldownMixin",
     "InGameHudMixin",
     "ZombieEntityRenderStateMixin",
     "ZombieBaseEntityRendererMixin",
@@ -84,9 +78,8 @@
     "LivingEntityRendererMixin",
     "InventoryScreenMixin",
     "RecipeBookMixin",
-    "DialogueHudMixin",
     "KeyboardInputMixin",
-    "PauseMenuMixin",
-    "MerchantScreenMixin"
+    "MerchantScreenMixin",
+    "MinecraftClientMixin"
   ]
 }
