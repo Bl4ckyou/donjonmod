@@ -137,3 +137,40 @@ def detach_from_vscode(script_path, title):
         except (FileNotFoundError, OSError):
             continue
     return False
+
+
+def open_html(path):
+    """Ouvre un fichier HTML dans Brave (flatpak ou natif), sinon le navigateur par défaut.
+    Brave flatpak n'a pas accès à /home : le fichier est copié dans /tmp avant ouverture."""
+    if not path or not os.path.exists(path):
+        print("Fichier HTML introuvable :", path)
+        return False
+    target = os.path.abspath(path)
+    if not IS_WINDOWS:
+        try:
+            import tempfile
+            tmp = os.path.join(tempfile.gettempdir(), os.path.basename(path))
+            shutil.copyfile(path, tmp)
+            target = tmp
+        except Exception as e:
+            print("Copie /tmp impossible :", e)
+    url = "file://" + target
+    if not IS_WINDOWS:
+        candidates = [
+            ["brave-browser"],
+            ["brave"],
+            ["brave-browser-stable"],
+            ["/var/lib/flatpak/exports/bin/com.brave.Browser"],
+            ["flatpak", "run", "com.brave.Browser"],
+        ]
+        for c in candidates:
+            try:
+                subprocess.Popen(c + [url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                print("Ouvert dans Brave :", url)
+                return True
+            except (FileNotFoundError, OSError):
+                continue
+    import webbrowser
+    webbrowser.open(url)
+    print("Navigateur par défaut :", url)
+    return True

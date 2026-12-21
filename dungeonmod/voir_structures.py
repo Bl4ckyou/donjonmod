@@ -7,7 +7,8 @@ import json
 import os
 import struct
 import sys
-import webbrowser
+
+from _env import open_html
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 STRUCT_DIR = os.path.join(BASE, "src", "main", "resources", "test_structures")
@@ -665,7 +666,7 @@ def main():
     size = os.path.getsize(OUT_HTML)
     print(f"{len(data)} structures -> {OUT_HTML} ({size / 1024:.0f} Ko)")
     if not no_open:
-        webbrowser.open("file://" + os.path.abspath(OUT_HTML))
+        open_html(OUT_HTML)
 
 
 if __name__ == "__main__":
