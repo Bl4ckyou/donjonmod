@@ -6,8 +6,6 @@ import net.minecraft.entity.ai.goal.Goal;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.boss.BossBar;
 import net.minecraft.entity.damage.DamageSource;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.mob.PathAwareEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
@@ -25,7 +23,6 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import com.dungeonmod.entity.boss.BossAnimation;
 import com.dungeonmod.entity.boss.BossEntity;
@@ -52,16 +49,9 @@ public class OgreEntity extends BossEntity
             .build(RegistryKey.of(Registries.ENTITY_TYPE.getKey(), Identifier.of("dungeonmod", "ogre")))
     );
 
-    // ---------- Combos (legacy int codes conservés pour la persistance NBT) ----------
-    private static final int[] COMBO_TC = {1, 5, 2};   // throw → charge → clap
-    private static final int[] COMBO_TH = {1, 5, 3};   // throw → charge → headbutt
-    private static final int[] COMBO_CH = {5, 3};      // charge → headbutt
-
     // ---------- État ----------
-    private static final long COOLDOWN_HIDDEN_EYE = 200;
-    /** Dernier déclenchement de l'œil caché (âge de l'entité) ; -cooldown pour autoriser dès le début. */
-    private long lastHiddenEyeTime = -COOLDOWN_HIDDEN_EYE;
     public boolean throwTestMode = false;
+    private final CyclopsCombat combat = new CyclopsCombat(this);
     // Champs room conservés publics pour compat (DungeonPlacer, etc.)
     public int roomMinX, roomMaxX, roomMinZ, roomMaxZ;
     public float roomFacing = 0f;
@@ -72,17 +62,6 @@ public class OgreEntity extends BossEntity
     private double deathFromX, deathFromZ;
     private float deathTurnFromYaw = 0f;
 
-    private boolean stoneThrown = false;
-    private StoneEntity groundStone = null;
-    // Combo state
-    private int[] currentCombo = null;
-    private int comboStep = 0;
-    private int comboTimer = 0;
-    // Charge state
-    private float chargeYaw = 0f;
-    private boolean chargeHitApplied = false;
-    private LivingEntity attackTarget = null;
-    private boolean eyeHitBoosted = false;
     private final java.util.Set<String> givenItems = new java.util.HashSet<>();
     public final java.util.Set<Integer> usedTradeIndices = new java.util.HashSet<>();
     private final java.util.Set<java.util.UUID> welcomedPlayers = new java.util.HashSet<>();
@@ -90,6 +69,33 @@ public class OgreEntity extends BossEntity
 
     public OgreEntity(EntityType<? extends PathAwareEntity> type, World world) {
         super(type, world);
+    }
+
+    // ---------- Accès package-privé pour CyclopsCombat ----------
+
+    int getAnimTimer() { return animTimer; }
+    void setAnimTimer(int value) { animTimer = value; }
+    long getNextAttackTime() { return nextAttackTime; }
+    void setNextAttackTime(long value) { nextAttackTime = value; }
+    int postAttackDelay() { return postAttackCooldownTicks(); }
+
+    void setOrientation(float yaw) {
+        setYaw(yaw); setBodyYaw(yaw); setHeadYaw(yaw);
+        prevYaw = yaw; prevBodyYaw = yaw; prevHeadYaw = yaw;
+    }
+
+    float yawTowards(double tx, double tz) {
+        return MathHelper.wrapDegrees((float) (Math.atan2(tz - getZ(), tx - getX()) * 180.0 / Math.PI) - 90.0f);
+    }
+
+    /** Rotation progressive (corps + tête) vers un point, en degrés par tick max. */
+    void faceTowards(double tx, double tz, float maxStepDeg) {
+        double dx = tx - getX(), dz = tz - getZ();
+        if (dx * dx + dz * dz < 0.0001) return;
+        float targetYaw = yawTowards(tx, tz);
+        float current = getYaw();
+        float next = current + MathHelper.clamp(MathHelper.wrapDegrees(targetYaw - current), -maxStepDeg, maxStepDeg);
+        setOrientation(next);
     }
 
     // ---------- Hooks BossEntity ----------
@@ -176,8 +182,7 @@ public class OgreEntity extends BossEntity
             double nx = MathHelper.lerp(eased, deathFromX, targetX);
             double nz = MathHelper.lerp(eased, deathFromZ, targetZ);
             float moveYaw = yawTowards(targetX, targetZ);
-            setYaw(moveYaw); setBodyYaw(moveYaw); setHeadYaw(moveYaw);
-            prevYaw = moveYaw; prevBodyYaw = moveYaw; prevHeadYaw = moveYaw;
+            setOrientation(moveYaw);
             setPosition(nx, getY(), nz);
             setVelocity(0, 0, 0);
             if (t >= 1.0) {
@@ -202,11 +207,9 @@ public class OgreEntity extends BossEntity
             float eased = turn * turn * (3.0f - 2.0f * turn);
             float yaw = MathHelper.wrapDegrees(
                 deathTurnFromYaw + MathHelper.wrapDegrees(targetDoorYaw - deathTurnFromYaw) * eased);
-            setYaw(yaw); setBodyYaw(yaw); setHeadYaw(yaw);
-            prevYaw = yaw; prevBodyYaw = yaw; prevHeadYaw = yaw;
+            setOrientation(yaw);
             if (animTimer >= com.dungeonmod.entity.boss.CyclopsCutscene.SIT_TICKS) {
-                setYaw(targetDoorYaw); setBodyYaw(targetDoorYaw); setHeadYaw(targetDoorYaw);
-                prevYaw = targetDoorYaw; prevBodyYaw = targetDoorYaw; prevHeadYaw = targetDoorYaw;
+                setOrientation(targetDoorYaw);
                 deathStage = 3;
                 deadPermanent = true;
             }
@@ -214,8 +217,7 @@ public class OgreEntity extends BossEntity
         if (deathStage == 3) {
             setPosition(targetX, getY(), targetZ);
             setVelocity(0, 0, 0);
-            setBodyYaw(targetDoorYaw); setHeadYaw(targetDoorYaw); setYaw(targetDoorYaw);
-            prevBodyYaw = targetDoorYaw; prevHeadYaw = targetDoorYaw; prevYaw = targetDoorYaw;
+            setOrientation(targetDoorYaw);
             setInvulnerable(true);
             setHealth(0.01f);
         }
@@ -249,260 +251,28 @@ public class OgreEntity extends BossEntity
         }
     }
 
-    // ---------- Combat (la grosse partie) ----------
+    // ---------- Combat ----------
 
     @Override
     protected void tickCombat() {
-        // Combo timer between steps
-        if (animTimer == 0 && comboTimer > 0) {
-            comboTimer--;
-            if (comboTimer == 0) { startComboStep(); }
-        }
-
-        // Test mode
-        if (throwTestMode) {
-            getNavigation().stop();
-            if (getAttackState() == 0) {
-                setAttackState(1); animTimer = 1;
-                attackTarget = getWorld().getClosestPlayer(this, 20.0);
-            }
-        }
-
-        if (animTimer == 0) {
-            // Ne force l'orientation vers le joueur que lorsque le boss est immobile ou
-            // prépare un combo : sinon il glisserait de travers pendant qu'il marche.
-            LivingEntity threat = currentThreat();
-            boolean stationary = getVelocity().horizontalLengthSquared() < 0.0004;
-            if (threat != null) {
-                getNavigation().stop();
-                if (stationary || comboTimer > 0 || attackTarget != null) {
-                    faceTowards(threat.getX(), threat.getZ(), comboTimer > 0 ? 18.0f : 10.0f);
-                }
-            }
-        }
-
-        if (animTimer > 0) {
-            animTimer++;
-            getNavigation().stop();
-            int as = getAttackState();
-            LivingEntity threat = currentThreat();
-
-            // Suit la cible pendant l'anticipation, puis verrouille l'orientation au moment
-            // de l'impact/lancer pour que le boss ne pivote plus pendant sa récupération.
-            boolean canTurn = switch (as) {
-                case 1 -> animTimer <= 18; // lancer : verrouille au lâcher
-                case 2 -> animTimer <= 35; // clap : verrouille à l'impact
-                case 3 -> animTimer <= 15; // coup de tête : verrouille à l'impact
-                case 4 -> animTimer <= 35; // œil caché : suit pendant la garde
-                case 5 -> animTimer < 10;  // charge : visée pendant la préparation
-                default -> false;
-            };
-            if (as == 5 && animTimer == 10) {
-                // Fige la direction de charge vers la cible au dernier moment.
-                // (À faire AVANT de verrouiller le yaw sur chargeYaw.)
-                chargeYaw = threat != null ? yawTowards(threat.getX(), threat.getZ()) : getYaw();
-                chargeHitApplied = false;
-            }
-            if (canTurn && threat != null) {
-                faceTowards(threat.getX(), threat.getZ(), as == 5 ? 24.0f : 18.0f);
-            } else if (as == 5 && animTimer >= 10) {
-                setBodyYaw(chargeYaw); setHeadYaw(chargeYaw); setYaw(chargeYaw);
-                prevBodyYaw = chargeYaw; prevHeadYaw = chargeYaw; prevYaw = chargeYaw;
-            }
-            setVelocity(0, getVelocity().y, 0);
-
-            if (as == 1) { // Lancer
-                if (animTimer == 12) setStackInHand(Hand.MAIN_HAND, new ItemStack(StoneEntity.CYCLOPS_STONE_ITEM));
-                else if (animTimer == 18) {
-                    setStackInHand(Hand.MAIN_HAND, ItemStack.EMPTY);
-                    LivingEntity target = threat;
-                    if (target != null && target.isAlive() && !stoneThrown) {
-                        stoneThrown = true;
-                        var look = getRotationVec(1.0f);
-                        // Main levée du Cyclope (modèle x2) : le projectile part à hauteur de bras.
-                        var spawnPos = getPos().add(look.x * 2.2, 2.8, look.z * 2.2);
-                        var s = new StoneEntity.CyclopsStoneEntity(StoneEntity.CYCLOPS_STONE_TYPE, getWorld());
-                        s.setPosition(spawnPos.x, spawnPos.y, spawnPos.z);
-                        Vec3d targetPos = target.getPos().add(0, target.getHeight() * 0.3, 0);
-                        double dx = targetPos.x - spawnPos.x, dy = targetPos.y - spawnPos.y, dz = targetPos.z - spawnPos.z;
-                        double horizDist = Math.sqrt(dx * dx + dz * dz);
-                        if (horizDist > 0.01) {
-                            double speed = Math.min(3.2, 1.0 + horizDist * 0.16);
-                            double time = horizDist / speed;
-                            double vy = dy / time + 0.5 * 0.03 * time;
-                            s.setVelocity(dx / time, vy, dz / time);
-                        }
-                        s.setOwner(this);
-                        getWorld().spawnEntity(s);
-                        if (getWorld() instanceof ServerWorld sw) {
-                            sw.playSound(null, getX(), getY(), getZ(), SoundEvents.ENTITY_SNOWBALL_THROW,
-                                SoundCategory.HOSTILE, 1.3f, 0.75f);
-                            sw.spawnParticles(ParticleTypes.CLOUD, spawnPos.x, spawnPos.y, spawnPos.z,
-                                6, 0.15, 0.15, 0.15, 0.02);
-                        }
-                    }
-                } else if (animTimer >= 30) endAttack(1);
-            } else if (as == 2 && animTimer >= 35 && animTimer <= 40) {
-                if (animTimer == 35) {
-                    if (getWorld() instanceof ServerWorld sw) {
-                        var box = getBoundingBox().expand(3.0);
-                        for (var e : getWorld().getOtherEntities(this, box)) {
-                            if (e instanceof PlayerEntity p && !p.isDead()) {
-                                double kx = p.getX() - getX(), kz = p.getZ() - getZ();
-                                if (kx*kx + kz*kz > 0.01) { double len = Math.sqrt(kx*kx + kz*kz); p.setVelocity(p.getVelocity().add(kx/len*3.0, 0.3, kz/len*3.0)); p.velocityModified = true; }
-                                p.damage(sw, getDamageSources().mobAttack(this), 3.0f);
-                            }
-                        }
-                        sw.playSound(null, getX(), getY(), getZ(), SoundEvents.ENTITY_PLAYER_ATTACK_STRONG, SoundCategory.HOSTILE, 1.5f, 0.8f);
-                        sw.spawnParticles(ParticleTypes.CRIT, getX(), getY()+1.5, getZ(), 60, 2.5, 1.5, 2.5, 0.2);
-                    }
-                }
-            } else if (as == 2 && animTimer >= 75) endAttack(2);
-            else if (as == 3 && animTimer == 15) applyHeadbuttEffects();
-            else if (as == 3 && animTimer >= 60) endAttack(3);
-            else if (as == 4 && animTimer >= 50) endAttack(4);
-            else if (as == 5) { // Charge
-                if (animTimer >= 10 && animTimer <= 35) {
-                    float rad = chargeYaw * (float)Math.PI / 180.0f;
-                    double speed = 4.0 / 25.0;
-                    setVelocity(-Math.sin(rad) * speed, getVelocity().y, Math.cos(rad) * speed);
-                    if (!chargeHitApplied && getWorld() instanceof ServerWorld sw) {
-                        var box = getBoundingBox().expand(1.5);
-                        for (var e : getWorld().getOtherEntities(this, box)) {
-                            if (e instanceof PlayerEntity p && !p.isDead() && squaredDistanceTo(p) <= 16.0) {
-                                chargeHitApplied = true;
-                                double kx = p.getX() - getX(), kz = p.getZ() - getZ();
-                                if (kx*kx + kz*kz > 0.01) { double len = Math.sqrt(kx*kx + kz*kz); p.setVelocity(p.getVelocity().add(kx/len*4.0, 0.4, kz/len*4.0)); p.velocityModified = true; }
-                                p.damage(sw, getDamageSources().mobAttack(this), 5.0f);
-                            }
-                        }
-                    }
-                } else {
-                    setVelocity(0, getVelocity().y, 0);
-                }
-                if (animTimer >= 35) endCharge();
-            }
-        }
-    }
-
-    /** Cible vivante actuelle (cible de combo ou joueur le plus proche à portée). */
-    private LivingEntity currentThreat() {
-        if (attackTarget != null && attackTarget.isAlive()) return attackTarget;
-        var p = getWorld().getClosestPlayer(this, 16.0);
-        if (p != null && p.isAlive() && !p.isSpectator()) return p;
-        return null;
-    }
-
-    /** Yaw (degrés) permettant de regarder vers le point (tx, tz). */
-    private float yawTowards(double tx, double tz) {
-        return MathHelper.wrapDegrees((float)(Math.atan2(tz - getZ(), tx - getX()) * 180.0 / Math.PI) - 90.0f);
-    }
-
-    /** Rotation progressive (corps + tête) vers un point, en degrés par tick max. */
-    private void faceTowards(double tx, double tz, float maxStepDeg) {
-        double dx = tx - getX(), dz = tz - getZ();
-        if (dx * dx + dz * dz < 0.0001) return;
-        float targetYaw = yawTowards(tx, tz);
-        float current = getYaw();
-        float next = current + MathHelper.clamp(MathHelper.wrapDegrees(targetYaw - current), -maxStepDeg, maxStepDeg);
-        setYaw(next);
-        setBodyYaw(next);
-        setHeadYaw(next);
-        prevYaw = next;
-        prevBodyYaw = next;
-        prevHeadYaw = next;
-    }
-
-    private void endCharge() {
-        setAttackState(0); animTimer = 0; stoneThrown = false;
-        chargeHitApplied = false;
-        // Stoppe net la glissade : le dernier tick de charge vient de mettre une vitesse.
-        setVelocity(0, getVelocity().y, 0);
-        proceedCombo();
-    }
-
-    private void proceedCombo() {
-        comboStep++;
-        if (currentCombo != null && comboStep < currentCombo.length) {
-            comboTimer = 10;
-        } else {
-            currentCombo = null;
-            comboStep = 0;
-            comboTimer = 0;
-            nextAttackTime = age + postAttackCooldownTicks();
-            if (groundStone != null) { groundStone.discard(); groundStone = null; }
-            if (!throwTestMode) attackTarget = null;
-        }
-    }
-
-    private void endAttack(int as) {
-        setAttackState(0); animTimer = 0; stoneThrown = false;
-        setVelocity(0, getVelocity().y, 0);
-        if (currentCombo != null) {
-            proceedCombo();
-        } else {
-            nextAttackTime = age + postAttackCooldownTicks();
-            if (groundStone != null) { groundStone.discard(); groundStone = null; }
-            if (!throwTestMode) attackTarget = null;
-        }
-    }
-
-    private void startCombo(int[] combo) {
-        currentCombo = combo;
-        comboStep = 0;
-        comboTimer = 0;
-        startComboStep();
-    }
-
-    private void startComboStep() {
-        if (currentCombo == null || comboStep >= currentCombo.length) return;
-        setAttackState(currentCombo[comboStep]);
-        animTimer = 1;
-        getNavigation().stop();
+        combat.tick();
     }
 
     // ---------- BossHasCombos ----------
 
     @Override
     public CyclopsAttack[] pickCombo(LivingEntity target, double distSq) {
-        int[] codes;
-        if (distSq > 25.0 && distSq <= 144.0) {
-            codes = random.nextBoolean() ? COMBO_TC : COMBO_TH;
-        } else if (distSq > 9.0 && distSq <= 25.0) {
-            codes = COMBO_CH;
-        } else {
-            codes = random.nextBoolean() ? COMBO_TC : COMBO_TH;
-        }
-        CyclopsAttack[] out = new CyclopsAttack[codes.length];
-        for (int i = 0; i < codes.length; i++) {
-            out[i] = CyclopsAttack.fromCode(codes[i]);
-        }
-        return out;
+        return combat.pickCombo(target, distSq);
     }
 
-    /** Implémentation non utilisée : la combo est gérée dans tickCombat via comboTimer. */
+    /** Implémentation non utilisée : la combo est gérée dans tickCombat via CyclopsCombat. */
     @Override
     public void tickCombos() { /* géré par tickCombat */ }
-
-    /** Helper interne pour démarrer un combo à partir des codes legacy. */
-    private void startComboFromCodes(int[] combo) { startCombo(combo); }
 
     // ---------- BossHasWeakPoint (œil) ----------
 
     public void onEyeHit(boolean boosted) {
-        if (getWorld().isClient()) return;
-        if (getPhase() != BossPhase.COMBAT) return;
-        long now = age;
-        if (now - lastHiddenEyeTime < COOLDOWN_HIDDEN_EYE) return;
-        if (boosted) eyeHitBoosted = true;
-        int cs = getAttackState();
-        if (cs == 2 && animTimer >= 17) return;
-        if (cs == 3 && animTimer >= 15) return;
-        if (cs == 1 && animTimer >= 22) return;
-        if (cs == 5 && animTimer >= 10) return;
-        if (cs != 0) { setAttackState(0); animTimer = 0; }
-        lastHiddenEyeTime = now;
-        setAttackState(4); animTimer = 1; getNavigation().stop();
+        combat.onEyeHit(boosted);
     }
 
     @Override
@@ -527,11 +297,7 @@ public class OgreEntity extends BossEntity
 
     @Override
     protected float damageMultiplier(DamageSource source, float amount) {
-        if (eyeHitBoosted) {
-            eyeHitBoosted = false;
-            return 4.0f;
-        }
-        return 1.0f;
+        return combat.consumeDamageMultiplier();
     }
 
     @Override
@@ -573,25 +339,6 @@ public class OgreEntity extends BossEntity
     @Override
     public void onPostMortemHit(PlayerEntity attacker) {
         startDialogue(attacker);
-    }
-
-    // ---------- Effets de combat ----------
-
-    private void applyHeadbuttEffects() {
-        if (!(getWorld() instanceof ServerWorld sw)) return;
-        var box = getBoundingBox().expand(5.0);
-        for (var e : getWorld().getOtherEntities(this, box)) {
-            if (e instanceof PlayerEntity p && !p.isDead() && squaredDistanceTo(p) <= 25.0) {
-                p.damage(sw, getDamageSources().mobAttack(this), 4.0f);
-                double kx = p.getX() - getX(), kz = p.getZ() - getZ();
-                if (kx*kx + kz*kz > 0.01) { double len = Math.sqrt(kx*kx + kz*kz); p.setVelocity(p.getVelocity().add(kx/len*2.0, 0.5, kz/len*2.0)); p.velocityModified = true; }
-                p.addStatusEffect(new StatusEffectInstance(StatusEffects.NAUSEA, 30, 0, false, true, true));
-                p.addStatusEffect(new StatusEffectInstance(StatusEffects.BLINDNESS, 10, 0, false, true, true));
-            }
-        }
-        sw.playSound(null, getX(), getY(), getZ(), SoundEvents.ENTITY_GENERIC_EXPLODE, SoundCategory.HOSTILE, 2.0f, 0.5f);
-        sw.spawnParticles(ParticleTypes.EXPLOSION_EMITTER, getX(), getY()+1.5, getZ(), 1, 0.5, 0.5, 0.5, 0);
-        sw.spawnParticles(ParticleTypes.SNOWFLAKE, getX(), getY()+1.5, getZ(), 80, 3.0, 2.0, 3.0, 0.3);
     }
 
     // ---------- AI Goals ----------
@@ -760,11 +507,7 @@ public class OgreEntity extends BossEntity
         @Override
         public boolean canStart() {
             if (getPhase() != BossPhase.COMBAT) return false;
-            if (getAttackState() != 0) return false;
-            if (comboTimer > 0) return false;
-            if (currentCombo != null) return false;
-            if (throwTestMode) return false;
-            if (age < nextAttackTime) return false;
+            if (!combat.canStartAttack()) return false;
             LivingEntity t = OgreEntity.this.getTarget();
             if (t == null || !t.isAlive()) {
                 t = getWorld().getClosestPlayer(OgreEntity.this, 12.0);
@@ -776,18 +519,7 @@ public class OgreEntity extends BossEntity
         @Override
         public void start() {
             LivingEntity t = getTarget();
-            if (t == null) return;
-            attackTarget = t;
-            double dist = squaredDistanceTo(t);
-            int[] combo;
-            if (dist > 25.0 && dist <= 144.0) {
-                combo = random.nextBoolean() ? COMBO_TC : COMBO_TH;
-            } else if (dist > 9.0 && dist <= 25.0) {
-                combo = COMBO_CH;
-            } else {
-                combo = random.nextBoolean() ? COMBO_TC : COMBO_TH;
-            }
-            startComboFromCodes(combo);
+            if (t != null) combat.startAttack(t);
         }
 
         @Override public boolean shouldContinue() { return false; }
