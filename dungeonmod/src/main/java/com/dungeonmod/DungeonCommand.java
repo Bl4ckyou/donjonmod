@@ -98,6 +98,8 @@ public final class DungeonCommand {
                         FloatArgumentType.getFloat(ctx, "points")))))
             .then(literal("hub")
                 .executes(ctx -> placeHub(ctx.getSource())))
+            .then(literal("lobby")
+                .executes(ctx -> teleportToLobby(ctx.getSource())))
             .then(literal("aide")
                 .executes(ctx -> showHelp(ctx.getSource())))
         );
@@ -129,6 +131,7 @@ public final class DungeonCommand {
         source.sendFeedback(() -> Text.literal("§e/donjon etat §7— vie, nourriture, boost et dernière graine"), false);
         source.sendFeedback(() -> Text.literal("§e/donjon vie <points> §7— règle tes points de vie (max 10)"), false);
         source.sendFeedback(() -> Text.literal("§e/donjon hub §7— place la salle Centrale de test"), false);
+        source.sendFeedback(() -> Text.literal("§e/donjon lobby §7— retourne au lobby (overworld)"), false);
         return 1;
     }
 
@@ -165,10 +168,10 @@ public final class DungeonCommand {
         return 1;
     }
 
-    /** Utilise l'instance persistante Fantasy (la crée si besoin) et y génère le donjon. */
+    /** Supprime l'ancien donjon (multi inclus), ouvre une instance neuve et y génère le donjon. */
     private static boolean generateInFreshWorld(ServerCommandSource source, long seed, int maxRooms) {
+        DungeonWorldManager.resetForNewGeneration(source.getServer());
         ServerWorld world = DungeonWorldManager.getOrCreateDungeonWorld(source.getServer(), seed);
-        DungeonWorldManager.prepareForGeneration(world);
         BlockPos origin = DungeonWorldManager.defaultOrigin();
         return runGeneration(source, world, origin, maxRooms, seed);
     }
@@ -469,6 +472,13 @@ public final class DungeonCommand {
         source.sendFeedback(() -> Text.literal(String.format(Locale.ROOT,
             "§7Vie réglée à §e%.1f §7points (§e%.1f §7cœur%s§7).",
             clamped, clamped / 2.0f, clamped >= 2.0f ? "s" : "")), true);
+        return 1;
+    }
+
+    private static int teleportToLobby(ServerCommandSource source) {
+        ServerPlayerEntity player = requirePlayer(source);
+        if (player == null) return 0;
+        DungeonWorldManager.teleportPlayerToLobby(player);
         return 1;
     }
 

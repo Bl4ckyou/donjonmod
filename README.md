@@ -42,6 +42,7 @@ Toutes les commandes sont réservées aux opérateurs (niveau 2).
 | `/donjon etat` | Affiche vie, nourriture, boost de bière et dernière graine |
 | `/donjon vie <points>` | Règle les points de vie (max 10) |
 | `/donjon hub` | Place la salle Centrale de test |
+| `/donjon lobby` | Téléporte au lobby (spawn de l'overworld) et nettoie l'ancre |
 
 ## Génération des donjons
 
@@ -50,7 +51,7 @@ Toutes les commandes sont réservées aux opérateurs (niveau 2).
 - **P3** : la **salle Orc** est accrochée sur le chemin Bibliothèque → Hub, derrière une **PorteDonjon**.
 - **P4 / village gobelin** : le **Trône gobelin 1 → 2** est placé sur un cul-de-sac derrière un couloir droit du village.
 - `DungeonPlacer` orchestre la génération ; il s'appuie sur `DungeonLayoutMapper` (graphe → salles), `StructureLibrary` (plans `.nbt` de `src/main/resources/test_structures/`), `DungeonSpawns` (entités) et `DungeonPersistence` (sauvegarde disque). Les phases sont séparées dans `CavePhase`, `DungeonPhase`, `GreatZonePhase` et `UpperFloorPhase`.
-- Le donjon vit dans une **dimension persistante Fantasy** (`dungeonmod:dungeon`, générateur void) : elle survit aux redémarrages du serveur et n'est supprimée que lors d'une mort réelle dans le donjon (retour au spawn/lobby de l'overworld).
+- Le donjon vit dans une **dimension persistante Fantasy** (`dungeonmod:dungeon`, générateur void) : elle survit aux redémarrages du serveur et est supprimée lors d'une mort réelle dans le donjon ou d'une nouvelle génération (`/donjon generer`, `seed`, `regenerer`). Dans ce dernier cas, les joueurs encore dans l'ancien donjon sont renvoyés au lobby avant suppression.
 - `DungeonVisualizer` produit la visualisation HTML (`dungeon_viz.html`, régénérée à chaque génération).
 - En cas de layout invalide, l'algorithme réessaie avant de livrer un résultat ; `test_algo.py` vérifie la cohérence labels/adjacence, la connexité et les garanties de contenu.
 

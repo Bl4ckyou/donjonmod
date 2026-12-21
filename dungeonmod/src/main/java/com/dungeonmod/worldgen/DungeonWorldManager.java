@@ -6,6 +6,12 @@ import net.fabricmc.fabric.api.attachment.v1.AttachmentTarget;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.registry.RegistryKey;
+import net.minecraft.registry.RegistryKeys;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.text.Text;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.TeleportTarget;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.Identifier;
@@ -100,6 +106,38 @@ public final class DungeonWorldManager {
         }
         com.dungeonmod.loot.RoomRewardManager.clear(world);
         DungeonMod.clearDungeonRuntimeState();
+    }
+
+    /** Téléporte un joueur au spawn/lobby de l'overworld et nettoie son ancre de donjon. */
+    public static void teleportPlayerToLobby(ServerPlayerEntity player) {
+        if (player == null || player.getServer() == null) return;
+        ServerWorld overworld = player.getServer().getOverworld();
+        BlockPos spawn = overworld.getSpawnPos();
+        float angle = overworld.getSpawnAngle();
+        player.teleportTo(new TeleportTarget(overworld,
+            new Vec3d(spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5),
+            Vec3d.ZERO, angle, 0.0f, TeleportTarget.NO_OP));
+        var state = com.dungeonmod.gameplay.PlayerModState.of(player);
+        state.anchorSpawn = null;
+        player.setSpawnPoint(RegistryKey.of(RegistryKeys.WORLD, overworld.getRegistryKey().getValue()),
+            spawn, angle, true, false);
+        player.sendMessage(Text.literal("§7Retour au lobby."), false);
+    }
+
+    /**
+     * Avant une nouvelle génération : vide l'ancien donjon et tous les joueurs
+     * qui s'y trouvent (surtout utile en multi), puis supprime la dimension.
+     */
+    public static void resetForNewGeneration(MinecraftServer server) {
+        ServerWorld current = getCurrentDungeonWorld(server);
+        if (current != null) {
+            for (ServerPlayerEntity player : new java.util.ArrayList<>(current.getPlayers())) {
+                teleportPlayerToLobby(player);
+            }
+        }
+        if (state(server).handle != null || DungeonPlacer.hasGeneratedDungeon()) {
+            endRun(server);
+        }
     }
 
     /** Fin de run : supprime la dimension et remet le donjon à l'état inactif. */
