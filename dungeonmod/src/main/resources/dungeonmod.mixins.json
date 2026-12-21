@@ -80,6 +80,7 @@
     "RecipeBookMixin",
     "KeyboardInputMixin",
     "MerchantScreenMixin",
-    "MinecraftClientMixin"
+    "MinecraftClientMixin",
+    "MusicTrackerMixin"
   ]
 }

@@ -5,6 +5,7 @@ import com.dungeonmod.entity.BarmanEntity;
 import com.dungeonmod.entity.GoblinMinibossEntity;
 import com.dungeonmod.entity.OgreEntity;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.client.sound.SoundInstance;
 import net.minecraft.entity.Entity;
@@ -46,11 +47,28 @@ public final class MusicController {
     private static final int BETWEEN_TRACKS_DELAY = 100;
     private static final double BOSS_RANGE = 40.0;
 
+    private static final Map<Identifier, String> TITLES = new java.util.HashMap<>();
+    static {
+        TITLES.put(track("tavern_teller"), "Teller of the Tales");
+        TITLES.put(track("tavern_village"), "Village Consort");
+        TITLES.put(track("tavern_luth"), "Suonatore di Liuto");
+        TITLES.put(track("explore_sovereign"), "Sovereign");
+        TITLES.put(track("explore_lost_time"), "Lost Time");
+        TITLES.put(track("explore_deeper"), "Touching Moments Three - Deeper");
+        TITLES.put(track("dark_ossuary_begin"), "Ossuary 1 - A Beginning");
+        TITLES.put(track("dark_ossuary_rest"), "Ossuary 5 - Rest");
+        TITLES.put(track("dark_shadowlands"), "Shadowlands 1 - Horizon");
+        TITLES.put(track("boss_clash"), "Clash Defiant");
+        TITLES.put(track("boss_volatile"), "Volatile Reaction");
+        TITLES.put(track("boss_descent"), "The Descent");
+    }
+
     private static final Map<Zone, List<Identifier>> ORDER = new EnumMap<>(Zone.class);
     private static final Map<Zone, Integer> CURSOR = new EnumMap<>(Zone.class);
     private static final Random RNG = new Random();
 
     private static SoundInstance current;
+    private static String currentTitle;
     private static Zone currentZone;
     private static Zone candidateZone;
     private static int candidateChecks;
@@ -59,6 +77,34 @@ public final class MusicController {
 
     private static Identifier track(String name) {
         return Identifier.of(DungeonMod.MOD_ID, "music." + name);
+    }
+
+    /** Enregistre le tick + l'overlay HUD (piste en cours en haut à droite). */
+    public static void init() {
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(MusicController::tick);
+        HudLayers.registerOnTop("music", MusicController::renderHud);
+    }
+
+    /** Vrai quand le mod gère la musique : utilisé pour bloquer le MusicTracker vanilla. */
+    public static boolean isSuppressingVanilla() {
+        return currentZone != null || current != null;
+    }
+
+    private static void renderHud(DrawContext context) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.player == null || client.options.hudHidden || currentTitle == null) return;
+        String label = "\u266a " + currentTitle;
+        var renderer = client.textRenderer;
+        int sw = client.getWindow().getScaledWidth();
+        int textW = renderer.getWidth(label);
+        int boxW = textW + 10;
+        int boxH = 15;
+        int x = sw - boxW - 6;
+        int y = 6;
+        context.fill(x, y, x + boxW, y + boxH, 0x99000000);
+        context.fill(x, y, x + boxW, y + 1, 0x66FFFFFF);
+        context.fill(x, y + boxH - 1, x + boxW, y + boxH, 0x66FFFFFF);
+        context.drawText(renderer, label, x + 5, y + 4, 0xFFFFFFFF, true);
     }
 
     public static void tick(MinecraftClient client) {
@@ -100,6 +146,7 @@ public final class MusicController {
 
         if (current != null && !client.getSoundManager().isPlaying(current)) {
             current = null;
+            currentTitle = null;
             delayTicks = BETWEEN_TRACKS_DELAY;
         }
 
@@ -152,8 +199,12 @@ public final class MusicController {
         }
         CURSOR.put(zone, index + 1);
 
-        SoundEvent event = SoundEvent.of(order.get(index));
+        Identifier id = order.get(index);
+        // Coupe une éventuelle musique vanilla avant de lancer la nôtre.
+        client.getMusicTracker().stop();
+        SoundEvent event = SoundEvent.of(id);
         current = PositionedSoundInstance.music(event);
+        currentTitle = TITLES.getOrDefault(id, id.getPath());
         client.getSoundManager().play(current);
     }
 
@@ -162,12 +213,14 @@ public final class MusicController {
             client.getSoundManager().stop(current);
             current = null;
         }
+        currentTitle = null;
     }
 
     public static void stop() {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client != null) stopSound(client);
         current = null;
+        currentTitle = null;
         currentZone = null;
         candidateZone = null;
         candidateChecks = 0;

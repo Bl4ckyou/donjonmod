@@ -31,8 +31,7 @@ import net.minecraft.client.gui.screen.ingame.HandledScreens;
 public class DungeonModClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
-        MusicController.stop();
-        ClientTickEvents.END_CLIENT_TICK.register(MusicController::tick);
+        MusicController.init();
         HandledScreens.register(ModScreenHandlers.SAC_SCREEN_HANDLER, SacScreen::new);
         HandledScreens.register(ModScreenHandlers.SHOP_SCREEN_HANDLER, ShopScreen::new);
         EntityRendererRegistry.register(BoomerangEntity.BOOMERANG_TYPE, BoomerangEntityRenderer::new);

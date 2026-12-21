@@ -62,7 +62,7 @@ Toutes les commandes sont réservées aux opérateurs (niveau 2).
 
 ## Musique
 
-Les musiques d'ambiance sont diffusées côté client en OGG Vorbis (44,1 kHz, `stream: true`) et changent automatiquement selon la zone :
+Les musiques d'ambiance sont diffusées côté client en OGG Vorbis (44,1 kHz, `stream: true`) et changent automatiquement selon la zone. Un petit encadré en haut à droite affiche le titre en cours, et le `MusicTracker` vanilla est bloqué pendant que le mod gère la musique pour éviter toute superposition :
 - **Lobby / taverne** (overworld ou près de Mira) : *Teller of the Tales*, *Village Consort*, *Suonatore di Liuto*.
 - **Exploration** (donjon éclairé) : *Sovereign*, *Lost Time*, *Touching Moments Three - Deeper*.
 - **Grotte / crypte sombre** (lumière ≤ 4) : *Ossuary 1 - A Beginning*, *Ossuary 5 - Rest*, *Shadowlands 1 - Horizon*.
