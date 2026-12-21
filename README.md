@@ -68,7 +68,8 @@ Toutes les commandes sont réservées aux opérateurs (niveau 2).
         │   ├── DungeonMod · ModItems · DungeonCommand · DungeonModClient
         │   ├── worldgen/              # algorithme + placement du donjon (.nbt)
         │   ├── entity/ + entity/boss/ # mobs, PNJ, boss et leurs capacités
-        │   ├── item/                  # items custom et logique des armes/armures
+        │   ├── item/                  # items custom, registre + logique armes/armures
+        │   ├── gameplay/              # effets d'items/armures par tick (PlayerEffects)
         │   ├── loot/                  # tables de loot et récompenses de salle
         │   ├── shop/                  # offres de vente des PNJ
         │   ├── client/                # HUD, caméra, dialogues, rendu (client/render)

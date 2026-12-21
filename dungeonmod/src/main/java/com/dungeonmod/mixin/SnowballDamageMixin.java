@@ -1,6 +1,5 @@
 package com.dungeonmod.mixin;
 
-import com.dungeonmod.DungeonMod;
 import com.dungeonmod.item.BeerStrengthData;
 import com.dungeonmod.item.FlecheComboData;
 import net.minecraft.entity.Entity;
@@ -38,7 +37,7 @@ public class SnowballDamageMixin {
         } else if (name.contains("Os")) {
             target.damage(sw, owner.getDamageSources().thrown(snowball, owner), 5.0f);
             target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 40, 255, false, true, true));
-            DungeonMod.stunnedEntities.add(target.getUuid());
+            com.dungeonmod.gameplay.PlayerEffects.stunnedEntities.add(target.getUuid());
         } else if (name.contains("Torche")) {
             float mult = 1.0f;
             if (owner instanceof PlayerEntity p) mult = BeerStrengthData.getMultiplier(p);

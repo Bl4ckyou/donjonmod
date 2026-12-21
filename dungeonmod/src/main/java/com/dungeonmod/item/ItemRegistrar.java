@@ -1,0 +1,141 @@
+package com.dungeonmod.item;
+
+import net.minecraft.component.type.AttributeModifierSlot;
+import net.minecraft.component.type.AttributeModifiersComponent;
+import net.minecraft.entity.attribute.EntityAttributeModifier;
+import net.minecraft.entity.attribute.EntityAttributes;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.Identifier;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
+
+/** Registre interne des items custom et fabrique des définitions. */
+public abstract class ItemRegistrar {
+
+    private static final Map<String, CustomItem> ITEMS = new LinkedHashMap<>();
+
+    static {
+        Consumables.registerConsommables();
+        SacItems.registerSac();
+        MiscItems.registerObjetsDivers();
+        MiscItems.registerOeufs();
+        ArmorItems.registerArmures();
+        WeaponItems.registerArmes();
+        WandItems.registerBaguettes();
+    }
+
+    protected static void register(String id, String displayName, Item vanillaItem, String... lore) {
+        putItem(new CustomItem(id, displayName, vanillaItem, null, lore));
+    }
+
+    protected static void register(String id, String displayName, Item vanillaItem,
+                                   Consumer<ItemStack> modifier, String... lore) {
+        putItem(new CustomItem(id, displayName, vanillaItem, modifier, lore));
+    }
+
+    protected static void putItem(CustomItem item) {
+        if (ITEMS.containsKey(item.id)) {
+            throw new IllegalStateException("Item custom dupliqué : " + item.id);
+        }
+        ITEMS.put(item.id, item);
+    }
+
+    public static CustomItem get(String id) {
+        return ITEMS.get(id);
+    }
+
+    public static boolean matches(String id, ItemStack stack) {
+        CustomItem item = ITEMS.get(id);
+        return item != null && item.matches(stack);
+    }
+
+    public static Collection<String> getIds() {
+        return ITEMS.keySet();
+    }
+
+    public static List<CustomItem> getAll() {
+        return new ArrayList<>(ITEMS.values());
+    }
+
+    static class AttrBuilder {
+        private final AttributeModifiersComponent.Builder builder = AttributeModifiersComponent.builder();
+
+        AttrBuilder damage(String identifierPath, double value) {
+            builder.add(EntityAttributes.ATTACK_DAMAGE,
+                new EntityAttributeModifier(Identifier.of("dungeonmod", identifierPath), value, EntityAttributeModifier.Operation.ADD_VALUE),
+                AttributeModifierSlot.MAINHAND);
+            return this;
+        }
+
+        AttrBuilder speed(String identifierPath, double value) {
+            builder.add(EntityAttributes.ATTACK_SPEED,
+                new EntityAttributeModifier(Identifier.of("dungeonmod", identifierPath), value, EntityAttributeModifier.Operation.ADD_VALUE),
+                AttributeModifierSlot.MAINHAND);
+            return this;
+        }
+
+        AttrBuilder range(String identifierPath, double value) {
+            builder.add(EntityAttributes.ENTITY_INTERACTION_RANGE,
+                new EntityAttributeModifier(Identifier.of("dungeonmod", identifierPath), value, EntityAttributeModifier.Operation.ADD_VALUE),
+                AttributeModifierSlot.MAINHAND);
+            return this;
+        }
+
+        AttrBuilder armor(String identifierPath, double value, AttributeModifierSlot slot) {
+            builder.add(EntityAttributes.ARMOR,
+                new EntityAttributeModifier(Identifier.of("dungeonmod", identifierPath), value, EntityAttributeModifier.Operation.ADD_VALUE),
+                slot);
+            return this;
+        }
+
+        AttrBuilder speedMult(String identifierPath, double value, AttributeModifierSlot slot) {
+            builder.add(EntityAttributes.MOVEMENT_SPEED,
+                new EntityAttributeModifier(Identifier.of("dungeonmod", identifierPath), value, EntityAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL),
+                slot);
+            return this;
+        }
+
+        AttrBuilder jumpMult(String identifierPath, double value, AttributeModifierSlot slot) {
+            builder.add(EntityAttributes.JUMP_STRENGTH,
+                new EntityAttributeModifier(Identifier.of("dungeonmod", identifierPath), value, EntityAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL),
+                slot);
+            return this;
+        }
+
+        AttrBuilder knockback(String identifierPath, double value, AttributeModifierSlot slot) {
+            builder.add(EntityAttributes.KNOCKBACK_RESISTANCE,
+                new EntityAttributeModifier(Identifier.of("dungeonmod", identifierPath), value, EntityAttributeModifier.Operation.ADD_VALUE),
+                slot);
+            return this;
+        }
+
+        AttrBuilder fallDamageMult(String identifierPath, double value, AttributeModifierSlot slot) {
+            builder.add(EntityAttributes.FALL_DAMAGE_MULTIPLIER,
+                new EntityAttributeModifier(Identifier.of("dungeonmod", identifierPath), value, EntityAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL),
+                slot);
+            return this;
+        }
+
+        AttrBuilder attackPercent(String identifierPath, double value, AttributeModifierSlot slot) {
+            builder.add(EntityAttributes.ATTACK_DAMAGE,
+                new EntityAttributeModifier(Identifier.of("dungeonmod", identifierPath), value, EntityAttributeModifier.Operation.ADD_MULTIPLIED_BASE),
+                slot);
+            return this;
+        }
+
+        AttributeModifiersComponent build() {
+            return builder.build().withShowInTooltip(false);
+        }
+
+        /** build() sans withShowInTooltip(false), pour les cas (rares) où l'original ne le posait pas. */
+        AttributeModifiersComponent buildVisible() {
+            return builder.build();
+        }
+    }
+}

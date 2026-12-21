@@ -29,9 +29,9 @@ public class ThrownItemChargeMixin {
 
     private static boolean isThrowable(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return false;
-        return com.dungeonmod.DungeonMod.isBaton(stack)
-            || com.dungeonmod.DungeonMod.isCaillou(stack)
-            || com.dungeonmod.DungeonMod.isOs(stack)
+        return com.dungeonmod.gameplay.PlayerEffects.isBaton(stack)
+            || com.dungeonmod.gameplay.PlayerEffects.isCaillou(stack)
+            || com.dungeonmod.gameplay.PlayerEffects.isOs(stack)
             || com.dungeonmod.item.TorcheHelper.isTorche(stack);
     }
 
@@ -65,7 +65,7 @@ public class ThrownItemChargeMixin {
         if (usedTicks < CHARGE_TICKS) { cir.setReturnValue(false); return; }
         // Charge complète → lancer
         if (!world.isClient() && user instanceof ServerPlayerEntity sp) {
-            if (com.dungeonmod.DungeonMod.canThrow(sp)
+            if (com.dungeonmod.gameplay.PlayerEffects.canThrow(sp)
                     && !com.dungeonmod.item.CraftingHelper.wasJustCrafted(sp)) {
                 var snowball = new net.minecraft.entity.projectile.thrown.SnowballEntity(world, sp, stack);
                 snowball.setVelocity(sp, sp.getPitch(), sp.getYaw(), 0.0f, 1.5f, 0.0f);

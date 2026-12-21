@@ -1,6 +1,5 @@
 package com.dungeonmod.mixin;
 
-import com.dungeonmod.DungeonMod;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.player.PlayerEntity;
@@ -23,7 +22,7 @@ public class LivingEntityDamageMixin {
     private void onDamage(ServerWorld world, DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
         ServerPlayerEntity player = (ServerPlayerEntity) (Object) this;
 
-        if (DungeonMod.isHunterProne(player)) {
+        if (com.dungeonmod.gameplay.PlayerEffects.isHunterProne(player)) {
             cir.setReturnValue(false);
             return;
         }

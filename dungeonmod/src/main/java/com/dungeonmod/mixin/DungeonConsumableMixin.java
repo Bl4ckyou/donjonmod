@@ -1,6 +1,5 @@
 package com.dungeonmod.mixin;
 
-import com.dungeonmod.DungeonMod;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
@@ -31,15 +30,15 @@ public class DungeonConsumableMixin {
     private static final int VANILLA_CONSUME_TICKS = 32;
 
     private static boolean isModFood(ItemStack stack) {
-        return DungeonMod.isApple(stack)
-            || DungeonMod.isPotato(stack)
-            || DungeonMod.isSteak(stack)
-            || DungeonMod.isGoblinMeat(stack);
+        return com.dungeonmod.gameplay.PlayerEffects.isApple(stack)
+            || com.dungeonmod.gameplay.PlayerEffects.isPotato(stack)
+            || com.dungeonmod.gameplay.PlayerEffects.isSteak(stack)
+            || com.dungeonmod.gameplay.PlayerEffects.isGoblinMeat(stack);
     }
 
     private static boolean isModDrink(ItemStack stack) {
-        return DungeonMod.isBiere(stack)
-            || (DungeonMod.isFlask(stack) && DungeonMod.isBlessedFlask(stack));
+        return com.dungeonmod.gameplay.PlayerEffects.isBiere(stack)
+            || (com.dungeonmod.gameplay.PlayerEffects.isFlask(stack) && com.dungeonmod.gameplay.PlayerEffects.isBlessedFlask(stack));
     }
 
     private static boolean isModConsumable(ItemStack stack) {
@@ -49,7 +48,7 @@ public class DungeonConsumableMixin {
     @Inject(method = "getMaxUseTime", at = @At("HEAD"), cancellable = true)
     private void dungeonmod$consumeTime(ItemStack stack, LivingEntity entity, CallbackInfoReturnable<Integer> cir) {
         if (!isModConsumable(stack)) return;
-        if (entity instanceof PlayerEntity player && DungeonMod.hasGloutonChestplate(player)) {
+        if (entity instanceof PlayerEntity player && com.dungeonmod.gameplay.PlayerEffects.hasGloutonChestplate(player)) {
             cir.setReturnValue(1); // instantané
         } else {
             cir.setReturnValue(VANILLA_CONSUME_TICKS);
@@ -84,27 +83,27 @@ public class DungeonConsumableMixin {
             return;
         }
 
-        boolean glouton = DungeonMod.hasGloutonChestplate(player);
+        boolean glouton = com.dungeonmod.gameplay.PlayerEffects.hasGloutonChestplate(player);
         float healMult = glouton ? 2.0f : 1.0f;
         int durationMult = glouton ? 2 : 1;
 
-        if (DungeonMod.isApple(stack)) {
+        if (com.dungeonmod.gameplay.PlayerEffects.isApple(stack)) {
             player.heal(1.0f * healMult);
             consumeOne(player, stack, cir, null);
             return;
         }
-        if (DungeonMod.isPotato(stack)) {
+        if (com.dungeonmod.gameplay.PlayerEffects.isPotato(stack)) {
             player.heal(2.0f * healMult);
             player.addStatusEffect(new StatusEffectInstance(StatusEffects.NAUSEA, 200, 0, false, false));
             consumeOne(player, stack, cir, null);
             return;
         }
-        if (DungeonMod.isSteak(stack)) {
+        if (com.dungeonmod.gameplay.PlayerEffects.isSteak(stack)) {
             player.heal(6.0f * healMult);
             consumeOne(player, stack, cir, null);
             return;
         }
-        if (DungeonMod.isGoblinMeat(stack)) {
+        if (com.dungeonmod.gameplay.PlayerEffects.isGoblinMeat(stack)) {
             // crue = 2 cœurs (4 HP), cuite = 5 cœurs (10 HP)
             boolean cooked = stack.isOf(Items.COOKED_BEEF)
                 || (stack.contains(DataComponentTypes.CUSTOM_NAME)
@@ -113,7 +112,7 @@ public class DungeonConsumableMixin {
             consumeOne(player, stack, cir, null);
             return;
         }
-        if (DungeonMod.isBiere(stack)) {
+        if (com.dungeonmod.gameplay.PlayerEffects.isBiere(stack)) {
             if (stack.isOf(Items.POTION)) {
                 // Bière périmée : nausée inchangée, boost force × durée si glouton
                 player.addStatusEffect(new StatusEffectInstance(StatusEffects.NAUSEA, 400, 0, false, false));
@@ -125,14 +124,14 @@ public class DungeonConsumableMixin {
             consumeOne(player, stack, cir, chope);
             return;
         }
-        if (DungeonMod.isFlask(stack) && DungeonMod.isBlessedFlask(stack)) {
+        if (com.dungeonmod.gameplay.PlayerEffects.isFlask(stack) && com.dungeonmod.gameplay.PlayerEffects.isBlessedFlask(stack)) {
             // 8 s → 16 s avec glouton. Chaque fiole est une instance independante :
             // elle ajoute sa propre expiration a la liste du joueur.
             long durationMs = 8000L * durationMult;
-            DungeonMod.holyWaterTimers.computeIfAbsent(player.getUuid(), k -> new java.util.ArrayList<>())
+            com.dungeonmod.gameplay.PlayerEffects.holyWaterTimers.computeIfAbsent(player.getUuid(), k -> new java.util.ArrayList<>())
                 .add(System.currentTimeMillis() + durationMs);
             // Remplace par fiole vide
-            ItemStack empty = DungeonMod.createFlask();
+            ItemStack empty = com.dungeonmod.gameplay.PlayerEffects.createFlask();
             if (!player.isCreative()) {
                 cir.setReturnValue(empty);
             } else {

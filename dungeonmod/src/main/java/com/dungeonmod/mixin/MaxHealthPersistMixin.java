@@ -18,7 +18,7 @@ public class MaxHealthPersistMixin {
         if (attr != null) {
             nbt.putDouble("dungeonmod_max_health", attr.getBaseValue());
         }
-        nbt.putBoolean("dungeonmod_in_dungeon", com.dungeonmod.DungeonMod.getHealthSet().contains(player.getUuid()));
+        nbt.putBoolean("dungeonmod_in_dungeon", com.dungeonmod.gameplay.PlayerEffects.getHealthSet().contains(player.getUuid()));
     }
 
     @Inject(method = "readCustomDataFromNbt", at = @At("TAIL"))
@@ -31,7 +31,7 @@ public class MaxHealthPersistMixin {
         }
         // Restaurer l'état dans le donjon pour éviter le reset à la reconnexion
         if (nbt.getBoolean("dungeonmod_in_dungeon")) {
-            com.dungeonmod.DungeonMod.getHealthSet().add(player.getUuid());
+            com.dungeonmod.gameplay.PlayerEffects.getHealthSet().add(player.getUuid());
         }
     }
 }

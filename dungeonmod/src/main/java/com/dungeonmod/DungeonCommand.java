@@ -398,7 +398,7 @@ public final class DungeonCommand {
         ServerPlayerEntity player = requirePlayer(source);
         if (player == null) return 0;
 
-        ModItems.CustomItem item = ModItems.get(itemId.toLowerCase(Locale.ROOT));
+        com.dungeonmod.item.CustomItem item = ModItems.get(itemId.toLowerCase(Locale.ROOT));
         if (item == null) {
             source.sendError(Text.literal("§cItem inconnu : " + itemId + ". Utilise la tabulation pour voir les ids."));
             return 0;

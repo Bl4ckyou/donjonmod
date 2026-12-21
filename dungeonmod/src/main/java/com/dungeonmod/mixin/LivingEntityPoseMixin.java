@@ -1,6 +1,5 @@
 package com.dungeonmod.mixin;
 
-import com.dungeonmod.DungeonMod;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityPose;
 import net.minecraft.entity.player.PlayerEntity;
@@ -36,13 +35,13 @@ public class LivingEntityPoseMixin {
         if (!player.isSneaking()) {
             // Set cooldown ONLY if was actually prone (was camouflaged)
             if (Boolean.TRUE.equals(wasProne.remove(uuid))) {
-                DungeonMod.hunterCooldown.put(uuid, System.currentTimeMillis());
+                com.dungeonmod.gameplay.PlayerEffects.hunterCooldown.put(uuid, System.currentTimeMillis());
             }
             return;
         }
 
         // Check cooldown
-        Long start = DungeonMod.hunterCooldown.get(uuid);
+        Long start = com.dungeonmod.gameplay.PlayerEffects.hunterCooldown.get(uuid);
         if (start != null && System.currentTimeMillis() - start < 2000) {
             wasProne.remove(uuid);
             return;

@@ -1,6 +1,5 @@
 package com.dungeonmod.mixin;
 
-import com.dungeonmod.DungeonMod;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.nbt.NbtCompound;
 import org.spongepowered.asm.mixin.Mixin;
@@ -14,7 +13,7 @@ public class TetralameHealthMixin {
     @Inject(method = "writeCustomDataToNbt", at = @At("TAIL"))
     private void onWriteNbt(NbtCompound nbt, CallbackInfo ci) {
         PlayerEntity player = (PlayerEntity)(Object)this;
-        Double saved = DungeonMod.tetralameSavedHealth.get(player.getUuid());
+        Double saved = com.dungeonmod.gameplay.PlayerEffects.tetralameSavedHealth.get(player.getUuid());
         if (saved != null) {
             nbt.putDouble("dungeonmod_tetralame_health", saved);
         }
@@ -25,7 +24,7 @@ public class TetralameHealthMixin {
         if (nbt.contains("dungeonmod_tetralame_health")) {
             PlayerEntity player = (PlayerEntity)(Object)this;
             double saved = nbt.getDouble("dungeonmod_tetralame_health");
-            DungeonMod.tetralameSavedHealth.put(player.getUuid(), saved);
+            com.dungeonmod.gameplay.PlayerEffects.tetralameSavedHealth.put(player.getUuid(), saved);
         }
     }
 }
