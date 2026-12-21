@@ -224,11 +224,12 @@ public class OgreEntity extends BossEntity
         }
 
         if (animTimer == 0) {
-            // Entre deux attaques / pendant une pause de combo : regarde doucement le joueur
-            // au lieu de rester figé puis de pivoter d'un coup au début de l'attaque suivante.
+            // Ne force l'orientation vers le joueur que lorsque le boss est immobile ou
+            // prépare un combo : sinon il glisserait de travers pendant qu'il marche.
             LivingEntity threat = currentThreat();
-            if (threat != null) {
-                faceTowards(threat.getX(), threat.getZ(), comboTimer > 0 ? 16.0f : 7.0f);
+            boolean stationary = getVelocity().horizontalLengthSquared() < 0.0004;
+            if (threat != null && (stationary || comboTimer > 0 || attackTarget != null)) {
+                faceTowards(threat.getX(), threat.getZ(), comboTimer > 0 ? 18.0f : 10.0f);
             }
         }
 
@@ -249,7 +250,7 @@ public class OgreEntity extends BossEntity
                 default -> false;
             };
             if (canTurn && threat != null) {
-                faceTowards(threat.getX(), threat.getZ(), as == 5 ? 24.0f : 12.0f);
+                faceTowards(threat.getX(), threat.getZ(), as == 5 ? 24.0f : 18.0f);
             } else if (as == 5 && animTimer >= 10) {
                 setBodyYaw(chargeYaw); setHeadYaw(chargeYaw); setYaw(chargeYaw);
                 prevBodyYaw = chargeYaw; prevHeadYaw = chargeYaw; prevYaw = chargeYaw;
@@ -362,6 +363,8 @@ public class OgreEntity extends BossEntity
     private void endCharge() {
         setAttackState(0); animTimer = 0; stoneThrown = false;
         chargeHitApplied = false;
+        // Stoppe net la glissade : le dernier tick de charge vient de mettre une vitesse.
+        setVelocity(0, getVelocity().y, 0);
         proceedCombo();
     }
 
@@ -381,6 +384,7 @@ public class OgreEntity extends BossEntity
 
     private void endAttack(int as) {
         setAttackState(0); animTimer = 0; stoneThrown = false;
+        setVelocity(0, getVelocity().y, 0);
         if (currentCombo != null) {
             proceedCombo();
         } else {
