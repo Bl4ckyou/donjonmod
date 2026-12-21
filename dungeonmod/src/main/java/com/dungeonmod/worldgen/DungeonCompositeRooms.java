@@ -42,23 +42,23 @@ final class DungeonCompositeRooms {
 
     /**
      * Camp central (P2) : 4 salles en carre 2x2 dans le meme ordre que la taverne
-     * (chemin 1 -> 2 -> 3 -> 4) ; entree par CC4 et 2 sorties depuis CC2 et CC3
-     * vers la branche campement/P3 et la branche intendant.
+     * et le campement (chemin 1 -> 2 -> 3 -> 4). CC1 est l'entree depuis P2,
+     * et les 2 sorties partent de CC2 et CC3 vers les suites de P2.
      */
     static final Spec CAMP_CENTRAL = Spec.builder()
             .name("CAMP_CENTRAL")
             .entry(0, 0)
-            .label(0, 0, RoomType.CAMP_CENTRAL_4)
-            .label(0, 1, RoomType.CAMP_CENTRAL_3)
-            .label(1, 1, RoomType.CAMP_CENTRAL_2)
-            .label(1, 0, RoomType.CAMP_CENTRAL_1)
-            .edge(0, 0, 0, 1)   // 4 -> 3
-            .edge(0, 1, 1, 1)   // 3 -> 2
-            .edge(1, 1, 1, 0)   // 2 -> 1
-            .exit(1, 2)         // sortie depuis CC2
-            .exit(-1, 1)        // sortie depuis CC3
-            .edge(1, 1, 1, 2)
-            .edge(0, 1, -1, 1)
+            .label(0, 0, RoomType.CAMP_CENTRAL_1)
+            .label(0, -1, RoomType.CAMP_CENTRAL_2)
+            .label(1, -1, RoomType.CAMP_CENTRAL_3)
+            .label(1, 0, RoomType.CAMP_CENTRAL_4)
+            .edge(0, 0, 0, -1)   // 1 -> 2
+            .edge(0, -1, 1, -1)  // 2 -> 3
+            .edge(1, -1, 1, 0)   // 3 -> 4
+            .exit(0, -2)         // sortie depuis CC2
+            .exit(2, -1)         // sortie depuis CC3
+            .edge(0, -1, 0, -2)
+            .edge(1, -1, 2, -1)
             .build();
 
     /** Branche intendant : Int1 -> Int2 (virage) -> Int3 (cul-de-sac). */
