@@ -9,6 +9,7 @@ import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 
 import java.util.ArrayList;
@@ -79,6 +80,7 @@ public class DungeonPlacer {
     static boolean hasGenerated = false;
     static int lastDepartX, lastDepartZ, lastOriginY;
     static int lastOriginX, lastOriginZ;
+    static Identifier lastWorldKey = null;
 
     // ===================== Getters =====================
     public static long getLastSeed() { return lastSeed; }
@@ -87,6 +89,7 @@ public class DungeonPlacer {
     public static int getLastDepartX() { return lastDepartX; }
     public static int getLastDepartZ() { return lastDepartZ; }
     public static int getLastOriginY() { return lastOriginY; }
+    public static Identifier getLastWorldKey() { return lastWorldKey; }
     public static boolean hasGeneratedDungeon() { return hasGenerated; }
     public static int getStructSizeX() { return StructureLibrary.getStructSizeX(); }
     public static int getStructSizeZ() { return StructureLibrary.getStructSizeZ(); }
@@ -153,6 +156,7 @@ public class DungeonPlacer {
         resetGenerationState();
 
         lastOriginX = ox; lastOriginZ = oz; lastDepartX = 0; lastDepartZ = 0; lastOriginY = oy;
+        lastWorldKey = world.getRegistryKey().getValue();
 
         for (RoomCell rc : cells) {
             int wy = oy + rc.level * DungeonGenerator.LEVEL_HEIGHT;

@@ -36,6 +36,9 @@ final class DungeonPersistence {
             root.putInt("originZ", DungeonPlacer.lastOriginZ);
             root.putInt("departX", DungeonPlacer.lastDepartX);
             root.putInt("departZ", DungeonPlacer.lastDepartZ);
+            if (DungeonPlacer.lastWorldKey != null) {
+                root.putString("worldKey", DungeonPlacer.lastWorldKey.toString());
+            }
 
             NbtList rooms = new NbtList();
             for (SpecialRoomEntry sr : DungeonPlacer.lastSpecialRooms) {
@@ -118,6 +121,9 @@ final class DungeonPersistence {
             DungeonPlacer.lastOriginZ = root.getInt("originZ");
             DungeonPlacer.lastDepartX = root.getInt("departX");
             DungeonPlacer.lastDepartZ = root.getInt("departZ");
+            DungeonPlacer.lastWorldKey = root.contains("worldKey")
+                ? Identifier.of(root.getString("worldKey"))
+                : Identifier.of("minecraft", "overworld");
 
             DungeonPlacer.lastSpecialRooms.clear();
             DungeonPlacer.lastBib2Positions.clear();

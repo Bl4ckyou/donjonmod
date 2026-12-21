@@ -19,6 +19,7 @@ Scripts pratiques à la racine de `dungeonmod/` :
 | `run_client.py` | Raccourci vers `gradlew runClient` |
 | `clean_build.py` | Lance un `clean build` complet |
 | `ouvrir_donjon.py [seed]` | Génère `dungeon_viz.html` et valide la structure |
+| `run_server.py` | Lance le serveur dédié de test |
 | `test_algo.py [n]` | Harnais de régression de la génération (100 % attendu) |
 | `check_nbt.py` | Vérifie les ports violet/blanc de quelques structures |
 
@@ -43,6 +44,7 @@ Toutes les commandes sont réservées aux opérateurs (niveau 2).
 
 - `com.dungeonmod.worldgen` contient la logique pure de génération : 4 phases enchaînées (grotte, donjon, grande zone, étage P4), sans cycles.
 - `DungeonPlacer` orchestre la génération ; il s'appuie sur `DungeonLayoutMapper` (graphe → salles), `StructureLibrary` (plans `.nbt` de `src/main/resources/test_structures/`), `DungeonSpawns` (entités) et `DungeonPersistence` (sauvegarde disque). Les phases sont séparées dans `CavePhase`, `DungeonPhase`, `GreatZonePhase` et `UpperFloorPhase`.
+- Chaque génération ouvre une **dimension temporaire vide** via Fantasy (`dungeonmod:dungeon_*`, générateur void) : le donjon est isolé de l'overworld, et une nouvelle génération remplace l'instance précédente.
 - `DungeonVisualizer` produit la visualisation HTML (`dungeon_viz.html`, régénérée à chaque génération).
 - En cas de layout invalide, l'algorithme réessaie avant de livrer un résultat ; `test_algo.py` vérifie la cohérence labels/adjacence, la connexité et les garanties de contenu.
 

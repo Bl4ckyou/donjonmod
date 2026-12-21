@@ -210,12 +210,16 @@ public class DungeonMod implements ModInitializer {
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             com.dungeonmod.shop.SellTradeRegistry.init();
             DungeonPlacer.loadFromDisk(server);
-            if (DungeonPlacer.getLastSeed() != 0) {
-                ServerWorld world = server.getOverworld();
-                addDungeon("LastGen",
-                    new BlockPos(DungeonPlacer.getLastOriginX(), DungeonPlacer.getLastOriginY(), DungeonPlacer.getLastOriginZ()),
-                    10, 10,
-                    world.getRegistryKey().getValue(), 0, null);
+            Identifier savedWorldKey = DungeonPlacer.getLastWorldKey();
+            if (DungeonPlacer.getLastSeed() != 0 && savedWorldKey != null) {
+                ServerWorld world = server.getWorld(net.minecraft.registry.RegistryKey.of(
+                    net.minecraft.registry.RegistryKeys.WORLD, savedWorldKey));
+                if (world != null) {
+                    addDungeon("LastGen",
+                        new BlockPos(DungeonPlacer.getLastOriginX(), DungeonPlacer.getLastOriginY(), DungeonPlacer.getLastOriginZ()),
+                        10, 10,
+                        savedWorldKey, 0, null);
+                }
             }
         });
 
@@ -617,6 +621,11 @@ public class DungeonMod implements ModInitializer {
 
     public static void addDungeon(String name, BlockPos origin, int gridW, int gridH, Identifier worldKey, int entryRotation, List<BlockPos> extraPositions) {
         dungeons.add(new DungeonData(name, origin, gridW, gridH, worldKey, entryRotation, extraPositions));
+    }
+
+    public static void removeDungeonsInWorld(Identifier worldKey) {
+        if (worldKey == null) return;
+        dungeons.removeIf(d -> worldKey.equals(d.worldKey));
     }
 
     public static void removeDungeon(String name) {

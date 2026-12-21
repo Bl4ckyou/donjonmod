@@ -1,6 +1,7 @@
 package com.dungeonmod;
 
 import com.dungeonmod.worldgen.DungeonPlacer;
+import com.dungeonmod.worldgen.DungeonWorldManager;
 import com.dungeonmod.item.BeerStrengthData;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.FloatArgumentType;
@@ -23,7 +24,6 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.GameRules;
 import net.minecraft.world.TeleportTarget;
@@ -46,12 +46,6 @@ public final class DungeonCommand {
 
     private static final Predicate<ServerCommandSource> OP = source -> source.hasPermissionLevel(2);
     private static final int DEFAULT_MAX_ROOMS = 40;
-    private static final int GEN_Y = 100;
-    private static final int GEN_SPACING = 2000;
-
-    private static boolean baseSet = false;
-    private static int baseX, baseZ;
-    private static int generationIndex = 0;
 
     public static void register(CommandDispatcher<ServerCommandSource> dispatcher) {
         dispatcher.register(literal("donjon")
@@ -143,18 +137,8 @@ public final class DungeonCommand {
     private static int generateFresh(ServerCommandSource source, int maxRooms) {
         ServerPlayerEntity player = requirePlayer(source);
         if (player == null) return 0;
-
-        if (!baseSet) {
-            baseX = player.getBlockX();
-            baseZ = player.getBlockZ();
-            baseSet = true;
-            generationIndex = 0;
-        }
-        generationIndex++;
-        BlockPos origin = new BlockPos(baseX + generationIndex * GEN_SPACING, GEN_Y, baseZ);
-
-        if (!runGeneration(source, player.getServerWorld(), origin, maxRooms, 0)) return 0;
-        source.sendFeedback(() -> Text.literal("§7Donjon n°" + generationIndex + " généré (§e" + maxRooms
+        if (!generateInFreshWorld(source, 0, maxRooms)) return 0;
+        source.sendFeedback(() -> Text.literal("§7Nouvelle instance de donjon créée (§e" + maxRooms
             + " salles§7) — graine : §e" + DungeonPlacer.getLastSeed()), true);
         return 1;
     }
@@ -162,35 +146,34 @@ public final class DungeonCommand {
     private static int generateFromSeed(ServerCommandSource source, long seed) {
         ServerPlayerEntity player = requirePlayer(source);
         if (player == null) return 0;
-
-        ServerWorld world = player.getServerWorld();
-        BlockPos raw = player.getBlockPos();
-        BlockPos origin = raw.add(-DungeonPlacer.getStructSizeX() / 2, 0, -DungeonPlacer.getStructSizeZ() / 2);
-        if (!runGeneration(source, world, origin, DEFAULT_MAX_ROOMS, seed)) return 0;
-        source.sendFeedback(() -> Text.literal("§7Généré avec la graine §e" + DungeonPlacer.getLastSeed()), true);
+        if (!generateInFreshWorld(source, seed, DEFAULT_MAX_ROOMS)) return 0;
+        source.sendFeedback(() -> Text.literal("§7Instance de donjon générée avec la graine §e"
+            + DungeonPlacer.getLastSeed()), true);
         return 1;
     }
 
     private static int regenerate(ServerCommandSource source) {
         ServerPlayerEntity player = requirePlayer(source);
         if (player == null) return 0;
-        if (!DungeonPlacer.hasGeneratedDungeon()) {
-            source.sendError(Text.literal("§cAucun donjon à régénérer. Lance d'abord /donjon generer."));
+        if (DungeonWorldManager.getCurrentDungeonWorld(source.getServer()) == null) {
+            source.sendError(Text.literal("§cAucune instance de donjon active. Lance d'abord /donjon generer."));
             return 0;
         }
-
-        ServerWorld world = player.getServerWorld();
-        int ox = DungeonPlacer.getLastOriginX();
-        int oy = DungeonPlacer.getLastOriginY();
-        int oz = DungeonPlacer.getLastOriginZ();
-
-        Box area = new Box(ox - 30, oy - 10, oz - 30, ox + 300, oy + 40, oz + 300);
-        for (var entity : world.getOtherEntities(null, area)) entity.discard();
-
-        if (!runGeneration(source, world, new BlockPos(ox, oy, oz), DEFAULT_MAX_ROOMS, 0)) return 0;
-        source.sendFeedback(() -> Text.literal("§7Donjon régénéré au même endroit — graine : §e"
+        if (!generateInFreshWorld(source, 0, DEFAULT_MAX_ROOMS)) return 0;
+        source.sendFeedback(() -> Text.literal("§7Donjon régénéré dans une nouvelle instance — graine : §e"
             + DungeonPlacer.getLastSeed()), true);
         return 1;
+    }
+
+    /** Ouvre une dimension temporaire vide (Fantasy) et y génère le donjon. */
+    private static boolean generateInFreshWorld(ServerCommandSource source, long seed, int maxRooms) {
+        ServerWorld world = DungeonWorldManager.openFreshDungeonWorld(source.getServer(), seed);
+        BlockPos origin = DungeonWorldManager.defaultOrigin();
+        if (!runGeneration(source, world, origin, maxRooms, seed)) {
+            DungeonWorldManager.close(source.getServer());
+            return false;
+        }
+        return true;
     }
 
     /** Génère, applique les règles du donjon, soigne/téléporte le joueur. */
@@ -217,10 +200,11 @@ public final class DungeonCommand {
 
     private static void removeSacItemsInDungeon(ServerCommandSource source) {
         for (ServerPlayerEntity player : source.getServer().getPlayerManager().getPlayerList()) {
-            boolean inside = DungeonMod.dungeons.stream().anyMatch(d ->
-                d.worldKey.equals(player.getWorld().getRegistryKey().getValue())
-                    && Math.abs(player.getBlockX() - d.origin.getX()) < 320
-                    && Math.abs(player.getBlockZ() - d.origin.getZ()) < 320);
+            boolean inside = DungeonWorldManager.isDungeonWorld(player.getServerWorld())
+                || DungeonMod.dungeons.stream().anyMatch(d ->
+                    d.worldKey.equals(player.getWorld().getRegistryKey().getValue())
+                        && Math.abs(player.getBlockX() - d.origin.getX()) < 320
+                        && Math.abs(player.getBlockZ() - d.origin.getZ()) < 320);
             if (!inside) continue;
             PlayerInventory inv = player.getInventory();
             for (int i = 0; i < inv.main.size(); i++) {
@@ -363,7 +347,11 @@ public final class DungeonCommand {
         }
         DungeonPlacer.SpecialRoomEntry room = rooms.get(index);
         int y = room.teleportY > 0 ? room.teleportY : fallbackTeleportY(room, DungeonPlacer.getLastOriginY());
-        ServerWorld world = player.getServerWorld();
+        ServerWorld world = DungeonWorldManager.getCurrentDungeonWorld(source.getServer());
+        if (world == null) {
+            source.sendError(Text.literal("§cAucune instance de donjon active."));
+            return 0;
+        }
         player.teleportTo(new TeleportTarget(world,
             new Vec3d(room.worldX + 5.0, y, room.worldZ + 5.0),
             Vec3d.ZERO, 0.0f, 0.0f, TeleportTarget.NO_OP));
