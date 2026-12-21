@@ -2,7 +2,7 @@
 	"format_version": "1.8.0",
 	"animations": {
 		"attack": {
-			"loop": true,
+			"loop": false,
 			"animation_length": 3.75,
 			"bones": {
 				"head": {
@@ -206,7 +206,7 @@
 			}
 		},
 		"lancer_de_pierre": {
-			"loop": true,
+			"loop": false,
 			"animation_length": 1.5,
 			"bones": {
 				"head": {
@@ -391,7 +391,7 @@
 			}
 		},
 		"attack_coup_de_tete": {
-			"loop": true,
+			"loop": false,
 			"animation_length": 3,
 			"bones": {
 				"head": {
@@ -590,38 +590,38 @@
 			"animation_length": 2,
 			"bones": {
 				"head": {
-					"position": {
-						"0.0": {
-							"vector": [0, 0, 0]
-						},
-						"0.5": {
-							"vector": [0, 0, 0]
-						},
-						"1.5": {
-							"vector": [0, 0, 0]
-						},
-						"2.0": {
-							"vector": [0, 0, 0]
-						}
-					}
+				"rotation": {
+					"0.0": {"vector": [0, 0, 0]},
+					"0.5": {"vector": [-2.5, 0, 0]},
+					"1.0": {"vector": [0, 0, 0]},
+					"1.5": {"vector": [2.5, 0, 0]},
+					"2.0": {"vector": [0, 0, 0]}
 				},
-				"body": {
-					"rotation": {
-						"0.0": {
-							"vector": [0, 0, 0]
-						},
-						"0.5": {
-							"vector": [0, 0, 0]
-						},
-						"1.5": {
-							"vector": [0, 0, 0]
-						},
-						"2.0": {
-							"vector": [0, 0, 0]
-						}
-					}
+				"position": {
+					"0.0": {"vector": [0, 0, 0]},
+					"0.5": {"vector": [0, -1, 0]},
+					"1.0": {"vector": [0, 0, 0]},
+					"1.5": {"vector": [0, -1, 0]},
+					"2.0": {"vector": [0, 0, 0]}
+				}
+			},
+			"body": {
+				"rotation": {
+					"0.0": {"vector": [0, 0, 0]},
+					"0.5": {"vector": [2.5, 0, 1.5]},
+					"1.0": {"vector": [0, 0, 0]},
+					"1.5": {"vector": [2.5, 0, -1.5]},
+					"2.0": {"vector": [0, 0, 0]}
 				},
-				"left_arm": {
+				"position": {
+					"0.0": {"vector": [0, 0, 0]},
+					"0.5": {"vector": [0, -1, 0]},
+					"1.0": {"vector": [0, 0, 0]},
+					"1.5": {"vector": [0, -1, 0]},
+					"2.0": {"vector": [0, 0, 0]}
+				}
+			},
+			"left_arm": {
 					"rotation": {
 						"0.0": {
 							"vector": [0, 0, 0]
@@ -694,7 +694,7 @@
 			}
 		},
 		"oeil_cache": {
-			"loop": true,
+			"loop": false,
 			"animation_length": 2.5,
 			"bones": {
 				"left_arm": {

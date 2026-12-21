@@ -238,7 +238,7 @@ public class OgreEntity extends BossEntity
 
             if (as == 1) { // Lancer
                 if (animTimer == 12) setStackInHand(Hand.MAIN_HAND, new ItemStack(StoneEntity.STONE_ITEM));
-                else if (animTimer == 22) {
+                else if (animTimer == 18) {
                     setStackInHand(Hand.MAIN_HAND, ItemStack.EMPTY);
                     if (attackTarget != null && attackTarget.isAlive() && !stoneThrown) {
                         stoneThrown = true;
@@ -305,7 +305,7 @@ public class OgreEntity extends BossEntity
                 } else {
                     setVelocity(0, getVelocity().y, 0);
                 }
-                if (animTimer >= 40) endCharge();
+                if (animTimer >= 35) endCharge();
             }
         }
     }
@@ -548,8 +548,11 @@ public class OgreEntity extends BossEntity
             int attack = getAttackState();
 
             if (phase == BossPhase.DEAD && deathStage == 3) {
-                prevPhase[0] = 4;
-                return state.setAndContinue(CyclopsAttack.IDLE.toRaw());
+                if (prevPhase[0] != 4) {
+                    prevPhase[0] = 4;
+                    return state.setAndContinue(CyclopsAttack.IDLE.toRaw());
+                }
+                return PlayState.CONTINUE;
             }
             if (phase == BossPhase.IDLE && prevPhase[0] != BossPhase.IDLE) {
                 prevPhase[0] = BossPhase.IDLE; prevAttack[0] = 0;
