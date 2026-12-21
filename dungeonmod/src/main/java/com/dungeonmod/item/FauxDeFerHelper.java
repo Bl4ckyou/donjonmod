@@ -5,7 +5,6 @@ import com.dungeonmod.util.CustomItemName;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.world.ServerWorld;
@@ -17,7 +16,7 @@ import java.util.List;
 public class FauxDeFerHelper {
 
     public static boolean isFauxDeFer(ItemStack stack) {
-        return CustomItemName.isNamed(stack, Items.IRON_HOE, "Faux de fer");
+        return CustomItemName.is(stack, "faux_fer");
     }
 
     public static void doFauxAreaDamage(PlayerEntity player) {

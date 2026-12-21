@@ -22,6 +22,7 @@ public abstract class ItemRegistrar {
     private static final Map<String, CustomItem> ITEMS = new LinkedHashMap<>();
 
     static {
+        CustomItemComponents.init();
         Consumables.registerConsommables();
         SacItems.registerSac();
         MiscItems.registerObjetsDivers();

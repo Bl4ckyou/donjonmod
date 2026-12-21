@@ -13,7 +13,6 @@ import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationRegistry;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
@@ -93,6 +92,6 @@ public class SyrinxHandler {
     }
 
     private static boolean isSyrinx(ItemStack stack) {
-        return CustomItemName.isNamed(stack, Items.STICK, "Syrinx oublié");
+        return CustomItemName.is(stack, "syrinx_oublie");
     }
 }

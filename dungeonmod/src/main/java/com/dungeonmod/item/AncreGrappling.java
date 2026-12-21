@@ -7,7 +7,6 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
@@ -59,7 +58,7 @@ public class AncreGrappling {
     }
 
     public static boolean isAncre(ItemStack stack) {
-        return CustomItemName.isNamed(stack, Items.CONDUIT, "Ancre");
+        return CustomItemName.is(stack, "ancre");
     }
 
     public static boolean isAncreGrappling(PlayerEntity player) {

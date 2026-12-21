@@ -50,7 +50,7 @@ Toutes les commandes sont réservées aux opérateurs (niveau 2).
 
 - **PV max : 10** (5 cœurs), aucune régénération naturelle.
 - **Armure custom** : dégâts × (1 − armure / 100), 1 point d'armure = 1 % de réduction.
-- **Items** : majoritairement des items vanilla renommés et configurés via `DataComponentTypes` dans `ModItems.java` (plus le sac, item réel). Les définitions de modèles/équipement sont dans `assets/dungeonmod/`.
+- **Items** : items vanilla configurés par composants, définis dans `item/` (`CustomItem`, `ItemRegistrar`, modules par thème) et identifiés par le composant `dungeonmod:custom_item_id` (fallback par nom pour les anciennes sauvegardes) ; le sac et le bout de tissu sont de vrais items enregistrés. Les définitions de modèles/équipement sont dans `assets/dungeonmod/`.
 - **PNJ** : Mira (taverne), Gaspard (troc de bières contre des conseils), Elias (fiole), Cyclope après sa mort.
 - **Boss Cyclope** : combos contextuels (lancer de pierre, cloche, coup de tête, charge), œil vulnérable, mort scénarisée avec mini-cinématique puis marchand.
 - **Boutiques** : écran custom `ShopScreen` / `ShopScreenHandler` (onglet troc isolé dans `ShopSellTab`), échanges validés côté serveur.

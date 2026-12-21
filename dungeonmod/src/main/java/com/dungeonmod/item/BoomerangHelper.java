@@ -3,7 +3,6 @@ package com.dungeonmod.item;
 import com.dungeonmod.util.CustomItemName;
 
 import com.dungeonmod.entity.BoomerangEntity;
-import net.minecraft.item.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
@@ -12,7 +11,7 @@ import net.minecraft.util.math.Vec3d;
 public class BoomerangHelper {
 
     public static boolean isBoomerang(ItemStack stack) {
-        return CustomItemName.isNamed(stack, Items.STICK, "Boomerang");
+        return CustomItemName.is(stack, "boomerang");
     }
 
     public static void throwBoomerang(ServerPlayerEntity player, ItemStack stack) {

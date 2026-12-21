@@ -1,6 +1,7 @@
 package com.dungeonmod.mixin;
 
 import com.dungeonmod.item.BeerStrengthData;
+import com.dungeonmod.util.CustomItemName;
 import com.dungeonmod.item.FlecheComboData;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
@@ -32,21 +33,21 @@ public class SnowballDamageMixin {
         if (owner == null) return;
         if (!(entityHitResult.getEntity() instanceof LivingEntity target)) return;
 
-        if (name.contains("Bâton")) {
+        if (CustomItemName.is(stack, "baton")) {
             target.damage(sw, owner.getDamageSources().thrown(snowball, owner), 2.0f);
-        } else if (name.contains("Os")) {
+        } else if (CustomItemName.is(stack, "os")) {
             target.damage(sw, owner.getDamageSources().thrown(snowball, owner), 5.0f);
             target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 40, 255, false, true, true));
             com.dungeonmod.gameplay.CombatTimers.stunnedEntities.add(target.getUuid());
-        } else if (name.contains("Torche")) {
+        } else if (CustomItemName.is(stack, "torche")) {
             float mult = 1.0f;
             if (owner instanceof PlayerEntity p) mult = BeerStrengthData.getMultiplier(p);
             int fireTime = Math.max(1, Math.round(3.0f * mult));
             target.setOnFireFor(fireTime);
-        } else if (name.contains("Dague")) {
+        } else if (CustomItemName.is(stack, "dague")) {
             float dmg = snowball.hasNoGravity() ? 10.0f : 5.0f;
             target.damage(sw, owner.getDamageSources().thrown(snowball, owner), dmg);
-        } else if (name.contains("Flèche")) {
+        } else if (FlecheComboData.isFleche(stack)) {
             int level = FlecheComboData.getSangLevel(stack);
             float dmg = switch (level) {
                 case 2 -> 1.0f;
@@ -59,7 +60,7 @@ public class SnowballDamageMixin {
             }
             var vel = snowball.getVelocity();
             target.takeKnockback(0.1, -vel.x, -vel.z);
-        } else if (name.contains("Caillou")) {
+        } else if (CustomItemName.is(stack, "caillou")) {
             target.damage(sw, owner.getDamageSources().thrown(snowball, owner), 1.0f);
         } else if (name.contains("Boule de feu")) {
             if (owner instanceof PlayerEntity p) {

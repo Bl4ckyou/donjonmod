@@ -176,9 +176,7 @@ final class ArmorItems extends ItemRegistrar {
         registerAttackBonus("bottes_apollon", 0.40f);
     }
 
-    /** Associe le bonus d'attaque de la BeerStrengthData au nom réel de l'item enregistré. */
     private static void registerAttackBonus(String id, float bonus) {
-        CustomItem item = get(id);
-        BeerStrengthData.registerArmorAttackBonus(item.vanillaItem, item.plainName, bonus);
+        BeerStrengthData.registerArmorAttackBonus(id, bonus);
     }
 }

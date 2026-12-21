@@ -2,7 +2,6 @@ package com.dungeonmod.mixin;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.component.DataComponentTypes;
 import net.minecraft.item.Items;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.sound.SoundCategory;
@@ -61,10 +60,8 @@ public class DoubleJumpMixin {
     @Unique
     private boolean hasApollonBoots(ClientPlayerEntity player) {
         var boots = player.getInventory().getArmorStack(0);
-        if (boots.isEmpty() || !boots.isOf(Items.GOLDEN_BOOTS)) return false;
-        if (!boots.contains(DataComponentTypes.CUSTOM_NAME)) return false;
-        String name = boots.get(DataComponentTypes.CUSTOM_NAME).getString();
-        // Compat : ancien nom "Apollon" + nouveau "Mercure"
-        return name.contains("Bottes de Mercure") || name.contains("Bottes d'Apollon");
+        // Compat : nouvel id/composant + ancien nom "Apollon"
+        return com.dungeonmod.util.CustomItemName.is(boots, "bottes_apollon")
+            || com.dungeonmod.util.CustomItemName.isNamed(boots, Items.GOLDEN_BOOTS, "Bottes d'Apollon");
     }
 }

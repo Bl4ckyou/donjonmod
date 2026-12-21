@@ -1,5 +1,7 @@
 package com.dungeonmod.item;
 
+import com.dungeonmod.util.CustomItemName;
+
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.projectile.thrown.SnowballEntity;
@@ -43,15 +45,18 @@ public class BaguetteData {
     }
 
     public static boolean isBaguette(ItemStack stack) {
-        if (stack.isEmpty() || !stack.isOf(Items.STICK)) return false;
-        if (!stack.contains(DataComponentTypes.CUSTOM_NAME)) return false;
-        String name = stack.get(DataComponentTypes.CUSTOM_NAME).getString();
-        return name.contains("Baguette");
+        return CustomItemName.is(stack, "baguette_feu")
+            || CustomItemName.is(stack, "baguette_glace")
+            || CustomItemName.is(stack, "baguette_sombre")
+            || CustomItemName.isNamed(stack, Items.STICK, "Baguette");
     }
 
     public static String getWandType(ItemStack stack) {
-        if (!stack.contains(DataComponentTypes.CUSTOM_NAME)) return "feu";
-        String name = stack.get(DataComponentTypes.CUSTOM_NAME).getString();
+        if (CustomItemName.is(stack, "baguette_glace")) return "glace";
+        if (CustomItemName.is(stack, "baguette_sombre")) return "sombre";
+        if (CustomItemName.is(stack, "baguette_feu")) return "feu";
+        // Fallback ancien format par nom
+        String name = CustomItemName.nameOf(stack);
         if (name.contains("glace")) return "glace";
         if (name.contains("sombre")) return "sombre";
         return "feu";
@@ -105,8 +110,9 @@ public class BaguetteData {
     }
 
     public static String getRuneType(ItemStack stack) {
-        if (stack.isEmpty() || !stack.contains(DataComponentTypes.CUSTOM_NAME)) return null;
-        String name = stack.get(DataComponentTypes.CUSTOM_NAME).getString();
+        if (CustomItemName.is(stack, "rune_sombre")) return "dark";
+        if (CustomItemName.is(stack, "rune_glace")) return "ice";
+        String name = CustomItemName.nameOf(stack);
         if (name.contains("Rune sombre")) return "dark";
         if (name.contains("Rune de glace")) return "ice";
         return null;

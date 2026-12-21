@@ -1,10 +1,9 @@
 package com.dungeonmod.item;
 
+import com.dungeonmod.DungeonMod;
 import com.dungeonmod.util.CustomItemName;
 
-import net.minecraft.component.DataComponentTypes;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import java.util.*;
 
@@ -12,25 +11,11 @@ public class BeerStrengthData {
 
     private static final Map<UUID, List<BeerBoost>> DATA = new HashMap<>();
 
-    /**
-     * Bonus d'attaque des armures custom, indexés par (item vanilla + fragment de nom).
-     * On ne peut PAS se baser uniquement sur l'Item vanilla : plusieurs pièces custom
-     * partagent le même item de base (ex. LEATHER_BOOTS). Le nom custom départage.
-     */
-    private static final List<ArmorAttackBonus> ARMOR_ATTACK_BONUSES = new ArrayList<>();
+    /** Bonus d'attaque des armures custom, indexés directement par id logique d'item. */
+    private static final Map<String, Float> ARMOR_ATTACK_BONUSES = new HashMap<>();
 
-    public static void registerArmorAttackBonus(Item item, float bonus) {
-        // Compat ancienne API (casques) : match sur l'item seul (nameHint vide).
-        // Remplace un éventuel enregistrement précédent pour le même item sans hint.
-        ARMOR_ATTACK_BONUSES.removeIf(b -> b.item == item && b.nameHint.isEmpty());
-        ARMOR_ATTACK_BONUSES.add(new ArmorAttackBonus(item, "", bonus));
-    }
-
-    /** Enregistre un bonus pour une pièce custom précise (item + sous-chaîne du nom). */
-    public static void registerArmorAttackBonus(Item item, String nameHint, float bonus) {
-        String hint = nameHint == null ? "" : nameHint;
-        ARMOR_ATTACK_BONUSES.removeIf(b -> b.item == item && b.nameHint.equals(hint));
-        ARMOR_ATTACK_BONUSES.add(new ArmorAttackBonus(item, hint, bonus));
+    public static void registerArmorAttackBonus(String itemId, float bonus) {
+        ARMOR_ATTACK_BONUSES.put(itemId, bonus);
     }
 
     public static void applyBoost(PlayerEntity player, String typeId, float multiplier, int durationTicks) {
@@ -71,36 +56,29 @@ public class BeerStrengthData {
         boolean lowHealth = player.getHealth() <= player.getMaxHealth() * 0.2f;
         if (lowHealth) {
             var legs = player.getEquippedStack(net.minecraft.entity.EquipmentSlot.LEGS);
-            if (CustomItemName.isNamed(legs, net.minecraft.item.Items.LEATHER_LEGGINGS, "Jambière du voyageur")) {
+            if (CustomItemName.is(legs, "jambiere_voyageur")) {
                 total += 0.5f;
             }
-            boolean hasDent = CustomItemName.isNamed(player.getMainHandStack(), net.minecraft.item.Items.STICK, "Dent de loup")
-                || CustomItemName.isNamed(player.getOffHandStack(), net.minecraft.item.Items.STICK, "Dent de loup");
+            boolean hasDent = CustomItemName.is(player.getMainHandStack(), "dent_de_loup")
+                || CustomItemName.is(player.getOffHandStack(), "dent_de_loup");
             if (hasDent) total += 0.5f;
         }
         return total;
     }
 
     private static Float matchBonus(ItemStack stack) {
-        Item item = stack.getItem();
-        String name = "";
-        if (stack.contains(DataComponentTypes.CUSTOM_NAME)) {
-            var cn = stack.get(DataComponentTypes.CUSTOM_NAME);
-            if (cn != null) name = cn.getString();
+        // Cas rapide : composant custom présent → lookup direct par id.
+        var id = CustomItemName.idOf(stack);
+        if (id != null) {
+            if (!id.getNamespace().equals(DungeonMod.MOD_ID)) return null;
+            return ARMOR_ATTACK_BONUSES.get(id.getPath());
         }
-        // Préférer le match le plus spécifique (avec nameHint non vide)
-        Float generic = null;
-        for (ArmorAttackBonus b : ARMOR_ATTACK_BONUSES) {
-            if (b.item != item) continue;
-            if (!b.nameHint.isEmpty()) {
-                if (name.contains(b.nameHint)) return b.bonus;
-            } else {
-                generic = b.bonus;
-            }
+        // Compatibilité anciens stacks sans composant.
+        for (var entry : ARMOR_ATTACK_BONUSES.entrySet()) {
+            if (CustomItemName.is(stack, entry.getKey())) return entry.getValue();
         }
-        return generic;
+        return null;
     }
 
     private record BeerBoost(String typeId, float multiplier, long endTime) {}
-    private record ArmorAttackBonus(Item item, String nameHint, float bonus) {}
 }

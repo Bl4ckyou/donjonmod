@@ -19,7 +19,6 @@ import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
-import net.minecraft.component.DataComponentTypes;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.item.Item;
@@ -316,16 +315,17 @@ public class DungeonMod implements ModInitializer {
                     return ActionResult.SUCCESS;
                 }
                 if (state.isOf(Blocks.CAMPFIRE) && isBaton(stack)) {
-                    ItemStack torche = Items.STICK.getDefaultStack();
-                    torche.set(DataComponentTypes.CUSTOM_NAME, net.minecraft.text.Text.literal("§9Torche"));
-                    torche.set(DataComponentTypes.ITEM_MODEL, Identifier.of("dungeonmod", "torche"));
-                    player.getInventory().setStack(player.getInventory().selectedSlot, torche);
+                    var torche = ModItems.get("torche");
+                    if (torche != null) {
+                        player.getInventory().setStack(player.getInventory().selectedSlot, torche.createStack());
+                    }
                     return ActionResult.SUCCESS;
                 }
                 if (com.dungeonmod.item.TorcheHelper.isTorche(stack) && isNearWater(world, pos)) {
-                    ItemStack baton = Items.STICK.getDefaultStack();
-                    baton.set(DataComponentTypes.CUSTOM_NAME, net.minecraft.text.Text.literal("§9Bâton"));
-                    player.getInventory().setStack(player.getInventory().selectedSlot, baton);
+                    var baton = ModItems.get("baton");
+                    if (baton != null) {
+                        player.getInventory().setStack(player.getInventory().selectedSlot, baton.createStack());
+                    }
                     return ActionResult.SUCCESS;
                 }
             }
@@ -357,8 +357,7 @@ public class DungeonMod implements ModInitializer {
                     double y = hit.getPos().y + 1;
                     double z = hit.getPos().z;
                     Identifier tex = getTextureForEgg(stack);
-                    String name = stack.get(DataComponentTypes.CUSTOM_NAME).getString();
-                    if (name.contains("ogre")) {
+                    if (com.dungeonmod.util.CustomItemName.is(stack, "oeuf_ogre")) {
                         var ogre = new com.dungeonmod.entity.OgreEntity(
                             com.dungeonmod.entity.OgreEntity.TYPE, world);
                         ogre.setPosition(x, y, z);
@@ -367,7 +366,7 @@ public class DungeonMod implements ModInitializer {
                         ogre.setCustomNameVisible(false);
                         ogre.throwTestMode = true;
                         world.spawnEntity(ogre);
-                    } else if (name.contains("lanceur")) {
+                    } else if (com.dungeonmod.util.CustomItemName.is(stack, "oeuf_lanceur_gobelin")) {
                         var goblin = new com.dungeonmod.entity.StoneThrowerGoblinEntity(
                             com.dungeonmod.entity.StoneThrowerGoblinEntity.THROWER_TYPE, world);
                         goblin.setPosition(x, y, z);

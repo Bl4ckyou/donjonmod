@@ -3,7 +3,6 @@ package com.dungeonmod.gameplay;
 import com.dungeonmod.util.CustomItemName;
 
 import net.minecraft.block.Blocks;
-import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.LoreComponent;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
@@ -29,81 +28,100 @@ public final class ItemChecks {
     }
 
     public static boolean isFlask(ItemStack stack) {
-        return CustomItemName.isNamedAny(stack, "Fiole", Items.GLASS_BOTTLE, Items.POTION);
+        return CustomItemName.is(stack, "fiole") || CustomItemName.is(stack, "fiole_benite")
+            || CustomItemName.isNamedAny(stack, "Fiole", Items.GLASS_BOTTLE, Items.POTION);
     }
 
     public static boolean isApple(ItemStack stack) {
-        return CustomItemName.isNamed(stack, Items.APPLE, "Pomme rouge");
+        return CustomItemName.is(stack, "pomme_rouge");
     }
 
     public static boolean isPotato(ItemStack stack) {
-        return CustomItemName.isNamed(stack, Items.POISONOUS_POTATO, "Patate douce");
+        return CustomItemName.is(stack, "patate_douce");
     }
 
     public static boolean isSteak(ItemStack stack) {
-        return CustomItemName.isNamed(stack, Items.BEEF, "Steack cru");
+        return CustomItemName.is(stack, "steack_cru");
     }
 
     public static boolean isGoblinMeat(ItemStack stack) {
-        return CustomItemName.isNamedAny(stack, "Chair de gobelin", Items.BEEF, Items.COOKED_BEEF);
+        return CustomItemName.is(stack, "chair_gobelin_crue")
+            || CustomItemName.is(stack, "chair_gobelin_cuite")
+            || CustomItemName.isNamedAny(stack, "Chair de gobelin", Items.BEEF, Items.COOKED_BEEF);
     }
 
     public static boolean hasGloutonChestplate(PlayerEntity player) {
-        return CustomItemName.wears(player, 2, Items.LEATHER_CHESTPLATE, "Plastron du glouton");
+        return CustomItemName.wears(player, 2, "plastron_glouton");
     }
 
     public static boolean isCompasRepare(ItemStack stack) {
-        return stack != null && !stack.isEmpty() && stack.isOf(Items.COMPASS)
-            && (CustomItemName.hasName(stack, "Compas réparé") || CustomItemName.hasName(stack, "Boussole réparée"));
+        return CustomItemName.is(stack, "compas_repare")
+            || CustomItemName.isNamed(stack, Items.COMPASS, "Boussole réparée");
     }
 
     public static boolean isBiere(ItemStack stack) {
-        return CustomItemName.isNamedAny(stack, "Bière", Items.POTION, Items.HONEY_BOTTLE);
+        return CustomItemName.is(stack, "biere_brune") || CustomItemName.is(stack, "biere_viking")
+            || CustomItemName.isNamedAny(stack, "Bière", Items.POTION, Items.HONEY_BOTTLE);
     }
 
     public static boolean isEgg(ItemStack stack) {
-        return CustomItemName.isNamed(stack, Items.STICK, "Oeuf");
+        return CustomItemName.is(stack, "oeuf_zombie")
+            || CustomItemName.is(stack, "oeuf_gobelin_1")
+            || CustomItemName.is(stack, "oeuf_gobelin_2")
+            || CustomItemName.is(stack, "oeuf_lanceur_gobelin")
+            || CustomItemName.is(stack, "oeuf_ogre")
+            || CustomItemName.isNamed(stack, Items.STICK, "Oeuf");
     }
 
     public static boolean isBaton(ItemStack stack) {
-        return CustomItemName.isNamed(stack, Items.STICK, "Bâton");
+        return CustomItemName.is(stack, "baton") || CustomItemName.isNamed(stack, Items.STICK, "Bâton");
     }
 
     public static boolean isCaillou(ItemStack stack) {
-        return CustomItemName.isNamed(stack, Items.SNOWBALL, "Caillou");
+        return CustomItemName.is(stack, "caillou");
     }
 
     public static boolean isKey(ItemStack stack) {
-        return CustomItemName.isNamed(stack, Items.TRIAL_KEY, "Clé");
+        return CustomItemName.is(stack, "cle") || CustomItemName.is(stack, "cle_blanche")
+            || CustomItemName.isNamed(stack, Items.TRIAL_KEY, "Clé");
     }
 
     public static boolean isDentDeLoup(ItemStack stack) {
-        return CustomItemName.isNamed(stack, Items.STICK, "Dent de loup");
+        return CustomItemName.is(stack, "dent_de_loup");
     }
 
     public static boolean isWhiteKey(ItemStack stack) {
-        return CustomItemName.isNamed(stack, Items.TRIAL_KEY, "Clé blanche");
+        return CustomItemName.is(stack, "cle_blanche") || CustomItemName.isNamed(stack, Items.TRIAL_KEY, "Clé blanche");
     }
 
     public static boolean isOs(ItemStack stack) {
-        return CustomItemName.isNamed(stack, Items.BONE, "Os");
+        return CustomItemName.is(stack, "os");
     }
 
     public static boolean isHeart(ItemStack stack) {
-        return CustomItemName.isNamed(stack, Items.HEART_OF_THE_SEA, "Coeur");
+        return CustomItemName.is(stack, "coeur");
     }
 
     public static Identifier getTextureForEgg(ItemStack stack) {
+        Identifier id = CustomItemName.idOf(stack);
+        if (id != null) {
+            return switch (id.getPath()) {
+                case "oeuf_gobelin_1" -> TEXTURE_GOBELIN_1;
+                case "oeuf_gobelin_2", "oeuf_lanceur_gobelin" -> TEXTURE_GOBELIN_2;
+                default -> null;
+            };
+        }
+        // Anciens stacks sans composant : fallback par nom.
         String name = CustomItemName.nameOf(stack);
         if (name.contains("gobelin 1")) return TEXTURE_GOBELIN_1;
-        if (name.contains("gobelin 2")) return TEXTURE_GOBELIN_2;
-        if (name.contains("lanceur")) return TEXTURE_GOBELIN_2;
+        if (name.contains("gobelin 2") || name.contains("lanceur")) return TEXTURE_GOBELIN_2;
         return null;
     }
 
     public static boolean isBlessedFlask(ItemStack stack) {
         // Creative/ModItems = POTION ; transform fontaine = GLASS_BOTTLE
-        return CustomItemName.isNamedAny(stack, "Fiole d'eau bénite", Items.GLASS_BOTTLE, Items.POTION);
+        return CustomItemName.is(stack, "fiole_benite")
+            || CustomItemName.isNamedAny(stack, "Fiole d'eau bénite", Items.GLASS_BOTTLE, Items.POTION);
     }
 
     public static boolean isNearWater(World world, BlockPos pos) {
@@ -139,24 +157,14 @@ public final class ItemChecks {
     }
 
     public static void transformFlaskToBlessed(PlayerEntity player, Hand hand, ItemStack stack) {
-        ItemStack blessed = new ItemStack(Items.GLASS_BOTTLE);
-        blessed.set(DataComponentTypes.CUSTOM_NAME, Text.literal(FLASK_BLESSED_NAME));
-        blessed.set(DataComponentTypes.ITEM_MODEL, Identifier.of("dungeonmod", "fiole_benite"));
-        blessed.set(DataComponentTypes.LORE, flaskLore("§7Une eau bénite.", "§7Régénère 0,5 coeur/s pendant 8s."));
-        player.setStackInHand(hand, blessed);
+        player.setStackInHand(hand, com.dungeonmod.ModItems.get("fiole_benite").createStack());
     }
 
     public static void transformFlaskToNormal(PlayerEntity player, Hand hand, ItemStack stack) {
-        ItemStack normal = new ItemStack(Items.GLASS_BOTTLE);
-        normal.set(DataComponentTypes.CUSTOM_NAME, Text.literal(FLASK_NAME));
-        normal.set(DataComponentTypes.LORE, flaskLore("§7Une fiole banale.", "§7Peut contenir de l'eau."));
-        player.setStackInHand(hand, normal);
+        player.setStackInHand(hand, createFlask());
     }
 
     public static ItemStack createFlask() {
-        ItemStack stack = new ItemStack(Items.GLASS_BOTTLE);
-        stack.set(DataComponentTypes.CUSTOM_NAME, Text.literal(FLASK_NAME));
-        stack.set(DataComponentTypes.LORE, flaskLore("§7Une fiole banale.", "§7Peut contenir de l'eau."));
-        return stack;
+        return com.dungeonmod.ModItems.get("fiole").createStack();
     }
 }

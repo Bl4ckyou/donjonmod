@@ -6,7 +6,6 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Items;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.Vec3d;
 import org.spongepowered.asm.mixin.Mixin;
@@ -22,7 +21,7 @@ public class BackstabMixin {
     private float backstabDamage(float amount, ServerWorld world, DamageSource source, float originalAmount) {
         if (!(source.getAttacker() instanceof PlayerEntity player)) return amount;
         var stack = player.getMainHandStack();
-        if (!CustomItemName.isNamed(stack, Items.FLINT, "Dague")) return amount;
+        if (!CustomItemName.is(stack, "dague")) return amount;
 
         Entity target = (Entity) (Object) this;
         Vec3d lookDir = target.getRotationVec(1.0f).normalize();
@@ -38,7 +37,7 @@ public class BackstabMixin {
     private void applyDagueKnockback(ServerWorld world, DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
         if (!(source.getAttacker() instanceof PlayerEntity player)) return;
         var stack = player.getMainHandStack();
-        if (!CustomItemName.isNamed(stack, Items.FLINT, "Dague")) return;
+        if (!CustomItemName.is(stack, "dague")) return;
 
         Entity target = (Entity) (Object) this;
         if (!(target instanceof LivingEntity living)) return;

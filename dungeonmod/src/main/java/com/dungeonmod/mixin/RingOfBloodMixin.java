@@ -5,7 +5,6 @@ import com.dungeonmod.util.CustomItemName;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Items;
 import net.minecraft.server.world.ServerWorld;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -22,7 +21,7 @@ public class RingOfBloodMixin {
     }
 
     private static boolean isRing(net.minecraft.item.ItemStack stack) {
-        return CustomItemName.isNamed(stack, Items.STICK, "Anneau de sang");
+        return CustomItemName.is(stack, "anneau_sang");
     }
 
     @ModifyVariable(method = "damage", at = @At("HEAD"), argsOnly = true)

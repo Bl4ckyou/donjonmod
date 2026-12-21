@@ -3,13 +3,9 @@ package com.dungeonmod.mixin;
 import com.dungeonmod.item.CraftingHelper;
 import com.dungeonmod.item.TorcheHelper;
 import net.minecraft.block.Blocks;
-import net.minecraft.component.DataComponentTypes;
 import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
 import net.minecraft.server.network.ServerPlayNetworkHandler;
 import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
@@ -57,22 +53,15 @@ public class CraftingMixin {
         if (hit.getType() != HitResult.Type.BLOCK) return false;
         BlockPos pos = ((BlockHitResult) hit).getBlockPos();
 
-        if (world.getBlockState(pos).isOf(Blocks.CAMPFIRE) && stack.isOf(Items.STICK) && stack.contains(DataComponentTypes.CUSTOM_NAME)) {
-            String name = stack.get(DataComponentTypes.CUSTOM_NAME).getString();
-            if (name.contains("Bâton")) {
-                ItemStack torche = Items.STICK.getDefaultStack();
-                torche.set(DataComponentTypes.CUSTOM_NAME, Text.literal("§9Torche"));
-                torche.set(DataComponentTypes.ITEM_MODEL, Identifier.of("dungeonmod", "torche"));
-                player.getInventory().setStack(hand == net.minecraft.util.Hand.MAIN_HAND ? player.getInventory().selectedSlot : 40, torche);
-                CraftingHelper.markCrafted(player);
-                return true;
-            }
-            if (name.contains("Torche")) return true;
+        if (world.getBlockState(pos).isOf(Blocks.CAMPFIRE) && com.dungeonmod.gameplay.ItemChecks.isBaton(stack)) {
+            ItemStack torche = com.dungeonmod.ModItems.get("torche").createStack();
+            player.getInventory().setStack(hand == net.minecraft.util.Hand.MAIN_HAND ? player.getInventory().selectedSlot : 40, torche);
+            CraftingHelper.markCrafted(player);
+            return true;
         }
 
         if (TorcheHelper.isTorche(stack) && isNearWater(world, pos)) {
-            ItemStack baton = Items.STICK.getDefaultStack();
-            baton.set(DataComponentTypes.CUSTOM_NAME, Text.literal("§9Bâton"));
+            ItemStack baton = com.dungeonmod.ModItems.get("baton").createStack();
             player.getInventory().setStack(hand == net.minecraft.util.Hand.MAIN_HAND ? player.getInventory().selectedSlot : 40, baton);
             CraftingHelper.markCrafted(player);
             return true;

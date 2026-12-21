@@ -7,7 +7,6 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.world.ServerWorld;
@@ -21,7 +20,7 @@ import java.util.*;
 public class FouetHelper {
 
     public static boolean isFouet(ItemStack stack) {
-        return CustomItemName.isNamed(stack, Items.STICK, "Fouet");
+        return CustomItemName.is(stack, "fouet");
     }
 
     public static void doWhipAttack(PlayerEntity player, int chargeTicks) {

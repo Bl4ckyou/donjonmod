@@ -4,7 +4,6 @@ import com.dungeonmod.gameplay.ArmorEffects;
 import com.dungeonmod.util.CustomItemName;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Items;
 import net.minecraft.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -31,7 +30,6 @@ public class PlayerAttackMixin {
     private static boolean isDualDague(PlayerEntity player) {
         ItemStack main = player.getMainHandStack();
         ItemStack off = player.getOffHandStack();
-        return CustomItemName.isNamed(main, Items.FLINT, "Dague")
-            && CustomItemName.isNamed(off, Items.FLINT, "Dague");
+        return CustomItemName.is(main, "dague") && CustomItemName.is(off, "dague");
     }
 }

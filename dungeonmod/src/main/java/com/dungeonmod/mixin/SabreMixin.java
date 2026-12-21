@@ -6,7 +6,6 @@ import com.dungeonmod.item.SabreComboData;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
@@ -38,7 +37,7 @@ public class SabreMixin {
     @Unique
     private void doSabreAction(PlayerEntity user, CallbackInfoReturnable<ActionResult> cir) {
         ItemStack stack = user.getStackInHand(Hand.MAIN_HAND);
-        if (!CustomItemName.isNamed(stack, Items.IRON_SWORD, "Sabre")) return;
+        if (!CustomItemName.is(stack, "sabre")) return;
 
         if (user instanceof ServerPlayerEntity sp) {
             int combo = SabreComboData.getCombo(sp);

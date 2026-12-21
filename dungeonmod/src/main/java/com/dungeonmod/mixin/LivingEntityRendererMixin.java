@@ -7,7 +7,6 @@ import net.minecraft.client.render.entity.state.LivingEntityRenderState;
 import net.minecraft.entity.EntityAttachmentType;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.mob.Monster;
-import net.minecraft.item.Items;
 import net.minecraft.text.Text;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -36,7 +35,7 @@ public class LivingEntityRendererMixin {
 
         // Hors casque du chasseur, on respecte le comportement vanilla : pas de
         // nom forcé pour tous les monstres (les gobelins ont customNameVisible=false).
-        if (!CustomItemName.wears(client.player, 3, Items.CHAINMAIL_HELMET, "Casque du chasseur")) return;
+        if (!CustomItemName.wears(client.player, 3, "casque_chasseur")) return;
 
         String displayName = entity.getDisplayName().getString();
         int suffix = displayName.indexOf(" \u00a7c");

@@ -6,7 +6,6 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
@@ -61,6 +60,6 @@ public class IdoleBonheurMixin {
     }
 
     private static boolean isIdole(ItemStack stack) {
-        return CustomItemName.isNamed(stack, Items.ECHO_SHARD, "Idole du bonheur");
+        return CustomItemName.is(stack, "idole_du_bonheur");
     }
 }

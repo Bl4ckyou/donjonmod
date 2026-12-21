@@ -8,7 +8,6 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
@@ -72,6 +71,6 @@ public class DagueDualMixin {
 
     @Unique
     private static boolean isDague(ItemStack stack) {
-        return CustomItemName.isNamed(stack, Items.FLINT, "Dague");
+        return CustomItemName.is(stack, "dague");
     }
 }

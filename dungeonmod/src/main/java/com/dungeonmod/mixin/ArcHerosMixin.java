@@ -74,6 +74,6 @@ public class ArcHerosMixin {
     }
 
     private static boolean isArcHeros(ItemStack stack) {
-        return CustomItemName.isNamed(stack, net.minecraft.item.Items.BOW, "Arc du héros");
+        return CustomItemName.is(stack, "arc_heros");
     }
 }

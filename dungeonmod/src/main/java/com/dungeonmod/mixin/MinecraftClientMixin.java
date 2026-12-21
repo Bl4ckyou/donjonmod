@@ -7,7 +7,6 @@ import com.dungeonmod.item.SabreComboData;
 import com.dungeonmod.util.CustomItemName;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Items;
 import net.minecraft.util.hit.HitResult;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -40,7 +39,7 @@ public class MinecraftClientMixin {
         }
         // Sabre: air swing → charge combo
         var stack = player.getMainHandStack();
-        if (CustomItemName.isNamed(stack, Items.IRON_SWORD, "Sabre")) {
+        if (CustomItemName.is(stack, "sabre")) {
             if (client.crosshairTarget == null || client.crosshairTarget.getType() != HitResult.Type.ENTITY) {
                 SabreComboData.addCombo(player);
             }

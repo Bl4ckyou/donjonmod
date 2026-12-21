@@ -5,7 +5,6 @@ import com.dungeonmod.util.CustomItemName;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityPose;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Items;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -21,7 +20,7 @@ public class LivingEntityPoseMixin {
         Entity self = (Entity) (Object) this;
         if (!(self instanceof PlayerEntity player)) return;
 
-        if (!CustomItemName.wears(player, 1, Items.CHAINMAIL_LEGGINGS, "Jambière du chasseur")) return;
+        if (!CustomItemName.wears(player, 1, "jambiere_chasseur")) return;
 
         UUID uuid = player.getUuid();
 

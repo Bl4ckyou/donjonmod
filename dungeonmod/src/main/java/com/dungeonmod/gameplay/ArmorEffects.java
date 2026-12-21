@@ -14,7 +14,6 @@ import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
 import net.minecraft.scoreboard.Team;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
@@ -215,7 +214,7 @@ public final class ArmorEffects {
     }
 
     public static boolean isTetralame(ItemStack stack) {
-        return CustomItemName.isNamed(stack, Items.NETHERITE_SWORD, "Tétralame mort subite");
+        return CustomItemName.is(stack, "tetralame_mort_subite");
     }
 
     public static void handleTetralame(ServerPlayerEntity player) {
@@ -243,7 +242,7 @@ public final class ArmorEffects {
     }
 
     private static boolean isHunterLeggings(ItemStack stack) {
-        return CustomItemName.isNamed(stack, Items.CHAINMAIL_LEGGINGS, "Jambière du chasseur");
+        return CustomItemName.is(stack, "jambiere_chasseur");
     }
 
     public static void showHunterCooldown(ServerPlayerEntity player) {
@@ -282,11 +281,11 @@ public final class ArmorEffects {
     }
 
     public static boolean hasSkull(PlayerEntity player) {
-        return CustomItemName.wears(player, 3, Items.SKELETON_SKULL, "Crâne de squelette");
+        return CustomItemName.wears(player, 3, "crane_squelette");
     }
 
     public static boolean hasMinerHelmet(PlayerEntity player) {
-        return CustomItemName.wears(player, 3, Items.LEATHER_HELMET, "Casque du mineur");
+        return CustomItemName.wears(player, 3, "casque_mineur");
     }
 
     public static void handleMinerHelmet(ServerPlayerEntity player) {
@@ -325,7 +324,7 @@ public final class ArmorEffects {
     }
 
     public static void handleVoyageurCape(ServerPlayerEntity player) {
-        if (!CustomItemName.wears(player, 2, Items.LEATHER_CHESTPLATE, "Cape du voyageur")) return;
+        if (!CustomItemName.wears(player, 2, "cape_du_voyageur")) return;
 
         var slowFalling = player.getStatusEffect(StatusEffects.SLOW_FALLING);
         if (slowFalling == null || slowFalling.getDuration() <= 5) {
@@ -354,7 +353,7 @@ public final class ArmorEffects {
     }
 
     public static boolean hasVoyageurLeggings(PlayerEntity player) {
-        return CustomItemName.wears(player, 1, Items.LEATHER_LEGGINGS, "Jambière du voyageur");
+        return CustomItemName.wears(player, 1, "jambiere_voyageur");
     }
 
     public static void handleVoyageurLeggings(ServerPlayerEntity player) {

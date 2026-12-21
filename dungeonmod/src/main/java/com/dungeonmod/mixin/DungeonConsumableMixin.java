@@ -1,6 +1,5 @@
 package com.dungeonmod.mixin;
 
-import net.minecraft.component.DataComponentTypes;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
@@ -12,7 +11,6 @@ import net.minecraft.item.consume.UseAction;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
-import net.minecraft.util.Identifier;
 import net.minecraft.world.World;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -105,9 +103,7 @@ public class DungeonConsumableMixin {
         }
         if (com.dungeonmod.gameplay.ItemChecks.isGoblinMeat(stack)) {
             // crue = 2 cœurs (4 HP), cuite = 5 cœurs (10 HP)
-            boolean cooked = stack.isOf(Items.COOKED_BEEF)
-                || (stack.contains(DataComponentTypes.CUSTOM_NAME)
-                    && stack.get(DataComponentTypes.CUSTOM_NAME).getString().contains("cuite"));
+            boolean cooked = stack.isOf(Items.COOKED_BEEF);
             player.heal((cooked ? 10.0f : 4.0f) * healMult);
             consumeOne(player, stack, cir, null);
             return;
@@ -144,10 +140,7 @@ public class DungeonConsumableMixin {
     }
 
     private static ItemStack makeChope() {
-        ItemStack chope = new ItemStack(Items.GLASS_BOTTLE);
-        chope.set(DataComponentTypes.CUSTOM_NAME, net.minecraft.text.Text.literal("§7Chope de bière"));
-        chope.set(DataComponentTypes.ITEM_MODEL, Identifier.of("dungeonmod", "chope_biere"));
-        return chope;
+        return com.dungeonmod.ModItems.get("chope_biere").createStack();
     }
 
     private static void consumeOne(ServerPlayerEntity player, ItemStack stack,

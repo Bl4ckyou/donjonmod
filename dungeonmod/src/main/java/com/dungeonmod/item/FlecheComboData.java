@@ -113,7 +113,8 @@ public class FlecheComboData {
     }
 
     public static boolean isFleche(ItemStack stack) {
-        return CustomItemName.isNamed(stack, Items.ARROW, "Flèche");
+        return CustomItemName.is(stack, "fleche")
+            || CustomItemName.isNamed(stack, Items.ARROW, "Flèche");
     }
 
     public static ItemStack findArrowForBow(PlayerEntity player, int[] outLevel) {

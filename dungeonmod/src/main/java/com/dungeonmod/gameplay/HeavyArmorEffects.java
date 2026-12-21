@@ -3,9 +3,7 @@ package com.dungeonmod.gameplay;
 import com.dungeonmod.util.CustomItemName;
 
 import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
 import net.minecraft.server.network.ServerPlayerEntity;
 
 import java.util.HashMap;
@@ -18,13 +16,13 @@ import java.util.UUID;
 /** Armure lourde : absorption par pièce, stock de dégâts et restauration à l'équipement. */
 public final class HeavyArmorEffects {
 
-    private record Piece(String key, String name, int slot, Item baseItem, float capacity) {}
+    private record Piece(String key, String itemId, int slot, float capacity) {}
 
     private static final List<Piece> PIECES = List.of(
-        new Piece("helmet", "Casque lourd", 3, Items.IRON_HELMET, 2.0f),
-        new Piece("chestplate", "Plastron lourd", 2, Items.IRON_CHESTPLATE, 10.0f),
-        new Piece("leggings", "Jambière lourde", 1, Items.IRON_LEGGINGS, 6.0f),
-        new Piece("boots", "Bottes lourdes", 0, Items.IRON_BOOTS, 2.0f)
+        new Piece("helmet", "casque_lourd", 3, 2.0f),
+        new Piece("chestplate", "plastron_lourd", 2, 10.0f),
+        new Piece("leggings", "jambiere_lourde", 1, 6.0f),
+        new Piece("boots", "bottes_lourdes", 0, 2.0f)
     );
 
     public static final Map<UUID, Set<String>> heavyPieceGiven = new HashMap<>();
@@ -45,8 +43,8 @@ public final class HeavyArmorEffects {
         pendingDamage.clear();
     }
 
-    public static boolean isHeavyPiece(ItemStack stack, Item baseItem, String name) {
-        return CustomItemName.isNamed(stack, baseItem, name);
+    public static boolean isHeavyPiece(ItemStack stack, String itemId) {
+        return CustomItemName.is(stack, itemId);
     }
 
     public static Set<String> getHeavyClaimed(UUID uuid) {
@@ -74,7 +72,7 @@ public final class HeavyArmorEffects {
         Map<String, Float> stored = new HashMap<>();
         float total = 0f;
         for (Piece piece : PIECES) {
-            if (isHeavyPiece(player.getInventory().getArmorStack(piece.slot), piece.baseItem, piece.name)) {
+            if (isHeavyPiece(player.getInventory().getArmorStack(piece.slot), piece.itemId)) {
                 given.add(piece.key);
                 given.add("prev_" + piece.key);
                 stored.put(piece.key, piece.capacity);
@@ -122,7 +120,7 @@ public final class HeavyArmorEffects {
         boolean[] prev = new boolean[PIECES.size()];
         for (int i = 0; i < PIECES.size(); i++) {
             Piece piece = PIECES.get(i);
-            has[i] = isHeavyPiece(player.getInventory().getArmorStack(piece.slot), piece.baseItem, piece.name);
+            has[i] = isHeavyPiece(player.getInventory().getArmorStack(piece.slot), piece.itemId);
             prev[i] = given.contains("prev_" + piece.key);
             if (has[i]) given.add("prev_" + piece.key);
             else given.remove("prev_" + piece.key);

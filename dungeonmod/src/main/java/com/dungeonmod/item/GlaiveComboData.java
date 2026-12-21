@@ -8,7 +8,6 @@ import net.minecraft.entity.attribute.EntityAttributeModifier;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
 import net.minecraft.util.Identifier;
 
 import java.util.*;
@@ -45,7 +44,7 @@ public class GlaiveComboData {
     }
 
     public static boolean isGlaive(ItemStack stack) {
-        return CustomItemName.isNamed(stack, Items.STICK, "Glaive");
+        return CustomItemName.is(stack, "glaive");
     }
 
     public static boolean isOnCooldown(PlayerEntity player) {

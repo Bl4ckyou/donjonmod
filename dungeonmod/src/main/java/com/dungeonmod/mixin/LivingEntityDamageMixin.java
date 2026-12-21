@@ -55,6 +55,6 @@ public class LivingEntityDamageMixin {
     }
 
     private static boolean hasHeroChestplate(PlayerEntity player) {
-        return CustomItemName.wears(player, 2, net.minecraft.item.Items.GOLDEN_CHESTPLATE, "Plastron du héros");
+        return CustomItemName.wears(player, 2, "plastron_heros");
     }
 }

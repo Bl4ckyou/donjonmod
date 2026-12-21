@@ -3,7 +3,6 @@ package com.dungeonmod.item;
 import com.dungeonmod.util.CustomItemName;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Items;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -25,7 +24,7 @@ public final class HacheComboData {
     public static void setProcessing(boolean value) { processing = value; }
 
     public static boolean isHache(PlayerEntity player) {
-        return CustomItemName.isNamed(player.getMainHandStack(), Items.IRON_AXE, "Hache en fer");
+        return CustomItemName.is(player.getMainHandStack(), "hache_fer");
     }
 
     public static Hit nextHit(PlayerEntity player, Entity target) {

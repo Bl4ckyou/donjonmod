@@ -6,6 +6,7 @@ import net.minecraft.component.type.UnbreakableComponent;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -14,9 +15,8 @@ import java.util.function.Consumer;
 /** Définition d'un item custom basé sur un item vanilla + composants. */
 public final class CustomItem {
     public final String id;
+    public final Identifier itemId;
     public final String displayName;
-    /** Nom sans codes couleur, pour les comparaisons/registres par nom. */
-    public final String plainName;
     public final Item vanillaItem;
     public final String[] lore;
     public final Consumer<ItemStack> modifier;
@@ -26,8 +26,8 @@ public final class CustomItem {
 
     public CustomItem(String id, String displayName, Item vanillaItem, Consumer<ItemStack> modifier, String... lore) {
         this.id = id;
+        this.itemId = Identifier.of("dungeonmod", id);
         this.displayName = displayName;
-        this.plainName = displayName.replaceAll("§.", "");
         this.vanillaItem = vanillaItem;
         this.modifier = modifier;
         this.lore = lore;
@@ -36,6 +36,7 @@ public final class CustomItem {
 
     private ItemStack buildTemplate() {
         ItemStack stack = new ItemStack(vanillaItem);
+        stack.set(CustomItemComponents.CUSTOM_ITEM_ID, itemId);
         stack.set(DataComponentTypes.CUSTOM_NAME, Text.literal(displayName));
         stack.set(DataComponentTypes.MAX_STACK_SIZE, 1);
         stack.set(DataComponentTypes.UNBREAKABLE, new UnbreakableComponent(false));
@@ -54,8 +55,13 @@ public final class CustomItem {
 
     /** Vrai si le stack a exactement le même item et les mêmes composants que cet item custom. */
     public boolean matches(ItemStack stack) {
-        return stack != null && !stack.isEmpty()
-            && stack.isOf(template.getItem())
-            && ItemStack.areItemsAndComponentsEqual(stack, template);
+        if (stack == null || stack.isEmpty()) return false;
+        Identifier storedId = stack.get(CustomItemComponents.CUSTOM_ITEM_ID);
+        if (storedId != null) return storedId.equals(itemId);
+        // Compatibilité avec les stacks des anciennes sauvegardes (sans composant) :
+        // même item vanilla + même nom custom.
+        if (!stack.isOf(vanillaItem)) return false;
+        var name = stack.get(DataComponentTypes.CUSTOM_NAME);
+        return name != null && name.getString().equals(displayName);
     }
 }
