@@ -184,35 +184,6 @@ def make_fog():
     save(img, os.path.join(MAP_DIR, "fog.png"))
 
 
-def make_reveal():
-    # tache de parchemin révélé aux bords fondus (masque doux pour percer la brume)
-    size = 64
-    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    px = img.load()
-    cx = cy = (size - 1) / 2.0
-    for y in range(size):
-        for x in range(size):
-            dx = (x - cx) / (size * 0.46)
-            dy = (y - cy) / (size * 0.46)
-            # bord légèrement irrégulier mais raccordable
-            wob = 0.055 * math.sin((x + y) * 0.39) + 0.04 * math.sin((x - y) * 0.53)
-            dist = math.sqrt(dx * dx + dy * dy) + wob
-            if dist >= 1.0:
-                alpha = 0
-            elif dist > 0.78:
-                t = (1.0 - dist) / 0.22
-                alpha = int(255 * (t * t * (3 - 2 * t)))
-            else:
-                alpha = 255
-            if alpha <= 0:
-                continue
-            v = (math.sin(x * 0.21 + y * 0.13) + math.sin(x * 0.09 - y * 0.19 + 1.1)) * 2.3
-            grain = ((x * 37 + y * 71) % 7) - 3
-            r = max(0, min(255, int(round(236 + v + grain * 0.3))))
-            g = max(0, min(255, int(round(202 + v + grain * 0.3))))
-            b = max(0, min(255, int(round(154 + v * 0.8 + grain * 0.25))))
-            px[x, y] = (r, g, b, alpha)
-    save(img, os.path.join(MAP_DIR, "reveal.png"))
 
 def make_ribbon(name, w, h, fill, edge, highlight, selected=False):
     img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
@@ -235,30 +206,19 @@ def make_ribbon(name, w, h, fill, edge, highlight, selected=False):
 
 
 def make_player():
-    grid = [
-        "..oooo..",
-        ".orrrro.",
-        "orccrro",
-        "orccrro",
-        ".orrrro.",
-        "..orro..",
-        "..orro..",
-        "...oo...",
-    ]
-    colors = {'.': (0, 0, 0, 0), 'o': OUTLINE, 'r': RED, 'c': CREAM}
-    img = Image.new("RGBA", (8, 8), (0, 0, 0, 0))
-    for y, row in enumerate(grid):
-        for x, ch in enumerate(row):
-            img.putpixel((x, y), colors[ch])
-    save(img, os.path.join(MAP_DIR, "player.png"))
-
+    im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    # épingle / flèche de joueur (rouge, contour brun, coeur crème)
+    d.polygon([(8, 1), (14, 7), (10, 7), (10, 14), (6, 14), (6, 7), (2, 7)], fill=RED, outline=INK)
+    d.rectangle((7, 4, 9, 7), fill=CREAM)
+    d.point((8, 2), fill=CREAM)
+    save(im, os.path.join(MAP_DIR, "player.png"))
 
 def make_badge():
-    # badge 22x22 : carré parchemin à coins chanfreinés, bord brun (icône 16x16 au centre)
+    # badge 22x22 : carre parchemin a coins chanfreines, bord brun (icone 16x16 au centre)
     w = h = 22
     img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    # contour chanfreiné
     d.polygon([(3, 0), (18, 0), (21, 3), (21, 18), (18, 21), (3, 21), (0, 18), (0, 3)], fill=OUTLINE)
     d.polygon([(4, 2), (17, 2), (19, 4), (19, 17), (17, 19), (4, 19), (2, 17), (2, 4)], fill=PARCH_LIGHT)
     d.line((4, 2, 17, 2), fill=(248, 226, 184, 255))
@@ -446,15 +406,6 @@ def make_icons():
     d.line((8, 9, 8, 11), fill=INK)
     _finish(im, "orc")
 
-    # --- gobelin : tête violette oreilles pointues ---
-    im = _icon(); d = ImageDraw.Draw(im)
-    d.polygon([(1, 4), (5, 6), (5, 12), (2, 11)], fill=PURPLE, outline=INK)
-    d.polygon([(15, 4), (11, 6), (11, 12), (14, 11)], fill=PURPLE, outline=INK)
-    d.ellipse((4, 4, 12, 13), fill=PURPLE, outline=INK)
-    d.rectangle((6, 7, 7, 8), fill=CREAM)
-    d.rectangle((9, 7, 10, 8), fill=CREAM)
-    _finish(im, "gobelin")
-
     # --- maison gobeline ---
     im = _icon(); d = ImageDraw.Draw(im)
     d.polygon([(2, 7), (8, 2), (14, 7)], fill=RED, outline=INK)
@@ -485,12 +436,85 @@ def make_icons():
     d.point((11, 10), fill=RED)
     _finish(im, "trone")
 
+    # --- garde-manger : pomme ---
+    im = _icon(); d = ImageDraw.Draw(im)
+    d.line((8, 2, 8, 5), fill=BROWN_D)
+    d.ellipse((3, 4, 13, 14), fill=ICON_RED, outline=INK)
+    d.polygon([(9, 4), (13, 2), (12, 6)], fill=GREEN, outline=INK)
+    d.point((6, 7), fill=CREAM)
+    _finish(im, "garde_manger")
+
+    # --- marché noir : silhouette encapuchonnée + pièce ---
+    im = _icon(); d = ImageDraw.Draw(im)
+    d.polygon([(8, 1), (13, 6), (13, 12), (3, 12), (3, 6)], fill=PURPLE, outline=INK)
+    d.ellipse((5, 5, 11, 11), fill=INK)
+    d.point((6, 8), fill=GOLD)
+    d.point((10, 8), fill=GOLD)
+    d.ellipse((6, 12, 10, 15), fill=GOLD, outline=INK)
+    _finish(im, "marche_noir")
+
+    # --- fontaine ---
+    im = _icon(); d = ImageDraw.Draw(im)
+    d.rectangle((5, 2, 11, 6), fill=GREY, outline=INK)
+    d.line((8, 6, 8, 9), fill=BLUE_D, width=2)
+    d.rectangle((2, 9, 14, 14), fill=GREY, outline=INK)
+    d.rectangle((4, 9, 12, 11), fill=BLUE, outline=INK)
+    _finish(im, "fontaine")
+
+    # --- statue ---
+    im = _icon(); d = ImageDraw.Draw(im)
+    d.ellipse((5, 1, 11, 7), fill=CREAM, outline=INK)
+    d.rectangle((6, 6, 10, 8), fill=GREY, outline=INK)
+    d.polygon([(4, 8), (12, 8), (13, 14), (3, 14)], fill=GREY, outline=INK)
+    _finish(im, "statue")
+
+    # --- prison centrale : porte de cellule verrouillée ---
+    im = _icon(); d = ImageDraw.Draw(im)
+    d.rectangle((2, 2, 14, 14), fill=GREY_D, outline=INK)
+    d.rectangle((5, 5, 11, 14), fill=INK)
+    for x in (6, 8, 10):
+        d.line((x, 6, x, 13), fill=GREY)
+    d.ellipse((7, 8, 9, 10), fill=GOLD, outline=INK)
+    _finish(im, "prison_c")
+
+    # --- trésor : coffre débordant de gemmes ---
+    im = _icon(); d = ImageDraw.Draw(im)
+    d.rectangle((2, 7, 14, 14), fill=BROWN, outline=INK)
+    d.rectangle((3, 6, 13, 9), fill=GOLD, outline=INK)
+    d.polygon([(5, 6), (7, 2), (9, 6)], fill=GREEN, outline=INK)
+    d.polygon([(9, 6), (11, 3), (12, 6)], fill=BLUE, outline=INK)
+    d.rectangle((7, 10, 9, 12), fill=GOLD, outline=INK)
+    _finish(im, "tresor")
+
+    # --- miniboss / M5 ---
+    im = _icon(); d = ImageDraw.Draw(im)
+    d.polygon([(2, 4), (5, 7), (8, 2), (11, 7), (14, 4), (12, 12), (4, 12)], fill=PURPLE, outline=INK)
+    d.rectangle((5, 8, 7, 9), fill=ICON_RED)
+    d.rectangle((9, 8, 11, 9), fill=ICON_RED)
+    d.rectangle((6, 11, 10, 13), fill=ICON_RED, outline=INK)
+    _finish(im, "miniboss")
+
+    # --- monstre donjon (variante sombre) ---
+    im = _icon(); d = ImageDraw.Draw(im)
+    d.polygon([(2, 3), (5, 5), (11, 5), (14, 3), (13, 10), (11, 14), (5, 14), (3, 10)], fill=PURPLE, outline=INK)
+    d.rectangle((5, 8, 7, 9), fill=ICON_RED)
+    d.rectangle((9, 8, 11, 9), fill=ICON_RED)
+    _finish(im, "monstre_dj")
+
+    # --- loot donjon (coffre doré sombre) ---
+    im = _icon(); d = ImageDraw.Draw(im)
+    d.rectangle((2, 6, 14, 13), fill=BROWN_D, outline=INK)
+    d.pieslice((2, 2, 14, 10), 180, 360, fill=BROWN, outline=INK)
+    d.rectangle((6, 7, 10, 10), fill=GOLD, outline=INK)
+    d.point((8, 8), fill=PURPLE)
+    _finish(im, "loot_dj")
+
+
 def main():
     print("Génération des assets pixel-art de la carte :")
     make_background()
     make_item()
     make_fog()
-    make_reveal()
     make_badge()
     make_ribbon("tab.png", 44, 16, RIBBON, RIBBON_LO, RIBBON_HI)
     make_ribbon("tab_selected.png", 44, 16, RED, RIBBON_LO, RED_HI, selected=True)

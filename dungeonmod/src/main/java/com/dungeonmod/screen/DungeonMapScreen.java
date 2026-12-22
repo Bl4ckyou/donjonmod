@@ -8,12 +8,16 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.texture.NativeImage;
+import net.minecraft.client.texture.NativeImageBackedTexture;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Carte du donjon en parchemin : salles importantes avec icônes pixel-art,
@@ -24,7 +28,7 @@ public class DungeonMapScreen extends Screen {
 
     private static final Identifier BG = Identifier.of("dungeonmod", "textures/gui/map/background.png");
     private static final Identifier FOG = Identifier.of("dungeonmod", "textures/gui/map/fog.png");
-    private static final Identifier REVEAL = Identifier.of("dungeonmod", "textures/gui/map/reveal.png");
+    private static final Identifier REVEAL_DYN = Identifier.of("dungeonmod", "dynamic/map_reveal");
     private static final Identifier TAB = Identifier.of("dungeonmod", "textures/gui/map/tab.png");
     private static final Identifier TAB_SELECTED = Identifier.of("dungeonmod", "textures/gui/map/tab_selected.png");
     private static final Identifier WELL_BTN = Identifier.of("dungeonmod", "textures/gui/map/well_button.png");
@@ -52,6 +56,9 @@ public class DungeonMapScreen extends Screen {
     private double panX = 0.0, panY = 0.0;
     private boolean dragging = false;
     private double dragLastX, dragLastY;
+
+    private NativeImageBackedTexture revealTexture;
+    private String revealKey = "";
 
     private record MapLayout(float cell, float ox, float oy) {}
 
@@ -144,6 +151,83 @@ public class DungeonMapScreen extends Screen {
         String heading = "Puits";
         context.drawText(this.textRenderer, heading, x + PANEL_X + (PANEL_W - this.textRenderer.getWidth(heading)) / 2,
                 y + PANEL_Y + 52, 0x5A3A22, false);
+    }
+
+    @Override
+    public void removed() {
+        if (this.client != null && revealTexture != null) {
+            this.client.getTextureManager().destroyTexture(REVEAL_DYN);
+        }
+        revealTexture = null;
+        revealKey = "";
+        super.removed();
+    }
+
+    private static long packCell(int x, int z) {
+        return ((long) x << 32) ^ (z & 0xFFFFFFFFL);
+    }
+
+    /**
+     * Construit un masque de révélation en résolution écran (1 px = 1 px de la
+     * carte) : parchemin avec alpha progressif autour des salles découvertes,
+     * posé par-dessus la brume. Le bord est un vrai flou de distance, sans
+     * cercles ni blocs visibles.
+     */
+    private void ensureRevealTexture(DungeonMapPayload payload, MapLayout lay, List<DungeonMapPayload.Room> rooms) {
+        if (this.client == null) return;
+        String key = floor + "|" + lay.cell() + "|" + lay.ox() + "|" + lay.oy() + "|" + rooms.size();
+        if (key.equals(revealKey) && revealTexture != null) return;
+        revealKey = key;
+
+        Set<Long> discovered = new HashSet<>();
+        for (DungeonMapPayload.Room room : rooms) {
+            for (int dz = 0; dz < room.d(); dz++) {
+                for (int dx = 0; dx < room.w(); dx++) {
+                    discovered.add(packCell(room.x() + dx, room.z() + dz));
+                }
+            }
+        }
+        double feather = 0.35; // halo discret : les salles voisines restent sous la brume
+        double feather2 = feather * feather;
+        NativeImage img = new NativeImage(MAP_W, MAP_H, true);
+        for (int py = 0; py < MAP_H; py++) {
+            double cellZ = (py + 0.5 - lay.oy()) / lay.cell() + payload.minZ();
+            int baseZ = (int) Math.floor(cellZ);
+            for (int px = 0; px < MAP_W; px++) {
+                double cellX = (px + 0.5 - lay.ox()) / lay.cell() + payload.minX();
+                int baseX = (int) Math.floor(cellX);
+                double best2 = feather2;
+                for (int oz = -1; oz <= 1; oz++) {
+                    int cz = baseZ + oz;
+                    for (int ox = -1; ox <= 1; ox++) {
+                        int cx = baseX + ox;
+                        if (!discovered.contains(packCell(cx, cz))) continue;
+                        double dx = Math.max(0.0, Math.max(cx - cellX, cellX - (cx + 1)));
+                        double dz = Math.max(0.0, Math.max(cz - cellZ, cellZ - (cz + 1)));
+                        double d2 = dx * dx + dz * dz;
+                        if (d2 < best2) best2 = d2;
+                    }
+                }
+                if (best2 >= feather2) {
+                    img.setColorArgb(px, py, 0);
+                    continue;
+                }
+                double t = 1.0 - Math.sqrt(best2) / feather;
+                t = Math.max(0.0, Math.min(1.0, t));
+                int alpha = (int) Math.round(255.0 * (t * t * (3.0 - 2.0 * t)));
+                int bgx = MAP_X + px, bgy = MAP_Y + py;
+                double v = (Math.sin(bgx * 0.031 + bgy * 0.017) + Math.sin(bgx * 0.011 - bgy * 0.027 + 1.7)) * 3.4;
+                int grain = ((bgx * 73 + bgy * 151 + (bgx / 3) * 19) % 11) - 5;
+                int d = (int) Math.round(v + grain * 0.45);
+                int r = Math.max(0, Math.min(255, 236 + d));
+                int g = Math.max(0, Math.min(255, 202 + d));
+                int b = Math.max(0, Math.min(255, 154 + d));
+                img.setColorArgb(px, py, (alpha << 24) | (r << 16) | (g << 8) | b);
+            }
+        }
+        if (revealTexture != null) this.client.getTextureManager().destroyTexture(REVEAL_DYN);
+        revealTexture = new NativeImageBackedTexture(img);
+        this.client.getTextureManager().registerTexture(REVEAL_DYN, revealTexture);
     }
 
     private static final int BADGE_SIZE = 22;
@@ -253,20 +337,10 @@ public class DungeonMapScreen extends Screen {
             }
         }
 
-        // 2) parchemin révélé aux bords fondus autour des cellules découvertes
-        int patch = Math.max(18, Math.round(cellSize * 2.25f));
-        for (DungeonMapPayload.Room room : floorRooms) {
-            for (int cz = 0; cz < room.d(); cz++) {
-                for (int cx = 0; cx < room.w(); cx++) {
-                    float px = ox + (room.x() - data.minX() + cx + 0.5f) * cellSize;
-                    float py = oy + (room.z() - data.minZ() + cz + 0.5f) * cellSize;
-                    int rx = Math.round(px - patch / 2.0f);
-                    int ry = Math.round(py - patch / 2.0f);
-                    context.drawTexture(RenderLayer::getGuiTextured, REVEAL, rx, ry,
-                            0, 0, patch, patch, 64, 64);
-                }
-            }
-        }
+        // 2) parchemin révélé : masque dynamique lissé (bord en fondu, sans cercles)
+        ensureRevealTexture(data, lay, floorRooms);
+        context.drawTexture(RenderLayer::getGuiTextured, REVEAL_DYN, vx, vy,
+                0, 0, MAP_W, MAP_H, MAP_W, MAP_H);
 
         // 3) chemins d'encre pointillés entre salles adjacentes, arrêtés au bord des badges
         double half = BADGE_SIZE / 2.0 + 1.5;
@@ -328,10 +402,10 @@ public class DungeonMapScreen extends Screen {
         if (data.playerLevel() == floor) {
             float pcx = ox + (data.playerX() - data.minX() + 0.5f) * cellSize;
             float pcy = oy + (data.playerZ() - data.minZ() + 0.5f) * cellSize;
-            int size = 10;
+            int size = 16;
             context.drawTexture(RenderLayer::getGuiTextured, PLAYER,
                     Math.round(pcx - size / 2.0f), Math.round(pcy - size / 2.0f),
-                    0, 0, size, size, 8, 8);
+                    0, 0, size, size, 16, 16);
         }
         context.disableScissor();
     }
@@ -458,6 +532,7 @@ public class DungeonMapScreen extends Screen {
             case "Crypte1": return "Crypte";
             case "Fin1": return "Salle Fin";
             case "TroneG1": return "Trône gobelin";
+            case "Bib1": return "Bibliothèque";
             default: break;
         }
         RoomType rt = RoomType.byId(typeKey);
@@ -476,6 +551,9 @@ public class DungeonMapScreen extends Screen {
         if (rt == null) return null;
         if (rt.isGeneric()) return null;
         if (isWell(rt)) return "puits";
+        if (rt == RoomType.GARDE_MANGER) return "garde_manger";
+        if (rt == RoomType.FOUNTAIN) return "fontaine";
+        if (rt == RoomType.STATUE) return "statue";
         if (rt == RoomType.START) return "depart";
         if (rt == RoomType.TEMPLE) return "temple";
         if (rt == RoomType.CHAPEL_1 || rt == RoomType.CHAPEL_2) return "chapelle";
@@ -484,7 +562,7 @@ public class DungeonMapScreen extends Screen {
         if (rt == RoomType.GARDEN) return "jardin";
         if (rt == RoomType.CENTRALE) return "centrale";
         if (rt == RoomType.FIN_1 || rt == RoomType.FIN_2) return "fin";
-        if (rt == RoomType.BLACK_MARKET) return "marchand";
+        if (rt == RoomType.BLACK_MARKET) return "marche_noir";
         if (rt == RoomType.ORC) return "orc";
         if (rt == RoomType.OGRE) return "cyclope";
         if (rt.isTavern()) return "taverne";
@@ -493,9 +571,13 @@ public class DungeonMapScreen extends Screen {
         if (rt.isIntendant()) return "intendant";
         if (rt == RoomType.SHOP) return "shop";
         if (rt == RoomType.BIB_1 || rt == RoomType.BIB_2) return "bibli";
-        if (rt.isPrisonCentral()) return "prison";
+        if (rt.isPrisonCentral()) return "prison_c";
         if (rt == RoomType.PRISON) return "prison";
-        if (rt == RoomType.LOOT_1 || rt.isDjLoot()) return "loot";
+        if (rt == RoomType.LOOT_1) return "loot";
+        if (rt.isDjLoot()) return "loot_dj";
+        if (rt == RoomType.MONSTER_5) return "miniboss";
+        if (rt == RoomType.MONSTER_DJ_1 || rt == RoomType.MONSTER_DJ_2 || rt == RoomType.MONSTER_DJ_3
+                || rt == RoomType.MONSTER_DJ_4 || rt == RoomType.MONSTER_DJ_5) return "monstre_dj";
         if (rt.isMonster()) return "monstre";
         if (rt == RoomType.GOBLIN_THRONE_1 || rt == RoomType.GOBLIN_THRONE_2) return "trone";
         if (rt.isGoblinHouse()) return "maison";
@@ -504,9 +586,6 @@ public class DungeonMapScreen extends Screen {
         if (rt == RoomType.GOBLIN_ARMORY) return "armurerie";
         if (rt == RoomType.GOBLIN_DOOR) return "portegob";
         if (rt == RoomType.GOBLIN_WELL) return "puits";
-        if (rt == RoomType.FOUNTAIN) return "puits";
-        if (rt == RoomType.STATUE) return "chapelle";
-        if (rt == RoomType.GARDE_MANGER) return "loot";
         return null;
     }
 }

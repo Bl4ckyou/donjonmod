@@ -26,7 +26,6 @@ import java.util.Set;
 public final class DungeonMapService {
     private DungeonMapService() {}
 
-    private static final int REVEAL_RADIUS = 1;
     private static final int MAX_LEVEL = 1;
     private static final Set<String> WELL_TYPES = Set.of("puit", "PuitDJ", "PuitG");
 
@@ -72,10 +71,9 @@ public final class DungeonMapService {
             if (level < room.level || level > room.level + h - 1) continue;
             int rx = Math.floorDiv(room.worldX - originX, cell());
             int rz = Math.floorDiv(room.worldZ - originZ, cell());
-            if (px >= rx - REVEAL_RADIUS && px < rx + w + REVEAL_RADIUS
-                    && pz >= rz - REVEAL_RADIUS && pz < rz + d + REVEAL_RADIUS) {
-                // Découverte étage par étage : une salle à plusieurs niveaux ne
-                // révèle pas l'étage supérieur tant qu'on n'y est pas allé.
+            // On ne découvre QUE la salle où se trouve réellement le joueur :
+            // pas les salles voisines, pas de révélation en diagonale.
+            if (px >= rx && px < rx + w && pz >= rz && pz < rz + d) {
                 state.mapDiscovered.add(roomKey(level, rx, rz));
             }
         }
@@ -195,6 +193,7 @@ public final class DungeonMapService {
         if (rt.isPrisonCentral()) return RoomType.PRISON_C1.id;
         if (rt == RoomType.CHAPEL_1 || rt == RoomType.CHAPEL_2) return RoomType.CHAPEL_1.id;
         if (rt == RoomType.CRYPT_1 || rt == RoomType.CRYPT_2) return RoomType.CRYPT_1.id;
+        if (rt == RoomType.BIB_1 || rt == RoomType.BIB_2) return RoomType.BIB_1.id;
         if (rt == RoomType.FIN_1 || rt == RoomType.FIN_2) return RoomType.FIN_1.id;
         if (rt == RoomType.GOBLIN_THRONE_1 || rt == RoomType.GOBLIN_THRONE_2) return RoomType.GOBLIN_THRONE_1.id;
         return null;
