@@ -189,6 +189,19 @@ public class DungeonMapScreen extends Screen {
         }
     }
 
+    private static int cardSize(float cellSize) {
+        return Math.max(15, Math.min(26, Math.round(cellSize * 1.55f)));
+    }
+
+    private static double[] clipToCard(double cx, double cy, double tx, double ty, double half) {
+        double dx = tx - cx, dy = ty - cy;
+        if (dx == 0.0 && dy == 0.0) return new double[]{cx, cy};
+        double s = Double.MAX_VALUE;
+        if (dx != 0.0) s = Math.min(s, half / Math.abs(dx));
+        if (dy != 0.0) s = Math.min(s, half / Math.abs(dy));
+        return new double[]{cx + dx * s, cy + dy * s};
+    }
+
     private void drawMap(DrawContext context, int x, int y, int mouseX, int mouseY) {
         int vx = x + MAP_X, vy = y + MAP_Y;
         MapLayout lay = layout(x, y);
@@ -196,10 +209,13 @@ public class DungeonMapScreen extends Screen {
         float ox = lay.ox();
         float oy = lay.oy();
         List<DungeonMapPayload.Room> floorRooms = roomsOnFloor(floor);
+        final int clearColor = 0xFFECCA9A;
+        int halo = Math.max(2, Math.round(cellSize * 0.55f));
+        int card = cardSize(cellSize);
 
         context.enableScissor(vx, vy, vx + MAP_W, vy + MAP_H);
 
-        // 1) brume grise uniforme : rien de ce qui n'est pas découvert n'est dessiné
+        // 1) brume grise uniforme
         for (int fy = vy; fy < vy + MAP_H; fy += 16) {
             for (int fx = vx; fx < vx + MAP_W; fx += 16) {
                 int rw = Math.min(16, vx + MAP_W - fx);
@@ -208,10 +224,7 @@ public class DungeonMapScreen extends Screen {
             }
         }
 
-        final int clearColor = 0xFFECCA9A;
-        int halo = Math.max(2, Math.round(cellSize * 0.55f));
-
-        // 2) zone révélée : on "efface" la brume autour des cellules découvertes
+        // 2) zones révélées : on efface la brume autour des cellules découvertes
         for (DungeonMapPayload.Room room : floorRooms) {
             for (int cz = 0; cz < room.d(); cz++) {
                 for (int cx = 0; cx < room.w(); cx++) {
@@ -223,45 +236,74 @@ public class DungeonMapScreen extends Screen {
             }
         }
 
-        // 3) chemin d'encre entre salles adjacentes (couloirs, virages, intersections = de l'adj)
-        int ink = 0xFF4A3620;
-        int pathThickness = cellSize >= 9.0f ? 2 : 1;
+        // 3) routes entre salles adjacentes : bord sombre + coeur clair, arrêtées au bord des cartes
+        List<int[]> roads = new ArrayList<>();
+        double half = card / 2.0 + 1.0;
         for (int i = 0; i < floorRooms.size(); i++) {
             DungeonMapPayload.Room a = floorRooms.get(i);
-            float ax = ox + (a.x() - data.minX() + a.w() / 2.0f) * cellSize;
-            float ay = oy + (a.z() - data.minZ() + a.d() / 2.0f) * cellSize;
+            double ax = ox + (a.x() - data.minX() + a.w() / 2.0f) * cellSize;
+            double ay = oy + (a.z() - data.minZ() + a.d() / 2.0f) * cellSize;
+            boolean aCard = iconKey(RoomType.byId(a.typeKey())) != null;
             for (int j = i + 1; j < floorRooms.size(); j++) {
                 DungeonMapPayload.Room b = floorRooms.get(j);
                 if (!adjacent(a, b)) continue;
-                float bx = ox + (b.x() - data.minX() + b.w() / 2.0f) * cellSize;
-                float by = oy + (b.z() - data.minZ() + b.d() / 2.0f) * cellSize;
-                drawPath(context, Math.round(ax), Math.round(ay), Math.round(bx), Math.round(by),
-                        pathThickness, ink);
+                double bx = ox + (b.x() - data.minX() + b.w() / 2.0f) * cellSize;
+                double by = oy + (b.z() - data.minZ() + b.d() / 2.0f) * cellSize;
+                boolean bCard = iconKey(RoomType.byId(b.typeKey())) != null;
+                double sx = ax, sy = ay, ex = bx, ey = by;
+                if (aCard) {
+                    double[] p = clipToCard(ax, ay, bx, by, half);
+                    sx = p[0]; sy = p[1];
+                }
+                if (bCard) {
+                    double[] p = clipToCard(bx, by, ax, ay, half);
+                    ex = p[0]; ey = p[1];
+                }
+                roads.add(new int[]{Math.round((float) sx), Math.round((float) sy),
+                        Math.round((float) ex), Math.round((float) ey)});
             }
         }
+        int roadOuter = Math.max(2, Math.min(5, Math.round(cellSize * 0.30f)));
+        int roadInner = Math.max(1, roadOuter - 2);
+        for (int[] r : roads) {
+            drawPath(context, r[0], r[1], r[2], r[3], roadOuter, 0xFF6E5232);
+        }
+        for (int[] r : roads) {
+            drawPath(context, r[0], r[1], r[2], r[3], roadInner, 0xFFD9BB8A);
+        }
 
-        // 4) uniquement les salles spéciales / importantes reçoivent une icône
+        // 4) une seule carte (badge parchemin) par salle importante
         for (DungeonMapPayload.Room room : floorRooms) {
             RoomType rt = RoomType.byId(room.typeKey());
             String icon = iconKey(rt);
             if (icon == null) continue;
             float cx = ox + (room.x() - data.minX() + room.w() / 2.0f) * cellSize;
             float cy = oy + (room.z() - data.minZ() + room.d() / 2.0f) * cellSize;
-            int iconSize = 16;
-            int ix = Math.round(cx - iconSize / 2.0f);
-            int iy = Math.round(cy - iconSize / 2.0f);
-            // petit fond parchemin pour que le chemin ne traverse pas l'icône
-            context.fill(ix - 2, iy - 2, ix + iconSize + 2, iy + iconSize + 2, clearColor);
-            context.drawTexture(RenderLayer::getGuiTextured, icon(icon), ix, iy,
+            int ix = Math.round(cx - card / 2.0f);
+            int iy = Math.round(cy - card / 2.0f);
+
+            // petite ombre + carte parchemin à bord brun, coins coupés
+            context.fill(ix + 2, iy + 2, ix + card + 2, iy + card + 2, 0x55000000);
+            context.fill(ix, iy, ix + card, iy + card, 0xFF3A2B18);
+            context.fill(ix + 1, iy + 1, ix + card - 1, iy + card - 1, clearColor);
+            context.fill(ix + 1, iy + 1, ix + card - 1, iy + 2, 0xFFF5DFB8);
+            context.fill(ix, iy, ix + 1, iy + 1, clearColor);
+            context.fill(ix + card - 1, iy, ix + card, iy + 1, clearColor);
+            context.fill(ix, iy + card - 1, ix + 1, iy + card, clearColor);
+            context.fill(ix + card - 1, iy + card - 1, ix + card, iy + card, clearColor);
+
+            int iconSize = Math.max(8, card - 6);
+            int tx = ix + (card - iconSize) / 2;
+            int ty = iy + (card - iconSize) / 2;
+            context.drawTexture(RenderLayer::getGuiTextured, icon(icon), tx, ty,
                     0, 0, iconSize, iconSize, 10, 10);
 
-            boolean hovered = mouseX >= ix - 3 && mouseX < ix + iconSize + 3
-                    && mouseY >= iy - 3 && mouseY < iy + iconSize + 3;
+            boolean hovered = mouseX >= ix && mouseX < ix + card && mouseY >= iy && mouseY < iy + card;
             if (isWell(rt)) {
                 for (DungeonMapPayload.Well well : data.wells()) {
                     if (well.x() == room.x() && well.z() == room.z() && well.level() == room.level()
                             && well.discovered()) {
-                        wellHits.add(new WellHit(well.id(), ix - 4, iy - 4, iconSize + 8, iconSize + 8));
+                        wellHits.add(new WellHit(well.id(), ix - 2, iy - 2, card + 4, card + 4));
                         if (hovered) hoverWellOnMap = well;
                         break;
                     }
@@ -270,7 +312,7 @@ public class DungeonMapScreen extends Screen {
             if (hovered) hoverRoom = room;
         }
 
-        // 5) marqueur joueur (sur son étage)
+        // 5) marqueur joueur
         if (data.playerLevel() == floor) {
             float pcx = ox + (data.playerX() - data.minX() + 0.5f) * cellSize;
             float pcy = oy + (data.playerZ() - data.minZ() + 0.5f) * cellSize;
@@ -393,6 +435,19 @@ public class DungeonMapScreen extends Screen {
     }
 
     private static String roomName(String typeKey) {
+        if (typeKey == null) return "";
+        switch (typeKey) {
+            case "T1": return "Taverne";
+            case "Ca1": return "Campement";
+            case "CC1": return "Camp central";
+            case "Int1": return "Intendant";
+            case "PrisonC1": return "Prison centrale";
+            case "Chapelle1": return "Chapelle";
+            case "Crypte1": return "Crypte";
+            case "Fin1": return "Salle Fin";
+            case "TroneG1": return "Trône gobelin";
+            default: break;
+        }
         RoomType rt = RoomType.byId(typeKey);
         return rt != null ? DungeonVisualizer.nameOf(rt) : typeKey;
     }
@@ -407,9 +462,11 @@ public class DungeonMapScreen extends Screen {
 
     private static String iconKey(RoomType rt) {
         if (rt == null) return null;
+        if (rt.isGeneric()) return null;
         if (isWell(rt)) return "puits";
         if (rt == RoomType.START) return "depart";
-        if (rt == RoomType.TEMPLE || rt == RoomType.CHAPEL_1 || rt == RoomType.CHAPEL_2) return "temple";
+        if (rt == RoomType.TEMPLE) return "temple";
+        if (rt == RoomType.CHAPEL_1 || rt == RoomType.CHAPEL_2) return "chapelle";
         if (rt == RoomType.CRYPT_1 || rt == RoomType.CRYPT_2) return "crypte";
         if (rt == RoomType.TREE) return "arbre";
         if (rt == RoomType.GARDEN) return "jardin";
@@ -417,18 +474,27 @@ public class DungeonMapScreen extends Screen {
         if (rt == RoomType.FIN_1 || rt == RoomType.FIN_2) return "fin";
         if (rt == RoomType.BLACK_MARKET) return "marchand";
         if (rt == RoomType.ORC) return "orc";
-        if (rt == RoomType.SHOP || rt.isTavern() || rt.isCamp() || rt.isCampCentral()
-                || rt.isIntendant() || rt == RoomType.BIB_1 || rt == RoomType.BIB_2) return "refuge";
-        if (rt.isGoblinHouse() || rt == RoomType.GOBLIN_DOOR || rt == RoomType.GOBLIN_WELL
-                || rt == RoomType.GOBLIN_MARCH || rt == RoomType.GOBLIN_ARMORY
-                || rt == RoomType.GOBLIN_TREASURE || rt == RoomType.GOBLIN_THRONE_1
-                || rt == RoomType.GOBLIN_THRONE_2 || rt.isGoblinCorridor()
-                || rt == RoomType.GI2 || rt == RoomType.GI3 || rt == RoomType.GI4
-                || rt == RoomType.CDG) return "gobelin";
-        if (rt == RoomType.PRISON || rt.isPrisonCentral()) return "prison";
+        if (rt == RoomType.OGRE) return "cyclope";
+        if (rt.isTavern()) return "taverne";
+        if (rt.isCamp()) return "camp";
+        if (rt.isCampCentral()) return "camp_central";
+        if (rt.isIntendant()) return "intendant";
+        if (rt == RoomType.SHOP) return "shop";
+        if (rt == RoomType.BIB_1 || rt == RoomType.BIB_2) return "bibli";
+        if (rt.isPrisonCentral()) return "prison";
+        if (rt == RoomType.PRISON) return "prison";
         if (rt == RoomType.LOOT_1 || rt.isDjLoot()) return "loot";
-        if (rt == RoomType.OGRE || rt.isMonster()) return "monstre";
+        if (rt.isMonster()) return "monstre";
+        if (rt == RoomType.GOBLIN_THRONE_1 || rt == RoomType.GOBLIN_THRONE_2) return "trone";
+        if (rt.isGoblinHouse()) return "maison";
+        if (rt == RoomType.GOBLIN_MARCH) return "marchand";
+        if (rt == RoomType.GOBLIN_TREASURE) return "tresor";
+        if (rt == RoomType.GOBLIN_ARMORY) return "armurerie";
+        if (rt == RoomType.GOBLIN_DOOR) return "portegob";
+        if (rt == RoomType.GOBLIN_WELL) return "puits";
+        if (rt == RoomType.FOUNTAIN) return "puits";
+        if (rt == RoomType.STATUE) return "chapelle";
+        if (rt == RoomType.GARDE_MANGER) return "loot";
         return null;
     }
-
 }

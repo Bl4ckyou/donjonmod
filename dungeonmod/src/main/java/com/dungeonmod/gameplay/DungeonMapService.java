@@ -13,7 +13,9 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.TeleportTarget;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -109,6 +111,7 @@ public final class DungeonMapService {
 
         List<DungeonMapPayload.Room> rooms = new ArrayList<>();
         List<DungeonMapPayload.Well> wells = new ArrayList<>();
+        Map<String, GroupBox> grouped = new LinkedHashMap<>();
         int minX = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
         int maxX = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
         int wellId = 0;
@@ -122,13 +125,15 @@ public final class DungeonMapService {
             int baseLevel = Math.max(0, Math.min(MAX_LEVEL, room.level));
             for (int lvl = room.level; lvl <= Math.min(MAX_LEVEL, room.level + h - 1); lvl++) {
                 if (lvl < 0) continue;
-                boolean discovered = state.mapDiscovered.contains(roomKey(lvl, rx, rz));
-                if (!discovered) continue; // le client ne reçoit jamais les salles inconnues
-                rooms.add(new DungeonMapPayload.Room(rx, rz, w, d, lvl, room.typeKey, true));
-                minX = Math.min(minX, rx);
-                minZ = Math.min(minZ, rz);
-                maxX = Math.max(maxX, rx + w - 1);
-                maxZ = Math.max(maxZ, rz + d - 1);
+                if (!state.mapDiscovered.contains(roomKey(lvl, rx, rz))) continue;
+                String gid = groupKey(rt);
+                String gkey = lvl + ":" + gid;
+                GroupBox box = grouped.get(gkey);
+                if (box == null) {
+                    box = new GroupBox(lvl, gid, rx, rz);
+                    grouped.put(gkey, box);
+                }
+                box.include(rx, rz, w, d);
             }
             if (WELL_TYPES.contains(room.typeKey)
                     && state.mapDiscovered.contains(roomKey(baseLevel, rx, rz))) {
@@ -136,11 +141,53 @@ public final class DungeonMapService {
                     baseLevel, room.typeKey, true));
             }
         }
+        for (GroupBox box : grouped.values()) {
+            int bw = box.maxX - box.minX + 1;
+            int bd = box.maxZ - box.minZ + 1;
+            rooms.add(new DungeonMapPayload.Room(box.minX, box.minZ, bw, bd, box.level, box.typeKey, true));
+            minX = Math.min(minX, box.minX);
+            minZ = Math.min(minZ, box.minZ);
+            maxX = Math.max(maxX, box.maxX);
+            maxZ = Math.max(maxZ, box.maxZ);
+        }
         if (rooms.isEmpty()) {
             minX = minZ = maxX = maxZ = 0;
         }
         return new DungeonMapPayload(true, px, pz, playerLevel,
             minX, minZ, maxX, maxZ, List.copyOf(rooms), List.copyOf(wells));
+    }
+
+    private static final class GroupBox {
+        final int level;
+        final String typeKey;
+        int minX, minZ, maxX, maxZ;
+        GroupBox(int level, String typeKey, int x, int z) {
+            this.level = level;
+            this.typeKey = typeKey;
+            this.minX = x; this.minZ = z;
+            this.maxX = x; this.maxZ = z;
+        }
+        void include(int x, int z, int w, int d) {
+            minX = Math.min(minX, x);
+            minZ = Math.min(minZ, z);
+            maxX = Math.max(maxX, x + w - 1);
+            maxZ = Math.max(maxZ, z + d - 1);
+        }
+    }
+
+    /** Regroupe les morceaux d'une même grande salle sous une seule carte. */
+    private static String groupKey(RoomType rt) {
+        if (rt == null) return "?";
+        if (rt.isTavern()) return RoomType.TAVERN_1.id;
+        if (rt.isCamp()) return RoomType.CAMP_1.id;
+        if (rt.isCampCentral()) return RoomType.CAMP_CENTRAL_1.id;
+        if (rt.isIntendant()) return RoomType.INTENDANT_1.id;
+        if (rt.isPrisonCentral()) return RoomType.PRISON_C1.id;
+        if (rt == RoomType.CHAPEL_1 || rt == RoomType.CHAPEL_2) return RoomType.CHAPEL_1.id;
+        if (rt == RoomType.CRYPT_1 || rt == RoomType.CRYPT_2) return RoomType.CRYPT_1.id;
+        if (rt == RoomType.FIN_1 || rt == RoomType.FIN_2) return RoomType.FIN_1.id;
+        if (rt == RoomType.GOBLIN_THRONE_1 || rt == RoomType.GOBLIN_THRONE_2) return RoomType.GOBLIN_THRONE_1.id;
+        return rt.id;
     }
 
     /** Téléporte le joueur vers un puits découvert (validation serveur). */

@@ -76,7 +76,8 @@ Toutes les commandes sont réservées aux opérateurs (niveau 2).
 
 L'item **`carte_du_donjon`** (« Carte du donjon », clic droit) ouvre une carte en parchemin pixel-art :
 
-- seules les **salles spéciales / importantes** sont marquées, par des **icônes simplifiées** lisibles (départ, refuge, puits, temple, arbre, village gobelin, prison, jardin, Fin, loot, monstre, Centrale, marchand, crypte, Orc…) ; les couloirs, virages, intersections et portes sont uniquement de l'**adjacence**, dessinée par un **chemin d'encre** qui se révèle au fur et à mesure de l'exploration ;
+- seules les **salles spéciales / importantes** sont marquées, par une **carte parchemin** (badge à bord brun) contenant une **icône symbolique unique et lisible** : un œil pour le Cyclope, un puits pour les puits, une chope pour la taverne, un arbre, une couronne pour le trône, etc. Les morceaux d'une même grande salle (Taverne, Campement, Camp central, Intendant, Prison centrale, Chapelle, Crypte, Fin, Trône) sont regroupés en **une seule carte** ;
+- les couloirs, virages, intersections et portes sont uniquement de l'**adjacence**, représentée par des **routes** (bord brun + cœur clair) qui partent des cartes et se révèlent au fur et à mesure de l'exploration ;
 - **brouillard gris intégral** : les salles non découvertes ne sont pas dessinées et ne sont même pas envoyées au client ; on ne voit donc pas où se trouvent les salles inconnues ni comment continuer, seulement la zone révélée autour de nous. Chaque joueur révèle les salles autour de lui en explorant ;
 - **zoom / dézoom à la molette** (centré sur le curseur) et **déplacement par glisser-déposer** ; au début la carte est cadrée de près sur le petit périmètre découvert, puis elle se resserre automatiquement à mesure que de nouvelles salles sont révélées ;
 - le **niveau II n'apparaît** (onglet) que lorsqu'une salle de l'étage a réellement été découverte ; sinon l'étage reste totalement inconnu ;
