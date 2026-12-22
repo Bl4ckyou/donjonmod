@@ -165,20 +165,54 @@ def make_item():
 
 
 def make_fog():
-    # brume grise discrète (contraste faible, motif raccordable)
-    cols = [(112, 110, 105, 255), (101, 99, 95, 255), (122, 120, 114, 255), (131, 129, 123, 255)]
-    img = Image.new("RGBA", (16, 16), cols[0])
-    d = ImageDraw.Draw(img)
-    blobs = [
-        (2, 3, 7, 6, cols[3]), (10, 4, 14, 8, cols[2]), (1, 9, 6, 12, cols[2]),
-        (7, 11, 12, 14, cols[3]), (12, 1, 15, 4, cols[3]), (5, 6, 9, 8, cols[1]),
-        (9, 9, 14, 11, cols[1]), (0, 2, 4, 4, cols[2]), (12, 12, 16, 15, cols[2]),
-        (3, 13, 7, 15, cols[1]),
-    ]
-    for x0, y0, x1, y1, c in blobs:
-        d.rectangle((x0, y0, x1, y1), fill=c)
+    # brume grise douce 64x64, motif large et peu contrasté (répétition discrète)
+    size = 64
+    img = Image.new("RGBA", (size, size))
+    px = img.load()
+    for y in range(size):
+        for x in range(size):
+            # bruit périodique doux (raccordable) autour d'un gris moyen
+            n = (math.sin(x * 2 * math.pi / size * 2 + math.sin(y * 2 * math.pi / size))
+                 + math.sin(y * 2 * math.pi / size * 3 + 1.3)
+                 + 0.6 * math.sin((x + y) * 2 * math.pi / size * 2)) / 2.6
+            cloud = (math.sin(x * 2 * math.pi / size + y * 2 * math.pi / size * 2) * 0.5 + 0.5) ** 2
+            base = 110 + n * 4.5 + (cloud - 0.5) * 5.0
+            # léger dithering pour éviter les bandes
+            d = 1 if ((x * 7 + y * 13) % 11 == 0) else (-1 if ((x * 5 + y * 3) % 13 == 0) else 0)
+            g = max(0, min(255, int(round(base + d))))
+            px[x, y] = (g, g - 1, g - 5, 255)
     save(img, os.path.join(MAP_DIR, "fog.png"))
 
+
+def make_reveal():
+    # tache de parchemin révélé aux bords fondus (masque doux pour percer la brume)
+    size = 64
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    px = img.load()
+    cx = cy = (size - 1) / 2.0
+    for y in range(size):
+        for x in range(size):
+            dx = (x - cx) / (size * 0.46)
+            dy = (y - cy) / (size * 0.46)
+            # bord légèrement irrégulier mais raccordable
+            wob = 0.055 * math.sin((x + y) * 0.39) + 0.04 * math.sin((x - y) * 0.53)
+            dist = math.sqrt(dx * dx + dy * dy) + wob
+            if dist >= 1.0:
+                alpha = 0
+            elif dist > 0.78:
+                t = (1.0 - dist) / 0.22
+                alpha = int(255 * (t * t * (3 - 2 * t)))
+            else:
+                alpha = 255
+            if alpha <= 0:
+                continue
+            v = (math.sin(x * 0.21 + y * 0.13) + math.sin(x * 0.09 - y * 0.19 + 1.1)) * 2.3
+            grain = ((x * 37 + y * 71) % 7) - 3
+            r = max(0, min(255, int(round(236 + v + grain * 0.3))))
+            g = max(0, min(255, int(round(202 + v + grain * 0.3))))
+            b = max(0, min(255, int(round(154 + v * 0.8 + grain * 0.25))))
+            px[x, y] = (r, g, b, alpha)
+    save(img, os.path.join(MAP_DIR, "reveal.png"))
 
 def make_ribbon(name, w, h, fill, edge, highlight, selected=False):
     img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
@@ -572,6 +606,7 @@ def main():
     make_background()
     make_item()
     make_fog()
+    make_reveal()
     make_ribbon("tab.png", 44, 16, RIBBON, RIBBON_LO, RIBBON_HI)
     make_ribbon("tab_selected.png", 44, 16, RED, RIBBON_LO, RED_HI, selected=True)
     make_ribbon("well_button.png", 92, 16, RIBBON, RIBBON_LO, RIBBON_HI)

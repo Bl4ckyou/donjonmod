@@ -24,6 +24,7 @@ public class DungeonMapScreen extends Screen {
 
     private static final Identifier BG = Identifier.of("dungeonmod", "textures/gui/map/background.png");
     private static final Identifier FOG = Identifier.of("dungeonmod", "textures/gui/map/fog.png");
+    private static final Identifier REVEAL = Identifier.of("dungeonmod", "textures/gui/map/reveal.png");
     private static final Identifier TAB = Identifier.of("dungeonmod", "textures/gui/map/tab.png");
     private static final Identifier TAB_SELECTED = Identifier.of("dungeonmod", "textures/gui/map/tab_selected.png");
     private static final Identifier WELL_BTN = Identifier.of("dungeonmod", "textures/gui/map/well_button.png");
@@ -190,7 +191,7 @@ public class DungeonMapScreen extends Screen {
     }
 
     private static int cardSize(float cellSize) {
-        return Math.max(15, Math.min(26, Math.round(cellSize * 1.55f)));
+        return Math.max(14, Math.min(20, Math.round(cellSize * 1.35f)));
     }
 
     private static double[] clipToCard(double cx, double cy, double tx, double ty, double half) {
@@ -202,6 +203,24 @@ public class DungeonMapScreen extends Screen {
         return new double[]{cx + dx * s, cy + dy * s};
     }
 
+    /** Trace un chemin d'encre pointillé (tirets courts) pour l'adjacence. */
+    private static void drawDottedPath(DrawContext context, double x0, double y0, double x1, double y1) {
+        double dx = x1 - x0, dy = y1 - y0;
+        double len = Math.hypot(dx, dy);
+        if (len < 1.0) return;
+        double ux = dx / len, uy = dy / len;
+        int ink = 0xFF4E3720;
+        double step = 1.0;
+        int dash = 0;
+        for (double d = 0.0; d <= len; d += step) {
+            int phase = (int) (d / 3.2) % 2;
+            if (phase != 0) continue;
+            int px = (int) Math.round(x0 + ux * d);
+            int py = (int) Math.round(y0 + uy * d);
+            context.fill(px, py, px + 2, py + 2, ink);
+        }
+    }
+
     private void drawMap(DrawContext context, int x, int y, int mouseX, int mouseY) {
         int vx = x + MAP_X, vy = y + MAP_Y;
         MapLayout lay = layout(x, y);
@@ -209,36 +228,36 @@ public class DungeonMapScreen extends Screen {
         float ox = lay.ox();
         float oy = lay.oy();
         List<DungeonMapPayload.Room> floorRooms = roomsOnFloor(floor);
-        final int clearColor = 0xFFECCA9A;
-        int halo = Math.max(2, Math.round(cellSize * 0.55f));
         int card = cardSize(cellSize);
 
         context.enableScissor(vx, vy, vx + MAP_W, vy + MAP_H);
 
-        // 1) brume grise uniforme
-        for (int fy = vy; fy < vy + MAP_H; fy += 16) {
-            for (int fx = vx; fx < vx + MAP_W; fx += 16) {
-                int rw = Math.min(16, vx + MAP_W - fx);
-                int rh = Math.min(16, vy + MAP_H - fy);
-                context.drawTexture(RenderLayer::getGuiTextured, FOG, fx, fy, 0, 0, rw, rh, 16, 16);
+        // 1) brume grise douce (motif large 64x64)
+        for (int fy = vy; fy < vy + MAP_H; fy += 64) {
+            for (int fx = vx; fx < vx + MAP_W; fx += 64) {
+                int rw = Math.min(64, vx + MAP_W - fx);
+                int rh = Math.min(64, vy + MAP_H - fy);
+                context.drawTexture(RenderLayer::getGuiTextured, FOG, fx, fy, 0, 0, rw, rh, 64, 64);
             }
         }
 
-        // 2) zones révélées : on efface la brume autour des cellules découvertes
+        // 2) parchemin révélé aux bords fondus autour des cellules découvertes
+        int patch = Math.max(18, Math.round(cellSize * 2.25f));
         for (DungeonMapPayload.Room room : floorRooms) {
             for (int cz = 0; cz < room.d(); cz++) {
                 for (int cx = 0; cx < room.w(); cx++) {
                     float px = ox + (room.x() - data.minX() + cx + 0.5f) * cellSize;
                     float py = oy + (room.z() - data.minZ() + cz + 0.5f) * cellSize;
-                    context.fill(Math.round(px) - halo, Math.round(py) - halo,
-                            Math.round(px) + halo + 1, Math.round(py) + halo + 1, clearColor);
+                    int rx = Math.round(px - patch / 2.0f);
+                    int ry = Math.round(py - patch / 2.0f);
+                    context.drawTexture(RenderLayer::getGuiTextured, REVEAL, rx, ry,
+                            0, 0, patch, patch, 64, 64);
                 }
             }
         }
 
-        // 3) routes entre salles adjacentes : bord sombre + coeur clair, arrêtées au bord des cartes
-        List<int[]> roads = new ArrayList<>();
-        double half = card / 2.0 + 1.0;
+        // 3) chemins d'encre pointillés entre salles adjacentes, arrêtés au bord des cartes
+        double half = card / 2.0 + 1.5;
         for (int i = 0; i < floorRooms.size(); i++) {
             DungeonMapPayload.Room a = floorRooms.get(i);
             double ax = ox + (a.x() - data.minX() + a.w() / 2.0f) * cellSize;
@@ -259,20 +278,11 @@ public class DungeonMapScreen extends Screen {
                     double[] p = clipToCard(bx, by, ax, ay, half);
                     ex = p[0]; ey = p[1];
                 }
-                roads.add(new int[]{Math.round((float) sx), Math.round((float) sy),
-                        Math.round((float) ex), Math.round((float) ey)});
+                drawDottedPath(context, sx, sy, ex, ey);
             }
         }
-        int roadOuter = Math.max(2, Math.min(5, Math.round(cellSize * 0.30f)));
-        int roadInner = Math.max(1, roadOuter - 2);
-        for (int[] r : roads) {
-            drawPath(context, r[0], r[1], r[2], r[3], roadOuter, 0xFF6E5232);
-        }
-        for (int[] r : roads) {
-            drawPath(context, r[0], r[1], r[2], r[3], roadInner, 0xFFD9BB8A);
-        }
 
-        // 4) une seule carte (badge parchemin) par salle importante
+        // 4) une seule carte parchemin par salle importante
         for (DungeonMapPayload.Room room : floorRooms) {
             RoomType rt = RoomType.byId(room.typeKey());
             String icon = iconKey(rt);
@@ -282,17 +292,12 @@ public class DungeonMapScreen extends Screen {
             int ix = Math.round(cx - card / 2.0f);
             int iy = Math.round(cy - card / 2.0f);
 
-            // petite ombre + carte parchemin à bord brun, coins coupés
-            context.fill(ix + 2, iy + 2, ix + card + 2, iy + card + 2, 0x55000000);
-            context.fill(ix, iy, ix + card, iy + card, 0xFF3A2B18);
-            context.fill(ix + 1, iy + 1, ix + card - 1, iy + card - 1, clearColor);
-            context.fill(ix + 1, iy + 1, ix + card - 1, iy + 2, 0xFFF5DFB8);
-            context.fill(ix, iy, ix + 1, iy + 1, clearColor);
-            context.fill(ix + card - 1, iy, ix + card, iy + 1, clearColor);
-            context.fill(ix, iy + card - 1, ix + 1, iy + card, clearColor);
-            context.fill(ix + card - 1, iy + card - 1, ix + card, iy + card, clearColor);
-
-            int iconSize = Math.max(8, card - 6);
+            // ombre discrète, bord brun, intérieur parchemin, coins coupés
+            context.fill(ix + 1, iy + 1, ix + card + 1, iy + card + 1, 0x55000000);
+            context.fill(ix, iy, ix + card, iy + card, 0xFF4A3520);
+            context.fill(ix + 1, iy + 1, ix + card - 1, iy + card - 1, 0xFFECCA9A);
+            context.fill(ix + 1, iy + 1, ix + card - 1, iy + 2, 0xFFF4DCB2);
+            int iconSize = Math.max(8, card - 5);
             int tx = ix + (card - iconSize) / 2;
             int ty = iy + (card - iconSize) / 2;
             context.drawTexture(RenderLayer::getGuiTextured, icon(icon), tx, ty,
@@ -316,7 +321,7 @@ public class DungeonMapScreen extends Screen {
         if (data.playerLevel() == floor) {
             float pcx = ox + (data.playerX() - data.minX() + 0.5f) * cellSize;
             float pcy = oy + (data.playerZ() - data.minZ() + 0.5f) * cellSize;
-            int size = 11;
+            int size = 10;
             context.drawTexture(RenderLayer::getGuiTextured, PLAYER,
                     Math.round(pcx - size / 2.0f), Math.round(pcy - size / 2.0f),
                     0, 0, size, size, 8, 8);
