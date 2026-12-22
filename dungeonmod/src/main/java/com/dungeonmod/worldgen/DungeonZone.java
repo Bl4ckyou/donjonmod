@@ -6,7 +6,10 @@ import java.util.Locale;
 public enum DungeonZone {
     LOBBY,
     TAVERN,
+    /** Grottes P1/P2 (exploration). */
     CAVE,
+    /** Grottes profondes P4 et chemin secret P5 (musique sombre). */
+    DEEP_CAVE,
     DUNGEON,
     GOBLIN_VILLAGE,
     CHAPEL,

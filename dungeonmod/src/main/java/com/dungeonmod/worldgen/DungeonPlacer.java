@@ -12,11 +12,15 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 
 /**
  * Orchestration de la génération d'un donjon : conversion du graphe en salles,
@@ -89,12 +93,18 @@ public class DungeonPlacer {
     public static class RoomEntry {
         public final int worldX, worldY, worldZ, level, rot;
         public final String typeKey;
+        /** Cellule du chemin secret P5 (musique sombre meme rattachee au niveau 0). */
+        public final boolean deepCave;
         public RoomEntry(int worldX, int worldY, int worldZ, int level, String typeKey) {
-            this(worldX, worldY, worldZ, level, typeKey, 0);
+            this(worldX, worldY, worldZ, level, typeKey, 0, false);
         }
         public RoomEntry(int worldX, int worldY, int worldZ, int level, String typeKey, int rot) {
+            this(worldX, worldY, worldZ, level, typeKey, rot, false);
+        }
+        public RoomEntry(int worldX, int worldY, int worldZ, int level, String typeKey, int rot, boolean deepCave) {
             this.worldX = worldX; this.worldY = worldY; this.worldZ = worldZ;
             this.level = level; this.typeKey = typeKey; this.rot = rot;
+            this.deepCave = deepCave;
         }
     }
 
@@ -161,7 +171,15 @@ public class DungeonPlacer {
                 }
             }
         }
-        if (best != null) return DungeonZone.fromRoomType(best.typeKey);
+        if (best != null) {
+            DungeonZone zone = DungeonZone.fromRoomType(best.typeKey);
+            // Les cellules de caverne de l'etage P4 et du chemin P5 sont "profondes" :
+            // musique sombre, alors que P1/P2 restent en exploration.
+            if (zone == DungeonZone.CAVE && (best.level >= 1 || best.deepCave)) {
+                return DungeonZone.DEEP_CAVE;
+            }
+            return zone;
+        }
         // Anciennes sauvegardes sans toutes les salles, ou position hors salle :
         // l'étage supérieur est le donjon P4, sinon la grotte P1/P2.
         boolean upper = pos.getY() >= lastOriginY + DungeonGenerator.LEVEL_HEIGHT / 2;
@@ -245,6 +263,7 @@ public class DungeonPlacer {
         }
 
         List<RoomCell> cells = DungeonLayoutMapper.convert(result);
+        Set<Point> p5PathCells = computeP5PathCells(result);
         resetGenerationState(world);
 
         lastOriginX = ox; lastOriginZ = oz; lastDepartX = 0; lastDepartZ = 0; lastOriginY = oy;
@@ -263,7 +282,9 @@ public class DungeonPlacer {
             int rcH = rcType != null ? rcType.size.y() * DungeonGenerator.LEVEL_HEIGHT : CELL;
             NpcSpawnHelper.scanRoom(world, wx, wy, wz, rcW, rcH, rcD, LABEL_TO_TYPE.getOrDefault(rc.typeKey, 0));
 
-            lastRooms.add(new RoomEntry(wx, wy, wz, rc.level, rc.typeKey, rc.rot));
+            Point roomPoint = new Point(rc.cx + result.startX, rc.cz + result.startY, rc.level);
+            lastRooms.add(new RoomEntry(wx, wy, wz, rc.level, rc.typeKey, rc.rot,
+                    p5PathCells.contains(roomPoint)));
             if ("D".equals(rc.typeKey)) { lastDepartX = wx + CELL / 2; lastDepartZ = wz + CELL / 2; }
 
             if (!isCorridorOrIntersection(rc.typeKey)) {
@@ -296,6 +317,29 @@ public class DungeonPlacer {
         hasGenerated = true;
         saveToDisk(world.getServer());
         return true;
+    }
+
+    /** Cellules de la composante secrete P5 (chemin + Fin), hors cellule support. */
+    private static Set<Point> computeP5PathCells(DungeonResult result) {
+        Set<Point> out = new HashSet<>();
+        if (result == null || result.finWalls == null || result.unifiedAdj == null) return out;
+        for (DungeonGenerator.FinWallEntry w : result.finWalls) {
+            Point wall = new Point(w.cellX, w.cellZ, w.level);
+            Point s1 = wall.move(DungeonGenerator.DIR_OFFSET[Math.floorMod(w.dir, 4)]);
+            Deque<Point> q = new ArrayDeque<>();
+            if (result.unifiedAdj.containsKey(s1)) {
+                out.add(s1);
+                q.add(s1);
+            }
+            while (!q.isEmpty()) {
+                Point cur = q.poll();
+                for (Point nb : result.unifiedAdj.getOrDefault(cur, Set.of())) {
+                    if (nb.equals(wall)) continue;
+                    if (out.add(nb)) q.add(nb);
+                }
+            }
+        }
+        return out;
     }
 
     private static void resetGenerationState(ServerWorld world) {

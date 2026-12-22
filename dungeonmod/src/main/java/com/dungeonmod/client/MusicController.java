@@ -263,8 +263,9 @@ public final class MusicController {
             case CHAPEL, CRYPT -> Zone.SACRED;
             case GARDEN -> Zone.GARDEN;
             case GOBLIN_VILLAGE -> Zone.GOBLIN;
-            // Le donjon est sombre par nature : plus de condition de lumiere.
-            case CAVE, DUNGEON -> Zone.DARK;
+            // P1/P2 : exploration ; P3 + P4 + chemin P5 : sombre.
+            case CAVE -> Zone.EXPLORATION;
+            case DEEP_CAVE, DUNGEON -> Zone.DARK;
             case LOBBY -> Zone.LOBBY;
         };
     }

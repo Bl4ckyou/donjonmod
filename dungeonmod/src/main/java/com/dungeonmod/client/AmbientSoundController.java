@@ -109,7 +109,7 @@ public final class AmbientSoundController {
                 new Identifier[] {FIRE, TAVERN_DISH, TAVERN_COINS, TAVERN_BOOK, CREAK},
                 new int[] {30, 25, 15, 15, 15});
 
-            case CAVE -> goblinsNearby
+            case CAVE, DEEP_CAVE -> goblinsNearby
                 ? pickWeighted(
                     new Identifier[] {GOBLIN, WATER_DRIP, CAVE, CREAK, WOOD_CRACK},
                     new int[] {45, 20, 20, 5, 10})
