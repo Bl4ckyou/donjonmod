@@ -23,7 +23,8 @@ Scripts pratiques à la racine de `dungeonmod/` :
 | `run_server.py` | Lance le serveur dédié de test (`online-mode=false`, auto-acceptation EULA, auto-op de `DevDungeon` niveau 4) |
 | `test_algo.py [n]` | Harnais de régression de la génération (100 % attendu) |
 | `check_nbt.py` | Vérifie les ports violet/blanc de quelques structures |
-| `generer_assets_carte.py` | Génère en pixel-art (Pillow) le parchemin, les boutons, la brume, les icônes de salles et l'icône de la Carte du donjon |
+| `generer_assets_carte.py` | Génère l'icône pixel-art de l'item Carte du donjon (l'interface de la carte en jeu est dessinée en Java) |
+| `generer_maquette_carte.py` | Génère `carte_donjon.html`, maquette autonome de la carte (même rendu que le jeu, icônes vanilla extraites du jar client) |
 | `generer_sons_ambiance.py` | Génère les bruitages d'ambiance OGG (souffles, pas, cailloux, échos) |
 
 Depuis le terminal intégré de VSCodium, chaque script se relance dans sa propre fenêtre de terminal système (serveur et client ne partagent plus le même processus terminal).
@@ -74,17 +75,19 @@ Toutes les commandes sont réservées aux opérateurs (niveau 2).
 
 ## Carte du donjon
 
-L'item **`carte_du_donjon`** (« Carte du donjon », clic droit) ouvre une carte en parchemin pixel-art :
+L'item **`carte_du_donjon`** (« Carte du donjon », clic droit) ouvre une carte **style Minecraft** :
 
-- seules les **salles spéciales / importantes** sont marquées par un **badge parchemin 22×22** (coins chanfreinés, bord brun, petite ombre) contenant une **icône 16×16 dessinée 1:1** avec des formes simples et lisibles, **distinctes par type de salle** : œil pour le Cyclope, puits à toit et margelle, pomme pour le Garde-manger, silhouette encapuchonnée pour le Marché noir, fontaine, statue, chope, tente, feu de camp, clé, tour, temple, chapelle, tombe, arbre, fleur, crâne pour la Fin, coffre, coffre doré pour le loot donjon, miniboss, monstre sombre, couronne… Le marqueur du joueur est aussi un pictogramme 16×16 net (1:1). Les morceaux d'une même grande salle (Taverne, Campement, Camp central, Intendant, Prison centrale, Chapelle, Crypte, Bibliothèque, Fin, Trône) donnent **un seul badge** ; les salles simples ne sont jamais fusionnées entre elles ;
-- les couloirs, virages, intersections et portes sont uniquement de l'**adjacence**, représentée par un **chemin d'encre pointillé** qui relie les cartes et se révèle au fur et à mesure de l'exploration ;
-- **brouillard gris lisse** : les salles non découvertes ne sont pas dessinées et ne sont même pas envoyées au client ; on ne voit donc pas où se trouvent les salles inconnues ni comment continuer. **Seule la salle où se trouve réellement le joueur est révélée** (pas les voisines, pas de diagonale). La brume est percée par un masque dynamique lissé par champ de distance (bord de parchemin fondu, sans cercles ni blocs) ;
-- **zoom / dézoom à la molette** (centré sur le curseur) et **déplacement par glisser-déposer** ; au début la carte est cadrée de près sur le petit périmètre découvert, puis elle se resserre automatiquement à mesure que de nouvelles salles sont révélées ;
-- le **niveau II n'apparaît** (onglet) que lorsqu'une salle de l'étage a réellement été découverte ; sinon l'étage reste totalement inconnu ;
-- les **puits découverts** (`puit`, `PuitDJ`, `PuitG`) sont cliquables sur la carte ou dans le panneau latéral et permettent de **voyager** directement dessus (validation côté serveur) ;
-- la DA reprend celle de `box.png` / `close.png` : feuille de parchemin claire aux coins coupés, bandeau de titre brun foncé à petits losanges dorés, séparateur discret et boutons en ruban brun/rouge ;
-- l'interface réutilise la palette bois/parchemin des boutons existants (`close.png`, boutons de mode) et toutes les textures sont dessinées par `generer_assets_carte.py`, sans génération d'image.
+- **fenêtre parchemin biseautée** façon GUI Minecraft, palette bois/parchemin/or du mod, titre `CARTE DU DONJON`, bouton fermer à relief ;
+- **carte en blocs pixel-art nets** : chaque salle découverte est un bloc texturé avec biseau et grain, teinté par famille (bois pour taverne/camp/marché, pierre pour chapelle/statue/fontaine, ardoise pour prison, mousse pour garde-manger, or pour trésor, sombre pour crypte) ; les couloirs génériques forment un **chemin brun continu** calculé à partir de l'adjacence réelle cellule par cellule (owner map, comme DonjonViz) ;
+- **icônes = vrais items vanilla Minecraft** posés dans des **slots creusés** façon inventaire (boussole pour le Départ, chaudron pour les puits, pomme pour le Garde-manger, perle de l'Ender pour le Marché noir, feu de camp, bouteille de miel, armure, cloche, bougie, os, pousse d'arbre, barreaux de fer, épée en fer/netherite, lingot d'or, étoile du Nether…), rendus via `DrawContext.drawItemWithoutEntity` sans aucune texture d'icône custom à copier ; les morceaux d'une même grande salle (Taverne, Campement, Camp central, Intendant, Prison centrale, Chapelle, Crypte, Bibliothèque, Fin, Trône) donnent **un seul emplacement** ; les salles simples ne sont jamais fusionnées entre elles ;
+- **zoom proportionnel** : les icônes et leur slot grossissent avec les cases à **échelle entière** (16×16 → 32×32 → 48×48…) pour rester parfaitement nettes ; les salles gardent leurs proportions réelles (1×1 reste 1 case, 2×2 reste 2×2 cases) ;
+- **marqueur joueur** : flèche blanche cerclée de noir, **orientée selon le yaw réel du joueur** (`player.getYaw()`), qui grossit aussi avec le zoom ;
+- **brume pixel sombre** : les salles non découvertes ne sont pas dessinées et ne sont même pas envoyées au client ; **seule la salle où se trouve réellement le joueur est révélée** (pas les voisines, pas de diagonale) ;
+- **zoom / dézoom à la molette** (centré sur le curseur) et **déplacement par glisser-déposer** ; cadrage initial sur le joueur puis pan libre ;
+- le **niveau II n'apparaît** (onglet) que lorsqu'une salle de l'étage a réellement été découverte ; un panneau latéral liste les **puits découverts** (cliquables, avec coordonnées), une légende et les onglets d'étage ;
+- les **puits découverts** (`puit`, `PuitDJ`, `PuitG`) sont cliquables sur la carte ou dans le panneau latéral et permettent de **voyager** directement dessus (validation côté serveur).
 
+La maquette `carte_donjon.html` (générée par `generer_maquette_carte.py`) reproduit ce rendu dans le navigateur pour itérer visuellement ; elle est autonome et embarquée en base64.
 La découverte est stockée sur `PlayerModState` (`mapRunKey`, `mapDiscovered`) et se réinitialise à chaque nouveau donjon ; les données serveur sont envoyées via `DungeonMapPayload` et le voyage via `MapTeleportPayload`.
 
 ## Musique et ambiance

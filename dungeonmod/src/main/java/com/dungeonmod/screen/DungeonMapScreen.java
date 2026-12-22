@@ -10,40 +10,67 @@ import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.texture.NativeImage;
 import net.minecraft.client.texture.NativeImageBackedTexture;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 
 /**
- * Carte du donjon en parchemin : salles importantes avec icônes pixel-art,
- * brouillard sur les salles non découvertes, marqueur joueur et puits
- * cliquables pour voyager (uniquement s'ils ont été découverts).
+ * Carte du donjon style Minecraft : fenêtre parchemin biseautée, carte en blocs
+ * pixel-art (salles texturées par famille, couloirs en chemin brun continu),
+ * icônes = vrais items vanilla posés dans des slots creusés, brume pleine,
+ * flèche joueur orientée selon son yaw, puits cliquables.
  */
 public class DungeonMapScreen extends Screen {
 
-    private static final Identifier BG = Identifier.of("dungeonmod", "textures/gui/map/background.png");
-    private static final Identifier FOG = Identifier.of("dungeonmod", "textures/gui/map/fog.png");
-    private static final Identifier REVEAL_DYN = Identifier.of("dungeonmod", "dynamic/map_reveal");
-    private static final Identifier TAB = Identifier.of("dungeonmod", "textures/gui/map/tab.png");
-    private static final Identifier TAB_SELECTED = Identifier.of("dungeonmod", "textures/gui/map/tab_selected.png");
-    private static final Identifier WELL_BTN = Identifier.of("dungeonmod", "textures/gui/map/well_button.png");
-    private static final Identifier WELL_BTN_HOVER = Identifier.of("dungeonmod", "textures/gui/map/well_button_hover.png");
-    private static final Identifier BADGE = Identifier.of("dungeonmod", "textures/gui/map/badge.png");
-    private static final Identifier PLAYER = Identifier.of("dungeonmod", "textures/gui/map/player.png");
-    private static final Identifier BTN_ESCAPE = Identifier.of("dungeonmod", "textures/gui/common/close.png");
+    private static final Identifier FOG_DYN = Identifier.of("dungeonmod", "dynamic/map_fog");
+    private static final Identifier ARROW_DYN = Identifier.of("dungeonmod", "dynamic/map_arrow");
 
+    // Fenêtre 360x220 (tient à l'écran en GUI scale 2)
     private static final int BG_W = 360, BG_H = 220;
-    private static final int MAP_X = 15, MAP_Y = 31, MAP_W = 222, MAP_H = 171;
-    private static final int PANEL_X = 250, PANEL_Y = 32, PANEL_W = 95, PANEL_H = 171;
-    private static final int CLOSE_W = 38, CLOSE_H = 11;
-    private static final int TAB_W = 44, TAB_H = 16;
-    private static final int WELL_W = 92, WELL_H = 16;
-    private static final int PARCHMENT = 0xF0D3A7;
+    private static final int VX = 8, VY = 26, VW = 238, VH = 186;
+    private static final int PX = 252, PW = 100;
+
+    // Palette du mod (identique à la maquette HTML)
+    private static final int C_OUTER = 0xFF140F08;
+    private static final int C_HILITE = 0xFFF0D3A7;
+    private static final int C_BODY = 0xFFE6C48E;
+    private static final int C_BODY_DARK = 0xFFE0BC8C;
+    private static final int C_BODY_LIGHT = 0xFFECD0A0;
+    private static final int C_SHADOW = 0xFFA37F4E;
+    private static final int C_RIBBON = 0xFF362A1A;
+    private static final int C_RIBBON_HI = 0xFF6D5733;
+    private static final int C_RIBBON_LO = 0xFF1F180E;
+    private static final int C_INK = 0xFF3F2F1C;
+    private static final int C_MUTED = 0xFF7A5A34;
+    private static final int C_CREAM = 0xFFF5EBD2;
+    private static final int C_GOLD = 0xFFC6A462;
+    private static final int C_SLOT_DARK = 0xFF8F7045;
+    private static final int C_SLOT_FILL = 0xFFC9A56E;
+    private static final int C_RED = 0xFFB33527;
+    private static final int C_RED_HI = 0xFFD55A4B;
+    private static final int C_RED_LO = 0xFF7A2018;
+
+    private static final int TAB_Y = 39, TAB_H = 17, TAB_W = 46;
+    private static final int WELL_Y = 75, WELL_H = 18, WELL_STEP = 20, MAX_WELL_ROWS = 3;
+
+    private record MapLayout(float cell, float ox, float oy) {}
+    private record Rect(int x, int y, int w, int h) {}
+    private record FloorStyle(int base, int light, int dark) {}
+
+    private record WellHit(int wellId, int x, int y, int w, int h) {
+        boolean contains(double mx, double my) {
+            return mx >= x && mx < x + w && my >= y && my < y + h;
+        }
+    }
 
     private final DungeonMapPayload data;
     private int floor;
@@ -51,22 +78,14 @@ public class DungeonMapScreen extends Screen {
     private DungeonMapPayload.Room hoverRoom;
     private DungeonMapPayload.Well hoverWellOnMap;
     private final List<WellHit> wellHits = new ArrayList<>();
+    private final Map<Item, ItemStack> stackCache = new HashMap<>();
 
     private double zoom = 1.0;
     private double panX = 0.0, panY = 0.0;
     private boolean dragging = false;
-    private double dragLastX, dragLastY;
 
-    private NativeImageBackedTexture revealTexture;
-    private String revealKey = "";
-
-    private record MapLayout(float cell, float ox, float oy) {}
-
-    private record WellHit(int wellId, int x, int y, int w, int h) {
-        boolean contains(double mx, double my) {
-            return mx >= x && mx < x + w && my >= y && my < y + h;
-        }
-    }
+    private NativeImageBackedTexture fogTexture;
+    private NativeImageBackedTexture arrowTexture;
 
     public DungeonMapScreen(DungeonMapPayload data) {
         super(Text.literal("Carte du donjon"));
@@ -79,11 +98,34 @@ public class DungeonMapScreen extends Screen {
         return false;
     }
 
+    @Override
+    public void removed() {
+        if (this.client != null) {
+            if (fogTexture != null) this.client.getTextureManager().destroyTexture(FOG_DYN);
+            if (arrowTexture != null) this.client.getTextureManager().destroyTexture(ARROW_DYN);
+        }
+        fogTexture = null;
+        arrowTexture = null;
+        super.removed();
+    }
+
+    // ------------------------------------------------------------------
+    // Données / helpers
+    // ------------------------------------------------------------------
+
     private boolean isLevelKnown(int level) {
         for (DungeonMapPayload.Room room : data.rooms()) {
             if (room.level() == level) return true;
         }
         return false;
+    }
+
+    private List<DungeonMapPayload.Room> roomsOnFloor(int level) {
+        List<DungeonMapPayload.Room> out = new ArrayList<>();
+        for (DungeonMapPayload.Room room : data.rooms()) {
+            if (room.level() == level && room.discovered()) out.add(room);
+        }
+        return out;
     }
 
     private List<DungeonMapPayload.Well> wellsForFloor(int level) {
@@ -96,430 +138,12 @@ public class DungeonMapScreen extends Screen {
         return out;
     }
 
-    @Override
-    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        this.renderBackground(context, mouseX, mouseY, delta);
-        int x = (this.width - BG_W) / 2;
-        int y = (this.height - BG_H) / 2;
-        context.drawTexture(RenderLayer::getGuiTextured, BG, x, y, 0, 0, BG_W, BG_H, BG_W, BG_H);
-        context.drawTexture(RenderLayer::getGuiTextured, BTN_ESCAPE, 4, 4, 0, 0, CLOSE_W, CLOSE_H, CLOSE_W, CLOSE_H);
-
-        String title = "Carte du donjon";
-        context.drawText(this.textRenderer, title,
-                x + (BG_W - this.textRenderer.getWidth(title)) / 2, y + 7,
-                PARCHMENT, false);
-
-        hoverWell = -1;
-        hoverRoom = null;
-        hoverWellOnMap = null;
-        wellHits.clear();
-
-        if (!data.active()) {
-            drawCentered(context, "Aucun donjon actif", x + MAP_X + MAP_W / 2, y + MAP_Y + 78, 0x5A3A22);
-            drawCentered(context, "Ouvrez cette carte dans un donjon.", x + MAP_X + MAP_W / 2, y + MAP_Y + 94, 0x5A3A22);
-            return;
-        }
-
-        drawFloorTabs(context, x, y, mouseX, mouseY);
-        drawMap(context, x, y, mouseX, mouseY);
-        drawWellPanel(context, x, y, mouseX, mouseY);
-        if (hoverWellOnMap != null) {
-            String name = roomName(hoverWellOnMap.typeKey());
-            context.drawTooltip(this.textRenderer,
-                    Text.literal("§6" + name + " §7— clic pour voyager"), mouseX, mouseY);
-        } else if (hoverRoom != null) {
-            String name = roomName(hoverRoom.typeKey());
-            context.drawTooltip(this.textRenderer, Text.literal("§e" + name), mouseX, mouseY);
-        }
+    private static boolean isCorridor(RoomType rt) {
+        return rt != null && rt.isGeneric();
     }
 
-    private void drawFloorTabs(DrawContext context, int x, int y, int mouseX, int mouseY) {
-        int tabSlot = 0;
-        for (int i = 0; i < 2; i++) {
-            if (!isLevelKnown(i)) continue;
-            int tx = x + PANEL_X + 2 + tabSlot * (TAB_W + 3);
-            int ty = y + PANEL_Y + 16;
-            tabSlot++;
-            boolean selected = floor == i;
-            context.drawTexture(RenderLayer::getGuiTextured,
-                    selected ? TAB_SELECTED : TAB, tx, ty, 0, 0, TAB_W, TAB_H, TAB_W, TAB_H);
-            String label = i == 0 ? "Niv. I" : "Niv. II";
-            int color = selected ? 0xFFFFFF : PARCHMENT;
-            context.drawText(this.textRenderer, label,
-                    tx + (TAB_W - this.textRenderer.getWidth(label)) / 2, ty + 4, color, false);
-        }
-        String heading = "Puits";
-        context.drawText(this.textRenderer, heading, x + PANEL_X + (PANEL_W - this.textRenderer.getWidth(heading)) / 2,
-                y + PANEL_Y + 52, 0x5A3A22, false);
-    }
-
-    @Override
-    public void removed() {
-        if (this.client != null && revealTexture != null) {
-            this.client.getTextureManager().destroyTexture(REVEAL_DYN);
-        }
-        revealTexture = null;
-        revealKey = "";
-        super.removed();
-    }
-
-    private static long packCell(int x, int z) {
-        return ((long) x << 32) ^ (z & 0xFFFFFFFFL);
-    }
-
-    /**
-     * Construit un masque de révélation en résolution écran (1 px = 1 px de la
-     * carte) : parchemin avec alpha progressif autour des salles découvertes,
-     * posé par-dessus la brume. Le bord est un vrai flou de distance, sans
-     * cercles ni blocs visibles.
-     */
-    private void ensureRevealTexture(DungeonMapPayload payload, MapLayout lay, List<DungeonMapPayload.Room> rooms) {
-        if (this.client == null) return;
-        String key = floor + "|" + lay.cell() + "|" + lay.ox() + "|" + lay.oy() + "|" + rooms.size();
-        if (key.equals(revealKey) && revealTexture != null) return;
-        revealKey = key;
-
-        Set<Long> discovered = new HashSet<>();
-        for (DungeonMapPayload.Room room : rooms) {
-            for (int dz = 0; dz < room.d(); dz++) {
-                for (int dx = 0; dx < room.w(); dx++) {
-                    discovered.add(packCell(room.x() + dx, room.z() + dz));
-                }
-            }
-        }
-        double feather = 0.35; // halo discret : les salles voisines restent sous la brume
-        double feather2 = feather * feather;
-        int bgX = (this.width - BG_W) / 2 + MAP_X;
-        int bgY = (this.height - BG_H) / 2 + MAP_Y;
-        NativeImage img = new NativeImage(MAP_W, MAP_H, true);
-        for (int py = 0; py < MAP_H; py++) {
-            double cellZ = (bgY + py + 0.5 - lay.oy()) / lay.cell() + payload.minZ();
-            int baseZ = (int) Math.floor(cellZ);
-            for (int px = 0; px < MAP_W; px++) {
-                double cellX = (bgX + px + 0.5 - lay.ox()) / lay.cell() + payload.minX();
-                int baseX = (int) Math.floor(cellX);
-                double best2 = feather2;
-                for (int oz = -1; oz <= 1; oz++) {
-                    int cz = baseZ + oz;
-                    for (int ox = -1; ox <= 1; ox++) {
-                        int cx = baseX + ox;
-                        if (!discovered.contains(packCell(cx, cz))) continue;
-                        double dx = Math.max(0.0, Math.max(cx - cellX, cellX - (cx + 1)));
-                        double dz = Math.max(0.0, Math.max(cz - cellZ, cellZ - (cz + 1)));
-                        double d2 = dx * dx + dz * dz;
-                        if (d2 < best2) best2 = d2;
-                    }
-                }
-                if (best2 >= feather2) {
-                    img.setColorArgb(px, py, 0);
-                    continue;
-                }
-                double t = 1.0 - Math.sqrt(best2) / feather;
-                t = Math.max(0.0, Math.min(1.0, t));
-                int alpha = (int) Math.round(255.0 * (t * t * (3.0 - 2.0 * t)));
-                int bgx = MAP_X + px, bgy = MAP_Y + py;
-                double v = (Math.sin(bgx * 0.031 + bgy * 0.017) + Math.sin(bgx * 0.011 - bgy * 0.027 + 1.7)) * 3.4;
-                int grain = ((bgx * 73 + bgy * 151 + (bgx / 3) * 19) % 11) - 5;
-                int d = (int) Math.round(v + grain * 0.45);
-                int r = Math.max(0, Math.min(255, 236 + d));
-                int g = Math.max(0, Math.min(255, 202 + d));
-                int b = Math.max(0, Math.min(255, 154 + d));
-                img.setColorArgb(px, py, (alpha << 24) | (r << 16) | (g << 8) | b);
-            }
-        }
-        if (revealTexture != null) this.client.getTextureManager().destroyTexture(REVEAL_DYN);
-        revealTexture = new NativeImageBackedTexture(img);
-        this.client.getTextureManager().registerTexture(REVEAL_DYN, revealTexture);
-    }
-
-    private static final int BADGE_SIZE = 22;
-    private static final int ICON_SIZE = 16;
-
-    private MapLayout layout(int x, int y) {
-        int vx = x + MAP_X, vy = y + MAP_Y;
-        int gridW = Math.max(1, data.maxX() - data.minX() + 1);
-        int gridH = Math.max(1, data.maxZ() - data.minZ() + 1);
-        float fit = Math.min((MAP_W - 10) / (float) (gridW + 1), (MAP_H - 10) / (float) (gridH + 1));
-        // Au debut : cadrage profond ; ensuite on resserre jusqu'a une echelle
-        // lisible (22 px/cellule = badges 22x22 sans chevauchement), puis la vue
-        // suit le joueur (zoom molette + glisser).
-        float base = Math.min(Math.max(fit, 22.0f), 28.0f);
-        float cell = Math.max(4.0f, base * (float) zoom);
-        float contentW = gridW * cell, contentH = gridH * cell;
-        float ox, oy;
-        if (contentW > MAP_W - 6) {
-            ox = vx + MAP_W / 2.0f - (data.playerX() - data.minX() + 0.5f) * cell + (float) panX;
-        } else {
-            ox = vx + MAP_W / 2.0f - contentW / 2.0f + (float) panX;
-        }
-        if (contentH > MAP_H - 6) {
-            oy = vy + MAP_H / 2.0f - (data.playerZ() - data.minZ() + 0.5f) * cell + (float) panY;
-        } else {
-            oy = vy + MAP_H / 2.0f - contentH / 2.0f + (float) panY;
-        }
-        return new MapLayout(cell, ox, oy);
-    }
-
-    private List<DungeonMapPayload.Room> roomsOnFloor(int level) {
-        List<DungeonMapPayload.Room> out = new ArrayList<>();
-        for (DungeonMapPayload.Room room : data.rooms()) {
-            if (room.level() == level && room.discovered()) out.add(room);
-        }
-        return out;
-    }
-
-    private static boolean adjacent(DungeonMapPayload.Room a, DungeonMapPayload.Room b) {
-        int ax2 = a.x() + a.w(), az2 = a.z() + a.d();
-        int bx2 = b.x() + b.w(), bz2 = b.z() + b.d();
-        boolean zOverlap = a.z() < bz2 && b.z() < az2;
-        boolean xOverlap = a.x() < bx2 && b.x() < ax2;
-        if ((ax2 == b.x() || bx2 == a.x()) && zOverlap) return true;
-        return (az2 == b.z() || bz2 == a.z()) && xOverlap;
-    }
-
-    private static void drawPath(DrawContext context, int x0, int y0, int x1, int y1,
-                                 int thickness, int color) {
-        int dx = Math.abs(x1 - x0), sx = x0 < x1 ? 1 : -1;
-        int dy = -Math.abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
-        int err = dx + dy;
-        int half = thickness / 2;
-        int extra = thickness - 1 - half;
-        while (true) {
-            context.fill(x0 - half, y0 - half, x0 + 1 + extra, y0 + 1 + extra, color);
-            if (x0 == x1 && y0 == y1) break;
-            int e2 = 2 * err;
-            if (e2 >= dy) { err += dy; x0 += sx; }
-            if (e2 <= dx) { err += dx; y0 += sy; }
-        }
-    }
-
-    private static double[] clipToCard(double cx, double cy, double tx, double ty, double half) {
-        double dx = tx - cx, dy = ty - cy;
-        if (dx == 0.0 && dy == 0.0) return new double[]{cx, cy};
-        double s = Double.MAX_VALUE;
-        if (dx != 0.0) s = Math.min(s, half / Math.abs(dx));
-        if (dy != 0.0) s = Math.min(s, half / Math.abs(dy));
-        return new double[]{cx + dx * s, cy + dy * s};
-    }
-
-    /** Trace un chemin d'encre pointillé (tirets courts) pour l'adjacence. */
-    private static void drawDottedPath(DrawContext context, double x0, double y0, double x1, double y1) {
-        double dx = x1 - x0, dy = y1 - y0;
-        double len = Math.hypot(dx, dy);
-        if (len < 1.0) return;
-        double ux = dx / len, uy = dy / len;
-        int ink = 0xFF4E3720;
-        double step = 1.0;
-        int dash = 0;
-        for (double d = 0.0; d <= len; d += step) {
-            int phase = (int) (d / 3.2) % 2;
-            if (phase != 0) continue;
-            int px = (int) Math.round(x0 + ux * d);
-            int py = (int) Math.round(y0 + uy * d);
-            context.fill(px, py, px + 2, py + 2, ink);
-        }
-    }
-
-    private void drawMap(DrawContext context, int x, int y, int mouseX, int mouseY) {
-        int vx = x + MAP_X, vy = y + MAP_Y;
-        MapLayout lay = layout(x, y);
-        float cellSize = lay.cell();
-        float ox = lay.ox();
-        float oy = lay.oy();
-        List<DungeonMapPayload.Room> floorRooms = roomsOnFloor(floor);
-
-        context.enableScissor(vx, vy, vx + MAP_W, vy + MAP_H);
-
-        // 1) brume grise douce (motif large 64x64)
-        for (int fy = vy; fy < vy + MAP_H; fy += 64) {
-            for (int fx = vx; fx < vx + MAP_W; fx += 64) {
-                int rw = Math.min(64, vx + MAP_W - fx);
-                int rh = Math.min(64, vy + MAP_H - fy);
-                context.drawTexture(RenderLayer::getGuiTextured, FOG, fx, fy, 0, 0, rw, rh, 64, 64);
-            }
-        }
-
-        // 2) parchemin révélé : masque dynamique lissé (bord en fondu, sans cercles)
-        ensureRevealTexture(data, lay, floorRooms);
-        context.drawTexture(RenderLayer::getGuiTextured, REVEAL_DYN, vx, vy,
-                0, 0, MAP_W, MAP_H, MAP_W, MAP_H);
-
-        // 3) chemins d'encre pointillés entre salles adjacentes, arrêtés au bord des badges
-        double half = BADGE_SIZE / 2.0 + 1.5;
-        for (int i = 0; i < floorRooms.size(); i++) {
-            DungeonMapPayload.Room a = floorRooms.get(i);
-            double ax = ox + (a.x() - data.minX() + a.w() / 2.0f) * cellSize;
-            double ay = oy + (a.z() - data.minZ() + a.d() / 2.0f) * cellSize;
-            boolean aCard = iconKey(RoomType.byId(a.typeKey())) != null;
-            for (int j = i + 1; j < floorRooms.size(); j++) {
-                DungeonMapPayload.Room b = floorRooms.get(j);
-                if (!adjacent(a, b)) continue;
-                double bx = ox + (b.x() - data.minX() + b.w() / 2.0f) * cellSize;
-                double by = oy + (b.z() - data.minZ() + b.d() / 2.0f) * cellSize;
-                boolean bCard = iconKey(RoomType.byId(b.typeKey())) != null;
-                double sx = ax, sy = ay, ex = bx, ey = by;
-                if (aCard) {
-                    double[] p = clipToCard(ax, ay, bx, by, half);
-                    sx = p[0]; sy = p[1];
-                }
-                if (bCard) {
-                    double[] p = clipToCard(bx, by, ax, ay, half);
-                    ex = p[0]; ey = p[1];
-                }
-                drawDottedPath(context, sx, sy, ex, ey);
-            }
-        }
-
-        // 4) une seule carte parchemin par salle importante
-        for (DungeonMapPayload.Room room : floorRooms) {
-            RoomType rt = RoomType.byId(room.typeKey());
-            String icon = iconKey(rt);
-            if (icon == null) continue;
-            float cx = ox + (room.x() - data.minX() + room.w() / 2.0f) * cellSize;
-            float cy = oy + (room.z() - data.minZ() + room.d() / 2.0f) * cellSize;
-            int ix = Math.round(cx - BADGE_SIZE / 2.0f);
-            int iy = Math.round(cy - BADGE_SIZE / 2.0f);
-            // badge parchemin 22x22 + icone 16x16 dessinee 1:1 (aucune deformation)
-            context.fill(ix + 1, iy + 2, ix + BADGE_SIZE + 1, iy + BADGE_SIZE + 2, 0x44000000);
-            context.drawTexture(RenderLayer::getGuiTextured, BADGE, ix, iy,
-                    0, 0, BADGE_SIZE, BADGE_SIZE, BADGE_SIZE, BADGE_SIZE);
-            context.drawTexture(RenderLayer::getGuiTextured, icon(icon), ix + 3, iy + 3,
-                    0, 0, ICON_SIZE, ICON_SIZE, ICON_SIZE, ICON_SIZE);
-
-            boolean hovered = mouseX >= ix && mouseX < ix + BADGE_SIZE && mouseY >= iy && mouseY < iy + BADGE_SIZE;
-            if (isWell(rt)) {
-                for (DungeonMapPayload.Well well : data.wells()) {
-                    if (well.x() == room.x() && well.z() == room.z() && well.level() == room.level()
-                            && well.discovered()) {
-                        wellHits.add(new WellHit(well.id(), ix - 2, iy - 2, BADGE_SIZE + 4, BADGE_SIZE + 4));
-                        if (hovered) hoverWellOnMap = well;
-                        break;
-                    }
-                }
-            }
-            if (hovered) hoverRoom = room;
-        }
-
-        // 5) marqueur joueur
-        if (data.playerLevel() == floor) {
-            float pcx = ox + (data.playerX() - data.minX() + 0.5f) * cellSize;
-            float pcy = oy + (data.playerZ() - data.minZ() + 0.5f) * cellSize;
-            int size = 16;
-            context.drawTexture(RenderLayer::getGuiTextured, PLAYER,
-                    Math.round(pcx - size / 2.0f), Math.round(pcy - size / 2.0f),
-                    0, 0, size, size, 16, 16);
-        }
-        context.disableScissor();
-    }
-
-    private void drawWellPanel(DrawContext context, int x, int y, int mouseX, int mouseY) {
-        List<DungeonMapPayload.Well> wells = wellsForFloor(floor);
-        int startY = y + PANEL_Y + 66;
-        if (wells.isEmpty()) {
-            drawCentered(context, "Aucun puits", x + PANEL_X + PANEL_W / 2, startY + 8, 0x5A3A22);
-            drawCentered(context, "découvert", x + PANEL_X + PANEL_W / 2, startY + 20, 0x5A3A22);
-            return;
-        }
-        int slot = 0;
-        for (DungeonMapPayload.Well well : wells) {
-            int bx = x + PANEL_X + 2;
-            int by = startY + slot * 18;
-            boolean hover = mouseX >= bx && mouseX < bx + WELL_W && mouseY >= by && mouseY < by + WELL_H;
-            context.drawTexture(RenderLayer::getGuiTextured,
-                    hover ? WELL_BTN_HOVER : WELL_BTN, bx, by, 0, 0, WELL_W, WELL_H, WELL_W, WELL_H);
-            String label = this.textRenderer.trimToWidth(roomName(well.typeKey()), WELL_W - 8);
-            context.drawText(this.textRenderer, label,
-                    bx + (WELL_W - this.textRenderer.getWidth(label)) / 2, by + 4,
-                    hover ? 0xFFFFFF : PARCHMENT, false);
-            wellHits.add(new WellHit(well.id(), bx, by, WELL_W, WELL_H));
-            if (hover) hoverWell = well.id();
-            slot++;
-        }
-    }
-
-    private void drawCentered(DrawContext context, String text, int cx, int y, int color) {
-        context.drawText(this.textRenderer, text, cx - this.textRenderer.getWidth(text) / 2, y, color, false);
-    }
-
-    @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button == 0) {
-            if (mouseX >= 4 && mouseX < 4 + CLOSE_W && mouseY >= 4 && mouseY < 4 + CLOSE_H) {
-                close();
-                return true;
-            }
-            if (data.active()) {
-                int x = (this.width - BG_W) / 2;
-                int y = (this.height - BG_H) / 2;
-                int tabSlot = 0;
-                for (int i = 0; i < 2; i++) {
-                    if (!isLevelKnown(i)) continue;
-                    int tx = x + PANEL_X + 2 + tabSlot * (TAB_W + 3);
-                    int ty = y + PANEL_Y + 16;
-                    tabSlot++;
-                    if (mouseX >= tx && mouseX < tx + TAB_W && mouseY >= ty && mouseY < ty + TAB_H) {
-                        if (floor != i) { floor = i; panX = 0; panY = 0; }
-                        return true;
-                    }
-                }
-                for (WellHit hit : wellHits) {
-                    if (hit.contains(mouseX, mouseY)) {
-                        ClientPlayNetworking.send(new MapTeleportPayload(hit.wellId()));
-                        close();
-                        return true;
-                    }
-                }
-                int vx = x + MAP_X, vy = y + MAP_Y;
-                if (mouseX >= vx && mouseX < vx + MAP_W && mouseY >= vy && mouseY < vy + MAP_H) {
-                    dragging = true;
-                    dragLastX = mouseX;
-                    dragLastY = mouseY;
-                    return true;
-                }
-            }
-        }
-        return super.mouseClicked(mouseX, mouseY, button);
-    }
-
-    @Override
-    public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
-        if (dragging && button == 0) {
-            panX += deltaX;
-            panY += deltaY;
-            // garde la carte dans une plage raisonnable pour ne pas la perdre
-            panX = Math.max(-MAP_W * 2.0, Math.min(MAP_W * 2.0, panX));
-            panY = Math.max(-MAP_H * 2.0, Math.min(MAP_H * 2.0, panY));
-            return true;
-        }
-        return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
-    }
-
-    @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button) {
-        if (button == 0) dragging = false;
-        return super.mouseReleased(mouseX, mouseY, button);
-    }
-
-    @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
-        if (!data.active() || verticalAmount == 0.0) {
-            return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
-        }
-        int x = (this.width - BG_W) / 2;
-        int y = (this.height - BG_H) / 2;
-        int vx = x + MAP_X, vy = y + MAP_Y;
-        if (mouseX < vx || mouseX >= vx + MAP_W || mouseY < vy || mouseY >= vy + MAP_H) {
-            return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
-        }
-        MapLayout before = layout(x, y);
-        double gx = (mouseX - before.ox()) / before.cell();
-        double gz = (mouseY - before.oy()) / before.cell();
-        double factor = verticalAmount > 0 ? 1.18 : 1.0 / 1.18;
-        zoom = Math.max(0.6, Math.min(6.0, zoom * factor));
-        MapLayout after = layout(x, y);
-        panX += mouseX - (after.ox() + gx * after.cell());
-        panY += mouseY - (after.oy() + gz * after.cell());
-        return true;
+    private static boolean isWell(RoomType rt) {
+        return rt == RoomType.WELL || rt == RoomType.WELL_DJ || rt == RoomType.GOBLIN_WELL;
     }
 
     private static String roomName(String typeKey) {
@@ -541,53 +165,652 @@ public class DungeonMapScreen extends Screen {
         return rt != null ? DungeonVisualizer.nameOf(rt) : typeKey;
     }
 
-    private static boolean isWell(RoomType rt) {
-        return rt == RoomType.WELL || rt == RoomType.WELL_DJ || rt == RoomType.GOBLIN_WELL;
+    private FloorStyle floorStyle(RoomType rt) {
+        if (rt == null) return F_SAND;
+        if (rt.isTavern() || rt.isCamp() || rt.isCampCentral() || rt.isIntendant()
+                || rt.isGoblinHouse() || rt == RoomType.SHOP || rt == RoomType.BLACK_MARKET) return F_WOOD;
+        if (rt == RoomType.CHAPEL_1 || rt == RoomType.CHAPEL_2 || rt == RoomType.TEMPLE
+                || rt == RoomType.CENTRALE || rt == RoomType.STATUE || rt == RoomType.FOUNTAIN
+                || rt == RoomType.START) return F_STONE;
+        if (rt.isPrisonCentral() || rt == RoomType.PRISON || rt == RoomType.GOBLIN_ARMORY) return F_SLATE;
+        if (rt == RoomType.TREE || rt == RoomType.GARDEN || rt == RoomType.GARDE_MANGER) return F_MOSS;
+        if (rt == RoomType.CRYPT_1 || rt == RoomType.CRYPT_2 || rt == RoomType.FIN_1 || rt == RoomType.FIN_2) return F_DARK;
+        if (rt == RoomType.GOBLIN_TREASURE || rt == RoomType.LOOT_1 || rt == RoomType.MONSTER_5) return F_GOLD;
+        return F_SAND;
     }
 
-    private static Identifier icon(String key) {
-        return Identifier.of("dungeonmod", "textures/gui/map/icon_" + key + ".png");
-    }
+    private static final FloorStyle F_SAND  = new FloorStyle(0xFFD9B77C, 0xFFECD0A0, 0xFFBD9862);
+    private static final FloorStyle F_WOOD  = new FloorStyle(0xFFB98A52, 0xFFD1A56B, 0xFF9C7042);
+    private static final FloorStyle F_STONE = new FloorStyle(0xFFB8AD92, 0xFFD0C6AB, 0xFF978D74);
+    private static final FloorStyle F_SLATE = new FloorStyle(0xFF8F8878, 0xFFA8A190, 0xFF736C5E);
+    private static final FloorStyle F_MOSS  = new FloorStyle(0xFF9FA168, 0xFFB8BA80, 0xFF82854F);
+    private static final FloorStyle F_GOLD  = new FloorStyle(0xFFCFA859, 0xFFE6C47A, 0xFFAE873E);
+    private static final FloorStyle F_DARK  = new FloorStyle(0xFF7D7568, 0xFF958D7E, 0xFF625B50);
 
-    private static String iconKey(RoomType rt) {
-        if (rt == null) return null;
-        if (rt.isGeneric()) return null;
-        if (isWell(rt)) return "puits";
-        if (rt == RoomType.GARDE_MANGER) return "garde_manger";
-        if (rt == RoomType.FOUNTAIN) return "fontaine";
-        if (rt == RoomType.STATUE) return "statue";
-        if (rt == RoomType.START) return "depart";
-        if (rt == RoomType.TEMPLE) return "temple";
-        if (rt == RoomType.CHAPEL_1 || rt == RoomType.CHAPEL_2) return "chapelle";
-        if (rt == RoomType.CRYPT_1 || rt == RoomType.CRYPT_2) return "crypte";
-        if (rt == RoomType.TREE) return "arbre";
-        if (rt == RoomType.GARDEN) return "jardin";
-        if (rt == RoomType.CENTRALE) return "centrale";
-        if (rt == RoomType.FIN_1 || rt == RoomType.FIN_2) return "fin";
-        if (rt == RoomType.BLACK_MARKET) return "marche_noir";
-        if (rt == RoomType.ORC) return "orc";
-        if (rt == RoomType.OGRE) return "cyclope";
-        if (rt.isTavern()) return "taverne";
-        if (rt.isCamp()) return "camp";
-        if (rt.isCampCentral()) return "camp_central";
-        if (rt.isIntendant()) return "intendant";
-        if (rt == RoomType.SHOP) return "shop";
-        if (rt == RoomType.BIB_1 || rt == RoomType.BIB_2) return "bibli";
-        if (rt.isPrisonCentral()) return "prison_c";
-        if (rt == RoomType.PRISON) return "prison";
-        if (rt == RoomType.LOOT_1) return "loot";
-        if (rt.isDjLoot()) return "loot_dj";
-        if (rt == RoomType.MONSTER_5) return "miniboss";
+    /** Item vanilla affiché pour une salle spéciale (null = couloir / pas d'icône). */
+    private static Item iconItem(RoomType rt) {
+        if (rt == null || rt.isGeneric()) return null;
+        if (isWell(rt)) return Items.CAULDRON;
+        if (rt == RoomType.GARDE_MANGER) return Items.APPLE;
+        if (rt == RoomType.FOUNTAIN) return Items.WATER_BUCKET;
+        if (rt == RoomType.STATUE) return Items.ARMOR_STAND;
+        if (rt == RoomType.START) return Items.COMPASS;
+        if (rt == RoomType.TEMPLE) return Items.BELL;
+        if (rt == RoomType.CHAPEL_1 || rt == RoomType.CHAPEL_2) return Items.CANDLE;
+        if (rt == RoomType.CRYPT_1 || rt == RoomType.CRYPT_2) return Items.BONE;
+        if (rt == RoomType.TREE) return Items.OAK_SAPLING;
+        if (rt == RoomType.GARDEN) return Items.POPPY;
+        if (rt == RoomType.CENTRALE) return Items.REDSTONE_LAMP;
+        if (rt == RoomType.FIN_1 || rt == RoomType.FIN_2) return Items.NETHER_STAR;
+        if (rt == RoomType.BLACK_MARKET) return Items.ENDER_PEARL;
+        if (rt == RoomType.ORC) return Items.ROTTEN_FLESH;
+        if (rt == RoomType.OGRE) return Items.ENDER_EYE;
+        if (rt.isTavern()) return Items.HONEY_BOTTLE;
+        if (rt.isCamp()) return Items.BUNDLE;
+        if (rt.isCampCentral()) return Items.CAMPFIRE;
+        if (rt.isIntendant()) return Items.EMERALD;
+        if (rt == RoomType.SHOP) return Items.DIAMOND;
+        if (rt == RoomType.BIB_1 || rt == RoomType.BIB_2) return Items.BOOK;
+        if (rt.isPrisonCentral()) return Items.IRON_BARS;
+        if (rt == RoomType.PRISON) return Items.IRON_DOOR;
+        if (rt == RoomType.LOOT_1) return Items.CHEST_MINECART;
+        if (rt.isDjLoot()) return Items.EXPERIENCE_BOTTLE;
+        if (rt == RoomType.MONSTER_5) return Items.NETHERITE_SWORD;
         if (rt == RoomType.MONSTER_DJ_1 || rt == RoomType.MONSTER_DJ_2 || rt == RoomType.MONSTER_DJ_3
-                || rt == RoomType.MONSTER_DJ_4 || rt == RoomType.MONSTER_DJ_5) return "monstre_dj";
-        if (rt.isMonster()) return "monstre";
-        if (rt == RoomType.GOBLIN_THRONE_1 || rt == RoomType.GOBLIN_THRONE_2) return "trone";
-        if (rt.isGoblinHouse()) return "maison";
-        if (rt == RoomType.GOBLIN_MARCH) return "marchand";
-        if (rt == RoomType.GOBLIN_TREASURE) return "tresor";
-        if (rt == RoomType.GOBLIN_ARMORY) return "armurerie";
-        if (rt == RoomType.GOBLIN_DOOR) return "portegob";
-        if (rt == RoomType.GOBLIN_WELL) return "puits";
+                || rt == RoomType.MONSTER_DJ_4 || rt == RoomType.MONSTER_DJ_5) return Items.DIAMOND_SWORD;
+        if (rt.isMonster()) return Items.IRON_SWORD;
+        if (rt == RoomType.GOBLIN_THRONE_1 || rt == RoomType.GOBLIN_THRONE_2) return Items.GOLD_BLOCK;
+        if (rt.isGoblinHouse()) return Items.SPRUCE_DOOR;
+        if (rt == RoomType.GOBLIN_MARCH) return Items.EMERALD;
+        if (rt == RoomType.GOBLIN_TREASURE) return Items.GOLD_INGOT;
+        if (rt == RoomType.GOBLIN_ARMORY) return Items.IRON_CHESTPLATE;
+        if (rt == RoomType.GOBLIN_DOOR) return Items.SPRUCE_DOOR;
+        if (rt == RoomType.DOOR_1 || rt == RoomType.DOOR_2 || rt == RoomType.DOOR_3
+                || rt == RoomType.DOOR_DONJON) return Items.OAK_DOOR;
         return null;
+    }
+
+    private ItemStack iconStack(RoomType rt) {
+        Item item = iconItem(rt);
+        if (item == null) return ItemStack.EMPTY;
+        return stackCache.computeIfAbsent(item, ItemStack::new);
+    }
+
+    // ------------------------------------------------------------------
+    // Textures dynamiques (brume pixel + flèche joueur)
+    // ------------------------------------------------------------------
+
+    private static long hash2(int x, int y) {
+        long h = (long) x * 374761393L + (long) y * 668265263L;
+        h = (h ^ (h >>> 13)) * 1274126177L;
+        return (h ^ (h >>> 16)) & 0xFFFFFFFFL;
+    }
+
+    private void ensureTextures() {
+        if (this.client == null) return;
+        if (fogTexture == null) {
+            NativeImage img = new NativeImage(48, 48, false);
+            int[] cols = {0xFF2C261C, 0xFF1D1811, 0xFF352D21, 0xFF332B20};
+            for (int y = 0; y < 48; y++) {
+                for (int x = 0; x < 48; x++) {
+                    long h = hash2(x + 11, y + 37);
+                    img.setColorArgb(x, y, h % 9 == 0 ? cols[(int) (h % 4)] : 0xFF241F17);
+                }
+            }
+            for (int i = 0; i < 7; i++) {
+                int x = (int) (hash2(i, 3) % 45);
+                int y = (int) (hash2(i, 9) % 45);
+                img.setColorArgb(x, y, 0xFF332B20);
+                img.setColorArgb(x + 1, y, 0xFF332B20);
+                img.setColorArgb(x, y + 1, 0xFF332B20);
+            }
+            fogTexture = new NativeImageBackedTexture(img);
+            this.client.getTextureManager().registerTexture(FOG_DYN, fogTexture);
+        }
+        if (arrowTexture == null) {
+            String[] arrow = {
+                ".....k.....",
+                "....kWk....",
+                "....kWk....",
+                "...kWWWk...",
+                "...kWWWk...",
+                "..kWWWWWk..",
+                "..kWksWWk..",
+                ".kWWksWWWk.",
+                ".kWWksWWWk.",
+                ".kWkkkskWk.",
+                "kWWk...kWWk",
+                "kWk.....kWk",
+                "kk.......kk",
+            };
+            NativeImage img = new NativeImage(16, 16, false);
+            for (int y = 0; y < 13; y++) {
+                for (int x = 0; x < 11; x++) {
+                    char ch = arrow[y].charAt(x);
+                    int color = switch (ch) {
+                        case 'k' -> 0xFF17110A;
+                        case 's' -> 0xFFC8C0B0;
+                        case 'W' -> 0xFFF7F4EA;
+                        default -> 0;
+                    };
+                    if (color != 0) img.setColorArgb(x + 2, y + 1, color);
+                }
+            }
+            arrowTexture = new NativeImageBackedTexture(img);
+            this.client.getTextureManager().registerTexture(ARROW_DYN, arrowTexture);
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Rendu principal
+    // ------------------------------------------------------------------
+
+    @Override
+    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+        this.renderBackground(context, mouseX, mouseY, delta);
+        ensureTextures();
+        int x = (this.width - BG_W) / 2;
+        int y = (this.height - BG_H) / 2;
+
+        drawWindow(context, x, y);
+
+        hoverWell = -1;
+        hoverRoom = null;
+        hoverWellOnMap = null;
+        wellHits.clear();
+
+        if (!data.active()) {
+            drawCentered(context, "Aucun donjon actif", x + VX + VW / 2, y + VY + 80, C_MUTED);
+            drawCentered(context, "Ouvrez cette carte dans un donjon.", x + VX + VW / 2, y + VY + 94, C_MUTED);
+            return;
+        }
+
+        drawMap(context, x, y, mouseX, mouseY);
+        drawPanel(context, x, y, mouseX, mouseY);
+        drawHeader(context, x, y);
+
+        if (hoverWellOnMap != null) {
+            String name = roomName(hoverWellOnMap.typeKey());
+            context.drawTooltip(this.textRenderer,
+                    Text.literal("§6" + name + " §7— clic pour voyager"), mouseX, mouseY);
+        } else if (hoverRoom != null) {
+            String name = roomName(hoverRoom.typeKey());
+            context.drawTooltip(this.textRenderer, Text.literal("§e" + name), mouseX, mouseY);
+        }
+    }
+
+    private void drawWindow(DrawContext context, int x, int y) {
+        context.fill(x, y, x + BG_W, y + BG_H, C_OUTER);
+        context.fill(x + 2, y + 2, x + BG_W - 2, y + 4, C_HILITE);
+        context.fill(x + 2, y + 2, x + 4, y + BG_H - 2, C_HILITE);
+        context.fill(x + 2, y + BG_H - 6, x + BG_W - 2, y + BG_H - 2, C_SHADOW);
+        context.fill(x + BG_W - 6, y + 2, x + BG_W - 2, y + BG_H - 2, C_SHADOW);
+        context.fill(x + 4, y + 4, x + BG_W - 4, y + BG_H - 4, C_BODY);
+        // grain de parchemin discret
+        for (int yy = y + 4; yy < y + BG_H - 4; yy++) {
+            for (int xx = x + 4; xx < x + BG_W - 4; xx += 3) {
+                long h = hash2(xx, yy);
+                if (h % 23 == 0) context.fill(xx, yy, xx + 1, yy + 1, C_BODY_DARK);
+                else if (h % 29 == 0) context.fill(xx, yy, xx + 1, yy + 1, C_BODY_LIGHT);
+            }
+        }
+    }
+
+    private void drawHeader(DrawContext context, int x, int y) {
+        context.fill(x + 4, y + 4, x + BG_W - 4, y + 22, C_RIBBON);
+        context.fill(x + 4, y + 4, x + BG_W - 4, y + 6, C_RIBBON_HI);
+        context.fill(x + 4, y + 20, x + BG_W - 4, y + 22, C_RIBBON_LO);
+        String title = "CARTE DU DONJON";
+        context.drawText(this.textRenderer, Text.literal(title),
+                x + (BG_W - this.textRenderer.getWidth(title)) / 2, y + 9, C_HILITE, true);
+        // bouton fermer biseauté
+        int bx = x + 336, by = y + 5;
+        context.fill(bx, by, bx + 14, by + 14, 0xFF1C140B);
+        context.fill(bx + 1, by + 1, bx + 13, by + 13, C_RED);
+        context.fill(bx + 1, by + 1, bx + 13, by + 3, C_RED_HI);
+        context.fill(bx + 1, by + 1, bx + 3, by + 13, C_RED_HI);
+        context.fill(bx + 1, by + 11, bx + 13, by + 13, C_RED_LO);
+        context.fill(bx + 11, by + 1, bx + 13, by + 13, C_RED_LO);
+        for (int i = 0; i < 6; i++) {
+            context.fill(bx + 4 + i, by + 4 + i, bx + 6 + i, by + 6 + i, C_CREAM);
+            context.fill(bx + 9 - i, by + 4 + i, bx + 11 - i, by + 6 + i, C_CREAM);
+        }
+    }
+
+    private void drawPanel(DrawContext context, int x, int y, int mouseX, int mouseY) {
+        int px = x + PX;
+        drawText(context, "ETAGE", px, y + 29, C_INK, false);
+
+        // onglets niveau
+        int slot = 0;
+        for (int i = 0; i < 2; i++) {
+            if (!isLevelKnown(i)) continue;
+            int bx = px + slot * (TAB_W + 2);
+            int by = y + TAB_Y;
+            boolean selected = floor == i;
+            boolean hov = inside(mouseX, mouseY, bx, by, TAB_W, TAB_H);
+            context.fill(bx, by, bx + TAB_W, by + TAB_H, 0xFF1C140B);
+            context.fill(bx + 1, by + 1, bx + TAB_W - 1, by + TAB_H - 1,
+                    selected ? C_BODY_LIGHT : (hov ? 0xFFD1AB76 : 0xFFBF9A63));
+            if (selected) {
+                context.fill(bx + 1, by + 1, bx + TAB_W - 1, by + 3, C_GOLD);
+                context.fill(bx + 1, by + TAB_H - 3, bx + TAB_W - 1, by + TAB_H - 1, C_SHADOW);
+            } else {
+                context.fill(bx + 1, by + 1, bx + TAB_W - 1, by + 3, C_BODY);
+                context.fill(bx + 1, by + 1, bx + 3, by + TAB_H - 1, C_BODY);
+                context.fill(bx + 1, by + TAB_H - 3, bx + TAB_W - 1, by + TAB_H - 1, C_SLOT_DARK);
+                context.fill(bx + TAB_W - 3, by + 1, bx + TAB_W - 1, by + TAB_H - 1, C_SLOT_DARK);
+            }
+            drawTextCentered(context, i == 0 ? "Niv. I" : "Niv. II", bx + TAB_W / 2, by + 5,
+                    selected ? C_RIBBON : 0xFF4A3622, false);
+            slot++;
+        }
+
+        drawText(context, "PUITS", px, y + 61, C_INK, false);
+        context.fill(px, y + 71, x + PX + PW - 4, y + 72, C_SLOT_DARK);
+
+        List<DungeonMapPayload.Well> wells = wellsForFloor(floor);
+        if (wells.isEmpty()) {
+            drawTextCentered(context, "Aucun puits", px + (PW - 4) / 2, y + 80, C_MUTED, false);
+            drawTextCentered(context, "découvert", px + (PW - 4) / 2, y + 92, C_MUTED, false);
+        } else {
+            int shown = Math.min(wells.size(), MAX_WELL_ROWS);
+            for (int i = 0; i < shown; i++) {
+                DungeonMapPayload.Well well = wells.get(i);
+                int bx = px, by = y + WELL_Y + i * WELL_STEP, bw = PW - 4;
+                boolean hov = inside(mouseX, mouseY, bx, by, bw, WELL_H);
+                drawInsetSlot(context, bx, by, bw, WELL_H, hov ? C_BODY : C_SLOT_FILL);
+                drawItemIcon(context, stackCache.computeIfAbsent(Items.CAULDRON, ItemStack::new),
+                    bx + 4, by + 1, 1);
+                String coord = well.x() + "," + well.z();
+                int coordW = this.textRenderer.getWidth(coord);
+                int labelMax = bw - 24 - coordW - 8;
+                String label = this.textRenderer.trimToWidth(roomName(well.typeKey()), Math.max(20, labelMax));
+                context.drawText(this.textRenderer, label, bx + 23, by + 5,
+                        hov ? C_RIBBON : C_INK, false);
+                context.drawText(this.textRenderer, coord, bx + bw - 4 - coordW, by + 5, C_MUTED, false);
+                wellHits.add(new WellHit(well.id(), bx, by, bw, WELL_H));
+                if (hov) hoverWell = well.id();
+            }
+            if (wells.size() > shown) {
+                drawText(context, "+" + (wells.size() - shown), px + PW - 18,
+                        y + WELL_Y + shown * WELL_STEP + 2, C_MUTED, false);
+            }
+        }
+
+        // légende
+        drawText(context, "LEGENDE", px, y + 139, C_INK, false);
+        context.fill(px, y + 149, x + PX + PW - 4, y + 150, C_SLOT_DARK);
+        String[] labels = {"Salle", "Couloir", "Puits", "Inexploré"};
+        int[] colors = {0xFFD9B77C, 0xFF8A6238, 0xFF2F7FA8, 0xFF241F17};
+        for (int i = 0; i < labels.length; i++) {
+            int ly = y + 154 + i * 12;
+            context.fill(px, ly, px + 10, ly + 10, 0xFF3F2F1C);
+            context.fill(px + 2, ly + 2, px + 8, ly + 8, colors[i]);
+            drawText(context, labels[i], px + 14, ly + 1, C_INK, false);
+        }
+    }
+
+    private void drawInsetSlot(DrawContext context, int x, int y, int w, int h, int fill) {
+        context.fill(x, y, x + w, y + h, 0xFF1C140B);
+        context.fill(x + 1, y + 1, x + w - 1, y + 3, C_SLOT_DARK);
+        context.fill(x + 1, y + 1, x + 3, y + h - 1, C_SLOT_DARK);
+        context.fill(x + 1, y + h - 3, x + w - 1, y + h - 1, C_HILITE);
+        context.fill(x + w - 3, y + 1, x + w - 1, y + h - 1, C_HILITE);
+        context.fill(x + 3, y + 3, x + w - 3, y + h - 3, fill);
+    }
+
+    /** Dessine un item vanilla centré dans un carré de côté 16*scale à (cx, cy). */
+    private void drawItemIcon(DrawContext context, ItemStack stack, int cx, int cy, int scale) {
+        if (stack.isEmpty()) return;
+        MatrixStack ms = context.getMatrices();
+        ms.push();
+        ms.translate(cx + 8.0f, cy + 8.0f, 0.0f);
+        ms.scale(scale, scale, 1.0f);
+        context.drawItemWithoutEntity(stack, -8, -8);
+        ms.pop();
+    }
+
+    // ------------------------------------------------------------------
+    // Carte
+    // ------------------------------------------------------------------
+
+    private MapLayout layout(int x, int y) {
+        int vx = x + VX, vy = y + VY;
+        int gridW = Math.max(1, data.maxX() - data.minX() + 1);
+        int gridH = Math.max(1, data.maxZ() - data.minZ() + 1);
+        float fit = Math.min((VW - 20) / (float) gridW, (VH - 20) / (float) gridH);
+        float base = Math.min(Math.max(fit, 22.0f), 28.0f);
+        float cell = Math.max(4.0f, base * (float) zoom);
+        float contentW = gridW * cell, contentH = gridH * cell;
+        float ox, oy;
+        if (contentW > VW - 16) {
+            ox = vx + VW / 2.0f - (data.playerX() - data.minX() + 0.5f) * cell + (float) panX;
+        } else {
+            ox = vx + VW / 2.0f - contentW / 2.0f + (float) panX;
+        }
+        if (contentH > VH - 16) {
+            oy = vy + VH / 2.0f - (data.playerZ() - data.minZ() + 0.5f) * cell + (float) panY;
+        } else {
+            oy = vy + VH / 2.0f - contentH / 2.0f + (float) panY;
+        }
+        return new MapLayout(cell, ox, oy);
+    }
+
+    private static long packCell(int x, int z) {
+        return ((long) x << 32) ^ (z & 0xFFFFFFFFL);
+    }
+
+    private void drawMap(DrawContext context, int x, int y, int mouseX, int mouseY) {
+        int vx = x + VX, vy = y + VY;
+        MapLayout lay = layout(x, y);
+        float cellSize = lay.cell();
+        float ox = lay.ox(), oy = lay.oy();
+        List<DungeonMapPayload.Room> floorRooms = roomsOnFloor(floor);
+
+        // cadre creusé autour de la carte
+        context.fill(vx - 3, vy - 3, vx + VW + 3, vy + VH + 3, 0xFF1C140B);
+        context.fill(vx - 2, vy - 2, vx + VW + 2, vy + VH + 2, C_SLOT_DARK);
+        context.fill(vx - 2, vy - 2, vx + VW + 2, vy, C_SLOT_DARK);
+        context.fill(vx - 2, vy - 2, vx, vy + VH + 2, C_SLOT_DARK);
+        context.fill(vx - 2, vy + VH, vx + VW + 2, vy + VH + 2, C_HILITE);
+        context.fill(vx + VW, vy - 2, vx + VW + 2, vy + VH + 2, C_HILITE);
+
+        context.enableScissor(vx, vy, vx + VW, vy + VH);
+
+        // 1) brume pixel (motif 48x48)
+        if (fogTexture != null) {
+            for (int fy = vy; fy < vy + VH; fy += 48) {
+                for (int fx = vx; fx < vx + VW; fx += 48) {
+                    int rw = Math.min(48, vx + VW - fx);
+                    int rh = Math.min(48, vy + VH - fy);
+                    context.drawTexture(RenderLayer::getGuiTextured, FOG_DYN, fx, fy,
+                            0, 0, rw, rh, 48, 48);
+                }
+            }
+        } else {
+            context.fill(vx, vy, vx + VW, vy + VH, 0xFF241F17);
+        }
+
+        if (floorRooms.isEmpty()) {
+            drawCentered(context, "Aucune salle découverte à cet étage",
+                    vx + VW / 2, vy + VH / 2 - 4, C_CREAM);
+            context.disableScissor();
+            return;
+        }
+
+        // survol d'une salle
+        hoverRoom = null;
+        for (DungeonMapPayload.Room r : floorRooms) {
+            int rx = Math.round(ox + (r.x() - data.minX()) * cellSize);
+            int ry = Math.round(oy + (r.z() - data.minZ()) * cellSize);
+            int rw = Math.round(r.w() * cellSize), rh = Math.round(r.d() * cellSize);
+            if (inside(mouseX, mouseY, rx, ry, rw, rh)) hoverRoom = r;
+        }
+
+        // 2) owner map cellule par cellule -> liaisons adjacentes
+        Map<Long, DungeonMapPayload.Room> owner = new HashMap<>();
+        for (DungeonMapPayload.Room r : floorRooms) {
+            for (int dz = 0; dz < r.d(); dz++) {
+                for (int dx = 0; dx < r.w(); dx++) {
+                    owner.put(packCell(r.x() + dx, r.z() + dz), r);
+                }
+            }
+        }
+        float px = ox - data.minX() * cellSize;
+        float py = oy - data.minZ() * cellSize;
+        int pathW = Math.max(6, Math.round(cellSize * 0.38f));
+        List<Rect> pathRects = new ArrayList<>();
+        for (Map.Entry<Long, DungeonMapPayload.Room> e : owner.entrySet()) {
+            int cx = (int) (e.getKey() >> 32);
+            int cz = (int) (long) e.getKey();
+            DungeonMapPayload.Room a = e.getValue();
+            int[][] neighbors = {{cx + 1, cz}, {cx, cz + 1}};
+            for (int[] nb : neighbors) {
+                DungeonMapPayload.Room b = owner.get(packCell(nb[0], nb[1]));
+                if (b == null || b == a) continue;
+                float x1 = px + (cx + 0.5f) * cellSize;
+                float y1 = py + (cz + 0.5f) * cellSize;
+                float x2 = px + (nb[0] + 0.5f) * cellSize;
+                float y2 = py + (nb[1] + 0.5f) * cellSize;
+                if (cx == nb[0]) {
+                    int rx = Math.round(x1 - pathW / 2.0f);
+                    int ry = Math.round(Math.min(y1, y2) - pathW / 2.0f);
+                    int rh = Math.round(Math.abs(y2 - y1) + pathW);
+                    pathRects.add(new Rect(rx, ry, pathW, rh));
+                } else {
+                    int rx = Math.round(Math.min(x1, x2) - pathW / 2.0f);
+                    int ry = Math.round(y1 - pathW / 2.0f);
+                    int rw = Math.round(Math.abs(x2 - x1) + pathW);
+                    pathRects.add(new Rect(rx, ry, rw, pathW));
+                }
+            }
+        }
+        for (DungeonMapPayload.Room r : floorRooms) {
+            RoomType rt = RoomType.byId(r.typeKey());
+            if (!isCorridor(rt)) continue;
+            for (int dz = 0; dz < r.d(); dz++) {
+                for (int dx = 0; dx < r.w(); dx++) {
+                    int cx = Math.round(px + (r.x() + dx + 0.5f) * cellSize);
+                    int cy = Math.round(py + (r.z() + dz + 0.5f) * cellSize);
+                    pathRects.add(new Rect(cx - pathW / 2, cy - pathW / 2, pathW, pathW));
+                }
+            }
+        }
+        // liseré sombre puis chemin brun texturé
+        for (Rect rc : pathRects) context.fill(rc.x - 2, rc.y - 2, rc.x + rc.w + 2, rc.y + rc.h + 2, 0xFF4A3622);
+        for (Rect rc : pathRects) context.fill(rc.x, rc.y, rc.x + rc.w, rc.y + rc.h, 0xFF8A6238);
+        for (Rect rc : pathRects) {
+            for (int yy = rc.y; yy < rc.y + rc.h; yy++) {
+                for (int xx = rc.x; xx < rc.x + rc.w; xx++) {
+                    long h = hash2(xx, yy);
+                    if (h % 9 == 0) context.fill(xx, yy, xx + 1, yy + 1, 0xFFA67A48);
+                    else if (h % 11 == 0) context.fill(xx, yy, xx + 1, yy + 1, 0xFF6F4D2C);
+                }
+            }
+        }
+
+        // 3) sols des salles (blocs texturés par famille)
+        for (DungeonMapPayload.Room r : floorRooms) {
+            RoomType rt = RoomType.byId(r.typeKey());
+            if (isCorridor(rt)) continue;
+            int rx = Math.round(px + r.x() * cellSize);
+            int ry = Math.round(py + r.z() * cellSize);
+            int rw = Math.round(r.w() * cellSize), rh = Math.round(r.d() * cellSize);
+            FloorStyle st = floorStyle(rt);
+            context.fill(rx, ry, rx + rw, ry + rh, 0xFF3F2F1C);
+            context.fill(rx + 2, ry + 2, rx + rw - 2, ry + rh - 2, st.base());
+            context.fill(rx + 2, ry + 2, rx + rw - 2, ry + 4, st.light());
+            context.fill(rx + 2, ry + 2, rx + 4, ry + rh - 2, st.light());
+            context.fill(rx + 2, ry + rh - 4, rx + rw - 2, ry + rh - 2, st.dark());
+            context.fill(rx + rw - 4, ry + 2, rx + rw - 2, ry + rh - 2, st.dark());
+            for (int yy = ry + 4; yy < ry + rh - 4; yy++) {
+                for (int xx = rx + 4; xx < rx + rw - 4; xx++) {
+                    long h = hash2(xx * 3 + 5, yy * 3 + 11);
+                    if (h % 19 == 0) context.fill(xx, yy, xx + 1, yy + 1, st.dark());
+                    else if (h % 23 == 0) context.fill(xx, yy, xx + 1, yy + 1, st.light());
+                }
+            }
+            if (st == F_WOOD) {
+                for (int yy = ry + 8; yy < ry + rh - 4; yy += 8) {
+                    context.fill(rx + 4, yy, rx + rw - 4, yy + 1, st.dark());
+                }
+            }
+        }
+
+        // 4) slots + items vanilla (l'échelle suit le zoom, entière pour rester nette)
+        int iconScale = Math.max(1, (int) ((cellSize - 8) / 16.0f));
+        int iconPx = 16 * iconScale;
+        int slot = iconPx + 6;
+        for (DungeonMapPayload.Room r : floorRooms) {
+            RoomType rt = RoomType.byId(r.typeKey());
+            ItemStack stack = iconStack(rt);
+            if (stack.isEmpty()) continue;
+            float cx = px + (r.x() + r.w() / 2.0f) * cellSize;
+            float cy = py + (r.z() + r.d() / 2.0f) * cellSize;
+            int sx = Math.round(cx - slot / 2.0f), sy = Math.round(cy - slot / 2.0f);
+            context.fill(sx, sy, sx + slot, sy + slot, 0xFF1C140B);
+            context.fill(sx + 1, sy + 1, sx + slot - 1, sy + 2, C_SLOT_DARK);
+            context.fill(sx + 1, sy + 1, sx + 2, sy + slot - 1, C_SLOT_DARK);
+            context.fill(sx + 1, sy + slot - 2, sx + slot - 1, sy + slot - 1, C_HILITE);
+            context.fill(sx + slot - 2, sy + 1, sx + slot - 1, sy + slot - 1, C_HILITE);
+            context.fill(sx + 2, sy + 2, sx + slot - 2, sy + slot - 2, C_SLOT_FILL);
+            context.fill(sx + 3, sy + 4, sx + slot - 3, sy + slot - 3, 0x28000000);
+            drawItemIcon(context, stack, sx + 3, sy + 3, iconScale);
+
+            if (isWell(rt)) {
+                for (DungeonMapPayload.Well well : data.wells()) {
+                    if (well.x() == r.x() && well.z() == r.z() && well.level() == r.level()
+                            && well.discovered()) {
+                        wellHits.add(new WellHit(well.id(), sx, sy, slot, slot));
+                        if (inside(mouseX, mouseY, sx, sy, slot, slot)) hoverWellOnMap = well;
+                        break;
+                    }
+                }
+            }
+        }
+
+        // 5) contour doré sur la salle survolée
+        if (hoverRoom != null) {
+            int hx = Math.round(px + hoverRoom.x() * cellSize);
+            int hy = Math.round(py + hoverRoom.z() * cellSize);
+            int hw = Math.round(hoverRoom.w() * cellSize);
+            int hh = Math.round(hoverRoom.d() * cellSize);
+            context.fill(hx, hy, hx + hw, hy + 2, C_HILITE);
+            context.fill(hx, hy + hh - 2, hx + hw, hy + hh, C_HILITE);
+            context.fill(hx, hy, hx + 2, hy + hh, C_HILITE);
+            context.fill(hx + hw - 2, hy, hx + hw, hy + hh, C_HILITE);
+            context.fill(hx + 2, hy + 2, hx + hw - 2, hy + 3, C_GOLD);
+            context.fill(hx + 2, hy + hh - 3, hx + hw - 2, hy + hh - 2, C_GOLD);
+            context.fill(hx + 2, hy + 2, hx + 3, hy + hh - 2, C_GOLD);
+            context.fill(hx + hw - 3, hy + 2, hx + hw - 2, hy + hh - 2, C_GOLD);
+        }
+
+        // 6) marqueur joueur : flèche blanche orientée selon le yaw
+        if (data.playerLevel() == floor && arrowTexture != null) {
+            float pcx = px + (data.playerX() + 0.5f) * cellSize;
+            float pcy = py + (data.playerZ() + 0.5f) * cellSize;
+            float yaw = this.client != null && this.client.player != null
+                    ? this.client.player.getYaw() : 180.0f;
+            float angle = (float) Math.toRadians(yaw + 180.0f);
+            float ar = 16.0f * iconScale;
+            MatrixStack ms = context.getMatrices();
+            ms.push();
+            context.fill(Math.round(pcx - ar / 2.0f + 1), Math.round(pcy - ar / 2.0f + 2),
+                    Math.round(pcx + ar / 2.0f + 1), Math.round(pcy + ar / 2.0f + 2), 0x44000000);
+            ms.translate(pcx, pcy, 0.0);
+            ms.multiply(new org.joml.Quaternionf().rotationZ(angle));
+            ms.scale(iconScale, iconScale, 1.0f);
+            context.drawTexture(RenderLayer::getGuiTextured, ARROW_DYN, -8, -8,
+                    0, 0, 16, 16, 16, 16);
+            ms.pop();
+        }
+
+        // ombre interne du cadre
+        context.fill(vx, vy, vx + VW, vy + 2, 0x880C0905);
+        context.fill(vx, vy, vx + 2, vy + VH, 0x880C0905);
+        context.disableScissor();
+    }
+
+    // ------------------------------------------------------------------
+    // Texte / helpers géométriques
+    // ------------------------------------------------------------------
+
+    private void drawText(DrawContext context, String text, int x, int y, int color, boolean shadow) {
+        context.drawText(this.textRenderer, text, x, y, color, shadow);
+    }
+
+    private void drawTextCentered(DrawContext context, String text, int cx, int y, int color, boolean shadow) {
+        context.drawText(this.textRenderer, text, cx - this.textRenderer.getWidth(text) / 2, y, color, shadow);
+    }
+
+    private void drawCentered(DrawContext context, String text, int cx, int y, int color) {
+        drawTextCentered(context, text, cx, y, color, false);
+    }
+
+    private static boolean inside(double mx, double my, int x, int y, int w, int h) {
+        return mx >= x && mx < x + w && my >= y && my < y + h;
+    }
+
+    // ------------------------------------------------------------------
+    // Interactions
+    // ------------------------------------------------------------------
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == 0) {
+            int x = (this.width - BG_W) / 2;
+            int y = (this.height - BG_H) / 2;
+            if (inside(mouseX, mouseY, x + 336, y + 5, 14, 14)) {
+                close();
+                return true;
+            }
+            if (!data.active()) return super.mouseClicked(mouseX, mouseY, button);
+            int px = x + PX;
+            int tabSlot = 0;
+            for (int i = 0; i < 2; i++) {
+                if (!isLevelKnown(i)) continue;
+                int tx = px + tabSlot * (TAB_W + 2);
+                int ty = y + TAB_Y;
+                tabSlot++;
+                if (inside(mouseX, mouseY, tx, ty, TAB_W, TAB_H)) {
+                    if (floor != i) { floor = i; panX = 0; panY = 0; }
+                    return true;
+                }
+            }
+            for (WellHit hit : wellHits) {
+                if (hit.contains(mouseX, mouseY)) {
+                    ClientPlayNetworking.send(new MapTeleportPayload(hit.wellId()));
+                    close();
+                    return true;
+                }
+            }
+            int vx = x + VX, vy = y + VY;
+            if (inside(mouseX, mouseY, vx, vy, VW, VH)) {
+                dragging = true;
+                return true;
+            }
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
+        if (dragging && button == 0) {
+            panX += deltaX;
+            panY += deltaY;
+            panX = Math.max(-VW * 2.0, Math.min(VW * 2.0, panX));
+            panY = Math.max(-VH * 2.0, Math.min(VH * 2.0, panY));
+            return true;
+        }
+        return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (button == 0) dragging = false;
+        return super.mouseReleased(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+        if (!data.active() || verticalAmount == 0.0) {
+            return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
+        }
+        int x = (this.width - BG_W) / 2;
+        int y = (this.height - BG_H) / 2;
+        int vx = x + VX, vy = y + VY;
+        if (!inside(mouseX, mouseY, vx, vy, VW, VH)) {
+            return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
+        }
+        MapLayout before = layout(x, y);
+        double gx = (mouseX - before.ox()) / before.cell();
+        double gz = (mouseY - before.oy()) / before.cell();
+        double factor = verticalAmount > 0 ? 1.15 : 1.0 / 1.15;
+        zoom = Math.max(0.55, Math.min(5.0, zoom * factor));
+        MapLayout after = layout(x, y);
+        panX += mouseX - (after.ox() + gx * after.cell());
+        panY += mouseY - (after.oy() + gz * after.cell());
+        return true;
     }
 }
