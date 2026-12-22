@@ -76,12 +76,12 @@ Toutes les commandes sont réservées aux opérateurs (niveau 2).
 
 L'item **`carte_du_donjon`** (« Carte du donjon », clic droit) ouvre une carte en parchemin pixel-art :
 
-- les salles visitées apparaissent avec des **icônes** par type (départ, refuge, puits, temple, arbre, village gobelin, prison, jardin, Fin, loot, monstre, porte, Centrale, marchand, crypte, Orc…) et se dessinent par rapport aux salles (pas l'intérieur des pièces) ;
+- seules les **salles spéciales / importantes** sont marquées, par des **icônes simplifiées** lisibles (départ, refuge, puits, temple, arbre, village gobelin, prison, jardin, Fin, loot, monstre, Centrale, marchand, crypte, Orc…) ; les couloirs, virages, intersections et portes sont uniquement de l'**adjacence**, dessinée par un **chemin d'encre** qui se révèle au fur et à mesure de l'exploration ;
 - **brouillard gris intégral** : les salles non découvertes ne sont pas dessinées et ne sont même pas envoyées au client ; on ne voit donc pas où se trouvent les salles inconnues ni comment continuer, seulement la zone révélée autour de nous. Chaque joueur révèle les salles autour de lui en explorant ;
 - **zoom / dézoom à la molette** (centré sur le curseur) et **déplacement par glisser-déposer** ; au début la carte est cadrée de près sur le petit périmètre découvert, puis elle se resserre automatiquement à mesure que de nouvelles salles sont révélées ;
 - le **niveau II n'apparaît** (onglet) que lorsqu'une salle de l'étage a réellement été découverte ; sinon l'étage reste totalement inconnu ;
 - les **puits découverts** (`puit`, `PuitDJ`, `PuitG`) sont cliquables sur la carte ou dans le panneau latéral et permettent de **voyager** directement dessus (validation côté serveur) ;
-- le fond de l'interface est un parchemin usé avec ruban de titre et panneau latéral dans la même palette que les boutons existants ;
+- la DA reprend celle de `box.png` / `close.png` : feuille de parchemin claire aux coins coupés, bandeau de titre brun foncé à petits losanges dorés, séparateur discret et boutons en ruban brun/rouge ;
 - l'interface réutilise la palette bois/parchemin des boutons existants (`close.png`, boutons de mode) et toutes les textures sont dessinées par `generer_assets_carte.py`, sans génération d'image.
 
 La découverte est stockée sur `PlayerModState` (`mapRunKey`, `mapDiscovered`) et se réinitialise à chaque nouveau donjon ; les données serveur sont envoyées via `DungeonMapPayload` et le voyage via `MapTeleportPayload`.

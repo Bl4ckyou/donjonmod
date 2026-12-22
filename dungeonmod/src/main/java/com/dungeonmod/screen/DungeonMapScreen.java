@@ -97,7 +97,7 @@ public class DungeonMapScreen extends Screen {
 
         String title = "Carte du donjon";
         context.drawText(this.textRenderer, title,
-                x + (BG_W - this.textRenderer.getWidth(title)) / 2, y + 10,
+                x + (BG_W - this.textRenderer.getWidth(title)) / 2, y + 7,
                 PARCHMENT, false);
 
         hoverWell = -1;
@@ -149,11 +149,44 @@ public class DungeonMapScreen extends Screen {
         int gridW = Math.max(1, data.maxX() - data.minX() + 1);
         int gridH = Math.max(1, data.maxZ() - data.minZ() + 1);
         float fit = Math.min((MAP_W - 10) / (float) (gridW + 1), (MAP_H - 10) / (float) (gridH + 1));
-        float base = Math.min(fit, 26.0f); // zoom confortable au tout debut
+        float base = Math.min(fit, 26.0f);
         float cell = Math.max(2.0f, base * (float) zoom);
         float ox = vx + MAP_W / 2.0f - (gridW * cell) / 2.0f + (float) panX;
         float oy = vy + MAP_H / 2.0f - (gridH * cell) / 2.0f + (float) panY;
         return new MapLayout(cell, ox, oy);
+    }
+
+    private List<DungeonMapPayload.Room> roomsOnFloor(int level) {
+        List<DungeonMapPayload.Room> out = new ArrayList<>();
+        for (DungeonMapPayload.Room room : data.rooms()) {
+            if (room.level() == level && room.discovered()) out.add(room);
+        }
+        return out;
+    }
+
+    private static boolean adjacent(DungeonMapPayload.Room a, DungeonMapPayload.Room b) {
+        int ax2 = a.x() + a.w(), az2 = a.z() + a.d();
+        int bx2 = b.x() + b.w(), bz2 = b.z() + b.d();
+        boolean zOverlap = a.z() < bz2 && b.z() < az2;
+        boolean xOverlap = a.x() < bx2 && b.x() < ax2;
+        if ((ax2 == b.x() || bx2 == a.x()) && zOverlap) return true;
+        return (az2 == b.z() || bz2 == a.z()) && xOverlap;
+    }
+
+    private static void drawPath(DrawContext context, int x0, int y0, int x1, int y1,
+                                 int thickness, int color) {
+        int dx = Math.abs(x1 - x0), sx = x0 < x1 ? 1 : -1;
+        int dy = -Math.abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
+        int err = dx + dy;
+        int half = thickness / 2;
+        int extra = thickness - 1 - half;
+        while (true) {
+            context.fill(x0 - half, y0 - half, x0 + 1 + extra, y0 + 1 + extra, color);
+            if (x0 == x1 && y0 == y1) break;
+            int e2 = 2 * err;
+            if (e2 >= dy) { err += dy; x0 += sx; }
+            if (e2 <= dx) { err += dx; y0 += sy; }
+        }
     }
 
     private void drawMap(DrawContext context, int x, int y, int mouseX, int mouseY) {
@@ -162,9 +195,11 @@ public class DungeonMapScreen extends Screen {
         float cellSize = lay.cell();
         float ox = lay.ox();
         float oy = lay.oy();
+        List<DungeonMapPayload.Room> floorRooms = roomsOnFloor(floor);
 
         context.enableScissor(vx, vy, vx + MAP_W, vy + MAP_H);
-        // 1) brouillard gris uniforme sur toute la carte : on ne voit que ce qui est découvert
+
+        // 1) brume grise uniforme : rien de ce qui n'est pas découvert n'est dessiné
         for (int fy = vy; fy < vy + MAP_H; fy += 16) {
             for (int fx = vx; fx < vx + MAP_W; fx += 16) {
                 int rw = Math.min(16, vx + MAP_W - fx);
@@ -173,59 +208,73 @@ public class DungeonMapScreen extends Screen {
             }
         }
 
-        // 2) salles découvertes de l'étage courant uniquement
-        for (DungeonMapPayload.Room room : data.rooms()) {
-            if (room.level() != floor || !room.discovered()) continue;
-            int px0 = Math.round(ox + (room.x() - data.minX()) * cellSize);
-            int py0 = Math.round(oy + (room.z() - data.minZ()) * cellSize);
-            int px1 = Math.round(ox + (room.x() - data.minX() + room.w()) * cellSize) - 1;
-            int py1 = Math.round(oy + (room.z() - data.minZ() + room.d()) * cellSize) - 1;
-            int rw = Math.max(1, px1 - px0);
-            int rh = Math.max(1, py1 - py0);
-            boolean hovered = mouseX >= px0 && mouseX < px0 + rw + 1 && mouseY >= py0 && mouseY < py0 + rh + 1;
+        final int clearColor = 0xFFECCA9A;
+        int halo = Math.max(2, Math.round(cellSize * 0.55f));
 
-            // halo de parchemin autour de la zone révélée (contraste avec la brume grise)
-            int halo = Math.max(2, Math.round(cellSize * 0.45f));
-            context.fill(px0 - halo, py0 - halo, px0 + rw + halo, py0 + rh + halo, 0xFFE8D0A8);
-            RoomType rt = RoomType.byId(room.typeKey());
-            int rgb = DungeonVisualizer.colorRgb(rt);
-            int fill;
-            if (rt != null && rt.isGeneric()) {
-                fill = mix(rgb, 0xE8D0A8, 0.55f);
-            } else if (rt != null && rt.isSpecial()) {
-                fill = mix(rgb, 0x3A2A1A, 0.15f);
-            } else {
-                fill = rgb;
-            }
-            context.fill(px0, py0, px0 + rw, py0 + rh, 0xFF000000 | fill);
-            if (rt != null) {
-                String icon = iconKey(rt);
-                if (icon != null) {
-                    int iconSize = Math.min(14, Math.max(7, Math.round(Math.min(rw, rh) * 1.35f)));
-                    int ix = px0 + (rw - iconSize) / 2;
-                    int iy = py0 + (rh - iconSize) / 2;
-                    context.drawTexture(RenderLayer::getGuiTextured, icon(icon), ix, iy,
-                            0, 0, iconSize, iconSize, 8, 8);
+        // 2) zone révélée : on "efface" la brume autour des cellules découvertes
+        for (DungeonMapPayload.Room room : floorRooms) {
+            for (int cz = 0; cz < room.d(); cz++) {
+                for (int cx = 0; cx < room.w(); cx++) {
+                    float px = ox + (room.x() - data.minX() + cx + 0.5f) * cellSize;
+                    float py = oy + (room.z() - data.minZ() + cz + 0.5f) * cellSize;
+                    context.fill(Math.round(px) - halo, Math.round(py) - halo,
+                            Math.round(px) + halo + 1, Math.round(py) + halo + 1, clearColor);
                 }
-                if (isWell(rt)) {
-                    for (DungeonMapPayload.Well well : data.wells()) {
-                        if (well.x() == room.x() && well.z() == room.z() && well.level() == room.level()
-                                && well.discovered()) {
-                            wellHits.add(new WellHit(well.id(), px0 - 3, py0 - 3, rw + 6, rh + 6));
-                            if (hovered) hoverWellOnMap = well;
-                            break;
-                        }
+            }
+        }
+
+        // 3) chemin d'encre entre salles adjacentes (couloirs, virages, intersections = de l'adj)
+        int ink = 0xFF4A3620;
+        int pathThickness = cellSize >= 9.0f ? 2 : 1;
+        for (int i = 0; i < floorRooms.size(); i++) {
+            DungeonMapPayload.Room a = floorRooms.get(i);
+            float ax = ox + (a.x() - data.minX() + a.w() / 2.0f) * cellSize;
+            float ay = oy + (a.z() - data.minZ() + a.d() / 2.0f) * cellSize;
+            for (int j = i + 1; j < floorRooms.size(); j++) {
+                DungeonMapPayload.Room b = floorRooms.get(j);
+                if (!adjacent(a, b)) continue;
+                float bx = ox + (b.x() - data.minX() + b.w() / 2.0f) * cellSize;
+                float by = oy + (b.z() - data.minZ() + b.d() / 2.0f) * cellSize;
+                drawPath(context, Math.round(ax), Math.round(ay), Math.round(bx), Math.round(by),
+                        pathThickness, ink);
+            }
+        }
+
+        // 4) uniquement les salles spéciales / importantes reçoivent une icône
+        for (DungeonMapPayload.Room room : floorRooms) {
+            RoomType rt = RoomType.byId(room.typeKey());
+            String icon = iconKey(rt);
+            if (icon == null) continue;
+            float cx = ox + (room.x() - data.minX() + room.w() / 2.0f) * cellSize;
+            float cy = oy + (room.z() - data.minZ() + room.d() / 2.0f) * cellSize;
+            int iconSize = 16;
+            int ix = Math.round(cx - iconSize / 2.0f);
+            int iy = Math.round(cy - iconSize / 2.0f);
+            // petit fond parchemin pour que le chemin ne traverse pas l'icône
+            context.fill(ix - 2, iy - 2, ix + iconSize + 2, iy + iconSize + 2, clearColor);
+            context.drawTexture(RenderLayer::getGuiTextured, icon(icon), ix, iy,
+                    0, 0, iconSize, iconSize, 10, 10);
+
+            boolean hovered = mouseX >= ix - 3 && mouseX < ix + iconSize + 3
+                    && mouseY >= iy - 3 && mouseY < iy + iconSize + 3;
+            if (isWell(rt)) {
+                for (DungeonMapPayload.Well well : data.wells()) {
+                    if (well.x() == room.x() && well.z() == room.z() && well.level() == room.level()
+                            && well.discovered()) {
+                        wellHits.add(new WellHit(well.id(), ix - 4, iy - 4, iconSize + 8, iconSize + 8));
+                        if (hovered) hoverWellOnMap = well;
+                        break;
                     }
                 }
             }
             if (hovered) hoverRoom = room;
         }
 
-        // 3) marqueur joueur (sur son étage)
+        // 5) marqueur joueur (sur son étage)
         if (data.playerLevel() == floor) {
             float pcx = ox + (data.playerX() - data.minX() + 0.5f) * cellSize;
             float pcy = oy + (data.playerZ() - data.minZ() + 0.5f) * cellSize;
-            int size = 10;
+            int size = 11;
             context.drawTexture(RenderLayer::getGuiTextured, PLAYER,
                     Math.round(pcx - size / 2.0f), Math.round(pcy - size / 2.0f),
                     0, 0, size, size, 8, 8);
@@ -379,17 +428,7 @@ public class DungeonMapScreen extends Screen {
         if (rt == RoomType.PRISON || rt.isPrisonCentral()) return "prison";
         if (rt == RoomType.LOOT_1 || rt.isDjLoot()) return "loot";
         if (rt == RoomType.OGRE || rt.isMonster()) return "monstre";
-        if (rt == RoomType.DOOR_1 || rt == RoomType.DOOR_2 || rt == RoomType.DOOR_3
-                || rt == RoomType.DOOR_DONJON) return "porte";
         return null;
     }
 
-    private static int mix(int rgb, int other, float t) {
-        int r = (rgb >> 16) & 0xFF, g = (rgb >> 8) & 0xFF, b = rgb & 0xFF;
-        int r2 = (other >> 16) & 0xFF, g2 = (other >> 8) & 0xFF, b2 = other & 0xFF;
-        int nr = Math.round(r + (r2 - r) * t);
-        int ng = Math.round(g + (g2 - g) * t);
-        int nb = Math.round(b + (b2 - b) * t);
-        return (nr << 16) | (ng << 8) | nb;
-    }
 }
