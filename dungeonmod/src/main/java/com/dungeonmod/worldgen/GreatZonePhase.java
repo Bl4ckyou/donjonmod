@@ -156,8 +156,15 @@ final class GreatZonePhase {
                     adj, pk, dx, dy, spec, Set.of(pk));
             if (placement == null) continue;
             DungeonCompositeRooms.place(adj, null, placement);
+            Set<Point> labeled = new HashSet<>();
             for (var e : placement.labelPoints().entrySet()) {
                 labelState.putSpecial(e.getValue(), e.getKey());
+                labeled.add(e.getValue());
+            }
+            // Les sorties sans salle attitrée (ex. Camp central) deviennent de
+            // simples cellules génériques donjon, prolongées/culs-de-sac.
+            for (Point cell : placement.occupiedCells()) {
+                if (!labeled.contains(cell)) labelState.setTheme(cell, Theme.DJ);
             }
             leaves.remove(pk);
             return true;
@@ -375,6 +382,10 @@ final class GreatZonePhase {
         if (shopNode != null) { labelState.putSpecial(shopNode, RoomType.SHOP); leaves.remove(shopNode); }
         leaves.remove(bibNodes[1]); leaves.remove(bibNodes[0]);
 
+        if (!placeLeafComposite(adj, leaves, labelState, rng, DungeonCompositeRooms.CAMP_CENTRAL)) {
+            DungeonGenerator.fail("P3:campCentralNull");
+            return null;
+        }
         if (!placeLeafComposite(adj, leaves, labelState, rng, DungeonCompositeRooms.INTENDANT)) {
             DungeonGenerator.fail("P3:intendantNull");
             return null;

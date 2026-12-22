@@ -262,8 +262,8 @@ public class DungeonGenerator {
         return DungeonPhase.analyzePart2(adj, exitPoint, labels, pathSet, rng);
     }
 
-    private static CampResult placeCampAndPath(Map<Point, Set<Point>> adj, Point porte2, Random rng) {
-        return DungeonPhase.placeCampAndPath(adj, porte2, rng);
+    private static CampResult placeCampementAndPath(Map<Point, Set<Point>> adj, Point porte2, Random rng) {
+        return DungeonPhase.placeCampementAndPath(adj, porte2, rng);
     }
 
     private static boolean respectsColinearLimit(Map<Point, Set<Point>> adj) {
@@ -455,8 +455,8 @@ public class DungeonGenerator {
 
             if (findPointByValue(labels, RoomType.DOOR_2) == null) { fail("P2:noDoor2"); continue; }
 
-            // P2 -> P3 : Camp central puis Campement (= passage vers P3), en biome caverne P2.
-            CampResult camp = placeCampAndPath(sp1.adj, porte2Key, rng);
+            // P2 -> P3 : le Campement reste en P2 et sert de passage vers P3.
+            CampResult camp = placeCampementAndPath(sp1.adj, porte2Key, rng);
             if (camp == null) { fail("P3:campNull"); continue; }
             for (Point e : camp.campPathSet) {
                 if (labels.containsKey(e)) continue;
