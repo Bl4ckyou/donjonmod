@@ -38,6 +38,12 @@ final class DungeonLabelState {
      * Importe une map de labels deja construite : les labels generiques deviennent
      * des themes, les autres labels deviennent des specials.
      */
+    /** Remplace complètement cet état par une copie d'un autre état (commit transactionnel). */
+    void replaceWith(DungeonLabelState other) {
+        themes.clear(); themes.putAll(other.themes);
+        specials.clear(); specials.putAll(other.specials);
+    }
+
     void absorbLabels(Map<Point, RoomType> labels) {
         if (labels == null) return;
         for (var e : labels.entrySet()) {
@@ -58,10 +64,6 @@ final class DungeonLabelState {
     /** Vue immuable des specials (lecture seule). */
     Map<Point, RoomType> specials() {
         return Collections.unmodifiableMap(specials);
-    }
-
-    Set<Point> specialPoints() {
-        return Collections.unmodifiableSet(specials.keySet());
     }
 
     Map<Point, RoomType> buildLabels(Map<Point, Set<Point>> adj, Random rng) {

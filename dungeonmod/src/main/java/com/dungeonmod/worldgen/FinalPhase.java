@@ -55,9 +55,15 @@ final class FinalPhase {
             Map<Point, Set<Point>> baseAdj = level1 ? adj1 : adj0;
             Map<Point, RoomType> labels = level1 ? labels1 : labels0;
             Set<Point> blocked = level1 ? blocked1 : blocked0;
-            List<Integer> order = new ArrayList<>(Arrays.asList(0, 1, 2, 3));
-            Collections.shuffle(order, rng);
-            for (int ai : order) {
+            // On ne tente que les directions ou la premiere cellule est libre :
+            // les deux directions du couloir existant sont occupees par definition.
+            List<Integer> validDirs = new ArrayList<>(4);
+            for (int ai = 0; ai < 4; ai++) {
+                Point s1 = p.move(DungeonGenerator.DIR_OFFSET[ai][0], DungeonGenerator.DIR_OFFSET[ai][1]);
+                if (!s1.isOutOfBounds() && !blocked.contains(s1.atLevel(0))) validDirs.add(ai);
+            }
+            Collections.shuffle(validDirs, rng);
+            for (int ai : validDirs) {
                 for (int attempt = 0; attempt < 8; attempt++) {
                     if (tryBuildZone(p, ai, baseAdj, labels, blocked, rng,
                             rotationsOut, finWallsOut)) {
@@ -86,7 +92,7 @@ final class FinalPhase {
         Point s1 = p.move(dirs[ai][0], dirs[ai][1]);
         Map<Point, Set<Point>> extra = new HashMap<>();
         Set<Point> treeCells = new HashSet<>();
-        if (!cellOnlyTouches(s1, planarBlocked, treeCells, extra)) { DungeonGenerator.fail("P5:s1"); return false; }
+        if (!cellOnlyTouches(s1, planarBlocked, treeCells, extra)) return false;
         treeCells.add(s1);
         addExtra(extra, p, s1);
 
@@ -116,7 +122,7 @@ final class FinalPhase {
                 added = true;
                 break;
             }
-            if (!added) { DungeonGenerator.fail("P5:trunk"); return false; }
+            if (!added) return false;
         }
         Point trunkEnd = trunk.get(TRUNK_CELLS - 1);
 
@@ -138,19 +144,19 @@ final class FinalPhase {
                 break;
             }
         }
-        if (finOrient == null) { DungeonGenerator.fail("P5:finRooms"); return false; }
+        if (finOrient == null) return false;
         Set<Point> finCells = new HashSet<>(fp1);
         finCells.addAll(fp2);
 
-        // 4 branches (1 ou 2 cellules) sur les 4 premiers noeuds du tronc.
-        List<Point> branchRoots = new ArrayList<>(trunk.subList(0, TRUNK_CELLS - 1));
+        // 4 branches (1 ou 2 cellules) reparties sur 4 noeuds distincts du tronc.
+        List<Point> branchRoots = new ArrayList<>(trunk);
         Collections.shuffle(branchRoots, rng);
         List<Point> leaves = new ArrayList<>();
-        List<Point> allTreeCells = new ArrayList<>(treeCells);
+        int branchesPlaced = 0;
         for (Point root : branchRoots) {
+            if (branchesPlaced == 4) break;
             List<Integer> ds = new ArrayList<>(Arrays.asList(0, 1, 2, 3));
             Collections.shuffle(ds, rng);
-            boolean placed = false;
             for (int di : ds) {
                 Point leaf = root.move(dirs[di][0], dirs[di][1]);
                 if (finCells.contains(leaf)) continue;
@@ -158,8 +164,7 @@ final class FinalPhase {
                 if (colinearRunCombined(baseAdj, extra, root, leaf) > DungeonGenerator.MAX_COLINEAR_RUN) continue;
                 treeCells.add(leaf);
                 addExtra(extra, root, leaf);
-                leaves.add(leaf);
-                placed = true;
+                Point branchLeaf = leaf;
                 if (rng.nextBoolean()) {
                     Point leaf2 = leaf.move(dirs[di][0], dirs[di][1]);
                     if (!finCells.contains(leaf2)
@@ -167,15 +172,15 @@ final class FinalPhase {
                             && colinearRunCombined(baseAdj, extra, leaf, leaf2) <= DungeonGenerator.MAX_COLINEAR_RUN) {
                         treeCells.add(leaf2);
                         addExtra(extra, leaf, leaf2);
-                        leaves.remove(leaf);
-                        leaves.add(leaf2);
+                        branchLeaf = leaf2;
                     }
                 }
+                leaves.add(branchLeaf);
+                branchesPlaced++;
                 break;
             }
-            if (!placed) { DungeonGenerator.fail("P5:branch"); return false; }
         }
-        if (leaves.size() != 4) { DungeonGenerator.fail("P5:leaves"); return false; }
+        if (branchesPlaced != 4) return false;
 
         // Verifie l'espacement des futurs monstres avec les monstres existants
         // et l'Ogre (sur l'etage 0).
@@ -188,14 +193,13 @@ final class FinalPhase {
         for (Point leaf : mobLeaves) {
             int depth = dTree.getOrDefault(leaf, 99);
             if (nearestMonster < Integer.MAX_VALUE
-                    && nearestMonster + depth < DungeonGenerator.MONSTER_MIN_DIST) { DungeonGenerator.fail("P5:spacingM"); return false; }
+                    && nearestMonster + depth < DungeonGenerator.MONSTER_MIN_DIST) return false;
             if (level == 0 && nearestOgre < Integer.MAX_VALUE
-                    && nearestOgre + depth < DungeonGenerator.OGRE_MIN_MONSTER_DIST) { DungeonGenerator.fail("P5:spacingO"); return false; }
+                    && nearestOgre + depth < DungeonGenerator.OGRE_MIN_MONSTER_DIST) return false;
         }
         for (int i = 0; i < mobLeaves.size(); i++) {
             for (int j = i + 1; j < mobLeaves.size(); j++) {
                 if (treeDistance(mobLeaves.get(i), mobLeaves.get(j), extra) < DungeonGenerator.MONSTER_MIN_DIST) {
-                    DungeonGenerator.fail("P5:spacingPair");
                     return false;
                 }
             }

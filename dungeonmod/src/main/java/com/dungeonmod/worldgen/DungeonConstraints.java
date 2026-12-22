@@ -92,76 +92,89 @@ final class DungeonConstraints {
     }
 
     /**
-     * PASSE CUL-DE-SAC : un cul-de-sac generique ne doit jamais terminer une ligne droite.
+     * PASSE CUL-DE-SAC : un cul-de-sac générique ne doit jamais terminer une
+     * ligne droite. On déplace la feuille sur un latéral libre de son parent,
+     * ou à défaut sur un latéral libre du grand-parent (s'il est générique).
      */
     static boolean enforceDeadEndAfterTurn(Map<Point, RoomType> labels, Map<Point, Set<Point>> adj, Random rng) {
-        boolean fixed;
-        // GARDE-FOU anti-oscillation : la boucle de reparation est bornee. Une reparation saine est
-        // monotone (branche 1 = lateral du parent ; branche 2 = gp non-droit), mais on ne veut
-        // JAMAIS dependre de cette hypothese -> cap dur.
         int repairGuard = 0;
         int repairCap = Math.max(8, labels.size());
-        do {
-            fixed = false;
-            List<Point> sorted = new ArrayList<>(labels.keySet());
-            sorted.sort(Comparator.comparingInt(Point::x).thenComparingInt(Point::y));
-            for (Point leaf : sorted) {
-                RoomType lbl = labels.get(leaf);
-                if (lbl == null || !lbl.isGenericDeadEnd()) continue;
-                Set<Point> nb = adj.get(leaf);
-                if (nb == null || nb.size() != 1) continue;
-                Point parent = nb.iterator().next();
-                Set<Point> pAdj = adj.get(parent);
-                if (pAdj == null || pAdj.size() != 2) continue;
-                if (DungeonLabels.shapeOf(pAdj) != Shape.STRAIGHT) continue;
-                RoomType parentLbl = labels.get(parent);
-                if (parentLbl == null) continue;
-                Point gp = null;
-                for (Point q : pAdj) if (!q.equals(leaf)) { gp = q; break; }
-                if (gp == null) continue;
-
-                boolean moved = false;
-                if (true) { // latéraux du parent : valable pour TOUT parent (générique OU spécial)
-                    int dx = parent.x() - gp.x(), dy = parent.y() - gp.y();
-                    List<Point> laterals = new ArrayList<>();
-                    Point l1 = new Point(parent.x() - dy, parent.y() + dx, parent.level());
-                    Point l2 = new Point(parent.x() + dy, parent.y() - dx, parent.level());
-                    if (isFreeCell(adj, l1)) laterals.add(l1);
-                    if (isFreeCell(adj, l2)) laterals.add(l2);
-                    if (laterals.isEmpty()) DungeonGenerator.fail("deadEnd:lateralsOccupied");
-                    if (!laterals.isEmpty()) {
-                        Point target = laterals.get(rng.nextInt(laterals.size()));
-                        moveDeadEnd(labels, adj, leaf, parent, parent, target);
-                        moved = true;
-                    }
-                }
-                if (!moved && parentLbl.isGeneric() && labels.get(gp) != null && labels.get(gp).isGeneric()
-                        && adj.get(gp).size() <= 3) {
-                    List<Point> opts = new ArrayList<>();
-                    for (int[] d : DungeonGenerator.DIR_OFFSET) {
-                        Point q = gp.move(d);
-                        if (!q.equals(parent) && isFreeCell(adj, q)) opts.add(q);
-                    }
-                    if (!opts.isEmpty()) {
-                        Point target = opts.get(rng.nextInt(opts.size()));
-                        moveDeadEnd(labels, adj, leaf, parent, gp, target);
-                        moved = true;
-                    } else DungeonGenerator.fail("deadEnd:gpOptsEmpty");
-                } else if (!moved) {
-                    RoomType gl = labels.get(gp);
-                    if (gl == null) DungeonGenerator.fail("deadEnd:gpNull");
-                    else if (!gl.isGeneric()) DungeonGenerator.fail("deadEnd:gpSpecial");
-                    else if (adj.get(gp).size() > 3) DungeonGenerator.fail("deadEnd:gpJunction");
-                    else DungeonGenerator.fail("deadEnd:branch2Other");
-                }
-                if (!moved) { DungeonGenerator.fail("deadEnd:nomove"); return false; }
-                if (++repairGuard > repairCap) { DungeonGenerator.fail("deadEnd:guardCap"); return false; }
-                fixed = true;
-                break;
+        while (true) {
+            Point leaf = findStraightLeafDeadEnd(labels, adj);
+            if (leaf == null) {
+                DungeonLabels.reclassifyGeneric(labels, adj, rng);
+                return true;
             }
-        } while (fixed);
-        DungeonLabels.reclassifyGeneric(labels, adj, rng);
-        return true;
+            if (!relocateDeadEnd(labels, adj, leaf, rng)) return false;
+            if (++repairGuard > repairCap) {
+                DungeonGenerator.fail("deadEnd:guardCap");
+                return false;
+            }
+        }
+    }
+
+    /** Première feuille générique dont le parent est un couloir droit (ordre déterministe). */
+    private static Point findStraightLeafDeadEnd(Map<Point, RoomType> labels, Map<Point, Set<Point>> adj) {
+        List<Point> sorted = new ArrayList<>(labels.keySet());
+        sorted.sort(Comparator.comparingInt(Point::x).thenComparingInt(Point::y));
+        for (Point leaf : sorted) {
+            RoomType lbl = labels.get(leaf);
+            if (lbl == null || !lbl.isGenericDeadEnd()) continue;
+            Set<Point> nb = adj.get(leaf);
+            if (nb == null || nb.size() != 1) continue;
+            Point parent = nb.iterator().next();
+            if (labels.get(parent) == null) continue;
+            Set<Point> pAdj = adj.get(parent);
+            if (pAdj == null || pAdj.size() != 2) continue;
+            if (DungeonLabels.shapeOf(pAdj) == Shape.STRAIGHT) return leaf;
+        }
+        return null;
+    }
+
+    private static boolean relocateDeadEnd(Map<Point, RoomType> labels, Map<Point, Set<Point>> adj,
+                                           Point leaf, Random rng) {
+        Point parent = adj.get(leaf).iterator().next();
+        Set<Point> pAdj = adj.get(parent);
+        Point gp = pAdj.stream().filter(q -> !q.equals(leaf)).findFirst().orElse(null);
+        if (gp == null) { DungeonGenerator.fail("deadEnd:nomove"); return false; }
+
+        int dx = parent.x() - gp.x(), dy = parent.y() - gp.y();
+        Point l1 = new Point(parent.x() - dy, parent.y() + dx, parent.level());
+        Point l2 = new Point(parent.x() + dy, parent.y() - dx, parent.level());
+        List<Point> laterals = new ArrayList<>(2);
+        if (isFreeCell(adj, l1)) laterals.add(l1);
+        if (isFreeCell(adj, l2)) laterals.add(l2);
+
+        if (!laterals.isEmpty()) {
+            Point target = laterals.get(rng.nextInt(laterals.size()));
+            moveDeadEnd(labels, adj, leaf, parent, parent, target);
+            return true;
+        }
+
+        RoomType parentLbl = labels.get(parent);
+        RoomType gpLbl = labels.get(gp);
+        if (parentLbl != null && parentLbl.isGeneric() && gpLbl != null && gpLbl.isGeneric()
+                && adj.get(gp).size() <= 3) {
+            List<Point> gpOptions = new ArrayList<>();
+            for (int[] d : DungeonGenerator.DIR_OFFSET) {
+                Point q = gp.move(d);
+                if (!q.equals(parent) && isFreeCell(adj, q)) gpOptions.add(q);
+            }
+            if (!gpOptions.isEmpty()) {
+                Point target = gpOptions.get(rng.nextInt(gpOptions.size()));
+                moveDeadEnd(labels, adj, leaf, parent, gp, target);
+                return true;
+            }
+            DungeonGenerator.fail("deadEnd:gpOptsEmpty");
+        } else {
+            if (laterals.isEmpty()) DungeonGenerator.fail("deadEnd:lateralsOccupied");
+            if (gpLbl == null) DungeonGenerator.fail("deadEnd:gpNull");
+            else if (!gpLbl.isGeneric()) DungeonGenerator.fail("deadEnd:gpSpecial");
+            else if (adj.get(gp).size() > 3) DungeonGenerator.fail("deadEnd:gpJunction");
+            else DungeonGenerator.fail("deadEnd:branch2Other");
+        }
+        DungeonGenerator.fail("deadEnd:nomove");
+        return false;
     }
 
     /** Longueur max d'une run colineaire dans l'adj. */
@@ -223,32 +236,13 @@ final class DungeonConstraints {
     }
 
     /**
-     * Longueur max d'une run colineaire en traitant les PORTES comme des COUPURES.
-     * Sert au garde final : une porte est une rupture, donc les runs mesurees
-     * s'arretent de part et d'autre (coherent avec la generation des chemins).
+     * Longueur max d'une run colinéaire en traitant les portes comme des
+     * coupures (diagnostic du garde final).
      */
     static int maxColinearRunInGraphDoorAware(Map<Point, Set<Point>> adj, Map<Point, RoomType> labels) {
-        int max = 0;
-        for (Point p : adj.keySet()) {
-            for (int[] d : new int[][]{{1, 0}, {0, 1}}) {
-                int back = 0; Point cur = p;
-                while (back < 16) {
-                    if (isDoorLabel(labels, cur)) break;
-                    Point prev = cur.move(-d[0], -d[1]);
-                    if (!adj.getOrDefault(cur, Set.of()).contains(prev)) break;
-                    back++; cur = prev;
-                }
-                int fwd = 0; cur = p;
-                while (fwd < 16) {
-                    Point next = cur.move(d[0], d[1]);
-                    if (!adj.getOrDefault(cur, Set.of()).contains(next)) break;
-                    if (isDoorLabel(labels, next)) break;
-                    fwd++; cur = next;
-                }
-                if (back + fwd > max) max = back + fwd;
-            }
-        }
-        return max;
+        Set<Point> doors = new HashSet<>();
+        for (var e : labels.entrySet()) if (e.getValue() != null && e.getValue().isDoor()) doors.add(e.getKey());
+        return maxColinearRunInGraph(adj, doors);
     }
 
     /** Garde de colinearite "portes = coupures". */

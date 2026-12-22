@@ -254,6 +254,72 @@ final class GreatZonePhase {
         return sb.toString();
     }
 
+    /**
+     * Chemin Bibliothèque -> Hub puis empreinte 2x2 de la Centrale. Les deux
+     * orientations du virage sont essayées (avec rollback) avant d'abandonner.
+     */
+    private static boolean placeHub(Map<Point, Set<Point>> adj, Point[] bibNodes,
+                                    int ddx, int ddz, int cdx, int cdz, Random rng,
+                                    DungeonLabelState labelState, List<Point> hubPathNodes) {
+        if (bibNodes == null || bibNodes.length < 2) return false;
+        Point b2 = bibNodes[1];
+        int corridorLen = 4;
+        HUB_REACH.merge(corridorLen, 1, Integer::sum);
+        int firstTurn = rng.nextInt(2);
+        int[][] perp = {{ddx, ddz}, {-ddx, -ddz}};
+        for (int attempt = 0; attempt < 2; attempt++) {
+            int ti = attempt == 0 ? firstTurn : 1 - firstTurn;
+            List<Point> corrNodes = new ArrayList<>();
+            int cx = b2.x(), cz = b2.y();
+            Point prev = b2;
+            boolean ok = true;
+            int mid = corridorLen / 2;
+            for (int i = 0; i < corridorLen && ok; i++) {
+                if (i == mid) {
+                    Point t = new Point(cx + perp[ti][0], cz + perp[ti][1]);
+                    if (adj.containsKey(t) || t.isOutOfBounds()) { ok = false; break; }
+                    corrNodes.add(t);
+                    adj.put(t, new HashSet<>());
+                    adj.get(t).add(prev); adj.get(prev).add(t);
+                    cx = t.x(); cz = t.y(); prev = t;
+                }
+                Point next = new Point(cx + cdx, cz + cdz);
+                if (adj.containsKey(next) || next.isOutOfBounds()) { ok = false; break; }
+                corrNodes.add(next);
+                adj.put(next, new HashSet<>());
+                adj.get(next).add(prev); adj.get(prev).add(next);
+                cx = next.x(); cz = next.y(); prev = next;
+            }
+            if (!ok || corrNodes.size() < 3) { removeNodesClean(adj, corrNodes); continue; }
+
+            Point wKey = new Point(cx + 1, cz);
+            if (adj.containsKey(wKey) || wKey.isOutOfBounds()) { removeNodesClean(adj, corrNodes); continue; }
+            adj.put(wKey, new HashSet<>());
+            adj.get(wKey).add(prev); adj.get(prev).add(wKey);
+            corrNodes.add(wKey);
+
+            int hx2 = cx, hz2 = cz + 1;
+            if (hz2 + 1 >= DungeonGenerator.GRID_SIZE) { removeNodesClean(adj, corrNodes); continue; }
+            Point hubKey = new Point(hx2, hz2);
+            if (!DungeonRoomPlacement.isFootprintFree(adj, hubKey, RoomType.CENTRALE.size, null)) {
+                removeNodesClean(adj, corrNodes);
+                continue;
+            }
+            // La cellule du hub orthogonale a wKey evite une arete diagonale.
+            Point hubEntry = new Point(hx2 + 1, hz2);
+            adj.put(hubKey, new HashSet<>());
+            adj.putIfAbsent(hubEntry, new HashSet<>());
+            adj.get(hubKey).add(hubEntry); adj.get(hubEntry).add(hubKey);
+            adj.get(hubEntry).add(wKey); adj.get(wKey).add(hubEntry);
+            labelState.setTheme(corrNodes, Theme.P12);
+            labelState.putSpecial(hubKey, RoomType.CENTRALE);
+            HUB_OK.merge(corridorLen, 1, Integer::sum);
+            hubPathNodes.addAll(corrNodes);
+            return true;
+        }
+        return false;
+    }
+
     static Map<Point, RoomType> analyzePart3(Map<Point, Set<Point>> adj, Point campExit,
                                                      Map<Point, RoomType> existingLabels, Random rng,
                                                      Map<Point, Integer> rotationsOut) {
@@ -347,49 +413,16 @@ final class GreatZonePhase {
         else if (ddx == 0 && ddz == -1) { cdx = 1; cdz = 0; }
         else { cdx = 0; cdz = 1; }
 
-        boolean hubOk = false;
         List<Point> hubPathNodes = new ArrayList<>();
-        // Mesures : L4 reussit ~24 % ; L5-L9 seulement 0.1-2 % (pour ~26k constructions inutiles).
-        // On ne garde que L4 : les relances (24x) rejouent L4 -> cout batch negligeable, gros gain CPU.
-        for (int corridorLen : new int[]{4}) {
-            if (hubOk) break;
-            HUB_REACH.merge(corridorLen, 1, Integer::sum);
-            int cx = b2.x(), cz = b2.y(); Point prev = bibNodes[1]; List<Point> corrNodes = new ArrayList<>();
-            boolean ok = true; int mid = corridorLen / 2;
-            for (int i = 0; i < corridorLen && ok; i++) {
-                if (i == mid) {
-                    int[][] perp = {{ddx, ddz}, {-ddx, -ddz}}; int ti = rng.nextInt(2);
-                    Point t = new Point(cx + perp[ti][0], cz + perp[ti][1]);
-                    if (adj.containsKey(t) || t.isOutOfBounds()) { ti = ti == 0 ? 1 : 0; t = new Point(cx + perp[ti][0], cz + perp[ti][1]); }
-                    if (!adj.containsKey(t) && !t.isOutOfBounds()) { corrNodes.add(t); adj.put(t, new HashSet<>()); adj.get(t).add(prev); adj.get(prev).add(t); cx = t.x(); cz = t.y(); prev = t; }
-                    else { ok = false; break; }
-                }
-                Point next = new Point(cx + cdx, cz + cdz);
-                if (adj.containsKey(next) || next.isOutOfBounds()) { ok = false; break; }
-                corrNodes.add(next); adj.put(next, new HashSet<>()); adj.get(next).add(prev); adj.get(prev).add(next); cx = next.x(); cz = next.y(); prev = next;
-            }
-            if (!ok || corrNodes.size() < 3) { removeNodesClean(adj, corrNodes); continue; }
-            Point wKey = new Point(cx + 1, cz);
-            if (adj.containsKey(wKey) || wKey.isOutOfBounds()) { removeNodesClean(adj, corrNodes); continue; }
-            adj.put(wKey, new HashSet<>()); adj.get(wKey).add(prev); adj.get(prev).add(wKey); corrNodes.add(wKey);
-            int hx2 = cx, hz2 = cz + 1;
-            if (hz2 + 1 >= DungeonGenerator.GRID_SIZE) { removeNodesClean(adj, corrNodes); continue; }
-            // Empreinte generique de la salle (size.x x size.z) : in-bounds + libre.
-            if (!DungeonRoomPlacement.isFootprintFree(adj, new Point(hx2, hz2), RoomType.CENTRALE.size, null)) { removeNodesClean(adj, corrNodes); continue; }
-            Point hubKey = new Point(hx2, hz2);
-            // Cellule du hub orthogonalement adjacente a wKey : evite l'arete DIAGONALE
-            // (wKey est en +x ; la cellule hub en face est (hx2+1, hz2)).
-            Point hubEntry = new Point(hx2 + 1, hz2);
-            adj.put(hubKey, new HashSet<>());
-            adj.putIfAbsent(hubEntry, new HashSet<>());
-            adj.get(hubKey).add(hubEntry); adj.get(hubEntry).add(hubKey);
-            adj.get(hubEntry).add(wKey); adj.get(wKey).add(hubEntry);
-            labelState.setTheme(corrNodes, Theme.P12); labelState.putSpecial(hubKey, RoomType.CENTRALE);
-            HUB_OK.merge(corridorLen, 1, Integer::sum);
-            hubPathNodes.addAll(corrNodes);
-            hubOk = true;
+        List<Point> placedAux = new ArrayList<>();
+        if (shopNode != null) placedAux.add(shopNode);
+        if (bibNodes != null) { placedAux.add(bibNodes[0]); placedAux.add(bibNodes[1]); }
+        boolean hubOk = placeHub(adj, bibNodes, ddx, ddz, cdx, cdz, rng, labelState, hubPathNodes);
+        if (!hubOk) {
+            removeNodesClean(adj, placedAux);
+            DungeonGenerator.fail("P3:hubNull");
+            return null;
         }
-        if (!hubOk) { DungeonGenerator.fail("P3:hubNull"); bibNodes = null; return null; }
         if (!placeOrcBranch(adj, hubPathNodes, labelState, rng)) { DungeonGenerator.fail("P3:orcNull"); return null; }
         // Temple : uniquement dans l'arbre P3 pur (pas sur le chemin Bib -> Hub).
         List<Point> templeCandidates = new ArrayList<>(bfsP3);

@@ -184,21 +184,6 @@ final class DungeonRoomPlacement {
         adj.get(b).add(a);
     }
 
-    /**
-     * Place une salle multi-cellules orientee depuis {@code parent} dans le sens
-     * {@code toRoomDir}, si son empreinte est libre. Ajoute/maille l'empreinte et
-     * connecte le parent a la cellule d'entree. Retourne l'ancre ou null.
-     */
-    static Oriented placeOrientedFromParent(Map<Point, Set<Point>> adj, Point parent, int toRoomDir,
-                                            Size3D size, int localEntranceDir, int localEntranceX,
-                                            int localEntranceZ) {
-        Oriented o = orientFromParent(parent, toRoomDir, size, localEntranceDir, localEntranceX, localEntranceZ);
-        if (!isFootprintFree(adj, o.anchor(), size, o.rotation(), Set.of())) return null;
-        meshFootprintOnLayer(adj, o.anchor(), size, o.rotation());
-        connect(adj, parent, o.entrance());
-        return o;
-    }
-
     /** Connecte les cellules de deux empreintes qui se touchent (jointure Fin1/Fin2). */
     static void connectAdjacentFootprints(Map<Point, Set<Point>> adj,
                                           List<Point> first, List<Point> second) {

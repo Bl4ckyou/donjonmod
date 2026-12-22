@@ -51,79 +51,154 @@ final class UpperFloorPhase {
         }
     }
 
+    /**
+     * Village gobelin accroché à un cul-de-sac de l'étage. Chaque candidat est
+     * construit de façon transactionnelle (état local) : si l'arbre ou le trône
+     * échoue, on essaie un autre cul-de-sac sans polluer le reste de P4.
+     */
     private static boolean placeGoblinVillage(DungeonLabelState labelState, Map<Point, Set<Point>> adj,
                                                Map<Point, RoomType> topLabels, Map<Point, Set<Point>> gt,
                                                Set<Point> globalOccupied, Set<Point> goblinCells, Random rng) {
-        Point gLeaf = null, firstGob = null, parent = null;
-        for (Point testLeaf : new ArrayList<>(gt.keySet())) {
-            RoomType v = topLabels.get(testLeaf);
-            if (v == null || v != RoomType.CUL_DJ) continue;
-            parent = gt.get(testLeaf).iterator().next();
-            int gdx = testLeaf.x() - parent.x(), gdy = testLeaf.y() - parent.y();
-            Point target = testLeaf.move(gdx, gdy);
-            if (!target.isOutOfBounds() && !globalOccupied.contains(target)) { firstGob = target; gLeaf = testLeaf; break; }
+        List<Point> candidates = new ArrayList<>();
+        for (Point k : gt.keySet()) if (topLabels.get(k) == RoomType.CUL_DJ) candidates.add(k);
+        Collections.shuffle(candidates, rng);
+        for (Point gLeaf : candidates) {
+            Set<Point> gLeafAdj = gt.get(gLeaf);
+            if (gLeafAdj == null || gLeafAdj.size() != 1) continue;
+            Point parent = gLeafAdj.iterator().next();
+            int dx = gLeaf.x() - parent.x(), dy = gLeaf.y() - parent.y();
+            Point firstGob = gLeaf.move(dx, dy);
+            if (firstGob.isOutOfBounds() || globalOccupied.contains(firstGob)) continue;
+
+            DungeonLabelState trial = new DungeonLabelState();
+            trial.absorbLabels(topLabels);
+            Map<Point, RoomType> trialLabels = new HashMap<>(topLabels);
+            Set<Point> trialOccupied = new HashSet<>(globalOccupied);
+            trialOccupied.add(firstGob);
+            putSpecial(trial, trialLabels, gLeaf, RoomType.GOBLIN_DOOR);
+
+            Map<Point, Set<Point>> ga = new HashMap<>();
+            ga.put(gLeaf, new HashSet<>());
+            ga.put(firstGob, new HashSet<>());
+            ga.get(gLeaf).add(firstGob);
+            ga.get(firstGob).add(gLeaf);
+            TreeResult gobRaw = DungeonTreeBuilder.generateRawTree(20, 25, 3, 1, 2, firstGob,
+                    trialOccupied, DungeonGenerator.MAX_COLINEAR_RUN, rng);
+            if (gobRaw.adj.size() < 6) continue;
+            for (var e : gobRaw.adj.entrySet()) {
+                ga.putIfAbsent(e.getKey(), new HashSet<>());
+                ga.get(e.getKey()).addAll(e.getValue());
+            }
+            if (ga.get(gLeaf).size() > 2) {
+                Point keepNb = null;
+                for (Point nb : ga.get(gLeaf)) {
+                    if (!nb.equals(parent)) { keepNb = nb; break; }
+                }
+                for (Point nb : new ArrayList<>(ga.get(gLeaf))) {
+                    if (!nb.equals(parent) && !nb.equals(keepNb)) {
+                        ga.get(nb).remove(gLeaf);
+                        ga.get(gLeaf).remove(nb);
+                    }
+                }
+            }
+            trial.setTheme(ga.keySet(), Theme.GOBLIN);
+
+            List<Point> gl = new ArrayList<>(), gco = new ArrayList<>(), gi3 = new ArrayList<>(), gi4 = new ArrayList<>();
+            for (Point k : ga.keySet()) {
+                if (k.equals(gLeaf)) continue;
+                int d = ga.get(k).size();
+                if (d == 1) gl.add(k);
+                else if (d == 2) gco.add(k);
+                else if (d == 3) gi3.add(k);
+                else if (d == 4) gi4.add(k);
+            }
+            for (Point k : gi3) if (!trialLabels.containsKey(k)) putGeneric(trial, trialLabels, k, Theme.GOBLIN, ga.get(k), rng);
+            for (Point k : gi4) if (!trialLabels.containsKey(k)) putGeneric(trial, trialLabels, k, Theme.GOBLIN, ga.get(k), rng);
+            for (Point k : gco) {
+                List<Point> nb2 = new ArrayList<>(ga.get(k));
+                if (isStraight(nb2.get(0), nb2.get(1))) {
+                    putSpecial(trial, trialLabels, k, RoomType.GOBLIN_WELL);
+                    break;
+                }
+            }
+            Collections.shuffle(gl, rng);
+            int gli = 0;
+            if (gli < gl.size()) putSpecial(trial, trialLabels, gl.get(gli++), RoomType.GOBLIN_MARCH);
+            if (gli < gl.size()) putSpecial(trial, trialLabels, gl.get(gli++), RoomType.GOBLIN_ARMORY);
+            if (gli < gl.size()) putSpecial(trial, trialLabels, gl.get(gli++), RoomType.GOBLIN_TREASURE);
+
+            // Trône : salle 1 (passage droit) -> salle 2 (cul-de-sac), accroché au
+            // parent d'un cul-de-sac libre qui est un couloir droit.
+            boolean thronePlaced = false;
+            List<Point> leavesForThrone = new ArrayList<>(gl);
+            Collections.shuffle(leavesForThrone, rng);
+            for (Point leaf : leavesForThrone) {
+                if (trial.hasSpecial(leaf)) continue;
+                Point par = ga.get(leaf).size() == 1 ? ga.get(leaf).iterator().next() : null;
+                if (par == null || trial.hasSpecial(par)) continue;
+                if (ga.getOrDefault(par, Set.of()).size() != 2) continue;
+                List<Point> pnb = new ArrayList<>(ga.get(par));
+                if (!isStraight(pnb.get(0), pnb.get(1))) continue;
+                putSpecial(trial, trialLabels, par, RoomType.GOBLIN_THRONE_1);
+                putSpecial(trial, trialLabels, leaf, RoomType.GOBLIN_THRONE_2);
+                thronePlaced = true;
+                break;
+            }
+            if (!thronePlaced) continue;
+            for (Point k : gco) if (!trialLabels.containsKey(k)) putGeneric(trial, trialLabels, k, Theme.GOBLIN, ga.get(k), rng);
+            for (Point k : gl) if (!trialLabels.containsKey(k)) putGeneric(trial, trialLabels, k, Theme.GOBLIN, ga.get(k), rng);
+
+            List<Point> hl = new ArrayList<>();
+            for (Point k : ga.keySet()) {
+                if (k.equals(gLeaf)) continue;
+                RoomType v = trialLabels.get(k);
+                if (v == RoomType.CG1 || v == RoomType.GI2 || v == RoomType.CDG || v == RoomType.GI3 || v == RoomType.GI4) {
+                    hl.add(k);
+                }
+            }
+            Collections.shuffle(hl, rng);
+            Set<Point> hs = new HashSet<>();
+            int hMax = 3 + rng.nextInt(3);
+            for (Point k : hl) {
+                if (hs.size() >= hMax) break;
+                int dk = ga.get(k).size();
+                if (dk == 2) {
+                    List<Point> nb2 = new ArrayList<>(ga.get(k));
+                    if (isStraight(nb2.get(0), nb2.get(1))) continue;
+                }
+                boolean treeAdj = ga.getOrDefault(k, Set.of()).stream().anyMatch(hs::contains);
+                if (treeAdj) continue;
+                boolean adjSpecial = ga.getOrDefault(k, Set.of()).stream().anyMatch(nb -> {
+                    RoomType vl = trialLabels.get(nb);
+                    return vl == RoomType.GOBLIN_WELL || vl == RoomType.GOBLIN_MARCH
+                            || vl == RoomType.GOBLIN_ARMORY || vl == RoomType.GOBLIN_TREASURE;
+                });
+                if (adjSpecial) continue;
+                hs.add(k);
+            }
+            for (Point k : hs) {
+                int d = ga.get(k).size();
+                if (d == 3) putSpecial(trial, trialLabels, k, RoomType.GOBLIN_HOUSE_3);
+                else if (d == 2) {
+                    List<Point> nb2 = new ArrayList<>(ga.get(k));
+                    if (!isStraight(nb2.get(0), nb2.get(1))) putSpecial(trial, trialLabels, k, RoomType.GOBLIN_HOUSE_2);
+                } else if (d == 1) putSpecial(trial, trialLabels, k, RoomType.GOBLIN_HOUSE_1);
+            }
+
+            // Commit atomique.
+            for (var e : ga.entrySet()) {
+                adj.putIfAbsent(e.getKey(), new HashSet<>());
+                adj.get(e.getKey()).addAll(e.getValue());
+            }
+            globalOccupied.addAll(ga.keySet());
+            goblinCells.addAll(ga.keySet());
+            goblinCells.add(gLeaf);
+            topLabels.clear();
+            topLabels.putAll(trialLabels);
+            labelState.replaceWith(trial);
+            return true;
         }
-        if (gLeaf == null || firstGob == null) return false;
-        putSpecial(labelState, topLabels, gLeaf, RoomType.GOBLIN_DOOR);
-        Map<Point, Set<Point>> ga = new HashMap<>();
-        ga.put(gLeaf, new HashSet<>()); globalOccupied.add(firstGob); ga.put(firstGob, new HashSet<>());
-        ga.get(gLeaf).add(firstGob); ga.get(firstGob).add(gLeaf);
-        TreeResult gobRaw = DungeonTreeBuilder.generateRawTree(20, 25, 3, 1, 2, firstGob, new HashSet<>(globalOccupied), DungeonGenerator.MAX_COLINEAR_RUN, rng);
-        if (gobRaw.adj.size() < 6) return false;
-        for (var e : gobRaw.adj.entrySet()) { ga.putIfAbsent(e.getKey(), new HashSet<>()); ga.get(e.getKey()).addAll(e.getValue()); }
-        if (ga.get(gLeaf).size() > 2) {
-            Point keepNb = null; for (Point nb : ga.get(gLeaf)) { if (!nb.equals(parent)) { keepNb = nb; break; } }
-            for (Point nb : new ArrayList<>(ga.get(gLeaf))) { if (!nb.equals(parent) && !nb.equals(keepNb)) { ga.get(nb).remove(gLeaf); ga.get(gLeaf).remove(nb); } }
-        }
-        globalOccupied.addAll(ga.keySet()); labelState.setTheme(ga.keySet(), Theme.GOBLIN);
-        List<Point> gl = new ArrayList<>(), gco = new ArrayList<>(), gi3 = new ArrayList<>(), gi4 = new ArrayList<>();
-        for (Point k : ga.keySet()) { if (k.equals(gLeaf)) continue; int d = ga.get(k).size();
-            if (d == 1) gl.add(k); else if (d == 2) gco.add(k); else if (d == 3) gi3.add(k); else if (d == 4) gi4.add(k); }
-        for (Point k : gi3) if (!topLabels.containsKey(k)) putGeneric(labelState, topLabels, k, Theme.GOBLIN, ga.get(k), rng);
-        for (Point k : gi4) if (!topLabels.containsKey(k)) putGeneric(labelState, topLabels, k, Theme.GOBLIN, ga.get(k), rng);
-        for (Point k : gco) { List<Point> nb2 = new ArrayList<>(ga.get(k)); if (isStraight(nb2.get(0), nb2.get(1))) { putSpecial(labelState, topLabels, k, RoomType.GOBLIN_WELL); break; } }
-        Collections.shuffle(gl, rng); int gli = 0;
-        if (gli < gl.size()) { putSpecial(labelState, topLabels, gl.get(gli), RoomType.GOBLIN_MARCH); gli++; }
-        if (gli < gl.size()) { putSpecial(labelState, topLabels, gl.get(gli), RoomType.GOBLIN_ARMORY); gli++; }
-        if (gli < gl.size()) { putSpecial(labelState, topLabels, gl.get(gli), RoomType.GOBLIN_TREASURE); gli++; }
-        // Trone gobelin : salle 1 (passage droit, sortie violette) -> salle 2 (cul-de-sac).
-        // On l'accroche sur un cul-de-sac dont le parent est un couloir droit encore libre.
-        boolean thronePlaced = false;
-        List<Point> leavesForThrone = new ArrayList<>(gl);
-        Collections.shuffle(leavesForThrone, rng);
-        for (Point leaf : leavesForThrone) {
-            if (labelState.hasSpecial(leaf)) continue;
-            Point par = ga.get(leaf).size() == 1 ? ga.get(leaf).iterator().next() : null;
-            if (par == null || labelState.hasSpecial(par)) continue;
-            if (ga.getOrDefault(par, Set.of()).size() != 2) continue;
-            List<Point> pnb = new ArrayList<>(ga.get(par));
-            if (!isStraight(pnb.get(0), pnb.get(1))) continue;
-            putSpecial(labelState, topLabels, par, RoomType.GOBLIN_THRONE_1);
-            putSpecial(labelState, topLabels, leaf, RoomType.GOBLIN_THRONE_2);
-            thronePlaced = true;
-            break;
-        }
-        if (!thronePlaced) return false;
-        for (Point k : gco) if (!topLabels.containsKey(k)) putGeneric(labelState, topLabels, k, Theme.GOBLIN, ga.get(k), rng);
-        for (Point k : gl) if (!topLabels.containsKey(k)) putGeneric(labelState, topLabels, k, Theme.GOBLIN, ga.get(k), rng);
-        List<Point> hl = new ArrayList<>();
-        for (Point k : ga.keySet()) { if (k.equals(gLeaf)) continue;
-            RoomType v = topLabels.get(k);
-            if (v != null && (v == RoomType.CG1 || v == RoomType.GI2 || v == RoomType.CDG || v == RoomType.GI3 || v == RoomType.GI4)) hl.add(k); }
-        Collections.shuffle(hl, rng); Set<Point> hs = new HashSet<>(); int hMax = 3 + rng.nextInt(3);
-        for (Point k : hl) { if (hs.size() >= hMax) break;
-            int dk = ga.get(k).size(); if (dk == 2) { List<Point> nb2 = new ArrayList<>(ga.get(k)); if (isStraight(nb2.get(0), nb2.get(1))) continue; }
-            boolean treeAdj = ga.getOrDefault(k, Set.of()).stream().anyMatch(hs::contains); if (treeAdj) continue;
-            boolean adjSpecial = ga.getOrDefault(k, Set.of()).stream().anyMatch(nb -> {
-                RoomType vl = topLabels.get(nb);
-                return vl != null && (vl == RoomType.GOBLIN_WELL || vl == RoomType.GOBLIN_MARCH || vl == RoomType.GOBLIN_ARMORY || vl == RoomType.GOBLIN_TREASURE);
-            }); if (adjSpecial) continue; hs.add(k); }
-        for (Point k : hs) { int d = ga.get(k).size();
-            if (d == 3) putSpecial(labelState, topLabels, k, RoomType.GOBLIN_HOUSE_3);
-            else if (d == 2) { List<Point> nb2 = new ArrayList<>(ga.get(k)); if (!isStraight(nb2.get(0), nb2.get(1))) putSpecial(labelState, topLabels, k, RoomType.GOBLIN_HOUSE_2); }
-            else if (d == 1) putSpecial(labelState, topLabels, k, RoomType.GOBLIN_HOUSE_1); }
-        for (var e : ga.entrySet()) { adj.putIfAbsent(e.getKey(), new HashSet<>()); adj.get(e.getKey()).addAll(e.getValue()); goblinCells.add(e.getKey()); }
-        goblinCells.add(gLeaf); return true;
+        return false;
     }
 
     // Stats par variante de chapelle (diagnostic) : cle = L<pathLen>T<turnAt>D<turnDir>.
@@ -150,63 +225,101 @@ final class UpperFloorPhase {
         return sb.toString();
     }
 
+    private record ChapelCryptTemplate(DungeonCompositeRooms.Spec spec,
+                                       List<DungeonCompositeRooms.LocalPoint> pathLocals,
+                                       int forward, int side) {}
+
+    private static final int CHAPEL_PATH_LEN = 3;
+    private static final int CHAPEL_TURN_AT = 1;
+    private static final ChapelCryptTemplate CHAPEL_TURN_RIGHT = buildChapelCryptTemplate(1);
+    private static final ChapelCryptTemplate CHAPEL_TURN_LEFT = buildChapelCryptTemplate(-1);
+
+    /**
+     * Gabarit fixe de la chapelle + crypte : chapelle 1→2, couloir de 3 cases
+     * qui tourne au premier pas, puis crypte 1→2. Seule l'orientation du virage
+     * change (deux variantes).
+     */
+    private static ChapelCryptTemplate buildChapelCryptTemplate(int turnDir) {
+        DungeonCompositeRooms.Builder builder = DungeonCompositeRooms.Spec.builder()
+                .name("CHAPEL_CRYPT")
+                .entry(0, 0)
+                .label(0, 0, RoomType.CHAPEL_1)
+                .label(1, 0, RoomType.CHAPEL_2)
+                .edge(0, 0, 1, 0);
+        List<DungeonCompositeRooms.LocalPoint> pathLocals = new ArrayList<>();
+        DungeonCompositeRooms.LocalPoint prev = new DungeonCompositeRooms.LocalPoint(1, 0);
+        int forward = 1, side = 0, dForward = 1, dSide = 0;
+        for (int step = 0; step < CHAPEL_PATH_LEN; step++) {
+            if (step == CHAPEL_TURN_AT) {
+                dForward = 0;
+                dSide = turnDir;
+            }
+            forward += dForward;
+            side += dSide;
+            DungeonCompositeRooms.LocalPoint next = new DungeonCompositeRooms.LocalPoint(forward, side);
+            builder.node(forward, side).edge(prev.forward(), prev.side(), forward, side);
+            pathLocals.add(next);
+            prev = next;
+        }
+        for (int step = 0; step < 2; step++) {
+            forward += dForward;
+            side += dSide;
+            RoomType label = step == 0 ? RoomType.CRYPT_1 : RoomType.CRYPT_2;
+            builder.label(forward, side, label).edge(prev.forward(), prev.side(), forward, side);
+            prev = new DungeonCompositeRooms.LocalPoint(forward, side);
+        }
+        return new ChapelCryptTemplate(builder.exit(forward, side).build(), pathLocals, forward, side);
+    }
+
     private static void placeChapelAndCrypt(DungeonLabelState labelState, Map<Point, Set<Point>> adj,
                                              Map<Point, RoomType> topLabels, Map<Point, Set<Point>> ct,
                                              Point cs, Set<Point> globalOccupied, Random rng) {
         for (Point k : ct.keySet()) {
-            RoomType vl = topLabels.get(k);
-            if (ct.get(k).size() != 1 || k.equals(cs) || vl == null || vl != RoomType.CUL_DJ) continue;
-            Point mb = ct.get(k).iterator().next(); int dx = k.x() - mb.x(), dy = k.y() - mb.y();
+            RoomType leafLabel = topLabels.get(k);
+            if (ct.get(k).size() != 1 || k.equals(cs) || leafLabel != RoomType.CUL_DJ) continue;
+            Point parent = ct.get(k).iterator().next();
+            int dx = k.x() - parent.x(), dy = k.y() - parent.y();
             if (k.move(dx, dy).isOutOfBounds() || globalOccupied.contains(k.move(dx, dy))) continue;
             Point preF2 = k.move(dx * 2, dy * 2);
             if (preF2.isOutOfBounds() || adj.containsKey(preF2) || globalOccupied.contains(preF2)) continue;
-            boolean placed = false;
+
             boolean logged = false;
-            // Mesures : pathLen 4 et 5 n'aboutissent quasiment jamais (~0 %). On se limite a 3
-            // (le succes vient de L3T1), ce qui supprime ~2/3 des essais sans perdre de couverture.
-            for (int pathLen = 3; pathLen <= 3 && !placed; pathLen++) {
-                // L3T2 n'aboutit qu'a ~2 % : on ne garde que L3T1 (virage immediat, gagnant).
-                for (int turnAt = 1; turnAt <= 1 && !placed; turnAt++) {
-                    for (int turnDir : new int[]{1, -1}) {
-                        chapelTry(pathLen, turnAt, turnDir);
-                        DungeonCompositeRooms.Builder builder = DungeonCompositeRooms.Spec.builder().name("CHAPEL_CRYPT")
-                                .entry(0, 0).label(0, 0, RoomType.CHAPEL_1).label(1, 0, RoomType.CHAPEL_2).edge(0, 0, 1, 0);
-                        List<DungeonCompositeRooms.LocalPoint> pathLocals = new ArrayList<>();
-                        DungeonCompositeRooms.LocalPoint prev = new DungeonCompositeRooms.LocalPoint(1, 0);
-                        int forward = 1, side = 0, dForward = 1, dSide = 0;
-                        for (int step = 0; step < pathLen; step++) {
-                            if (step == turnAt) { dForward = 0; dSide = turnDir; }
-                            forward += dForward; side += dSide;
-                            DungeonCompositeRooms.LocalPoint next = new DungeonCompositeRooms.LocalPoint(forward, side);
-                            builder.node(forward, side).edge(prev.forward(), prev.side(), forward, side); pathLocals.add(next); prev = next;
-                        }
-                        for (int step = 0; step < 2; step++) {
-                            forward += dForward; side += dSide;
-                            RoomType label = step == 0 ? RoomType.CRYPT_1 : RoomType.CRYPT_2;
-                            builder.label(forward, side, label).edge(prev.forward(), prev.side(), forward, side);
-                            prev = new DungeonCompositeRooms.LocalPoint(forward, side);
-                        }
-                        DungeonCompositeRooms.Spec chapelCrypt = builder.exit(forward, side).build();
-                        Point maxCell = k.move(dx * forward + (-dy) * side, dy * forward + dx * side);
-                        if (maxCell.isOutOfBounds() || adj.containsKey(maxCell) || globalOccupied.contains(maxCell)) continue;
-                        DungeonCompositeRooms.Placement placement = DungeonCompositeRooms.plan(adj, k, dx, dy, chapelCrypt, Set.of(k));
-                        if (placement == null) continue;
-                        boolean occupied = false; Point firstBlocked = null;
-                        for (Point cell : placement.occupiedCells()) { if (!cell.equals(k) && globalOccupied.contains(cell)) { occupied = true; firstBlocked = cell; break; } }
-                        if (occupied) { if (!logged) { DungeonFailureLog.compositeReject(placement.name(), "GLOBAL_OCCUPIED", k, "cellule=" + firstBlocked.key() + " (turnDir=" + turnDir + " pathLen=" + pathLen + " turnAt=" + turnAt + ")"); logged = true; } continue; }
-                        DungeonCompositeRooms.place(adj, null, placement); globalOccupied.addAll(placement.occupiedCells());
-                        chapelOk(pathLen, turnAt, turnDir);
-                        for (var e : placement.labelPoints().entrySet()) putSpecial(labelState, topLabels, e.getValue(), e.getKey());
-                        for (int step = 0; step < pathLocals.size(); step++) {
-                            Point pathPoint = placement.point(pathLocals.get(step));
-                            putGenericWorking(labelState, topLabels, pathPoint, Theme.P12, step == turnAt - 1 ? RoomType.I2 : RoomType.pickC(rng));
-                        }
-                        placed = true;
-                        return;
-                    }
+            for (int turnDir : new int[]{1, -1}) {
+                ChapelCryptTemplate tpl = turnDir == 1 ? CHAPEL_TURN_RIGHT : CHAPEL_TURN_LEFT;
+                chapelTry(CHAPEL_PATH_LEN, CHAPEL_TURN_AT, turnDir);
+                Point maxCell = k.move(dx * tpl.forward() - dy * tpl.side(),
+                        dy * tpl.forward() + dx * tpl.side());
+                if (maxCell.isOutOfBounds() || adj.containsKey(maxCell) || globalOccupied.contains(maxCell)) continue;
+
+                DungeonCompositeRooms.Placement placement = DungeonCompositeRooms.plan(
+                        adj, k, dx, dy, tpl.spec(), Set.of(k));
+                if (placement == null) continue;
+                Point blockedCell = null;
+                for (Point cell : placement.occupiedCells()) {
+                    if (!cell.equals(k) && globalOccupied.contains(cell)) { blockedCell = cell; break; }
                 }
+                if (blockedCell != null) {
+                    if (!logged) {
+                        DungeonFailureLog.compositeReject(placement.name(), "GLOBAL_OCCUPIED", k,
+                                "cellule=" + blockedCell.key() + " (turnDir=" + turnDir + ")");
+                        logged = true;
+                    }
+                    continue;
+                }
+                DungeonCompositeRooms.place(adj, null, placement);
+                globalOccupied.addAll(placement.occupiedCells());
+                chapelOk(CHAPEL_PATH_LEN, CHAPEL_TURN_AT, turnDir);
+                for (var e : placement.labelPoints().entrySet()) {
+                    putSpecial(labelState, topLabels, e.getValue(), e.getKey());
+                }
+                for (int step = 0; step < tpl.pathLocals().size(); step++) {
+                    Point pathPoint = placement.point(tpl.pathLocals().get(step));
+                    RoomType label = step == CHAPEL_TURN_AT - 1 ? RoomType.I2 : RoomType.pickC(rng);
+                    putGenericWorking(labelState, topLabels, pathPoint, Theme.P12, label);
+                }
+                return;
             }
-            if (!placed) DungeonFailureLog.compositeReject("CHAPEL_CRYPT", "NO_TURN_VARIANT", k, "all pathLen/turnAt variants");
+            DungeonFailureLog.compositeReject("CHAPEL_CRYPT", "NO_TURN_VARIANT", k, "all turnDir variants");
         }
     }
 

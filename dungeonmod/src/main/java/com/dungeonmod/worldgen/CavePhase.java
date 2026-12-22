@@ -45,17 +45,7 @@ final class CavePhase {
         if (leaves.size() < 5) return null;
         Collections.shuffle(leaves, rng);
 
-        Point prison = null;
-        for (Point leaf : leaves) {
-            Point parent = adj.get(leaf).iterator().next();
-            if (adj.get(parent).size() == 2) {
-                Set<Point> pn = new HashSet<>(adj.get(parent)); pn.remove(leaf);
-                Point gp = pn.iterator().next();
-                if ((parent.x() - gp.x() == leaf.x() - parent.x()) && (parent.y() - gp.y() == leaf.y() - parent.y())) {
-                    prison = leaf; break;
-                }
-            }
-        }
+        Point prison = findPrisonLeaf(leaves, adj);
         if (prison == null) return null;
 
         List<Point> others = new ArrayList<>();
@@ -77,41 +67,7 @@ final class CavePhase {
                 }
             }
         }
-        Point porte = null;
-        int bestPorteScore = -1;
-        for (Point leaf : others) {
-            int depth = depthFromStart.getOrDefault(leaf, 0);
-            if (depth < 3) continue;
-            Point par = adj.get(leaf).iterator().next();
-            if (par.equals(startPoint)) continue;
-            Set<Point> pnb = adj.get(par);
-            if (pnb == null || pnb.size() != 2) continue;
-            List<Point> pnbs = new ArrayList<>(pnb);
-            if (!isStraight(pnbs.get(0), pnbs.get(1))) continue;
-            int score = depth + 10;
-            // A : preferer une porte ou le chemin taverne peut demarrer TOUT DROIT :
-            // case devant libre ET limite de colinearite respectee (sinon echec garanti).
-            Point outward = new Point(2 * leaf.x() - par.x(), 2 * leaf.y() - par.y());
-            boolean outFree = !outward.isOutOfBounds() && !adj.containsKey(outward);
-            boolean straightOk = outFree
-                    && DungeonConstraints.colinearRunAfterEdge(leaf, outward, adj) <= DungeonGenerator.MAX_COLINEAR_RUN;
-            if (straightOk) score += 1000;
-            else if (outFree) score += 100;
-            if (score > bestPorteScore) { bestPorteScore = score; porte = leaf; }
-        }
-        if (porte == null) {
-            for (Point leaf : others) {
-                int depth = depthFromStart.getOrDefault(leaf, 0);
-                Point par = adj.get(leaf).iterator().next();
-                Point outward = new Point(2 * leaf.x() - par.x(), 2 * leaf.y() - par.y());
-                boolean outFree = !outward.isOutOfBounds() && !adj.containsKey(outward);
-                boolean straightOk = outFree
-                        && DungeonConstraints.colinearRunAfterEdge(leaf, outward, adj) <= DungeonGenerator.MAX_COLINEAR_RUN;
-                int score = depth + (straightOk ? 1000 : (outFree ? 100 : 0));
-                if (score > bestPorteScore) { bestPorteScore = score; porte = leaf; }
-            }
-        }
-        if (porte == null) porte = others.get(0);
+        Point porte = pickDoorLeaf(others, adj, depthFromStart, startPoint);
         others.remove(porte);
         labelState.putSpecial(startPoint, RoomType.START);
         labelState.putSpecial(porte, RoomType.DOOR_1);
@@ -145,26 +101,28 @@ final class CavePhase {
             else if (deg == 4) i4Nodes.add(e.getKey());
         }
 
-        String secondMonster = null; // legacy string for internal flow control
-        for (int variant = 0; variant < 2 && secondMonster == null; variant++) {
-            boolean tryCorr = (variant == 0) == isM4;
-            if (tryCorr) {
+        boolean secondMonsterPlaced = false;
+        for (int variant = 0; variant < 2 && !secondMonsterPlaced; variant++) {
+            boolean tryCorridor = (variant == 0) == isM4;
+            if (tryCorridor) {
                 List<Point> validC = new ArrayList<>();
                 for (Point n : cNodes) {
-                    if (!labelState.hasSpecial(n) && DungeonConstraints.isFarFromAll(adj, n, monsters, DungeonGenerator.MONSTER_MIN_DIST)) validC.add(n);
+                    if (!labelState.hasSpecial(n)
+                            && DungeonConstraints.isFarFromAll(adj, n, monsters, DungeonGenerator.MONSTER_MIN_DIST)) {
+                        validC.add(n);
+                    }
                 }
                 if (!validC.isEmpty()) {
-                    Point m4Point = validC.get(rng.nextInt(validC.size()));
+                    Point mPoint = validC.get(rng.nextInt(validC.size()));
                     if (rng.nextBoolean()) {
                         labelState.putSpecial(prisonParent, RoomType.MONSTER_4);
-                        labelState.putSpecial(m4Point, RoomType.MONSTER_2);
-                        monsters.add(m4Point);
-                        secondMonster = "M2";
+                        labelState.putSpecial(mPoint, RoomType.MONSTER_2);
+                        monsters.add(mPoint);
                     } else {
-                        labelState.putSpecial(m4Point, RoomType.MONSTER_4);
-                        monsters.add(m4Point);
-                        secondMonster = "M4";
+                        labelState.putSpecial(mPoint, RoomType.MONSTER_4);
+                        monsters.add(mPoint);
                     }
+                    secondMonsterPlaced = true;
                 }
             } else {
                 Point m3 = DungeonConstraints.firstFar(adj, freeLeaves, monsters, DungeonGenerator.MONSTER_MIN_DIST);
@@ -172,11 +130,11 @@ final class CavePhase {
                     labelState.putSpecial(m3, RoomType.MONSTER_3);
                     monsters.add(m3);
                     freeLeaves.remove(m3);
-                    secondMonster = "M3";
+                    secondMonsterPlaced = true;
                 }
             }
         }
-        if (secondMonster == null) return null;
+        if (!secondMonsterPlaced) return null;
 
         boolean wellPlaced = false;
         for (Point n : cNodes) {
@@ -196,6 +154,100 @@ final class CavePhase {
         if (!DungeonConstraints.enforceDeadEndAfterTurn(finalLabels, adj, rng)) return null;
         if (!validatePart1SpecialShapes(finalLabels, adj)) return null;
         return finalLabels;
+    }
+
+    private static Point findPrisonLeaf(List<Point> leaves, Map<Point, Set<Point>> adj) {
+        for (Point leaf : leaves) {
+            Point parent = adj.get(leaf).iterator().next();
+            if (adj.get(parent).size() != 2) continue;
+            Point gp = adj.get(parent).stream().filter(q -> !q.equals(leaf)).findFirst().orElse(null);
+            if (gp == null) continue;
+            if (parent.x() - gp.x() == leaf.x() - parent.x()
+                    && parent.y() - gp.y() == leaf.y() - parent.y()) {
+                return leaf;
+            }
+        }
+        return null;
+    }
+
+    /** Bonus pour une porte dont le chemin taverne peut partir bien droit. */
+    private static int straightExitBonus(Point leaf, Map<Point, Set<Point>> adj) {
+        Point par = adj.get(leaf).iterator().next();
+        Point outward = new Point(2 * leaf.x() - par.x(), 2 * leaf.y() - par.y());
+        boolean outFree = !outward.isOutOfBounds() && !adj.containsKey(outward);
+        boolean straightOk = outFree
+                && DungeonConstraints.colinearRunAfterEdge(leaf, outward, adj) <= DungeonGenerator.MAX_COLINEAR_RUN;
+        return straightOk ? 1000 : (outFree ? 100 : 0);
+    }
+
+    /**
+     * Vrai si la chaîne avant la porte contient un couloir droit remplaçable
+     * par M5 (même règle que {@code placeMonster5OnDoorPaths}, vérifiée à la
+     * source pour ne pas rejeter un arbre P1 faute de place M5).
+     */
+    private static boolean hasM5CorridorBeforeDoor(Point leaf, Map<Point, Set<Point>> adj, Point startPoint) {
+        Set<Point> doorAdj = adj.getOrDefault(leaf, Set.of());
+        if (doorAdj.size() != 1) return false;
+        Point cur = doorAdj.iterator().next();
+        Point prev = leaf;
+        List<Point> between = new ArrayList<>();
+        for (int step = 1; step <= 5 && cur != null; step++) {
+            between.add(cur);
+            if (step >= 2 && !cur.equals(startPoint)) {
+                Set<Point> nb = adj.getOrDefault(cur, Set.of());
+                if (nb.size() == 2) {
+                    List<Point> nbs = new ArrayList<>(nb);
+                    if (isStraight(nbs.get(0), nbs.get(1))) {
+                        boolean gapOk = true;
+                        for (int i = 0; i < between.size() - 1; i++) {
+                            Point mid = between.get(i);
+                            if (mid.equals(startPoint) || adj.getOrDefault(mid, Set.of()).size() != 2) {
+                                gapOk = false;
+                                break;
+                            }
+                        }
+                        if (gapOk) return true;
+                    }
+                }
+            }
+            Point next = null;
+            Set<Point> nb = adj.getOrDefault(cur, Set.of());
+            if (nb.size() == 2) {
+                for (Point q : nb) if (!q.equals(prev)) { next = q; break; }
+            }
+            prev = cur;
+            cur = next;
+        }
+        return false;
+    }
+
+    private static Point pickDoorLeaf(List<Point> leaves, Map<Point, Set<Point>> adj,
+                                      Map<Point, Integer> depthFromStart, Point startPoint) {
+        Point best = null;
+        int bestScore = -1;
+        // 1) Feuilles profondes dont le parent est un couloir droit.
+        for (Point leaf : leaves) {
+            int depth = depthFromStart.getOrDefault(leaf, 0);
+            if (depth < 3) continue;
+            Point par = adj.get(leaf).iterator().next();
+            if (par.equals(startPoint)) continue;
+            Set<Point> pnb = adj.get(par);
+            if (pnb == null || pnb.size() != 2) continue;
+            List<Point> pnbs = new ArrayList<>(pnb);
+            if (!isStraight(pnbs.get(0), pnbs.get(1))) continue;
+            int score = depth + 10 + straightExitBonus(leaf, adj)
+                    + (hasM5CorridorBeforeDoor(leaf, adj, startPoint) ? 400 : 0);
+            if (score > bestScore) { bestScore = score; best = leaf; }
+        }
+        // 2) Repli : n'importe quelle autre feuille, en gardant le meilleur score.
+        if (best == null) {
+            for (Point leaf : leaves) {
+                int score = depthFromStart.getOrDefault(leaf, 0) + straightExitBonus(leaf, adj)
+                        + (hasM5CorridorBeforeDoor(leaf, adj, startPoint) ? 400 : 0);
+                if (score > bestScore) { bestScore = score; best = leaf; }
+            }
+        }
+        return best != null ? best : leaves.get(0);
     }
 
     private static boolean validatePart1SpecialShapes(Map<Point, RoomType> labels, Map<Point, Set<Point>> adj) {
@@ -301,31 +353,16 @@ final class CavePhase {
                 if (!okT) continue;
             }
 
-            DungeonCompositeRooms.Placement tavern = null;
-            for (int[] ori : new int[][]{{dx, dy}}) {
-                int tdx = ori[0], tdy = ori[1];
-                int tsx = -tdy, tsy = tdx;
-                Point pT2 = t1.move(tdx, tdy);
-                Point pExit = t1.move(tsx * 2, tsy * 2);
-                if (pT2.isOutOfBounds() || pExit.isOutOfBounds()
-                        || adj.containsKey(pT2) || adj.containsKey(pExit)
-                        || tmpAdj.containsKey(pT2) || tmpAdj.containsKey(pExit)) continue;
-                tavern = DungeonCompositeRooms.plan(adj, t1, tdx, tdy, DungeonCompositeRooms.TAVERN);
-            }
+            DungeonCompositeRooms.Placement tavern = planTavernAt(adj, tmpAdj, t1, dx, dy);
             if (tavern == null) {
-                int[] rdx = {-dy, -dx, dy};
-                int[] rdy = {dx, -dy, -dx};
+                int rdx = dx, rdy = dy;
                 for (int rot = 0; rot < 3 && tavern == null; rot++) {
-                    Point rt = new Point(cx + rdx[rot], cy + rdy[rot]);
+                    int ndx = -rdy, ndy = rdx; // quart de tour horaire
+                    rdx = ndx; rdy = ndy;
+                    Point rt = new Point(cx + rdx, cy + rdy);
                     if (rt.isOutOfBounds() || adj.containsKey(rt) || tmpAdj.containsKey(rt)) continue;
                     if (DungeonConstraints.colinearRunAfterEdge(lastPath, rt, tmpAdj) > DungeonGenerator.MAX_COLINEAR_RUN) continue;
-                    int tsx = -rdy[rot], tsy = rdx[rot];
-                    Point pT2 = rt.move(rdx[rot], rdy[rot]);
-                    Point pExit = rt.move(tsx * 2, tsy * 2);
-                    if (pT2.isOutOfBounds() || pExit.isOutOfBounds()
-                            || adj.containsKey(pT2) || adj.containsKey(pExit)
-                            || tmpAdj.containsKey(pT2) || tmpAdj.containsKey(pExit)) continue;
-                    tavern = DungeonCompositeRooms.plan(adj, rt, rdx[rot], rdy[rot], DungeonCompositeRooms.TAVERN);
+                    tavern = planTavernAt(adj, tmpAdj, rt, rdx, rdy);
                 }
             }
             if (tavern == null) continue;
@@ -345,6 +382,17 @@ final class CavePhase {
         }
         DungeonGenerator.fail(reachedSearch ? "tavern:noFit" : (doorBlocked ? "tavern:doorStraightBlocked" : "tavern:noPath"));
         return null;
+    }
+
+    private static DungeonCompositeRooms.Placement planTavernAt(Map<Point, Set<Point>> adj,
+                                                               Map<Point, Set<Point>> tmpAdj,
+                                                               Point anchor, int dx, int dy) {
+        Point pT2 = anchor.move(dx, dy);
+        Point pExit = anchor.move(-dy * 2, dx * 2);
+        if (pT2.isOutOfBounds() || pExit.isOutOfBounds()
+                || adj.containsKey(pT2) || adj.containsKey(pExit)
+                || tmpAdj.containsKey(pT2) || tmpAdj.containsKey(pExit)) return null;
+        return DungeonCompositeRooms.plan(adj, anchor, dx, dy, DungeonCompositeRooms.TAVERN);
     }
 
     private static Point findPointByValue(Map<Point, RoomType> map, RoomType value) {

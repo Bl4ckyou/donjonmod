@@ -76,23 +76,11 @@ final class DungeonPhase {
         if (remain.isEmpty()) return null;
         labelState.putSpecial(remain.get(0), RoomType.FOUNTAIN);
 
-        Point m3Leaf = null;
-        for (Point n : remain) {
-            if (labelState.hasSpecial(n)) continue;
-            if (ogreDist.getOrDefault(n, Integer.MAX_VALUE) < DungeonGenerator.OGRE_MIN_MONSTER_DIST) continue;
-            if (!DungeonConstraints.isFarFromAll(adj, n, monsters, DungeonGenerator.MONSTER_MIN_DIST)) continue;
-            m3Leaf = n; break;
-        }
+        Point m3Leaf = firstLeafMonster(remain, adj, labelState, ogreDist, monsters);
         if (m3Leaf == null) return null;
         labelState.putSpecial(m3Leaf, RoomType.MONSTER_3); monsterSet.add(m3Leaf); monsters.add(m3Leaf);
 
-        Point m1Leaf = null;
-        for (Point n : remain) {
-            if (labelState.hasSpecial(n)) continue;
-            if (ogreDist.getOrDefault(n, Integer.MAX_VALUE) < DungeonGenerator.OGRE_MIN_MONSTER_DIST) continue;
-            if (!DungeonConstraints.isFarFromAll(adj, n, monsters, DungeonGenerator.MONSTER_MIN_DIST)) continue;
-            m1Leaf = n; break;
-        }
+        Point m1Leaf = firstLeafMonster(remain, adj, labelState, ogreDist, monsters);
         if (m1Leaf == null) return null;
         labelState.putSpecial(m1Leaf, RoomType.MONSTER_1); monsterSet.add(m1Leaf); monsters.add(m1Leaf);
 
@@ -105,33 +93,15 @@ final class DungeonPhase {
         if (lootLeaf == null) { for (Point n : remain) { if (!labelState.hasSpecial(n)) { lootLeaf = n; break; } } }
         labelState.putSpecial(lootLeaf, RoomType.GARDE_MANGER);
 
-        Point m4Corr = null;
-        for (Point n : cList) {
-            if (pathSet.contains(n) || labelState.hasSpecial(n)) continue;
-            if (ogreDist.getOrDefault(n, Integer.MAX_VALUE) < DungeonGenerator.OGRE_MIN_MONSTER_DIST) continue;
-            if (!DungeonConstraints.isFarFromAll(adj, n, monsters, DungeonGenerator.MONSTER_MIN_DIST)) continue;
-            m4Corr = n; break;
-        }
+        Point m4Corr = firstCorridorMonster(cList, pathSet, adj, labelState, ogreDist, monsters);
         if (m4Corr == null) return null;
         labelState.putSpecial(m4Corr, RoomType.MONSTER_4); monsterSet.add(m4Corr); monsters.add(m4Corr);
 
-        Point m2Corr = null;
-        for (Point n : cList) {
-            if (pathSet.contains(n) || labelState.hasSpecial(n)) continue;
-            if (ogreDist.getOrDefault(n, Integer.MAX_VALUE) < DungeonGenerator.OGRE_MIN_MONSTER_DIST) continue;
-            if (!DungeonConstraints.isFarFromAll(adj, n, monsters, DungeonGenerator.MONSTER_MIN_DIST)) continue;
-            m2Corr = n; break;
-        }
+        Point m2Corr = firstCorridorMonster(cList, pathSet, adj, labelState, ogreDist, monsters);
         if (m2Corr == null) return null;
         labelState.putSpecial(m2Corr, RoomType.MONSTER_2); monsterSet.add(m2Corr); monsters.add(m2Corr);
 
-        Point m5Corr = null;
-        for (Point n : cList) {
-            if (pathSet.contains(n) || labelState.hasSpecial(n)) continue;
-            if (ogreDist.getOrDefault(n, Integer.MAX_VALUE) < DungeonGenerator.OGRE_MIN_MONSTER_DIST) continue;
-            if (!DungeonConstraints.isFarFromAll(adj, n, monsters, DungeonGenerator.MONSTER_MIN_DIST)) continue;
-            m5Corr = n; break;
-        }
+        Point m5Corr = firstCorridorMonster(cList, pathSet, adj, labelState, ogreDist, monsters);
         if (m5Corr == null) return null;
         labelState.putSpecial(m5Corr, RoomType.MONSTER_5); monsterSet.add(m5Corr); monsters.add(m5Corr);
 
@@ -244,10 +214,10 @@ final class DungeonPhase {
                 // Le 1er pas d'une porte doit rester droit (shape DOOR_2 STRAIGHT) et saute
                 // le test de colinearite (la porte coupe la ligne). Les noeuds de sortie
                 // virtuels, eux, sont de vraies cellules de couloir qui peuvent tourner.
-                boolean colinearOk = (i == 0 && requireFirstStraight)
+                boolean firstMustStraight = i == 0 && requireFirstStraight;
+                boolean colinearOk = firstMustStraight
                         || DungeonConstraints.colinearRunAfterEdge(cur, straight, work) <= DungeonGenerator.MAX_COLINEAR_RUN;
                 boolean straightOk = !straight.isOutOfBounds() && !work.containsKey(straight) && colinearOk;
-                boolean firstMustStraight = i == 0 && requireFirstStraight;
                 if (firstMustStraight && !straightOk) { okPath = false; break; }
                 boolean goStraight = straightOk && (i == 0 || rng.nextFloat() < 0.72f);
                 Point next;
@@ -291,6 +261,32 @@ final class DungeonPhase {
                 allPathCells.addAll(path);
                 return placement;
             }
+        }
+        return null;
+    }
+
+    private static boolean monsterSpotOk(Map<Point, Set<Point>> adj, Point n,
+                                         Map<Point, Integer> ogreDist, Set<Point> monsters) {
+        if (ogreDist.getOrDefault(n, Integer.MAX_VALUE) < DungeonGenerator.OGRE_MIN_MONSTER_DIST) return false;
+        return DungeonConstraints.isFarFromAll(adj, n, monsters, DungeonGenerator.MONSTER_MIN_DIST);
+    }
+
+    private static Point firstLeafMonster(List<Point> leaves, Map<Point, Set<Point>> adj,
+                                          DungeonLabelState labelState, Map<Point, Integer> ogreDist,
+                                          Set<Point> monsters) {
+        for (Point n : leaves) {
+            if (labelState.hasSpecial(n)) continue;
+            if (monsterSpotOk(adj, n, ogreDist, monsters)) return n;
+        }
+        return null;
+    }
+
+    private static Point firstCorridorMonster(List<Point> corridors, Set<Point> pathSet,
+                                              Map<Point, Set<Point>> adj, DungeonLabelState labelState,
+                                              Map<Point, Integer> ogreDist, Set<Point> monsters) {
+        for (Point n : corridors) {
+            if (pathSet.contains(n) || labelState.hasSpecial(n)) continue;
+            if (monsterSpotOk(adj, n, ogreDist, monsters)) return n;
         }
         return null;
     }

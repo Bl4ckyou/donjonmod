@@ -246,13 +246,6 @@ public class DungeonGenerator {
         return CavePhase.hasPrisonCandidate(adj, startPoint);
     }
 
-    private static TreeResult generateRawTree(int targetMin, int targetMax, int maxI3, int maxI4,
-                                               int straightWeight, Point startPt, Set<Point> blocked,
-                                               Random rng) {
-        return DungeonTreeBuilder.generateRawTree(targetMin, targetMax, maxI3, maxI4, straightWeight,
-                startPt, blocked, MAX_COLINEAR_RUN, rng);
-    }
-
     private static TreeResult generatePart1Tree(Random rng) {
         return CavePhase.generatePart1Tree(rng);
     }
@@ -272,10 +265,6 @@ public class DungeonGenerator {
 
     private static CampResult placeCampAndPath(Map<Point, Set<Point>> adj, Point porte2, Random rng) {
         return DungeonPhase.placeCampAndPath(adj, porte2, rng);
-    }
-
-    private static int maxColinearRunInGraph(Map<Point, Set<Point>> adj) {
-        return DungeonConstraints.maxColinearRunInGraph(adj);
     }
 
     private static boolean respectsColinearLimit(Map<Point, Set<Point>> adj) {
@@ -302,18 +291,6 @@ public class DungeonGenerator {
 
     private static TreeResult generatePart2Tree(Point startPoint, Set<Point> blocked, Random rng) {
         return DungeonPhase.generatePart2Tree(startPoint, blocked, rng);
-    }
-
-    private static int colinearRunInAdj(Point origin, int dx, int dy, Map<Point, Set<Point>> adj) {
-        return DungeonConstraints.colinearRunInAdj(origin, dx, dy, adj);
-    }
-
-    private static int colinearRunAfterEdge(Point from, Point to, Map<Point, Set<Point>> adj) {
-        return DungeonConstraints.colinearRunAfterEdge(from, to, adj);
-    }
-
-    private static TreeResult generatePart2TrunkTree(Point startPt, Set<Point> blocked, Random rng) {
-        return DungeonPhase.generatePart2TrunkTree(startPt, blocked, rng);
     }
 
     private static void growMiniTreeBounded(Point root, int pDir, Map<Point, Set<Point>> adj,
