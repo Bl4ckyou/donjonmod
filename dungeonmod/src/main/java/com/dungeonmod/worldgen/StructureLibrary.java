@@ -158,7 +158,8 @@ final class StructureLibrary {
             registerRoom("Int3", "/test_structures/salle_intendant_3.nbt");
             registerRoom("Arbre", "/test_structures/salle_arbre.nbt");
             registerRoom("Orc", "/test_structures/salle_orc.nbt");
-            registerRoom("PorteDonjon", "/test_structures/porte_donjon.nbt");
+            // Porte caverne (et non donjon) pour la salle Orc en P1 et le Temple en P4.
+            registerRoom("PorteDonjon", "/test_structures/couloir_porte_grotte_1.nbt");
             registerRoom("Temple", "/test_structures/temple_ferme.nbt");
             CACHE.put("TempleOpen", loadNbt("/test_structures/temple_ouvert.nbt"));
             registerRoom("TroneG1", "/test_structures/salle_trone_gobelin_1.nbt");

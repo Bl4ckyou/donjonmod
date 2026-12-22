@@ -37,7 +37,7 @@ public class DungeonVisualizer {
         put(RoomType.CAMP_CENTRAL_1, "#FF7043", "Camp central 1"); put(RoomType.CAMP_CENTRAL_2, "#FF7043", "Camp central 2");
         put(RoomType.CAMP_CENTRAL_3, "#FF7043", "Camp central 3"); put(RoomType.CAMP_CENTRAL_4, "#FF7043", "Camp central 4");
         put(RoomType.INTENDANT_1, "#CE93D8", "Intendant 1"); put(RoomType.INTENDANT_2, "#BA68C8", "Intendant 2"); put(RoomType.INTENDANT_3, "#AB47BC", "Intendant 3");
-        put(RoomType.TREE, "#2E7D32", "Arbre"); put(RoomType.ORC, "#4E342E", "Orc"); put(RoomType.DOOR_DONJON, "#616161", "Porte donjon");
+        put(RoomType.TREE, "#2E7D32", "Arbre"); put(RoomType.ORC, "#4E342E", "Orc"); put(RoomType.DOOR_DONJON, "#616161", "Porte caverne");
         put(RoomType.TEMPLE, "#D4A574", "Temple"); put(RoomType.GOBLIN_THRONE_1, "#FFD600", "Trône gobelin 1"); put(RoomType.GOBLIN_THRONE_2, "#FFC107", "Trône gobelin 2");
         put(RoomType.FIN_1, "#B71C1C", "Fin 1"); put(RoomType.FIN_2, "#880E4F", "Fin 2");
         put(RoomType.BIB_1, "#9C27B0", "Bibliothèque 1"); put(RoomType.BIB_2, "#9C27B0", "Bibliothèque 2"); put(RoomType.SHOP, "#FFD700", "Boutique");

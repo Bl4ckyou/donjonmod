@@ -143,7 +143,13 @@ final class DungeonPhase {
         return finalLabels;
     }
 
-    /** Entrée P3 : Porte2 -> Camp central -> (Campement + Intendant), chemins étiquetés DJ en P3. */
+    /**
+     * Transition P2 -> P3 : Porte2 -> Camp central.
+     * - une sortie mène au Campement (P2), dont la sortie devient le point de
+     *   départ de l'arbre P3 ;
+     * - l'autre sortie est un simple prolongement de caverne libre (l'Intendant
+     *   est désormais placé indépendamment dans P3).
+     */
     static CampResult placeCampAndPath(Map<Point, Set<Point>> adj, Point porte2, Random rng) {
         if (adj.get(porte2) == null || adj.get(porte2).isEmpty()) return null;
         Map<Point, Set<Point>> work = DungeonTreeBuilder.copyAdj(adj);
@@ -151,7 +157,6 @@ final class DungeonPhase {
         Set<Point> allPathCells = new HashSet<>();
         Map<RoomType, Point> allNodes = new LinkedHashMap<>();
 
-        // 1) Porte2 -> Camp central (carrefour 2 sorties : campement/P3 + intendant)
         DungeonCompositeRooms.Placement central = appendBranch(
             work, porte2, porteParent, DungeonCompositeRooms.CAMP_CENTRAL, rng, allPathCells, 2, true);
         if (central == null) return null;
@@ -159,7 +164,6 @@ final class DungeonPhase {
         List<Point> exits = central.exitPoints();
         if (exits.size() < 2) return null;
 
-        // 2) Sortie 0 -> Campement (transition P3)
         Point exitCamp = exits.get(0);
         allPathCells.add(exitCamp);
         Point campParent = work.get(exitCamp) == null || work.get(exitCamp).isEmpty()
@@ -170,16 +174,11 @@ final class DungeonPhase {
         if (camp == null) return null;
         allNodes.putAll(camp.labelPoints());
 
-        // 3) Sortie 1 -> branche intendant 1 -> 2 -> 3
-        Point exitInt = exits.get(1);
-        allPathCells.add(exitInt);
-        Point intParent = work.get(exitInt) == null || work.get(exitInt).isEmpty()
-            ? null : work.get(exitInt).iterator().next();
-        if (intParent == null) return null;
-        DungeonCompositeRooms.Placement intendant = appendBranch(
-            work, exitInt, intParent, DungeonCompositeRooms.INTENDANT, rng, allPathCells, 1, false);
-        if (intendant == null) return null;
-        allNodes.putAll(intendant.labelPoints());
+        Point exitOther = exits.get(1);
+        allPathCells.add(exitOther);
+        Point otherParent = work.get(exitOther) == null || work.get(exitOther).isEmpty()
+            ? null : work.get(exitOther).iterator().next();
+        if (otherParent == null || !appendCaveSpur(work, exitOther, otherParent, rng, allPathCells)) return null;
 
         adj.clear();
         for (var e : work.entrySet()) adj.put(e.getKey(), new HashSet<>(e.getValue()));
@@ -189,6 +188,45 @@ final class DungeonPhase {
         cr.campPathSet = allPathCells;
         cr.campNodes = allNodes;
         return cr;
+    }
+
+    /** Prolongement de caverne : 2 cellules dont un virage, fin en cul-de-sac valide. */
+    private static boolean appendCaveSpur(Map<Point, Set<Point>> adj, Point start, Point parent,
+                                          Random rng, Set<Point> allPathCells) {
+        Map<Point, Set<Point>> work = DungeonTreeBuilder.copyAdj(adj);
+        int baseDx = start.x() - parent.x(), baseDy = start.y() - parent.y();
+        List<int[]> dirs = new ArrayList<>();
+        dirs.add(new int[]{baseDx, baseDy});
+        for (int[] d : DungeonGenerator.DIR_OFFSET) {
+            if ((d[0] != baseDx || d[1] != baseDy) && (d[0] != -baseDx || d[1] != -baseDy)) {
+                dirs.add(d);
+            }
+        }
+        Collections.shuffle(dirs, rng);
+        for (int[] d1 : dirs) {
+            Point a = start.move(d1[0], d1[1]);
+            if (a.isOutOfBounds() || work.containsKey(a)) continue;
+            if (DungeonConstraints.colinearRunAfterEdge(start, a, work) > DungeonGenerator.MAX_COLINEAR_RUN) continue;
+            int[][] perps = {{d1[1], -d1[0]}, {-d1[1], d1[0]}};
+            int first = rng.nextInt(2);
+            for (int k = 0; k < 2; k++) {
+                int[] d2 = perps[(first + k) % 2];
+                Point b = a.move(d2[0], d2[1]);
+                if (b.isOutOfBounds() || work.containsKey(b) || b.equals(start)) continue;
+                Map<Point, Set<Point>> trial = DungeonTreeBuilder.copyAdj(work);
+                trial.putIfAbsent(a, new HashSet<>());
+                trial.putIfAbsent(b, new HashSet<>());
+                trial.get(start).add(a); trial.get(a).add(start);
+                trial.get(a).add(b); trial.get(b).add(a);
+                if (DungeonConstraints.colinearRunAfterEdge(a, b, trial) > DungeonGenerator.MAX_COLINEAR_RUN) continue;
+                adj.clear();
+                for (var e : trial.entrySet()) adj.put(e.getKey(), new HashSet<>(e.getValue()));
+                allPathCells.add(a);
+                allPathCells.add(b);
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

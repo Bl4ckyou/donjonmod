@@ -226,6 +226,18 @@ final class DungeonCompositeRooms {
         }
     }
 
+    /** Vérification silencieuse (sans log) avant un plan() sur un gros composite. */
+    static boolean isPlacementFree(Map<Point, Set<Point>> adj, Point anchor, int dx, int dy,
+                                   Spec spec, Set<Point> allowedExisting) {
+        Set<Point> allowed = allowedExisting == null ? Set.of() : allowedExisting;
+        for (LocalPoint local : spec.nodes) {
+            Point p = toWorld(anchor, dx, dy, local);
+            if (p.isOutOfBounds()) return false;
+            if (!allowed.contains(p) && adj.containsKey(p)) return false;
+        }
+        return true;
+    }
+
     static Placement plan(Map<Point, Set<Point>> adj, Point anchor, int dx, int dy, Spec spec) {
         return plan(adj, anchor, dx, dy, spec, Set.of());
     }

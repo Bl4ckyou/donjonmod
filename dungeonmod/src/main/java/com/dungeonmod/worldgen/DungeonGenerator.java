@@ -275,10 +275,9 @@ public class DungeonGenerator {
     }
 
     private static Map<Point, RoomType> analyzePart3(Map<Point, Set<Point>> adj, Point campExit,
-                                                     Set<Point> p3PathCells,
                                                      Map<Point, RoomType> labels, Random rng,
                                                      Map<Point, Integer> rotationsOut) {
-        return GreatZonePhase.analyzePart3(adj, campExit, p3PathCells, labels, rng, rotationsOut);
+        return GreatZonePhase.analyzePart3(adj, campExit, labels, rng, rotationsOut);
     }
 
     private static boolean generatePart4Tree(Map<Point, Set<Point>> adj,
@@ -456,13 +455,15 @@ public class DungeonGenerator {
 
             if (findPointByValue(labels, RoomType.DOOR_2) == null) { fail("P2:noDoor2"); continue; }
 
-            // P3 commence apres Porte2 : le Camp central, le Campement et l'Intendant
-            // sont maintenant dans la biome donjon (couloirs DJ / etiquettes P3).
+            // P2 -> P3 : Camp central puis Campement (= passage vers P3), en biome caverne P2.
             CampResult camp = placeCampAndPath(sp1.adj, porte2Key, rng);
             if (camp == null) { fail("P3:campNull"); continue; }
+            for (Point e : camp.campPathSet) {
+                if (labels.containsKey(e)) continue;
+                Set<Point> nb = sp1.adj.get(e);
+                if (nb != null && !nb.isEmpty()) labels.put(e, DungeonLabels.labelForNeighbors(nb, Theme.P12, rng));
+            }
             for (var e : camp.campNodes.entrySet()) labels.put(e.getValue(), e.getKey());
-            Set<Point> p3PathCells = new HashSet<>(camp.campPathSet);
-            p3PathCells.add(camp.campExit);
 
             TreeResult sp3 = generatePart3Tree(camp.campExit, new HashSet<>(sp1.adj.keySet()), rng);
             if (sp3.adj.size() < 10) { fail("P3:tooSmall"); continue; }
@@ -474,7 +475,7 @@ public class DungeonGenerator {
             long __p3 = System.nanoTime();
             for (int a = 0; a < 24 && p3Labels == null; a++) {
                 Map<Point, Integer> attemptRots = new HashMap<>();
-                p3Labels = analyzePart3(sp1.adj, camp.campExit, p3PathCells, labels, rng, attemptRots);
+                p3Labels = analyzePart3(sp1.adj, camp.campExit, labels, rng, attemptRots);
                 if (p3Labels != null) roomRotations.putAll(attemptRots);
             }
             addPhase("P3label", __p3);

@@ -137,11 +137,12 @@ final class GreatZonePhase {
     private static boolean isStraight(Point p1, Point p2) { return p1.x() == p2.x() || p1.y() == p2.y(); }
 
     /**
-     * Bloc Prison (P3, biome donjon) : PRISON_CENTRAL accroché sur un cul-de-sac
-     * libre de l'arbre P3 (même principe que l'ancien placement P4).
+     * Accroche un composite (Prison centrale ou Intendant) sur un cul-de-sac
+     * libre de l'arbre P3, à n'importe quel endroit du biome donjon.
      */
-    private static boolean placePrisonBlock(Map<Point, Set<Point>> adj, List<Point> leaves,
-                                            DungeonLabelState labelState, Random rng) {
+    private static boolean placeLeafComposite(Map<Point, Set<Point>> adj, List<Point> leaves,
+                                              DungeonLabelState labelState, Random rng,
+                                              DungeonCompositeRooms.Spec spec) {
         List<Point> candidates = new ArrayList<>(leaves);
         Collections.shuffle(candidates, rng);
         for (Point pk : candidates) {
@@ -150,14 +151,9 @@ final class GreatZonePhase {
             if (nb == null || nb.size() != 1) continue;
             Point parent = nb.iterator().next();
             int dx = pk.x() - parent.x(), dy = pk.y() - parent.y();
-            int sx = -dy, sy = dx;
-            Point preC2 = pk.move(dx, dy);
-            Point preC4 = pk.move(sx, sy);
-            Point preC3 = preC2.move(sx, sy);
-            if (preC2.isOutOfBounds() || preC4.isOutOfBounds() || preC3.isOutOfBounds()
-                    || adj.containsKey(preC2) || adj.containsKey(preC4) || adj.containsKey(preC3)) continue;
+            if (!DungeonCompositeRooms.isPlacementFree(adj, pk, dx, dy, spec, Set.of(pk))) continue;
             DungeonCompositeRooms.Placement placement = DungeonCompositeRooms.plan(
-                    adj, pk, dx, dy, DungeonCompositeRooms.PRISON_CENTRAL, Set.of(pk));
+                    adj, pk, dx, dy, spec, Set.of(pk));
             if (placement == null) continue;
             DungeonCompositeRooms.place(adj, null, placement);
             for (var e : placement.labelPoints().entrySet()) {
@@ -273,18 +269,15 @@ final class GreatZonePhase {
     }
 
     static Map<Point, RoomType> analyzePart3(Map<Point, Set<Point>> adj, Point campExit,
-                                                     Set<Point> p3PathCells,
                                                      Map<Point, RoomType> existingLabels, Random rng,
                                                      Map<Point, Integer> rotationsOut) {
         DungeonLabelState labelState = new DungeonLabelState();
         labelState.putSpecials(existingLabels);
         labelState.setTheme(campExit, Theme.DJ);
-        if (p3PathCells != null) labelState.setTheme(p3PathCells, Theme.DJ);
         Map<Point, RoomType> specials = labelState.specials();
 
         Set<Point> allLabeled = new HashSet<>(specials.keySet());
         allLabeled.add(campExit);
-        if (p3PathCells != null) allLabeled.addAll(p3PathCells);
         List<Point> bfsP3 = new ArrayList<>();
         Set<Point> seen = new HashSet<>(); Queue<Point> q = new LinkedList<>();
         q.add(campExit); seen.add(campExit);
@@ -346,7 +339,7 @@ final class GreatZonePhase {
         Set<Point> allNodes = new HashSet<>(adj.keySet());
         List<Point> leaves = new ArrayList<>(), internals = new ArrayList<>();
         for (Point n : allNodes) {
-            if (n.equals(campExit) || (p3PathCells != null && p3PathCells.contains(n))) continue;
+            if (n.equals(campExit)) continue;
             if (adj.get(n).size() == 1 && !labelState.hasSpecial(n)) leaves.add(n);
             else if (adj.get(n).size() >= 2 && !labelState.hasSpecial(n)) internals.add(n);
         }
@@ -382,7 +375,14 @@ final class GreatZonePhase {
         if (shopNode != null) { labelState.putSpecial(shopNode, RoomType.SHOP); leaves.remove(shopNode); }
         leaves.remove(bibNodes[1]); leaves.remove(bibNodes[0]);
 
-        if (!placePrisonBlock(adj, leaves, labelState, rng)) { DungeonGenerator.fail("P3:prisonNull"); return null; }
+        if (!placeLeafComposite(adj, leaves, labelState, rng, DungeonCompositeRooms.INTENDANT)) {
+            DungeonGenerator.fail("P3:intendantNull");
+            return null;
+        }
+        if (!placeLeafComposite(adj, leaves, labelState, rng, DungeonCompositeRooms.PRISON_CENTRAL)) {
+            DungeonGenerator.fail("P3:prisonNull");
+            return null;
+        }
 
         // P3 donjon : les trois variantes de loot donjon sont toutes placées ici
         // (Lootdj1/3 sur des culs-de-sac, Lootdj2 sur un couloir droit).
