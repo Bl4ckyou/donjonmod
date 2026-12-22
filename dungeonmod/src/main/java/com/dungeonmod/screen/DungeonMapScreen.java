@@ -189,12 +189,14 @@ public class DungeonMapScreen extends Screen {
         }
         double feather = 0.35; // halo discret : les salles voisines restent sous la brume
         double feather2 = feather * feather;
+        int bgX = (this.width - BG_W) / 2 + MAP_X;
+        int bgY = (this.height - BG_H) / 2 + MAP_Y;
         NativeImage img = new NativeImage(MAP_W, MAP_H, true);
         for (int py = 0; py < MAP_H; py++) {
-            double cellZ = (py + 0.5 - lay.oy()) / lay.cell() + payload.minZ();
+            double cellZ = (bgY + py + 0.5 - lay.oy()) / lay.cell() + payload.minZ();
             int baseZ = (int) Math.floor(cellZ);
             for (int px = 0; px < MAP_W; px++) {
-                double cellX = (px + 0.5 - lay.ox()) / lay.cell() + payload.minX();
+                double cellX = (bgX + px + 0.5 - lay.ox()) / lay.cell() + payload.minX();
                 int baseX = (int) Math.floor(cellX);
                 double best2 = feather2;
                 for (int oz = -1; oz <= 1; oz++) {
