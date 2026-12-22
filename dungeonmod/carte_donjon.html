@@ -22,7 +22,7 @@
 <body>
 <div class="wrap">
   <div class="frame"><canvas id="map" width="720" height="440"></canvas></div>
-  <p class="hint"><b>Molette</b> : zoomer / dézoomer &nbsp;·&nbsp; <b>Glisser</b> : déplacer &nbsp;·&nbsp; <b>Cliquer un puits</b> : voyager (démo) &nbsp;·&nbsp; onglets : changer d'étage</p>
+  <p class="hint"><b>Molette</b> : zoomer / dézoomer &nbsp;·&nbsp; <b>Glisser</b> : déplacer &nbsp;·&nbsp; <b>Double-clic</b> : réinitialiser la vue &nbsp;·&nbsp; <b>Cliquer un puits</b> : voyager (démo) &nbsp;·&nbsp; onglets : changer d'étage</p>
   <div class="msg" id="msg"></div>
 </div>
 <script>
@@ -161,15 +161,6 @@ function roomName(rt) { return NAMES[rt] || rt; }
 
 function isWell(r) { return r.typeKey === "puit" || r.typeKey === "PuitDJ" || r.typeKey === "PuitG"; }
 
-function adjacent(a, b) {
-  const ax2 = a.x + a.w, az2 = a.z + a.d;
-  const bx2 = b.x + b.w, bz2 = b.z + b.d;
-  const zOverlap = a.z < bz2 && b.z < az2;
-  const xOverlap = a.x < bx2 && b.x < ax2;
-  if ((ax2 === b.x || bx2 === a.x) && zOverlap) return true;
-  return (az2 === b.z || bz2 === a.z) && xOverlap;
-}
-
 function clipToBadge(cx, cy, tx, ty, half) {
   const dx = tx - cx, dy = ty - cy;
   if (dx === 0 && dy === 0) return [cx, cy];
@@ -179,17 +170,52 @@ function clipToBadge(cx, cy, tx, ty, half) {
   return [cx + dx * s, cy + dy * s];
 }
 
-function drawDottedPath(x0, y0, x1, y1) {
-  const dx = x1 - x0, dy = y1 - y0;
-  const len = Math.hypot(dx, dy);
-  if (len < 1) return;
-  const ux = dx / len, uy = dy / len;
-  ctx.fillStyle = "#4e3720";
-  for (let d = 0; d <= len; d += 1) {
-    if (Math.floor(d / 3.2) % 2 !== 0) continue;
-    const px = Math.round(x0 + ux * d), py = Math.round(y0 + uy * d);
-    ctx.fillRect(px, py, 2, 2);
+// Tracé d'encre continu aux angles arrondis, inspiré des liens SVG de DonjonViz
+function strokeInk(points) {
+  if (points.length < 2) return;
+  ctx.save();
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = "rgba(74, 54, 34, 0.92)";
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.moveTo(points[0][0], points[0][1]);
+  for (let i = 1; i < points.length; i++) ctx.lineTo(points[i][0], points[i][1]);
+  ctx.stroke();
+  ctx.restore();
+}
+
+// Construit les liaisons exactement comme DonjonViz : chaque cellule d'empreinte
+// appartient à une salle (owner map) ; deux cellules voisines (haut/bas, gauche/droite)
+// de salles différentes donnent un segment entre leurs CENTRES. Les grandes salles
+// occupent toute leur empreinte : un couloir qui touche un bord se branche donc sur
+// la bonne cellule d'entrée, et les angles restent naturels.
+function buildCellLinks(rooms) {
+  const owner = new Map();
+  for (const r of rooms) {
+    for (let dz = 0; dz < r.d; dz++) for (let dx = 0; dx < r.w; dx++) {
+      owner.set((r.x + dx) + "," + (r.z + dz), r);
+    }
   }
+  const links = [];
+  const seen = new Set();
+  for (const [key, a] of owner) {
+    const [cx, cz] = key.split(",").map(Number);
+    for (const [nx, nz] of [[cx + 1, cz], [cx, cz + 1]]) {
+      const b = owner.get(nx + "," + nz);
+      if (!b || a === b) continue;
+      const id = Math.min(rooms.indexOf(a), rooms.indexOf(b)) + "|"
+               + Math.max(rooms.indexOf(a), rooms.indexOf(b)) + "|" + cx + "," + cz;
+      if (seen.has(id)) continue;
+      seen.add(id);
+      links.push({
+        a, b,
+        ax: cx + 0.5, az: cz + 0.5,
+        bx: nx + 0.5, bz: nz + 0.5,
+      });
+    }
+  }
+  return links;
 }
 
 // Bayer 4x4 pour un bord de révélation en pixels nets (aucun flou)
@@ -339,24 +365,30 @@ function render() {
   // brume + révélation pixel-art sans flou (dither net)
   drawFogLayer(lay, rooms);
 
-  // routes pointillées entre salles adjacentes
+  // chemins d'encre : même modèle que DonjonViz — un segment entre les centres
+  // de chaque paire de cellules adjacentes (owner map), links derrière les badges.
   const half = BADGE_SIZE / 2 + 1.5;
-  for (let i = 0; i < rooms.length; i++) {
-    const a = rooms[i];
-    const ax = lay.ox + (a.x - lay.minX + a.w / 2) * lay.cell;
-    const ay = lay.oy + (a.z - lay.minZ + a.d / 2) * lay.cell;
-    const aCard = !!iconKey(a.typeKey);
-    for (let j = i + 1; j < rooms.length; j++) {
-      const b = rooms[j];
-      if (!adjacent(a, b)) continue;
-      const bx = lay.ox + (b.x - lay.minX + b.w / 2) * lay.cell;
-      const by = lay.oy + (b.z - lay.minZ + b.d / 2) * lay.cell;
-      const bCard = !!iconKey(b.typeKey);
-      let sx = ax, sy = ay, ex = bx, ey = by;
-      if (aCard) [sx, sy] = clipToBadge(ax, ay, bx, by, half);
-      if (bCard) [ex, ey] = clipToBadge(bx, by, ax, ay, half);
-      drawDottedPath(sx, sy, ex, ey);
+  function roomCenter(r) {
+    return [ lay.ox + (r.x - lay.minX + r.w / 2) * lay.cell,
+             lay.oy + (r.z - lay.minZ + r.d / 2) * lay.cell ];
+  }
+  function cellPoint(cx, cz) {
+    return [ lay.ox + (cx - lay.minX) * lay.cell,
+             lay.oy + (cz - lay.minZ) * lay.cell ];
+  }
+  for (const link of buildCellLinks(rooms)) {
+    const [ax, ay] = cellPoint(link.ax, link.az);
+    const [bx, by] = cellPoint(link.bx, link.bz);
+    let sx = ax, sy = ay, ex = bx, ey = by;
+    if (iconKey(link.a.typeKey)) {
+      const [cx, cy] = roomCenter(link.a);
+      [sx, sy] = clipToBadge(cx, cy, bx, by, half);
     }
+    if (iconKey(link.b.typeKey)) {
+      const [cx, cy] = roomCenter(link.b);
+      [ex, ey] = clipToBadge(cx, cy, ax, ay, half);
+    }
+    strokeInk([[sx, sy], [ex, ey]]);
   }
 
   // badges des salles importantes (1 par salle / composite)
@@ -446,6 +478,7 @@ canvas.addEventListener("mousedown", ev => {
   }
 });
 window.addEventListener("mouseup", () => { dragging = false; canvas.classList.remove("dragging"); });
+canvas.addEventListener("dblclick", () => { zoom = 1.0; panX = 0; panY = 0; render(); });
 canvas.addEventListener("wheel", ev => {
   const [mx, my] = toLogical(ev);
   if (mx < MAP_X || mx >= MAP_X + MAP_W || my < MAP_Y || my >= MAP_Y + MAP_H) return;
