@@ -506,8 +506,10 @@ public class SeedHarness {
             problems.add(tag + " : ETAGE 0 sans salle Orc / PorteDonjon");
         }
         if (!l0.contains(RoomType.TEMPLE)) problems.add(tag + " : ETAGE 0 sans Temple");
-        if (!(l0.contains(RoomType.FIN_1) && l0.contains(RoomType.FIN_2))) {
-            problems.add(tag + " : ETAGE 0 sans Salle Fin 1/2");
+        boolean hasFin1 = l0.contains(RoomType.FIN_1) || l1.contains(RoomType.FIN_1);
+        boolean hasFin2 = l0.contains(RoomType.FIN_2) || l1.contains(RoomType.FIN_2);
+        if (!(hasFin1 && hasFin2)) {
+            problems.add(tag + " : donjon sans Salle Fin 1/2");
         }
         // M5 : une avant porte1 (chemin taverne) + une en P2 (couloir droit) = 2 attendues.
         long nbM5 = dr.labels.values().stream().filter(v -> v == RoomType.MONSTER_5).count();

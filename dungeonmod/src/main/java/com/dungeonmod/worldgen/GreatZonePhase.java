@@ -391,8 +391,8 @@ final class GreatZonePhase {
         }
         if (!hubOk) { DungeonGenerator.fail("P3:hubNull"); bibNodes = null; return null; }
         if (!placeOrcBranch(adj, hubPathNodes, labelState, rng)) { DungeonGenerator.fail("P3:orcNull"); return null; }
+        // Temple : uniquement dans l'arbre P3 pur (pas sur le chemin Bib -> Hub).
         List<Point> templeCandidates = new ArrayList<>(bfsP3);
-        templeCandidates.addAll(hubPathNodes);
         if (!placeTempleBranch(adj, templeCandidates, labelState, rng, rotationsOut)) {
             DungeonGenerator.fail("P3:templeNull");
             return null;

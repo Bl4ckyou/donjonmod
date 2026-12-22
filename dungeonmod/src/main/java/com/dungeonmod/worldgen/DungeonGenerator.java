@@ -164,11 +164,11 @@ public class DungeonGenerator {
         Map<RoomType, Point> campNodes;
     }
 
-    /** Mur secret P5 : cellule de couloir avant Fin et direction vers Fin1. */
+    /** Mur secret P5 : cellule de couloir, direction vers la zone cachee et etage. */
     public static final class FinWallEntry {
-        public final int cellX, cellZ, dir;
-        public FinWallEntry(int cellX, int cellZ, int dir) {
-            this.cellX = cellX; this.cellZ = cellZ; this.dir = dir;
+        public final int cellX, cellZ, dir, level;
+        public FinWallEntry(int cellX, int cellZ, int dir, int level) {
+            this.cellX = cellX; this.cellZ = cellZ; this.dir = dir; this.level = level;
         }
     }
 
@@ -463,12 +463,6 @@ public class DungeonGenerator {
                 p2Labels = analyzePart2(sp1.adj, tavern.exitPoint, labels, tavern.pathSet, rng);
             if (p2Labels == null) { fail("P2:analyzeNull"); continue; }
             labels = p2Labels;
-            Set<Point> caveCorridorPool = new HashSet<>();
-            for (var e : labels.entrySet()) {
-                if (e.getValue() == RoomType.C1 || e.getValue() == RoomType.C2 || e.getValue() == RoomType.C3) {
-                    caveCorridorPool.add(e.getKey());
-                }
-            }
 
             Set<Point> p2M5Cells = new HashSet<>();
             Set<Point> p2MonsterCells = new HashSet<>();
@@ -512,12 +506,6 @@ public class DungeonGenerator {
             if (p3Labels == null) { fail("P3:analyzeNull"); continue; }
             labels = p3Labels;
 
-            List<FinWallEntry> finWalls = new ArrayList<>();
-            if (!FinalPhase.placeFinSecret(sp1.adj, labels, caveCorridorPool, rng, roomRotations, finWalls)) {
-                fail("P5:finNull");
-                continue;
-            }
-
             String missingLoot = null;
             Set<RoomType> p3LootTypes = new HashSet<>();
             for (RoomType v : labels.values()) if (v != null && v.isDjLoot()) p3LootTypes.add(v);
@@ -557,6 +545,39 @@ public class DungeonGenerator {
 
             int m5 = placeMonster5OnDoorPaths(labels, sp1.adj, sp1.startPoint);
             if (m5 < 1) { fail("P4:noM5"); continue; }
+
+            List<FinWallEntry> finWalls = new ArrayList<>();
+            Set<Point> p5Blocked0 = new HashSet<>();
+            Set<Point> p5Blocked1 = new HashSet<>();
+            for (Point bp : sp1.adj.keySet()) p5Blocked0.add(bp.atLevel(0));
+            if (p4Adj != null) for (Point bp : p4Adj.keySet()) p5Blocked1.add(bp.atLevel(0));
+            // Les grandes salles multi-couches (Centrale/Temple 2 hauteurs) bloquent
+            // physiquement les deux etages ; les autres restent sur leur niveau.
+            for (var le : labels.entrySet()) {
+                RoomType lrt = le.getValue();
+                if (lrt == null || lrt.size.cells() <= 1) continue;
+                int lrot = roomRotations.getOrDefault(le.getKey(), 0);
+                for (Point fp : DungeonRoomPlacement.footprint(le.getKey(), lrt.size, lrot)) {
+                    if (le.getKey().level() <= 0 && lrt.size.y() > 0) p5Blocked0.add(fp.atLevel(0));
+                    if (le.getKey().level() <= 1 && le.getKey().level() + lrt.size.y() > 1) p5Blocked1.add(fp.atLevel(0));
+                }
+            }
+            if (currentTopLabels != null) {
+                for (var le : currentTopLabels.entrySet()) {
+                    RoomType lrt = le.getValue();
+                    if (lrt == null || lrt.size.cells() <= 1) continue;
+                    int lrot = roomRotations.getOrDefault(le.getKey(), 0);
+                    for (Point fp : DungeonRoomPlacement.footprint(le.getKey(), lrt.size, lrot)) {
+                        if (le.getKey().level() <= 0 && lrt.size.y() > 0) p5Blocked0.add(fp.atLevel(0));
+                        if (le.getKey().level() <= 1 && le.getKey().level() + lrt.size.y() > 1) p5Blocked1.add(fp.atLevel(0));
+                    }
+                }
+            }
+            if (!FinalPhase.placeFinSecret(sp1.adj, labels, p4Adj, currentTopLabels,
+                    p5Blocked0, p5Blocked1, rng, roomRotations, finWalls)) {
+                fail("P5:finNull");
+                continue;
+            }
 
                 // Les grandes salles multi-cellules (Fin 2x8, Temple/Arbre 2x2,
                 // Centrale 2x2) sont des volumes : leurs lignes internes ne sont

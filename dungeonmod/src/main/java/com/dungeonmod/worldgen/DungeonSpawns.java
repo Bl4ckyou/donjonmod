@@ -39,12 +39,12 @@ final class DungeonSpawns {
         Map<BlockPos, String> p2KeyRooms = pickP2KeyRooms(world, cells, ox, oy, oz, startX, startY, p2MonsterCells);
 
         for (RoomCell rc : cells) {
-            if (rc.level != 0) continue;
             int wx = ox + rc.cx * CELL;
+            int wy = oy + rc.level * DungeonGenerator.LEVEL_HEIGHT;
             int wz = oz + rc.cz * CELL;
-            BlockPos roomCorner = new BlockPos(wx, oy, wz);
-            Point gp = new Point(rc.cx + startX, rc.cz + startY);
-            boolean isP2 = p2MonsterCells.contains(gp);
+            BlockPos roomCorner = new BlockPos(wx, wy, wz);
+            Point gp = new Point(rc.cx + startX, rc.cz + startY, rc.level);
+            boolean isP2 = rc.level == 0 && p2MonsterCells.contains(gp);
 
             if (isMonsterRoom(rc.typeKey)) {
                 String lootKey = "M";
@@ -63,21 +63,21 @@ final class DungeonSpawns {
                 if (rt != null) {
                     int width = DungeonRoomPlacement.rotatedWidth(rt.size, rc.rot) * CELL;
                     int depth = DungeonRoomPlacement.rotatedDepth(rt.size, rc.rot) * CELL;
-                    spawnFinRoom(world, rc, wx, wz, oy, roomCorner, width, depth);
+                    spawnFinRoom(world, rc, wx, wz, wy, roomCorner, width, depth);
                 }
             }
             if ("M1".equals(rc.typeKey) || "M2".equals(rc.typeKey)) {
                 int normals = 3 + (isP2 ? 2 : 0);
-                for (int i = 0; i < normals; i++) spawnNormalAt(world, wx, wz, oy, roomCorner);
+                for (int i = 0; i < normals; i++) spawnNormalAt(world, wx, wz, wy, roomCorner);
             } else if ("M5".equals(rc.typeKey)) {
-                spawnMiniboss(world, rc, wx, wz, oy, roomCorner, isP2);
+                spawnMiniboss(world, rc, wx, wz, wy, roomCorner, isP2);
             } else if ("Ogre".equals(rc.typeKey)) {
-                spawnOgre(world, rc, wx, wz, oy);
+                spawnOgre(world, rc, wx, wz, wy);
             } else if ("M3".equals(rc.typeKey) || "M4".equals(rc.typeKey)) {
                 int normals = 2 + (isP2 ? ("M3".equals(rc.typeKey) ? 2 : 1) : 0);
                 int throwers = 2 + (isP2 ? 1 : 0);
-                for (int i = 0; i < normals; i++) spawnNormalAt(world, wx, wz, oy, roomCorner);
-                for (int i = 0; i < throwers; i++) spawnThrowerOnPlatform(world, wx, wz, oy, roomCorner);
+                for (int i = 0; i < normals; i++) spawnNormalAt(world, wx, wz, wy, roomCorner);
+                for (int i = 0; i < throwers; i++) spawnThrowerOnPlatform(world, wx, wz, wy, roomCorner);
             }
         }
     }

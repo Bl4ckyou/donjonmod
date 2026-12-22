@@ -203,7 +203,8 @@ public class DungeonPlacer {
         }
 
         try {
-            DungeonVisualizer.renderToHtml(result.adj, result.labels, result.p4Adj, result.topLabels, result.startPoint, lastSeed, "dungeon_viz.html");
+            DungeonVisualizer.renderToHtml(result.adj, result.labels, result.p4Adj, result.topLabels,
+                    result.startPoint, lastSeed, result.roomRotations, "dungeon_viz.html");
         } catch (Exception e) {
             System.out.println("[DungeonPlacer] Erreur visualisation: " + e.getMessage());
         }
@@ -298,6 +299,7 @@ public class DungeonPlacer {
         for (DungeonGenerator.FinWallEntry w : result.finWalls) {
             int wx = ox + (w.cellX - result.startX) * CELL;
             int wz = oz + (w.cellZ - result.startY) * CELL;
+            int baseY = oy + w.level * DungeonGenerator.LEVEL_HEIGHT;
             int dir = Math.floorMod(w.dir, 4);
             int bx = wx, bz = wz;
             if (dir == 0) bx = wx + CELL - 1;          // bord Est de la cellule
@@ -308,7 +310,7 @@ public class DungeonPlacer {
                 int x = (dir == 0 || dir == 2) ? bx : wx + u;
                 int z = (dir == 1 || dir == 3) ? bz : wz + u;
                 for (int y = 1; y <= 5; y++) {
-                    BlockPos pos = new BlockPos(x, oy + y, z);
+                    BlockPos pos = new BlockPos(x, baseY + y, z);
                     if (world.getBlockState(pos).isAir()) {
                         world.setBlockState(pos, Blocks.STONE_BRICKS.getDefaultState(), 3);
                         lastFinWallBlocks.add(pos);
