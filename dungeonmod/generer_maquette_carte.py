@@ -431,31 +431,46 @@ def icon_png_data_url(rows):
 # x, z, w, d, level, typeKey  (une entrée = une salle / un composite)
 # ---------------------------------------------------------------------------
 ROOMS = [
-    # Étage 0 : Départ -> Taverne -> Puits -> Camp central -> Garde-manger
-    {"x": 2, "z": 5, "w": 1, "d": 1, "level": 0, "typeKey": "D"},
+    # Étage 0 : boucle complète autour du puits, plusieurs salles spéciales
+    {"x": 1, "z": 5, "w": 1, "d": 1, "level": 0, "typeKey": "D"},
+    {"x": 2, "z": 5, "w": 1, "d": 1, "level": 0, "typeKey": "C1"},
     {"x": 3, "z": 5, "w": 1, "d": 1, "level": 0, "typeKey": "C1"},
-    {"x": 4, "z": 5, "w": 1, "d": 1, "level": 0, "typeKey": "C1"},
-    {"x": 5, "z": 5, "w": 1, "d": 1, "level": 0, "typeKey": "C1"},
-    {"x": 6, "z": 4, "w": 2, "d": 2, "level": 0, "typeKey": "T1"},
-    {"x": 8, "z": 5, "w": 1, "d": 1, "level": 0, "typeKey": "C1"},
+    {"x": 4, "z": 4, "w": 2, "d": 2, "level": 0, "typeKey": "T1"},
+    {"x": 6, "z": 5, "w": 1, "d": 1, "level": 0, "typeKey": "C1"},
+    {"x": 7, "z": 5, "w": 1, "d": 1, "level": 0, "typeKey": "C1"},
+    {"x": 8, "z": 5, "w": 1, "d": 1, "level": 0, "typeKey": "puit"},
     {"x": 9, "z": 5, "w": 1, "d": 1, "level": 0, "typeKey": "C1"},
-    {"x": 10, "z": 5, "w": 1, "d": 1, "level": 0, "typeKey": "puit"},
-    {"x": 10, "z": 6, "w": 1, "d": 1, "level": 0, "typeKey": "C1"},
-    {"x": 10, "z": 7, "w": 1, "d": 1, "level": 0, "typeKey": "C1"},
+    {"x": 10, "z": 5, "w": 1, "d": 1, "level": 0, "typeKey": "C1"},
+    {"x": 11, "z": 4, "w": 2, "d": 2, "level": 0, "typeKey": "Chapelle1"},
+    {"x": 13, "z": 5, "w": 1, "d": 1, "level": 0, "typeKey": "C1"},
+    {"x": 14, "z": 5, "w": 1, "d": 1, "level": 0, "typeKey": "MarchandNoir"},
+    {"x": 14, "z": 6, "w": 1, "d": 1, "level": 0, "typeKey": "C1"},
+    {"x": 14, "z": 7, "w": 1, "d": 1, "level": 0, "typeKey": "Crypte1"},
+    {"x": 8, "z": 4, "w": 1, "d": 1, "level": 0, "typeKey": "C1"},
+    {"x": 8, "z": 3, "w": 1, "d": 1, "level": 0, "typeKey": "C1"},
+    {"x": 9, "z": 3, "w": 1, "d": 1, "level": 0, "typeKey": "C1"},
+    {"x": 10, "z": 3, "w": 1, "d": 1, "level": 0, "typeKey": "C1"},
+    {"x": 10, "z": 1, "w": 2, "d": 2, "level": 0, "typeKey": "PrisonC1"},
+    {"x": 8, "z": 6, "w": 1, "d": 1, "level": 0, "typeKey": "C1"},
+    {"x": 8, "z": 7, "w": 1, "d": 1, "level": 0, "typeKey": "C1"},
+    {"x": 7, "z": 7, "w": 1, "d": 1, "level": 0, "typeKey": "C1"},
+    {"x": 6, "z": 7, "w": 1, "d": 1, "level": 0, "typeKey": "C1"},
+    {"x": 5, "z": 7, "w": 1, "d": 1, "level": 0, "typeKey": "GardeManger"},
+    {"x": 4, "z": 7, "w": 1, "d": 1, "level": 0, "typeKey": "Int1"},
+    {"x": 3, "z": 7, "w": 1, "d": 1, "level": 0, "typeKey": "C1"},
+    {"x": 2, "z": 7, "w": 1, "d": 1, "level": 0, "typeKey": "C1"},
+    {"x": 1, "z": 7, "w": 1, "d": 1, "level": 0, "typeKey": "C1"},
+    {"x": 1, "z": 6, "w": 1, "d": 1, "level": 0, "typeKey": "C1"},
+    {"x": 8, "z": 8, "w": 2, "d": 2, "level": 0, "typeKey": "CC1"},
     {"x": 9, "z": 7, "w": 1, "d": 1, "level": 0, "typeKey": "C1"},
-    {"x": 7, "z": 7, "w": 2, "d": 2, "level": 0, "typeKey": "CC1"},
-    {"x": 7, "z": 9, "w": 1, "d": 1, "level": 0, "typeKey": "C1"},
-    {"x": 6, "z": 9, "w": 1, "d": 1, "level": 0, "typeKey": "C1"},
-    {"x": 5, "z": 9, "w": 1, "d": 1, "level": 0, "typeKey": "GardeManger"},
+    {"x": 10, "z": 7, "w": 1, "d": 1, "level": 0, "typeKey": "Statue"},
     {"x": 10, "z": 8, "w": 1, "d": 1, "level": 0, "typeKey": "C1"},
-    {"x": 10, "z": 9, "w": 1, "d": 1, "level": 0, "typeKey": "C1"},
+    {"x": 11, "z": 8, "w": 1, "d": 1, "level": 0, "typeKey": "C1"},
+    {"x": 12, "z": 8, "w": 1, "d": 1, "level": 0, "typeKey": "Fontaine"},
     {"x": 11, "z": 9, "w": 1, "d": 1, "level": 0, "typeKey": "C1"},
-    {"x": 12, "z": 9, "w": 1, "d": 1, "level": 0, "typeKey": "Fontaine"},
-    {"x": 9, "z": 9, "w": 1, "d": 1, "level": 0, "typeKey": "Statue"},
-    {"x": 11, "z": 7, "w": 1, "d": 1, "level": 0, "typeKey": "C1"},
-    {"x": 12, "z": 7, "w": 1, "d": 1, "level": 0, "typeKey": "C1"},
-    {"x": 13, "z": 7, "w": 1, "d": 1, "level": 0, "typeKey": "MarchandNoir"},
-    # Étage 1 : Puits -> Arbre -> Monstre -> Miniboss
+    {"x": 12, "z": 9, "w": 1, "d": 1, "level": 0, "typeKey": "C1"},
+    {"x": 13, "z": 9, "w": 1, "d": 1, "level": 0, "typeKey": "TresorG"},
+    # Étage 1 : Puits -> Arbre -> Monstre -> Miniboss -> Temple
     {"x": 3, "z": 3, "w": 1, "d": 1, "level": 1, "typeKey": "puit"},
     {"x": 4, "z": 3, "w": 1, "d": 1, "level": 1, "typeKey": "C1"},
     {"x": 5, "z": 3, "w": 1, "d": 1, "level": 1, "typeKey": "C1"},
@@ -465,8 +480,9 @@ ROOMS = [
     {"x": 9, "z": 4, "w": 1, "d": 1, "level": 1, "typeKey": "C1"},
     {"x": 9, "z": 5, "w": 1, "d": 1, "level": 1, "typeKey": "M5"},
     {"x": 10, "z": 5, "w": 1, "d": 1, "level": 1, "typeKey": "Statue"},
+    {"x": 8, "z": 5, "w": 1, "d": 1, "level": 1, "typeKey": "C1"},
+    {"x": 8, "z": 6, "w": 2, "d": 2, "level": 1, "typeKey": "Temple"},
 ]
-
 ROOM_NAMES = {
     "D": "DEPART", "C1": "COULOIR", "T1": "TAVERNE", "puit": "PUITS",
     "PuitDJ": "PUITS DU DONJON", "PuitG": "PUITS GOBELIN",
@@ -552,7 +568,7 @@ TEMPLATE = r"""<!DOCTYPE html>
     justify-content: center; padding: 16px; box-sizing: border-box; }
   canvas { display: block; width: min(1280px, 96vw, 156vh); height: auto;
     image-rendering: pixelated; image-rendering: crisp-edges;
-    box-shadow: 0 12px 40px rgba(0,0,0,.6); cursor: default; }
+    box-shadow: 0 16px 50px rgba(0,0,0,.65); }
   canvas.pan { cursor: grabbing; }
   canvas.point { cursor: pointer; }
 </style>
@@ -561,15 +577,14 @@ TEMPLATE = r"""<!DOCTYPE html>
 <div class="wrap"><canvas id="map" width="640" height="400"></canvas></div>
 <script>
 const ICONS = __ICONS__;
-const PALETTE = __PALETTE__;
 const ROOMS = __ROOMS__;
 const WELLS = __WELLS__;
 const NAMES = __NAMES__;
 const FONT = __FONT__;
 
 const W = 640, H = 400;
-const VX = 12, VY = 36, VW = 416, VH = 352;          // viewport de la carte
-const PX = 438, PW = 192;                              // panneau latéral
+const VX = 12, VY = 42, VW = 420, VH = 348;
+const PX = 442, PW = 186;
 const GLYPH = {};
 for (const [ch, rows] of Object.entries(FONT)) GLYPH[ch] = rows.split("/");
 
@@ -577,7 +592,7 @@ const canvas = document.getElementById("map");
 const ctx = canvas.getContext("2d");
 ctx.imageSmoothingEnabled = false;
 
-// ---------- préchargement des icônes ----------
+// ---------- icônes ----------
 const IMG = {};
 let pending = Object.keys(ICONS).length;
 for (const [key, url] of Object.entries(ICONS)) {
@@ -596,16 +611,14 @@ let mouse = { x: -1, y: -1 };
 let hitRooms = [], hitWells = [], hitTabs = [];
 let hoverRoom = null, hoverWell = null;
 
-// ---------- texte pixel ----------
+// ---------- texte bitmap ----------
 function normalize(s) {
   return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
 }
-function textWidth(s, scale = 1) {
-  return normalize(s).length * 6 * scale - scale;
-}
+function textWidth(s, scale = 1) { return normalize(s).length * 6 * scale - scale; }
 function drawText(s, x, y, color, scale = 1, shadow = true) {
   const str = normalize(s);
-  if (shadow) drawTextRaw(str, x + scale, y + scale, "rgba(0,0,0,0.55)", scale);
+  if (shadow) drawTextRaw(str, x + scale, y + scale, "rgba(20,14,7,0.65)", scale);
   drawTextRaw(str, x, y, color, scale);
 }
 function drawTextRaw(str, x, y, color, scale) {
@@ -626,13 +639,14 @@ function drawTextCentered(s, cx, y, color, scale = 1, shadow = true) {
   drawText(s, Math.round(cx - textWidth(s, scale) / 2), y, color, scale, shadow);
 }
 
-// ---------- helpers données ----------
-function roomsOnFloor(level) {
-  return ROOMS.filter(r => r.level === level);
-}
+// ---------- données ----------
+function roomsOnFloor(level) { return ROOMS.filter(r => r.level === level); }
 function levelKnown(level) { return roomsOnFloor(level).length > 0; }
 function roomName(rt) { return NAMES[rt] || rt; }
-function isCorridor(rt) { return rt === "C1" || rt === "I2" || rt === "I3" || rt === "I4"; }
+function isCorridor(rt) {
+  return rt === "C1" || rt === "I2" || rt === "I3" || rt === "I4"
+      || rt === "CG1" || rt === "GI2" || rt === "GI3" || rt === "GI4" || rt === "CDG";
+}
 function isWell(r) { return r.typeKey === "puit" || r.typeKey === "PuitDJ" || r.typeKey === "PuitG"; }
 
 function iconKey(rt) {
@@ -663,6 +677,27 @@ function iconKey(rt) {
   }
 }
 
+// styles de sol par famille (palette parchemin du mod)
+const FLOOR_STYLES = {
+  sand:  ["#d9b77c", "#ecd0a0", "#bd9862"],
+  wood:  ["#b98a52", "#d1a56b", "#9c7042"],
+  stone: ["#b8ad92", "#d0c6ab", "#978d74"],
+  slate: ["#8f8878", "#a8a190", "#736c5e"],
+  moss:  ["#9fa168", "#b8ba80", "#82854f"],
+  gold:  ["#cfa859", "#e6c47a", "#ae873e"],
+  dark:  ["#7d7568", "#958d7e", "#625b50"],
+};
+function floorStyle(rt) {
+  if (/^(T[1-4]|Ca[1-4]|CC[1-4]|Int[1-3]|MG[1-3]|Shop)$/.test(rt) || rt === "MarchandNoir") return "wood";
+  if (/^(Chapelle[12]|Temple|Centrale|Statue|Fontaine)$/.test(rt)) return "stone";
+  if (/^(PrisonC[1-4]|Prison|ArmG)$/.test(rt)) return "slate";
+  if (rt === "Arbre" || rt === "Jardin" || rt === "GardeManger") return "moss";
+  if (/^(Crypte[12]|Fin[12])$/.test(rt)) return "dark";
+  if (rt === "TresorG" || rt === "Loot1" || rt === "M5") return "gold";
+  if (rt === "D") return "stone";
+  return "sand";
+}
+
 // ---------- cadrage ----------
 function bounds(rooms) {
   let minX = Infinity, minZ = Infinity, maxX = -Infinity, maxZ = -Infinity;
@@ -672,23 +707,22 @@ function bounds(rooms) {
   }
   return { minX, minZ, maxX, maxZ };
 }
-
 function layout() {
   const rooms = roomsOnFloor(floor);
   const ref = rooms.length ? rooms : ROOMS;
   const b = bounds(ref);
   const gridW = b.maxX - b.minX + 1, gridH = b.maxZ - b.minZ + 1;
-  const fit = Math.min((VW - 28) / gridW, (VH - 28) / gridH);
+  const fit = Math.min((VW - 24) / gridW, (VH - 24) / gridH);
   const base = Math.max(16, Math.min(30, fit));
   const cell = Math.round(base * zoom * 4) / 4;
   const contentW = gridW * cell, contentH = gridH * cell;
   let ox, oy;
-  if (contentW > VW - 20) {
+  if (contentW > VW - 16) {
     ox = VX + VW / 2 - (player.x - b.minX + 0.5) * cell + panX;
   } else {
     ox = VX + VW / 2 - contentW / 2 + panX;
   }
-  if (contentH > VH - 20) {
+  if (contentH > VH - 16) {
     oy = VY + VH / 2 - (player.z - b.minZ + 0.5) * cell + panY;
   } else {
     oy = VY + VH / 2 - contentH / 2 + panY;
@@ -696,23 +730,51 @@ function layout() {
   return { ...b, gridW, gridH, cell, ox, oy };
 }
 
-// ---------- rendu : brume ----------
+// ---------- textures procédurales ----------
+function hash2(x, y) {
+  let h = (x * 374761393 + y * 668265263) | 0;
+  h = (h ^ (h >>> 13)) * 1274126177;
+  return ((h ^ (h >>> 16)) >>> 0);
+}
 let fogTile = null;
 function makeFogTile() {
   const t = document.createElement("canvas");
-  t.width = 64; t.height = 64;
+  t.width = 48; t.height = 48;
   const c = t.getContext("2d");
-  c.fillStyle = "#2a231a";
-  c.fillRect(0, 0, 64, 64);
-  const cols = ["#332b21", "#241f17", "#221c14"];
-  let seed = 1337;
+  c.fillStyle = "#241f17";
+  c.fillRect(0, 0, 48, 48);
+  let seed = 9081;
   const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed; };
-  for (let i = 0; i < 520; i++) {
-    const x = rnd() % 64, y = rnd() % 64;
-    c.fillStyle = cols[rnd() % cols.length];
+  for (let i = 0; i < 260; i++) {
+    const x = rnd() % 48, y = rnd() % 48;
+    const r = rnd() % 12;
+    c.fillStyle = r < 5 ? "#2c261c" : (r < 9 ? "#1d1811" : "#352d21");
     c.fillRect(x, y, 1 + (rnd() % 2), 1);
   }
+  // quelques éclats épars, discrets, comme une carte non explorée
+  c.fillStyle = "#332b20";
+  for (let i = 0; i < 5; i++) {
+    const x = rnd() % 46, y = rnd() % 46;
+    c.fillRect(x, y, 2, 1);
+    c.fillRect(x, y + 1, 1, 1);
+  }
   return t;
+}
+let panelPattern = null;
+function makePanelPattern() {
+  const t = document.createElement("canvas");
+  t.width = 16; t.height = 16;
+  const c = t.getContext("2d");
+  c.fillStyle = "#e6c48e";
+  c.fillRect(0, 0, 16, 16);
+  for (let y = 0; y < 16; y++) {
+    for (let x = 0; x < 16; x++) {
+      const h = hash2(x + 17, y + 31) % 23;
+      if (h === 0) { c.fillStyle = "#e0bc8c"; c.fillRect(x, y, 1, 1); }
+      else if (h === 1) { c.fillStyle = "#ecd0a0"; c.fillRect(x, y, 1, 1); }
+    }
+  }
+  return ctx.createPattern(t, "repeat");
 }
 
 // ---------- rendu : carte ----------
@@ -721,14 +783,22 @@ function drawFloor(mapLay, rooms) {
   const px = (gx) => mapLay.ox + (gx - mapLay.minX) * cell;
   const py = (gz) => mapLay.oy + (gz - mapLay.minZ) * cell;
 
-  // 1) liaisons entre cellules adjacentes (owner map, modèle DonjonViz)
+  hitRooms = [];
+  hoverRoom = null;
+  for (const r of rooms) {
+    const x = px(r.x), y = py(r.z), w = r.w * cell, h = r.d * cell;
+    if (mouse.x >= x && mouse.x < x + w && mouse.y >= y && mouse.y < y + h) hoverRoom = r;
+    if (iconKey(r.typeKey) || r.w > 1 || r.d > 1) hitRooms.push({ x, y, w, h, room: r });
+  }
+
+  // 1) owner map cellule par cellule (modèle DonjonViz)
   const owner = new Map();
   for (const r of rooms) {
     for (let dz = 0; dz < r.d; dz++) for (let dx = 0; dx < r.w; dx++) {
       owner.set((r.x + dx) + "," + (r.z + dz), r);
     }
   }
-  const pathW = Math.max(6, Math.round(cell * 0.34));
+  const pathW = Math.max(8, Math.round(cell * 0.38));
   const links = [];
   const seen = new Set();
   for (const [key, a] of owner) {
@@ -743,70 +813,93 @@ function drawFloor(mapLay, rooms) {
       links.push({ a, b, cx, cz, nx, nz });
     }
   }
-  // passe 1 : liseré sombre, passe 2 : chemin brun (aucune couture)
-  for (const pass of [0, 1]) {
-    for (const l of links) {
-      const x1 = px(l.cx + 0.5), y1 = py(l.cz + 0.5);
-      const x2 = px(l.nx + 0.5), y2 = py(l.nz + 0.5);
-      const ext = pass === 0 ? pathW / 2 + 1 : pathW / 2;
-      ctx.fillStyle = pass === 0 ? "#4a3622" : "#8a6238";
-      if (l.cx === l.nx) {
-        const x = Math.round(x1 - ext), y = Math.round(Math.min(y1, y2) - ext);
-        ctx.fillRect(x, y, Math.round(ext * 2), Math.round(Math.abs(y2 - y1) + ext * 2));
-      } else {
-        const x = Math.round(Math.min(x1, x2) - ext), y = Math.round(y1 - ext);
-        ctx.fillRect(x, y, Math.round(Math.abs(x2 - x1) + ext * 2), Math.round(ext * 2));
-      }
+
+  // rects de chemins : liaisons + carrefours des cellules de couloir
+  const pathRects = [];
+  for (const l of links) {
+    const x1 = px(l.cx + 0.5), y1 = py(l.cz + 0.5);
+    const x2 = px(l.nx + 0.5), y2 = py(l.nz + 0.5);
+    const half = pathW / 2;
+    if (l.cx === l.nx) {
+      pathRects.push([Math.round(x1 - half), Math.round(Math.min(y1, y2) - half),
+                      pathW, Math.round(Math.abs(y2 - y1) + pathW)]);
+    } else {
+      pathRects.push([Math.round(Math.min(x1, x2) - half), Math.round(y1 - half),
+                      Math.round(Math.abs(x2 - x1) + pathW), pathW]);
     }
   }
-  // carrefour : petit bloc à chaque cellule de couloir découverte
   for (const r of rooms) {
     if (!isCorridor(r.typeKey)) continue;
     const cx = px(r.x + 0.5), cy = py(r.z + 0.5);
-    const half = pathW / 2;
-    ctx.fillStyle = "#4a3622";
-    ctx.fillRect(Math.round(cx - half - 1), Math.round(cy - half - 1), pathW + 2, pathW + 2);
-    ctx.fillStyle = "#8a6238";
-    ctx.fillRect(Math.round(cx - half), Math.round(cy - half), pathW, pathW);
+    pathRects.push([Math.round(cx - pathW / 2), Math.round(cy - pathW / 2), pathW, pathW]);
+  }
+  // liseré sombre
+  ctx.fillStyle = "#4a3622";
+  for (const [x, y, w, h] of pathRects) ctx.fillRect(x - 2, y - 2, w + 4, h + 4);
+  // chemin brun + grain pixel (motif global sans couture)
+  ctx.fillStyle = "#8a6238";
+  for (const [x, y, w, h] of pathRects) ctx.fillRect(x, y, w, h);
+  for (const [x, y, w, h] of pathRects) {
+    for (let yy = y; yy < y + h; yy++) {
+      for (let xx = x; xx < x + w; xx++) {
+        const hsh = hash2(xx, yy);
+        if (hsh % 9 === 0) { ctx.fillStyle = "#a67a48"; ctx.fillRect(xx, yy, 1, 1); }
+        else if (hsh % 11 === 0) { ctx.fillStyle = "#6f4d2c"; ctx.fillRect(xx, yy, 1, 1); }
+      }
+    }
   }
 
-  // 2) sols des salles (blocs parchemin à bord net)
+  // 2) sols des salles (blocs texturés)
   for (const r of rooms) {
     if (isCorridor(r.typeKey)) continue;
     const x = Math.round(px(r.x)), y = Math.round(py(r.z));
     const w = Math.round(r.w * cell), h = Math.round(r.d * cell);
-    ctx.fillStyle = "#c9a56e";
+    const st = FLOOR_STYLES[floorStyle(r.typeKey)];
+    ctx.fillStyle = "#3f2f1c";
     ctx.fillRect(x, y, w, h);
-    ctx.fillStyle = "#e6c48e";
+    ctx.fillStyle = st[0];
     ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
-    // biseau lumière / ombre façon bloc
-    ctx.fillStyle = "#f0d3a7";
+    ctx.fillStyle = st[1];
     ctx.fillRect(x + 2, y + 2, w - 4, 2);
     ctx.fillRect(x + 2, y + 2, 2, h - 4);
-    ctx.fillStyle = "#d1ab76";
+    ctx.fillStyle = st[2];
     ctx.fillRect(x + 2, y + h - 4, w - 4, 2);
     ctx.fillRect(x + w - 4, y + 2, 2, h - 4);
-    // mouchetures 8px déterministes (pixel, pas de dégradé)
-    ctx.fillStyle = "#dcb983";
-    for (let ty = y + 6; ty < y + h - 6; ty += 8) {
-      for (let tx = x + 6; tx < x + w - 6; tx += 8) {
-        const hsh = ((tx * 73856093) ^ (ty * 19349663)) & 7;
-        if (hsh === 0) {
-          ctx.fillRect(tx, ty, 2, 2);
-        }
+    // grain + planches
+    for (let yy = y + 4; yy < y + h - 4; yy++) {
+      for (let xx = x + 4; xx < x + w - 4; xx++) {
+        const hsh = hash2(xx * 3 + 5, yy * 3 + 11);
+        if (hsh % 19 === 0) { ctx.fillStyle = st[2]; ctx.fillRect(xx, yy, 1, 1); }
+        else if (hsh % 23 === 0) { ctx.fillStyle = st[1]; ctx.fillRect(xx, yy, 1, 1); }
+      }
+    }
+    if (floorStyle(r.typeKey) === "wood") {
+      ctx.fillStyle = st[2];
+      for (let yy = y + 8; yy < y + h - 4; yy += 8) {
+        ctx.fillRect(x + 4, yy, w - 8, 1);
       }
     }
   }
 
-  // 3) icônes 16x16 posées directement sur la carte (sans badge)
+  // 3) emplacements + icônes 16x16 (slot creusé façon inventaire Minecraft)
   for (const r of rooms) {
     const key = iconKey(r.typeKey);
     if (!key || !IMG[key]) continue;
     const cx = px(r.x + r.w / 2), cy = py(r.z + r.d / 2);
-    const ix = Math.round(cx - 8), iy = Math.round(cy - 8);
-    ctx.fillStyle = "rgba(30,22,12,0.35)";
-    ctx.fillRect(ix + 1, iy + 2, 15, 14);
-    ctx.drawImage(IMG[key], ix, iy, 16, 16);
+    const sx = Math.round(cx - 12), sy = Math.round(cy - 12);
+    ctx.fillStyle = "#1c140b";
+    ctx.fillRect(sx, sy, 24, 24);
+    ctx.fillStyle = "#8f7045";
+    ctx.fillRect(sx + 1, sy + 1, 22, 2);
+    ctx.fillRect(sx + 1, sy + 1, 2, 22);
+    ctx.fillStyle = "#f0d3a7";
+    ctx.fillRect(sx + 1, sy + 21, 22, 2);
+    ctx.fillRect(sx + 21, sy + 1, 2, 22);
+    ctx.fillStyle = "#c9a56e";
+    ctx.fillRect(sx + 3, sy + 3, 18, 18);
+    ctx.fillStyle = "rgba(30,22,12,0.30)";
+    ctx.fillRect(sx + 4, sy + 5, 16, 15);
+    ctx.drawImage(IMG[key], sx + 4, sy + 4, 16, 16);
   }
 
   // 4) marqueur joueur : flèche blanche à contour noir (carte Minecraft)
@@ -820,139 +913,149 @@ function drawFloor(mapLay, rooms) {
       "...kWWWk...",
       "...kWWWk...",
       "..kWWWWWk..",
-      "..kWkWWWk..",
-      ".kWWkWWWk..",
-      ".kWk.kWWk..",
-      "kkk..kWWk..",
-      "......kkk..",
+      "..kWksWWk..",
+      ".kWWksWWWk.",
+      ".kWWksWWWk.",
+      ".kWkkkskWk.",
+      "kWWk...kWWk",
+      "kWk.....kWk",
+      "kk.......kk",
     ];
-    const ox = pcx - 5, oy = pcy - 5;
-    ctx.fillStyle = "rgba(0,0,0,0.4)";
-    ctx.fillRect(ox + 1, oy + 2, 11, 9);
+    const ax = pcx - 5, ay = pcy - 6;
+    ctx.fillStyle = "rgba(0,0,0,0.35)";
+    ctx.fillRect(ax + 1, ay + 2, 12, 12);
     for (let yy = 0; yy < arrow.length; yy++) {
       for (let xx = 0; xx < arrow[yy].length; xx++) {
         const ch = arrow[yy][xx];
         if (ch === ".") continue;
-        ctx.fillStyle = ch === "k" ? "#17110a" : "#f5f5f5";
-        ctx.fillRect(ox + xx, oy + yy, 1, 1);
+        ctx.fillStyle = ch === "k" ? "#17110a" : (ch === "s" ? "#c8c0b0" : "#f7f4ea");
+        ctx.fillRect(ax + xx, ay + yy, 1, 1);
       }
     }
   }
 
-  // zones cliquables / survol
-  hitRooms = [];
-  for (const r of rooms) {
-    const x = px(r.x), y = py(r.z), w = r.w * cell, h = r.d * cell;
-    if (mouse.x >= x && mouse.x < x + w && mouse.y >= y && mouse.y < y + h) {
-      hoverRoom = r;
-    }
-    if (iconKey(r.typeKey) || r.w > 1 || r.d > 1) {
-      hitRooms.push({ x, y, w, h, room: r });
-    }
+  // contour doré sur la salle survolée
+  if (hoverRoom) {
+    const hx = Math.round(px(hoverRoom.x)), hy = Math.round(py(hoverRoom.z));
+    const hw = Math.round(hoverRoom.w * cell), hh = Math.round(hoverRoom.d * cell);
+    ctx.fillStyle = "#f0d3a7";
+    ctx.fillRect(hx, hy, hw, 2); ctx.fillRect(hx, hy + hh - 2, hw, 2);
+    ctx.fillRect(hx, hy, 2, hh); ctx.fillRect(hx + hw - 2, hy, 2, hh);
+    ctx.fillStyle = "#c6a462";
+    ctx.fillRect(hx + 2, hy + 2, hw - 4, 1); ctx.fillRect(hx + 2, hy + hh - 3, hw - 4, 1);
+    ctx.fillRect(hx + 2, hy + 2, 1, hh - 4); ctx.fillRect(hx + hw - 3, hy + 2, 1, hh - 4);
   }
 }
 
 // ---------- rendu : panneau ----------
 function drawPanel() {
-  // en-tête
-  ctx.fillStyle = "#362a1a";
-  ctx.fillRect(4, 4, W - 8, 26);
-  ctx.fillStyle = "#7b6345";
-  ctx.fillRect(4, 4, W - 8, 2);
-  ctx.fillStyle = "#1f180e";
-  ctx.fillRect(4, 28, W - 8, 2);
-  drawTextCentered("CARTE DU DONJON", W / 2, 12, "#f0d3a7", 1, true);
-
-  // bouton fermer biseauté
-  ctx.fillStyle = "#1c140b";
-  ctx.fillRect(W - 26, 8, 18, 18);
-  ctx.fillStyle = "#b33527";
-  ctx.fillRect(W - 25, 9, 16, 16);
-  ctx.fillStyle = "#d55a4b";
-  ctx.fillRect(W - 25, 9, 16, 2);
-  ctx.fillRect(W - 25, 9, 2, 16);
-  ctx.fillStyle = "#7a2018";
-  ctx.fillRect(W - 25, 23, 16, 2);
-  ctx.fillRect(W - 11, 9, 2, 16);
-  const xc = W - 19, yc = 15;
-  ctx.fillStyle = "#f5ebd2";
-  for (let i = 0; i < 9; i++) {
-    ctx.fillRect(xc + i, yc + i, 2, 2);
-    ctx.fillRect(xc + 8 - i, yc + i, 2, 2);
-  }
+  const bg = panelPattern;
+  ctx.fillStyle = bg;
+  ctx.fillRect(4, 4, W - 8, H - 8);
 
   // étiquette ÉTAGE
-  drawText("ETAGE", PX, 40, "#5c4026", 1, false);
+  drawText("ETAGE", PX, 46, "#3f2f1c", 1, false);
 
-  // onglets niveau (niv. II caché tant qu'aucune salle de l'étage n'est découverte)
+  // onglets niveau
   hitTabs = [];
   let slot = 0;
   for (let lvl = 0; lvl < 2; lvl++) {
     if (!levelKnown(lvl)) continue;
-    const bx = PX + slot * 96, by = 52, bw = 90, bh = 20;
+    const bx = PX + slot * 94, by = 58, bw = 90, bh = 22;
     const sel = floor === lvl;
     const hov = mouse.x >= bx && mouse.x < bx + bw && mouse.y >= by && mouse.y < by + bh;
     ctx.fillStyle = "#1c140b";
     ctx.fillRect(bx, by, bw, bh);
-    ctx.fillStyle = sel ? "#b8915a" : (hov ? "#e6c48e" : "#d1ab76");
+    ctx.fillStyle = sel ? "#ecd0a0" : (hov ? "#d1ab76" : "#bf9a63");
     ctx.fillRect(bx + 1, by + 1, bw - 2, bh - 2);
     if (sel) {
-      ctx.fillStyle = "#8f7045";
+      ctx.fillStyle = "#c6a462";
       ctx.fillRect(bx + 1, by + 1, bw - 2, 2);
-      ctx.fillRect(bx + 1, by + 1, 2, bh - 2);
-      ctx.fillStyle = "#f0d3a7";
+      ctx.fillStyle = "#a37f4e";
       ctx.fillRect(bx + 1, by + bh - 3, bw - 2, 2);
-      ctx.fillRect(bx + bw - 3, by + 1, 2, bh - 2);
     } else {
-      ctx.fillStyle = "#f0d3a7";
+      ctx.fillStyle = "#e6c48e";
       ctx.fillRect(bx + 1, by + 1, bw - 2, 2);
       ctx.fillRect(bx + 1, by + 1, 2, bh - 2);
       ctx.fillStyle = "#8f7045";
       ctx.fillRect(bx + 1, by + bh - 3, bw - 2, 2);
       ctx.fillRect(bx + bw - 3, by + 1, 2, bh - 2);
     }
-    drawTextCentered(lvl === 0 ? "NIV. I" : "NIV. II", bx + bw / 2, by + 7,
-                     sel ? "#2d2413" : "#5c4026", 1, false);
+    drawTextCentered(lvl === 0 ? "NIV. I" : "NIV. II", bx + bw / 2, by + 8,
+                     sel ? "#2d2413" : "#4a3622", 1, false);
     hitTabs.push({ x: bx, y: by, w: bw, h: bh, floor: lvl });
     slot++;
   }
 
   // section puits
-  drawText("PUITS", PX, 86, "#5c4026", 1, false);
+  drawText("PUITS", PX, 92, "#3f2f1c", 1, false);
   ctx.fillStyle = "#8f7045";
-  ctx.fillRect(PX, 98, PW - 4, 1);
+  ctx.fillRect(PX, 103, PW - 4, 1);
 
   hitWells = [];
   const wells = WELLS.filter(w => w.level === floor).sort((a, b) => a.x - b.x || a.z - b.z);
   if (!wells.length) {
-    drawTextCentered("AUCUN PUITS", PX + (PW - 4) / 2, 112, "#7a5a34", 1, false);
-    drawTextCentered("DECOUVERT", PX + (PW - 4) / 2, 124, "#7a5a34", 1, false);
+    drawTextCentered("AUCUN PUITS", PX + (PW - 4) / 2, 116, "#7a5a34", 1, false);
+    drawTextCentered("DECOUVERT", PX + (PW - 4) / 2, 128, "#7a5a34", 1, false);
   } else {
     wells.forEach((w, i) => {
-      const bx = PX, by = 106 + i * 26, bw = PW - 4, bh = 22;
+      const bx = PX, by = 110 + i * 26, bw = PW - 4, bh = 22;
       const hov = mouse.x >= bx && mouse.x < bx + bw && mouse.y >= by && mouse.y < by + bh;
-      // emplacement creusé (slot Minecraft inversé)
-      ctx.fillStyle = hov ? "#c9a56e" : "#bf9a63";
+      ctx.fillStyle = "#1c140b";
       ctx.fillRect(bx, by, bw, bh);
       ctx.fillStyle = "#8f7045";
-      ctx.fillRect(bx, by, bw, 2);
-      ctx.fillRect(bx, by, 2, bh);
+      ctx.fillRect(bx + 1, by + 1, bw - 2, 2);
+      ctx.fillRect(bx + 1, by + 1, 2, bh - 2);
       ctx.fillStyle = "#f0d3a7";
-      ctx.fillRect(bx, by + bh - 2, bw, 2);
-      ctx.fillRect(bx + bw - 2, by, 2, bh);
-      if (IMG.puits) ctx.drawImage(IMG.puits, bx + 4, by + 3, 16, 16);
-      drawText(roomName(w.typeKey), bx + 26, by + 8, hov ? "#f5ebd2" : "#2d2413", 1, false);
+      ctx.fillRect(bx + 1, by + bh - 3, bw - 2, 2);
+      ctx.fillRect(bx + bw - 3, by + 1, 2, bh - 2);
+      ctx.fillStyle = hov ? "#e6c48e" : "#c9a56e";
+      ctx.fillRect(bx + 3, by + 3, bw - 6, bh - 6);
+      if (IMG.puits) ctx.drawImage(IMG.puits, bx + 6, by + 4, 16, 16);
+      drawText(roomName(w.typeKey), bx + 28, by + 8, hov ? "#2d2413" : "#3f2f1c", 1, false);
+      const coord = w.x + "," + w.z;
+      drawText(coord, bx + bw - 8 - textWidth(coord), by + 8, "#7a5a34", 1, false);
       hitWells.push({ x: bx, y: by, w: bw, h: bh, well: w });
     });
   }
 
-  // aide discrète en bas du panneau
-  drawText("MOLETTE : ZOOM", PX, 340, "#7a5a34", 1, false);
-  drawText("GLISSER : DEPLACER", PX, 352, "#7a5a34", 1, false);
-  drawText("CLIC PUITS : VOYAGER", PX, 364, "#7a5a34", 1, false);
+  // légende
+  drawText("LEGENDE", PX, 158, "#3f2f1c", 1, false);
+  ctx.fillStyle = "#8f7045";
+  ctx.fillRect(PX, 169, PW - 4, 1);
+  const legend = [
+    ["#d9b77c", "SALLE"],
+    ["#8a6238", "COULOIR"],
+    ["#2f7fa8", "PUITS"],
+    ["#241f17", "INEXPLORE"],
+  ];
+  legend.forEach((row, i) => {
+    const ly = 178 + i * 16;
+    ctx.fillStyle = "#3f2f1c";
+    ctx.fillRect(PX, ly, 12, 12);
+    ctx.fillStyle = row[0];
+    ctx.fillRect(PX + 2, ly + 2, 8, 8);
+    drawText(row[1], PX + 18, ly + 3, "#3f2f1c", 1, false);
+  });
+
+  // encart position
+  const bx = PX, by = 336, bw = PW - 4, bh = 46;
+  ctx.fillStyle = "#1c140b";
+  ctx.fillRect(bx, by, bw, bh);
+  ctx.fillStyle = "#8f7045";
+  ctx.fillRect(bx + 1, by + 1, bw - 2, 2);
+  ctx.fillRect(bx + 1, by + 1, 2, bh - 2);
+  ctx.fillStyle = "#f0d3a7";
+  ctx.fillRect(bx + 1, by + bh - 3, bw - 2, 2);
+  ctx.fillRect(bx + bw - 3, by + 1, 2, bh - 2);
+  ctx.fillStyle = "#c9a56e";
+  ctx.fillRect(bx + 3, by + 3, bw - 6, bh - 6);
+  drawText("POSITION", bx + 9, by + 8, "#7a5a34", 1, false);
+  drawText("X " + player.x + "  Z " + player.z, bx + 9, by + 20, "#2d2413", 1, false);
+  drawText(floor === 0 ? "NIVEAU I" : "NIVEAU II", bx + 9, by + 31, "#2d2413", 1, false);
 }
 
-// ---------- infobulle Minecraft ----------
+// ---------- infobulle ----------
 function drawTooltip() {
   let title = null, sub = null;
   if (hoverWell) {
@@ -960,8 +1063,7 @@ function drawTooltip() {
     sub = "CLIC : VOYAGER";
   } else if (hoverRoom) {
     title = roomName(hoverRoom.typeKey);
-    const r = hoverRoom;
-    sub = r.w + "X" + r.d + " CASES";
+    sub = hoverRoom.w + "X" + hoverRoom.d + " CASES";
   }
   if (!title) return;
   const tw = Math.max(textWidth(title), sub ? textWidth(sub) : 0);
@@ -988,62 +1090,78 @@ function render() {
   if (pending > 0) return;
   ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, W, H);
+  if (!panelPattern) panelPattern = makePanelPattern();
 
-  // fond de fenêtre (parchemin biseauté)
-  ctx.fillStyle = "#1c140b";
+  // cadre de fenêtre biseauté
+  ctx.fillStyle = "#140f08";
   ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = "#f0d3a7";
-  ctx.fillRect(2, 2, W - 4, H - 4);
-  ctx.fillStyle = "#e6c48e";
-  ctx.fillRect(4, 4, W - 8, H - 8);
+  ctx.fillRect(2, 2, W - 4, 2);
+  ctx.fillRect(2, 2, 2, H - 4);
   ctx.fillStyle = "#a37f4e";
   ctx.fillRect(2, H - 6, W - 4, 4);
   ctx.fillRect(W - 6, 2, 4, H - 4);
 
-  // viewport de carte : slot creusé
+  drawPanel();
+  // le panneau recouvre le haut : on redessine l'en-tête par-dessus le fond
+  ctx.fillStyle = "#362a1a";
+  ctx.fillRect(4, 4, W - 8, 32);
+  ctx.fillStyle = "#6d5733";
+  ctx.fillRect(4, 4, W - 8, 2);
+  ctx.fillStyle = "#1f180e";
+  ctx.fillRect(4, 34, W - 8, 2);
+  drawTextCentered("CARTE DU DONJON", W / 2, 11, "#f0d3a7", 2, true);
+  // bouton fermer
   ctx.fillStyle = "#1c140b";
-  ctx.fillRect(VX - 2, VY - 2, VW + 4, VH + 4);
-  ctx.fillStyle = "#8f7045";
-  ctx.fillRect(VX - 1, VY - 1, VW + 2, 2);
-  ctx.fillRect(VX - 1, VY - 1, 2, VH + 2);
-  ctx.fillStyle = "#f0d3a7";
-  ctx.fillRect(VX - 1, VY + VH - 1, VW + 2, 2);
-  ctx.fillRect(VX + VW - 1, VY - 1, 2, VH + 2);
-  ctx.fillStyle = "#2a231a";
-  ctx.fillRect(VX, VY, VW, VH);
-
-  // brume en motif pixel
-  if (!fogTile) fogTile = makeFogTile();
-  for (let fy = VY; fy < VY + VH; fy += 64) {
-    for (let fx = VX; fx < VX + VW; fx += 64) {
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(VX, VY, VW, VH);
-      ctx.clip();
-      ctx.drawImage(fogTile, fx, fy);
-      ctx.restore();
-    }
+  ctx.fillRect(W - 30, 9, 20, 20);
+  ctx.fillStyle = "#b33527";
+  ctx.fillRect(W - 29, 10, 18, 18);
+  ctx.fillStyle = "#d55a4b";
+  ctx.fillRect(W - 29, 10, 18, 2);
+  ctx.fillRect(W - 29, 10, 2, 18);
+  ctx.fillStyle = "#7a2018";
+  ctx.fillRect(W - 29, 26, 18, 2);
+  ctx.fillRect(W - 13, 10, 2, 18);
+  ctx.fillStyle = "#f5ebd2";
+  for (let i = 0; i < 9; i++) {
+    ctx.fillRect(W - 23 + i, 15 + i, 2, 2);
+    ctx.fillRect(W - 15 - i, 15 + i, 2, 2);
   }
 
-  // contenu de la carte, découpé au viewport
-  hoverRoom = null;
-  hoverWell = null;
-  hitRooms = [];
+  // viewport de carte : slot creusé
+  ctx.fillStyle = "#1c140b";
+  ctx.fillRect(VX - 3, VY - 3, VW + 6, VH + 6);
+  ctx.fillStyle = "#8f7045";
+  ctx.fillRect(VX - 2, VY - 2, VW + 4, 2);
+  ctx.fillRect(VX - 2, VY - 2, 2, VH + 4);
+  ctx.fillStyle = "#f0d3a7";
+  ctx.fillRect(VX - 2, VY + VH - 2, VW + 4, 2);
+  ctx.fillRect(VX + VW - 2, VY - 2, 2, VH + 4);
+  ctx.fillStyle = "#241f17";
+  ctx.fillRect(VX, VY, VW, VH);
+
+  if (!fogTile) fogTile = makeFogTile();
   ctx.save();
   ctx.beginPath();
   ctx.rect(VX, VY, VW, VH);
   ctx.clip();
+  for (let fy = VY; fy < VY + VH; fy += 48) {
+    for (let fx = VX; fx < VX + VW; fx += 48) ctx.drawImage(fogTile, fx, fy);
+  }
   const mapLay = layout();
   drawFloor(mapLay, roomsOnFloor(floor));
+  // ombre interne du cadre
+  ctx.fillStyle = "rgba(12,9,5,0.55)";
+  ctx.fillRect(VX, VY, VW, 2);
+  ctx.fillRect(VX, VY, 2, VH);
   ctx.restore();
 
   // survol d'un puits sur la carte
+  hoverWell = null;
   if (hoverRoom && isWell(hoverRoom)) {
     const w = WELLS.find(w => w.level === hoverRoom.level && w.x === hoverRoom.x && w.z === hoverRoom.z);
     if (w) hoverWell = w;
   }
-
-  drawPanel();
 
   // curseur contextuel
   let point = false;
