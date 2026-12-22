@@ -273,7 +273,7 @@ final class UpperFloorPhase {
         return new ChapelCryptTemplate(builder.exit(forward, side).build(), pathLocals, forward, side);
     }
 
-    private static void placeChapelAndCrypt(DungeonLabelState labelState, Map<Point, Set<Point>> adj,
+    private static Set<Point> placeChapelAndCrypt(DungeonLabelState labelState, Map<Point, Set<Point>> adj,
                                              Map<Point, RoomType> topLabels, Map<Point, Set<Point>> ct,
                                              Point cs, Set<Point> globalOccupied, Random rng) {
         for (Point k : ct.keySet()) {
@@ -319,10 +319,11 @@ final class UpperFloorPhase {
                     RoomType label = step == CHAPEL_TURN_AT - 1 ? RoomType.I2 : RoomType.pickC(rng);
                     putGenericWorking(labelState, topLabels, pathPoint, Theme.P12, label);
                 }
-                return;
+                return new HashSet<>(placement.occupiedCells());
             }
             DungeonFailureLog.compositeReject("CHAPEL_CRYPT", "NO_TURN_VARIANT", k, "all turnDir variants");
         }
+        return Set.of();
     }
 
     private static void rebuildFinalLabels(Map<Point, RoomType> topLabels, Map<Point, Set<Point>> adj, Random rng) {
@@ -395,7 +396,8 @@ final class UpperFloorPhase {
         if (allTrees.size() < 5) { DungeonGenerator.fail("P4:trees<5"); return false; }
         List<Integer> idxs = new ArrayList<>(Arrays.asList(0, 1, 2, 3, 4)); Collections.shuffle(idxs, rng);
         int gIdx = idxs.get(0), cIdx = idxs.get(1); Set<Point> goblinCells = new HashSet<>();
-        placeChapelAndCrypt(labelState, adj, topLabels, allTrees.get(cIdx), allStarts.get(cIdx), globalOccupied, rng);
+        Set<Point> chapelCells = placeChapelAndCrypt(labelState, adj, topLabels,
+                allTrees.get(cIdx), allStarts.get(cIdx), globalOccupied, rng);
         if (!placeGoblinVillage(labelState, adj, topLabels, allTrees.get(gIdx), globalOccupied, goblinCells, rng)) { DungeonGenerator.fail("P4:goblinVillage"); return false; }
         DungeonLabels.reclassifyGeneric(topLabels, adj, rng);
         java.util.function.Predicate<Point> isHubExit = kp -> (kp.x() == hx-1 && kp.y() == hz) || (kp.x() == hx+2 && kp.y() == hz) || (kp.x() == hx+1 && kp.y() == hz-1) || (kp.x() == hx && kp.y() == hz+2) || (kp.x() == hx+1 && kp.y() == hz+2);
@@ -412,7 +414,8 @@ final class UpperFloorPhase {
         for (int attempt = 0; attempt < 80 && mjPlacedKeys.size() < mjT; attempt++) {
             List<Object[]> cands = new ArrayList<>();
             for (Point k : topLabels.keySet()) {
-                if (mjPlacedKeys.contains(k) || goblinCells.contains(k) || isHubExit.test(k)) continue;
+                if (mjPlacedKeys.contains(k) || goblinCells.contains(k)
+                        || chapelCells.contains(k) || isHubExit.test(k)) continue;
                 RoomType v = topLabels.get(k);
                 if (v == null || !(v == RoomType.CUL || v.isCaveCorridor())) continue;
                 if (!DungeonConstraints.isFarFromAll(adj, k, mjPlacedKeys, DungeonGenerator.MONSTER_MIN_DIST)) continue;
@@ -441,7 +444,8 @@ final class UpperFloorPhase {
         // Marchand noir (skin grotte) et salle loot sur des culs-de-sac libres.
         List<Point> freeCuls = new ArrayList<>();
         for (var e : topLabels.entrySet()) {
-            if (e.getValue() == RoomType.CUL && !goblinCells.contains(e.getKey()) && !isHubExit.test(e.getKey())) {
+            if (e.getValue() == RoomType.CUL && !goblinCells.contains(e.getKey())
+                    && !chapelCells.contains(e.getKey()) && !isHubExit.test(e.getKey())) {
                 freeCuls.add(e.getKey());
             }
         }
@@ -454,7 +458,8 @@ final class UpperFloorPhase {
         Point wellKey = null;
         for (var e : topLabels.entrySet()) {
             RoomType v = e.getValue(); Point k = e.getKey();
-            if (v != null && v.isCaveCorridor() && !goblinCells.contains(k) && !isHubExit.test(k)) {
+            if (v != null && v.isCaveCorridor() && !goblinCells.contains(k)
+                    && !chapelCells.contains(k) && !isHubExit.test(k)) {
                 wellKey = k; break;
             }
         }

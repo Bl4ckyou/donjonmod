@@ -20,6 +20,8 @@ final class DungeonLabelState {
         if (point != null && theme != null) themes.put(point, theme);
     }
 
+    Theme themeOf(Point point) { return themes.get(point); }
+
     void setTheme(Collection<Point> points, Theme theme) {
         if (points == null) return;
         for (Point point : points) setTheme(point, theme);

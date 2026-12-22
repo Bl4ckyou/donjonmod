@@ -498,9 +498,13 @@ final class GreatZonePhase {
         Set<Point> allNodes = new HashSet<>(adj.keySet());
         List<Point> leaves = new ArrayList<>(), internals = new ArrayList<>();
         for (Point n : allNodes) {
-            if (n.equals(campExit)) continue;
-            if (adj.get(n).size() == 1 && !labelState.hasSpecial(n)) leaves.add(n);
-            else if (adj.get(n).size() >= 2 && !labelState.hasSpecial(n)) internals.add(n);
+            if (n.equals(campExit) || labelState.hasSpecial(n)) continue;
+            // Seules les cellules P3 (theme DJ) recoivent les labels/speciaux donjon :
+            // le chemin caverne Bib2 -> Hub (theme P12) et les empreintes multi-cellules
+            // ne doivent pas etre ecrases par un monstre/loot DJ.
+            if (labelState.themeOf(n) != Theme.DJ) continue;
+            if (adj.get(n).size() == 1) leaves.add(n);
+            else if (adj.get(n).size() >= 2) internals.add(n);
         }
 
         List<Point> cjList = new ArrayList<>(), ij2List = new ArrayList<>(), ij3List = new ArrayList<>(), ij4List = new ArrayList<>();
