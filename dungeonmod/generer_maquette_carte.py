@@ -435,11 +435,11 @@ MC_JAR = os.environ.get("MC_CLIENT_JAR") or os.path.expanduser(
 MC_ICON_FILES = {
     "depart": "item/compass_00.png",
     "taverne": "item/honey_bottle.png",
-    "puits": "item/cauldron.png",
+    "puits": "item/water_bucket.png",
     "camp_central": "item/campfire.png",
     "garde_manger": "item/apple.png",
     "marche_noir": "item/ender_pearl.png",
-    "fontaine": "item/water_bucket.png",
+    "fontaine": "item/cauldron.png",
     "arbre": "block/oak_sapling.png",
     "monstre": "item/iron_sword.png",
     "miniboss": "item/netherite_sword.png",
@@ -546,17 +546,17 @@ ROOMS = [
     {"x": 8, "z": 6, "w": 2, "d": 2, "level": 1, "typeKey": "Temple"},
 ]
 ROOM_NAMES = {
-    "D": "DEPART", "C1": "COULOIR", "T1": "TAVERNE", "puit": "PUITS",
-    "PuitDJ": "PUITS DU DONJON", "PuitG": "PUITS GOBELIN",
+    "D": "DEPART", "T1": "TAVERNE", "puit": "PUITS",
+    "PuitDJ": "PUITS", "PuitG": "PUITS",
     "CC1": "CAMP CENTRAL", "GardeManger": "GARDE-MANGER",
     "Fontaine": "FONTAINE", "Statue": "STATUE",
-    "MarchandNoir": "MARCHE NOIR", "Arbre": "ARBRE",
-    "M1": "MONSTRE", "M5": "MINIBOSS GOBELIN", "Fin1": "SALLE FINALE",
-    "Loot1": "COFFRE", "TresorG": "TRESOR", "PrisonC1": "PRISON CENTRALE",
+    "MarchandNoir": "MARCHE NOIR", "Arbre": "ARBRE ANCIEN",
+    "M1": "REPAIRE DE MONSTRES", "M5": "ANTRE DU CHEF", "Fin1": "SANCTUAIRE FINAL",
+    "Loot1": "COFFRE DE BUTIN", "TresorG": "TRESOR GOBELIN", "PrisonC1": "PRISON CENTRALE",
     "Ca1": "CAMPEMENT", "Int1": "INTENDANT", "Chapelle1": "CHAPELLE",
     "Crypte1": "CRYPTE", "Temple": "TEMPLE", "Bib1": "BIBLIOTHEQUE",
     "Jardin": "JARDIN", "Centrale": "CENTRALE", "MG1": "MAISON GOBELINE",
-    "ArmG": "ARMURERIE", "Ogre": "CYCLOPE", "Orc": "ORC",
+    "ArmG": "ARMURERIE GOBELINE", "Ogre": "REPAIRE DU CYCLOPE", "Orc": "REPAIRE ORC",
 }
 
 WELLS = [

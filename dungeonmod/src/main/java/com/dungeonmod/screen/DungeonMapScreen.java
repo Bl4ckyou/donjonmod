@@ -148,23 +148,57 @@ public class DungeonMapScreen extends Screen {
         return rt == RoomType.WELL || rt == RoomType.WELL_DJ || rt == RoomType.GOBLIN_WELL;
     }
 
+    /**
+     * Nom affiché sur la carte. Les couloirs, virages, intersections et
+     * cul-de-sacs génériques n'ont pas de nom (null). Les salles spéciales
+     * portent un nom lisible dédié à la carte.
+     */
     private static String roomName(String typeKey) {
-        if (typeKey == null) return "";
-        switch (typeKey) {
-            case "T1": return "Taverne";
-            case "Ca1": return "Campement";
-            case "CC1": return "Camp central";
-            case "Int1": return "Intendant";
-            case "PrisonC1": return "Prison centrale";
-            case "Chapelle1": return "Chapelle";
-            case "Crypte1": return "Crypte";
-            case "Fin1": return "Salle Fin";
-            case "TroneG1": return "Trône gobelin";
-            case "Bib1": return "Bibliothèque";
-            default: break;
-        }
         RoomType rt = RoomType.byId(typeKey);
-        return rt != null ? DungeonVisualizer.nameOf(rt) : typeKey;
+        if (rt == null || rt.isGeneric()) return null;
+        return mapName(rt);
+    }
+
+    private static String mapName(RoomType rt) {
+        if (rt == null || rt.isGeneric()) return null;
+        if (isWell(rt)) return "Puits";
+        if (rt == RoomType.START) return "Départ";
+        if (rt.isTavern()) return "Taverne";
+        if (rt.isCamp()) return "Campement";
+        if (rt.isCampCentral()) return "Camp central";
+        if (rt.isIntendant()) return "Intendant";
+        if (rt.isPrisonCentral()) return "Prison centrale";
+        if (rt == RoomType.PRISON) return "Geôle";
+        if (rt == RoomType.CHAPEL_1 || rt == RoomType.CHAPEL_2) return "Chapelle";
+        if (rt == RoomType.CRYPT_1 || rt == RoomType.CRYPT_2) return "Crypte";
+        if (rt == RoomType.BIB_1 || rt == RoomType.BIB_2) return "Bibliothèque";
+        if (rt == RoomType.FIN_1 || rt == RoomType.FIN_2) return "Sanctuaire final";
+        if (rt == RoomType.GOBLIN_THRONE_1 || rt == RoomType.GOBLIN_THRONE_2) return "Trône gobelin";
+        if (rt == RoomType.MONSTER_5) return "Antre du chef";
+        if (rt.isDjLoot()) return "Butin des profondeurs";
+        if (rt == RoomType.MONSTER_DJ_1 || rt == RoomType.MONSTER_DJ_2 || rt == RoomType.MONSTER_DJ_3
+                || rt == RoomType.MONSTER_DJ_4 || rt == RoomType.MONSTER_DJ_5) return "Créature des profondeurs";
+        if (rt.isMonster()) return "Repaire de monstres";
+        if (rt == RoomType.LOOT_1) return "Coffre de butin";
+        if (rt == RoomType.GOBLIN_TREASURE) return "Trésor gobelin";
+        if (rt == RoomType.GOBLIN_MARCH) return "Marchand gobelin";
+        if (rt == RoomType.GOBLIN_ARMORY) return "Armurerie gobeline";
+        if (rt.isGoblinHouse()) return "Maison gobeline";
+        if (rt == RoomType.GOBLIN_DOOR) return "Porte gobeline";
+        if (rt == RoomType.DOOR_DONJON) return "Porte du donjon";
+        if (rt == RoomType.DOOR_1 || rt == RoomType.DOOR_2 || rt == RoomType.DOOR_3) return "Porte";
+        if (rt == RoomType.SHOP) return "Boutique";
+        if (rt == RoomType.GARDE_MANGER) return "Garde-manger";
+        if (rt == RoomType.FOUNTAIN) return "Fontaine";
+        if (rt == RoomType.STATUE) return "Statue";
+        if (rt == RoomType.TREE) return "Arbre ancien";
+        if (rt == RoomType.GARDEN) return "Jardin";
+        if (rt == RoomType.CENTRALE) return "Centrale";
+        if (rt == RoomType.BLACK_MARKET) return "Marché noir";
+        if (rt == RoomType.TEMPLE) return "Temple";
+        if (rt == RoomType.OGRE) return "Repaire du Cyclope";
+        if (rt == RoomType.ORC) return "Repaire orc";
+        return null;
     }
 
     private FloorStyle floorStyle(RoomType rt) {
@@ -192,9 +226,9 @@ public class DungeonMapScreen extends Screen {
     /** Item vanilla affiché pour une salle spéciale (null = couloir / pas d'icône). */
     private static Item iconItem(RoomType rt) {
         if (rt == null || rt.isGeneric()) return null;
-        if (isWell(rt)) return Items.CAULDRON;
+        if (isWell(rt)) return Items.WATER_BUCKET;
         if (rt == RoomType.GARDE_MANGER) return Items.APPLE;
-        if (rt == RoomType.FOUNTAIN) return Items.WATER_BUCKET;
+        if (rt == RoomType.FOUNTAIN) return Items.CAULDRON;
         if (rt == RoomType.STATUE) return Items.ARMOR_STAND;
         if (rt == RoomType.START) return Items.COMPASS;
         if (rt == RoomType.TEMPLE) return Items.BELL;
@@ -333,11 +367,14 @@ public class DungeonMapScreen extends Screen {
 
         if (hoverWellOnMap != null) {
             String name = roomName(hoverWellOnMap.typeKey());
+            if (name == null) name = "Puits";
             context.drawTooltip(this.textRenderer,
                     Text.literal("§6" + name + " §7— clic pour voyager"), mouseX, mouseY);
         } else if (hoverRoom != null) {
             String name = roomName(hoverRoom.typeKey());
-            context.drawTooltip(this.textRenderer, Text.literal("§e" + name), mouseX, mouseY);
+            if (name != null) {
+                context.drawTooltip(this.textRenderer, Text.literal("§e" + name), mouseX, mouseY);
+            }
         }
     }
 
@@ -422,12 +459,14 @@ public class DungeonMapScreen extends Screen {
                 int bx = px, by = y + WELL_Y + i * WELL_STEP, bw = PW - 4;
                 boolean hov = inside(mouseX, mouseY, bx, by, bw, WELL_H);
                 drawInsetSlot(context, bx, by, bw, WELL_H, hov ? C_BODY : C_SLOT_FILL);
-                drawItemIcon(context, stackCache.computeIfAbsent(Items.CAULDRON, ItemStack::new),
+                drawItemIcon(context, stackCache.computeIfAbsent(Items.WATER_BUCKET, ItemStack::new),
                     bx + 12, by + 9, 1.0f);
                 String coord = well.x() + "," + well.z();
                 int coordW = this.textRenderer.getWidth(coord);
                 int labelMax = bw - 24 - coordW - 8;
-                String label = this.textRenderer.trimToWidth(roomName(well.typeKey()), Math.max(20, labelMax));
+                String safeName = roomName(well.typeKey());
+                if (safeName == null) safeName = "Puits";
+                String label = this.textRenderer.trimToWidth(safeName, Math.max(20, labelMax));
                 context.drawText(this.textRenderer, label, bx + 23, by + 5,
                         hov ? C_RIBBON : C_INK, false);
                 context.drawText(this.textRenderer, coord, bx + bw - 4 - coordW, by + 5, C_MUTED, false);
@@ -729,7 +768,8 @@ public class DungeonMapScreen extends Screen {
             ms.push();
             context.fill(Math.round(pcx - ar / 2.0f + 1), Math.round(pcy - ar / 2.0f + 2),
                     Math.round(pcx + ar / 2.0f + 1), Math.round(pcy + ar / 2.0f + 2), 0x44000000);
-            ms.translate(pcx, pcy, 0.0);
+            // z eleve : la fleche passe au-dessus des items rendus par drawItem
+            ms.translate(pcx, pcy, 300.0);
             ms.multiply(new org.joml.Quaternionf().rotationZ(angle));
             ms.scale(arrowScale, arrowScale, 1.0f);
             context.drawTexture(RenderLayer::getGuiTextured, ARROW_DYN, -8, -8,
