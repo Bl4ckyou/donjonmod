@@ -72,7 +72,9 @@ public final class DungeonMapService {
             int rz = Math.floorDiv(room.worldZ - originZ, cell());
             if (px >= rx - REVEAL_RADIUS && px < rx + w + REVEAL_RADIUS
                     && pz >= rz - REVEAL_RADIUS && pz < rz + d + REVEAL_RADIUS) {
-                state.mapDiscovered.add(roomKey(room.level, rx, rz));
+                // Découverte étage par étage : une salle à plusieurs niveaux ne
+                // révèle pas l'étage supérieur tant qu'on n'y est pas allé.
+                state.mapDiscovered.add(roomKey(level, rx, rz));
             }
         }
     }
@@ -117,18 +119,21 @@ public final class DungeonMapService {
             int h = rt != null ? rt.size.y() : 1;
             int rx = Math.floorDiv(room.worldX - originX, cell());
             int rz = Math.floorDiv(room.worldZ - originZ, cell());
-            boolean discovered = state.mapDiscovered.contains(roomKey(room.level, rx, rz));
+            int baseLevel = Math.max(0, Math.min(MAX_LEVEL, room.level));
             for (int lvl = room.level; lvl <= Math.min(MAX_LEVEL, room.level + h - 1); lvl++) {
                 if (lvl < 0) continue;
-                rooms.add(new DungeonMapPayload.Room(rx, rz, w, d, lvl, room.typeKey, discovered));
+                boolean discovered = state.mapDiscovered.contains(roomKey(lvl, rx, rz));
+                if (!discovered) continue; // le client ne reçoit jamais les salles inconnues
+                rooms.add(new DungeonMapPayload.Room(rx, rz, w, d, lvl, room.typeKey, true));
                 minX = Math.min(minX, rx);
                 minZ = Math.min(minZ, rz);
                 maxX = Math.max(maxX, rx + w - 1);
                 maxZ = Math.max(maxZ, rz + d - 1);
             }
-            if (WELL_TYPES.contains(room.typeKey)) {
+            if (WELL_TYPES.contains(room.typeKey)
+                    && state.mapDiscovered.contains(roomKey(baseLevel, rx, rz))) {
                 wells.add(new DungeonMapPayload.Well(wellId++, rx, rz, w, d,
-                    Math.max(0, Math.min(MAX_LEVEL, room.level)), room.typeKey, discovered));
+                    baseLevel, room.typeKey, true));
             }
         }
         if (rooms.isEmpty()) {
@@ -156,7 +161,8 @@ public final class DungeonMapService {
             if (id == wellId) {
                 int rx = Math.floorDiv(room.worldX - originX, cell());
                 int rz = Math.floorDiv(room.worldZ - originZ, cell());
-                if (!state.mapDiscovered.contains(roomKey(room.level, rx, rz))) {
+                int wellLevel = Math.max(0, Math.min(MAX_LEVEL, room.level));
+                if (!state.mapDiscovered.contains(roomKey(wellLevel, rx, rz))) {
                     player.sendMessage(Text.literal("§cCe puits n'a pas encore été découvert."), true);
                     return false;
                 }

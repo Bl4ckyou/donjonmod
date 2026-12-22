@@ -54,37 +54,55 @@ def noise_pixels(draw, box, colors, seed=0):
 
 def make_background():
     w, h = 360, 220
-    img = Image.new("RGBA", (w, h), OUTLINE)
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    # cadre bois
-    d.rectangle((3, 3, w - 4, h - 4), fill=WOOD_DARK, outline=WOOD_MID)
-    d.rectangle((6, 6, w - 7, h - 7), fill=PARCH, outline=WOOD_LIGHT)
-    # bandeau titre en bois
-    d.rectangle((7, 7, w - 8, 22), fill=WOOD_DARK)
-    d.line((7, 22, w - 8, 22), fill=OUTLINE)
-    d.line((8, 21, w - 9, 21), fill=WOOD_MID)
-    d.line((8, 8, w - 9, 8), fill=WOOD_MID)
-    # petits clous aux coins
-    for x, y in [(8, 8), (w - 9, 8), (8, h - 9), (w - 9, h - 9)]:
-        d.point((x, y), fill=PARCH_DARK)
-    # zone carte (coordonnées reprises par DungeonMapScreen)
+    # grande feuille de parchemin aux bords brûlés / usés
+    d.rectangle((1, 1, w - 2, h - 2), fill=OUTLINE)
+    d.rectangle((3, 3, w - 4, h - 4), fill=WOOD_DARK)
+    d.rectangle((5, 5, w - 6, h - 6), fill=PARCH_DARK)
+    d.rectangle((7, 7, w - 8, h - 8), fill=PARCH)
+    noise_pixels(d, (8, 8, w - 8, h - 8), [PARCH_LIGHT, PARCH_DARK], seed=11)
+    # coins de parchemin écornés (pixels enlevés)
+    for cx, cy in [(2, 2), (w - 3, 2), (2, h - 3), (w - 3, h - 3)]:
+        d.rectangle((cx - 1, cy - 1, cx + 1, cy + 1), fill=OUTLINE)
+    # petits éclats d'usure sur les bords
+    for i in range(18):
+        x = 8 + (i * 53) % (w - 16)
+        d.point((x, 6), fill=OUTLINE)
+        d.point((w - 1 - x, h - 7), fill=OUTLINE)
+    # ruban de titre en cuir, bords en fanion
+    rx0, rx1 = 112, 248
+    d.rectangle((rx0, 6, rx1, 21), fill=OUTLINE)
+    d.rectangle((rx0 + 1, 7, rx1 - 1, 20), fill=WOOD_DARK)
+    d.line((rx0 + 2, 8, rx1 - 2, 8), fill=WOOD_LIGHT)
+    d.line((rx0 + 2, 19, rx1 - 2, 19), fill=OUTLINE)
+    for dx in range(1, 7):
+        d.point((rx0 - 5 + dx, 6 + dx), fill=WOOD_DARK)
+        d.point((rx1 + 5 - dx, 6 + dx), fill=WOOD_DARK)
+        d.point((rx0 - 5 + dx, 21 - dx), fill=WOOD_DARK)
+        d.point((rx1 + 5 - dx, 21 - dx), fill=WOOD_DARK)
+    # zone carte (mêmes coordonnées que DungeonMapScreen)
     mx0, my0, mx1, my1 = 13, 28, 239, 205
-    d.rectangle((mx0 - 2, my0 - 2, mx1 + 2, my1 + 2), fill=WOOD_MID, outline=OUTLINE)
-    d.rectangle((mx0, my0, mx1, my1), fill=PARCH)
-    noise_pixels(d, (mx0 + 1, my0 + 1, mx1, my1), [PARCH_LIGHT, PARCH_DARK], seed=11)
-    # coins/accents carte
+    d.rectangle((mx0 - 2, my0 - 2, mx1 + 2, my1 + 2), fill=OUTLINE)
+    d.rectangle((mx0 - 1, my0 - 1, mx1 + 1, my1 + 1), fill=WOOD_MID)
+    d.rectangle((mx0, my0, mx1, my1), fill=PARCH_LIGHT)
+    noise_pixels(d, (mx0 + 1, my0 + 1, mx1, my1), [PARCH, PARCH_DARK], seed=11)
     for cx, cy in [(mx0 + 2, my0 + 2), (mx1 - 2, my0 + 2), (mx0 + 2, my1 - 2), (mx1 - 2, my1 - 2)]:
         d.point((cx, cy), fill=RED_DARK)
-    # panneau latéral
+    # panneau latéral en parchemin plus foncé
     px0, py0, px1, py1 = 247, 28, 347, 205
-    d.rectangle((px0 - 2, py0 - 2, px1 + 2, py1 + 2), fill=WOOD_MID, outline=OUTLINE)
+    d.rectangle((px0 - 2, py0 - 2, px1 + 2, py1 + 2), fill=OUTLINE)
+    d.rectangle((px0 - 1, py0 - 1, px1 + 1, py1 + 1), fill=WOOD_MID)
     d.rectangle((px0, py0, px1, py1), fill=PARCH_DARK)
     noise_pixels(d, (px0 + 1, py0 + 1, px1, py1), [PARCH, PARCH_LIGHT], seed=29)
-    # séparateurs discrets
     d.line((px0 + 4, py0 + 44, px1 - 4, py0 + 44), fill=WOOD_MID)
     d.line((px0 + 4, py0 + 46, px1 - 4, py0 + 46), fill=PARCH_LIGHT)
+    # petite rose des vents discrète dans le coin du panneau
+    cx, cy = px1 - 14, py1 - 15
+    d.line((cx - 5, cy, cx + 5, cy), fill=RED_DARK)
+    d.line((cx, cy - 5, cx, cy + 5), fill=RED_DARK)
+    d.point((cx, cy), fill=GOLD)
     save(img, os.path.join(MAP_DIR, "background.png"))
-
 
 def make_item():
     # 16x16 : parchemin roulé avec bord brûlé, sentier et puits bleu
