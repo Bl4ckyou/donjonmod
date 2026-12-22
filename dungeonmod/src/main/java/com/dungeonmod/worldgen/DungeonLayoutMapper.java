@@ -32,6 +32,11 @@ final class DungeonLayoutMapper {
             String typeKey = e.getValue() != null ? e.getValue().id : null;
             if (typeKey == null || !StructureLibrary.hasData(typeKey)) continue;
 
+            DungeonGenerator.FinWallEntry fin = finEntryAt(g, p);
+            if (fin != null) {
+                cells.add(finDoorCell(g, fin, p, typeKey, g.adj.get(p)));
+                continue;
+            }
             Integer forcedRot = g.roomRotations != null ? g.roomRotations.get(p) : null;
             int rot;
             if (forcedRot != null) {
@@ -56,6 +61,11 @@ final class DungeonLayoutMapper {
                 String typeKey = e.getValue() != null ? e.getValue().id : null;
                 if (typeKey == null || "Centrale".equals(typeKey)) continue;
 
+                DungeonGenerator.FinWallEntry fin = finEntryAt(g, p);
+                if (fin != null) {
+                    cells.add(finDoorCell(g, fin, p, typeKey, g.p4Adj.get(p)));
+                    continue;
+                }
                 Integer forcedRot = g.roomRotations != null ? g.roomRotations.get(p) : null;
                 int rot;
                 if (forcedRot != null) {
@@ -73,6 +83,40 @@ final class DungeonLayoutMapper {
             }
         }
         return cells;
+    }
+
+    private static DungeonGenerator.FinWallEntry finEntryAt(DungeonResult g, Point p) {
+        if (g.finWalls == null) return null;
+        for (DungeonGenerator.FinWallEntry w : g.finWalls) {
+            if (w.cellX == p.x() && w.cellZ == p.y() && w.level == p.level()) return w;
+        }
+        return null;
+    }
+
+    /**
+     * Cellule transformable P5 : on pose d'abord la variante FERMEE (preType,
+     * rotation calculee sans la direction du passage secret), et on memorise la
+     * variante OUVERTE (I3/I4, rotation avec le passage) pour openFinSecret.
+     */
+    private static RoomCell finDoorCell(DungeonResult g, DungeonGenerator.FinWallEntry fin,
+                                        Point p, String postTypeKey, Set<Point> neighbors) {
+        String preTypeKey = fin.preType;
+        Point hidden = p.move(DungeonGenerator.DIR_OFFSET[Math.floorMod(fin.dir, 4)]);
+        int[] preDirs = requiredDirections(p, withoutNeighbor(neighbors, hidden));
+        int preRot = findRotation(preDirs, collectPorts(preTypeKey));
+        int[] postDirs = requiredDirections(p, neighbors);
+        int postRot = findRotation(postDirs, collectPorts(postTypeKey));
+        int x = p.x(), y = p.y();
+        int corrIdx = preTypeKey.startsWith("C") ? 0 : Math.floorMod(x * 31 + y * 17, 3);
+        return new RoomCell(x - g.startX, y - g.startY, preTypeKey, preRot, corrIdx, p.level(),
+                postTypeKey, postRot);
+    }
+
+    private static Set<Point> withoutNeighbor(Set<Point> neighbors, Point excluded) {
+        Set<Point> out = new HashSet<>();
+        if (neighbors == null) return out;
+        for (Point p : neighbors) if (!p.equals(excluded)) out.add(p);
+        return out;
     }
 
     /** Direction d'entrée de chaque salle depuis son parent BFS (0=E,1=S,2=O,3=N,-1=racine). */

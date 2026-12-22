@@ -27,8 +27,9 @@ import com.dungeonmod.worldgen.DungeonGenerator.Point;
  *   4. topologie des composites : Taverne, Campement, Camp central (2 branches P3),
  *      Intendant, Prison centrale, Bib1/Bib2->Hub, Orc derrière PorteDonjon caverne,
  *      Chapelle/Crypte, village gobelin/Trône, Temple (porte caverne + virage), Arbre
- *   5. P5 : mur secret sur C1/C2/C3, composante cachée étanche, 3 mobs, 1 loot,
- *      Fin1->Fin2 adjacentes avec empreintes 2x4 et rotation cohérente
+ *   5. P5 : passage secret sur C1/C2/C3/I2/I3 (transformable en I3/I4), composante
+ *      cachée étanche = petit chemin + Fin1->Fin2 adjacentes (empreintes 2x4,
+ *      rotation cohérente), sans salle supplementaire
  *   6. garanties de zone strictes : comptes exacts P1/P2/P3/P4, thèmes par étage,
  *      aucun label donjon en P4, aucun label gobelin/P4/P5 en P1-P3
  *   7. espacement monstres/Ogre et culs-de-sac après virage, par étage
@@ -382,6 +383,15 @@ public class SeedHarness {
 
     private static boolean isP4Node(RoomType t) { return isCaveGeneric(t) || isP4Special(t); }
 
+    private static boolean isCaveBiomeNode(RoomType t) {
+        if (isCaveGeneric(t)) return true;
+        return t == RoomType.MONSTER_1 || t == RoomType.MONSTER_2 || t == RoomType.MONSTER_3
+                || t == RoomType.MONSTER_4 || t == RoomType.MONSTER_5
+                || t == RoomType.WELL || t == RoomType.PRISON || t == RoomType.LOOT_1
+                || t == RoomType.GARDE_MANGER || t == RoomType.FOUNTAIN || t == RoomType.OGRE
+                || t == RoomType.DOOR_1 || t == RoomType.DOOR_2 || t == RoomType.START;
+    }
+
     private static boolean isGoblinNode(RoomType t) {
         if (t == null) return false;
         if (t.isGeneric()) return t.theme == DungeonGenerator.Theme.GOBLIN;
@@ -517,6 +527,7 @@ public class SeedHarness {
     private static boolean isP3Special(RoomType t) {
         return t == RoomType.SHOP || t == RoomType.BIB_1 || t == RoomType.BIB_2
             || t == RoomType.CENTRALE || t == RoomType.GARDEN || t == RoomType.STATUE
+            || t == RoomType.BLACK_MARKET
             || t == RoomType.WELL_DJ || t == RoomType.LOOT_DJ_1 || t == RoomType.LOOT_DJ_2 || t == RoomType.LOOT_DJ_3
             || t == RoomType.MONSTER_DJ_1 || t == RoomType.MONSTER_DJ_2 || t == RoomType.MONSTER_DJ_3
             || t == RoomType.MONSTER_DJ_4 || t == RoomType.MONSTER_DJ_5
@@ -550,9 +561,9 @@ public class SeedHarness {
             for (Point p : new Point[]{t1, t4}) {
                 for (Point ext : externalNeighbors(a0, p, group)) {
                     RoomType et = l0.get(ext);
-                    if (!isCaveGeneric(et)) {
+                    if (!isCaveBiomeNode(et)) {
                         problems.add(tag + " : ETAGE 0 Taverne : sortie " + l0.get(p).id
-                                + " doit donner sur une caverne P12, pas " + et + " @ " + ext.key());
+                                + " doit donner sur la caverne P1/P2, pas " + et + " @ " + ext.key());
                     }
                 }
             }
@@ -753,8 +764,10 @@ public class SeedHarness {
             checkDegree(problems, tag, "ETAGE 1", "TRONE_GOBELIN_1", a1, tr1, 2);
             for (Point nb : a1.getOrDefault(tr1, Set.of())) {
                 if (nb.equals(tr2)) continue;
-                if (!isGoblinNode(l1.get(nb))) {
-                    problems.add(tag + " : ETAGE 1 TroneG1 doit etre relié au village gobelin, pas " + l1.get(nb) + " @ " + nb.key());
+                RoomType bt = l1.get(nb);
+                if (bt != RoomType.CG1 && bt != RoomType.GI2 && bt != RoomType.GI3) {
+                    problems.add(tag + " : ETAGE 1 TroneG1 doit etre precede d'un couloir/intersection gobelin (CG1/GI2/GI3), pas "
+                            + bt + " @ " + nb.key());
                 }
             }
         }
@@ -906,15 +919,15 @@ public class SeedHarness {
                                   Map<Point, List<Point>> footprints, String tag) {
         List<DungeonGenerator.FinWallEntry> walls = dr.finWalls;
         if (walls == null || walls.isEmpty()) {
-            problems.add(tag + " : P5 absente (aucun mur secret)");
+            problems.add(tag + " : P5 absente (aucun passage secret)");
             return null;
         }
         if (walls.size() != 1) {
-            problems.add(tag + " : P5 attend exactement 1 mur secret mais en a " + walls.size());
+            problems.add(tag + " : P5 attend exactement 1 passage secret mais en a " + walls.size());
         }
         DungeonGenerator.FinWallEntry w = walls.get(0);
         if (w.dir < 0 || w.dir > 3) {
-            problems.add(tag + " : P5 direction de mur invalide : " + w.dir);
+            problems.add(tag + " : P5 direction de passage invalide : " + w.dir);
             return null;
         }
         Point wall = new Point(w.cellX, w.cellZ, w.level);
@@ -922,26 +935,32 @@ public class SeedHarness {
         Map<Point, Set<Point>> adj = dr.unifiedAdj;
         Map<Point, RoomType> labels = dr.unifiedLabels;
         if (adj == null || labels == null || !adj.containsKey(wall)) {
-            problems.add(tag + " : P5 mur @ " + wall.key() + " absent du graphe");
+            problems.add(tag + " : P5 cellule support @ " + wall.key() + " absente du graphe");
             return null;
         }
         if (!adj.getOrDefault(wall, Set.of()).contains(s1) || !adj.getOrDefault(s1, Set.of()).contains(wall)) {
-            problems.add(tag + " : P5 mur @ " + wall.key() + " non relie a s1 @ " + s1.key());
+            problems.add(tag + " : P5 cellule support @ " + wall.key() + " non reliee a s1 @ " + s1.key());
         }
-        if (labels.get(wall) != RoomType.I3) {
-            problems.add(tag + " : P5 mur @ " + wall.key() + " doit etre un croisement caverne I3, mais est " + labels.get(wall));
-        }
-        List<Point> corridorNbs = new ArrayList<>();
-        for (Point nb : adj.getOrDefault(wall, Set.of())) if (!nb.equals(s1)) corridorNbs.add(nb);
-        if (corridorNbs.size() != 2) {
-            problems.add(tag + " : P5 mur @ " + wall.key() + " doit avoir 2 voisins de couloir + s1 (trouve "
-                    + corridorNbs.size() + " voisins)");
+        // Type de depart autorise : C1/C2/C3 (couloir), I2 (virage) ou I3 (intersection).
+        RoomType preType = w.preType == null ? null : RoomType.byId(w.preType);
+        if (preType != RoomType.C1 && preType != RoomType.C2 && preType != RoomType.C3
+                && preType != RoomType.I2 && preType != RoomType.I3) {
+            problems.add(tag + " : P5 type de depart invalide '" + w.preType + "' @ " + wall.key());
         } else {
-            Point a = corridorNbs.get(0), b = corridorNbs.get(1);
-            if (a.level() != wall.level() || b.level() != wall.level()
-                    || a.x() + b.x() != 2 * wall.x() || a.y() + b.y() != 2 * wall.y()) {
-                problems.add(tag + " : P5 mur @ " + wall.key() + " n'est pas sur un couloir droit (voisins "
-                        + a.key() + ", " + b.key() + ")");
+            RoomType expectedPost = preType == RoomType.I3 ? RoomType.I4 : RoomType.I3;
+            if (labels.get(wall) != expectedPost) {
+                problems.add(tag + " : P5 cellule support @ " + wall.key() + " doit devenir " + expectedPost.id
+                        + " mais est " + labels.get(wall));
+            }
+            List<Point> preNbs = new ArrayList<>();
+            for (Point nb : adj.getOrDefault(wall, Set.of())) if (!nb.equals(s1)) preNbs.add(nb);
+            DungeonGenerator.Shape preShape = DungeonGenerator.shapeOf(new HashSet<>(preNbs));
+            if (preType.shape != preShape) {
+                problems.add(tag + " : P5 pre-type " + preType.id + " @ " + wall.key()
+                        + " ne correspond pas aux voisins hors passage (" + preShape + ")");
+            }
+            if (adj.getOrDefault(wall, Set.of()).size() != preNbs.size() + 1) {
+                problems.add(tag + " : P5 cellule support @ " + wall.key() + " degre incoherent");
             }
         }
         if (s1.level() != wall.level()) {
@@ -969,34 +988,28 @@ public class SeedHarness {
                 if (comp.add(nb)) q.add(nb);
             }
         }
-        int fin1Count = 0, fin2Count = 0, lootCount = 0, mobCount = 0;
+        int fin1Count = 0, fin2Count = 0;
         Point fin1Anchor = null, fin2Anchor = null;
         for (Point p : comp) {
             RoomType t = labels.get(p);
             if (t == null) continue;
             if (t == RoomType.FIN_1) { fin1Count++; fin1Anchor = p; }
             else if (t == RoomType.FIN_2) { fin2Count++; fin2Anchor = p; }
-            else if (t == RoomType.LOOT_1) lootCount++;
-            else if (t == RoomType.MONSTER_1 || t == RoomType.MONSTER_3) mobCount++;
             else if (t.isGeneric()) {
                 if (t.theme != DungeonGenerator.Theme.P12) {
                     problems.add(tag + " : P5 label generique hors theme caverne : " + t.id + " @ " + p.key());
                 }
             } else {
-                problems.add(tag + " : P5 label special inattendu : " + t.id + " @ " + p.key());
+                problems.add(tag + " : P5 ne doit contenir que le petit chemin + Fin (label inattendu "
+                        + t.id + " @ " + p.key() + ")");
             }
         }
         if (fin1Count != 1 || fin2Count != 1) {
             problems.add(tag + " : P5 doit contenir Fin1/Fin2 exactement une fois (trouve " + fin1Count + "/" + fin2Count + ")");
         }
-        if (lootCount != 1) {
-            problems.add(tag + " : P5 doit contenir exactement 1 salle Loot1 (trouve " + lootCount + ")");
-        }
-        if (mobCount != 3) {
-            problems.add(tag + " : P5 doit contenir exactement 3 monstres M1/M3 (trouve " + mobCount + ")");
-        }
-        if (comp.size() < 20) {
-            problems.add(tag + " : P5 trop petite (" + comp.size() + " cellules)");
+        if (comp.size() < 10 || comp.size() > 32) {
+            problems.add(tag + " : P5 doit etre un petit chemin vers Fin (taille " + comp.size()
+                    + " cellules, attendu 10..32)");
         }
         if (fin1Anchor != null && fin2Anchor != null && footprints != null) {
             List<Point> fp1 = footprints.get(fin1Anchor), fp2 = footprints.get(fin2Anchor);
@@ -1023,7 +1036,7 @@ public class SeedHarness {
                     }
                 }
                 if (extCount != 1 || extNode == null || labels.get(extNode) == null || !isCaveGeneric(labels.get(extNode))) {
-                    problems.add(tag + " : P5 Fin doit avoir une seule entree depuis le tronc caverne (trouve " + extCount + ")");
+                    problems.add(tag + " : P5 Fin doit avoir une seule entree depuis le petit chemin caverne (trouve " + extCount + ")");
                 }
                 if (dr.roomRotations != null) {
                     Integer r1 = dr.roomRotations.get(fin1Anchor), r2 = dr.roomRotations.get(fin2Anchor);
@@ -1244,10 +1257,11 @@ public class SeedHarness {
                 RoomType.PRISON_C1, RoomType.PRISON_C2, RoomType.PRISON_C3, RoomType.PRISON_C4,
                 RoomType.BIB_1, RoomType.BIB_2, RoomType.SHOP, RoomType.CENTRALE,
                 RoomType.LOOT_DJ_1, RoomType.LOOT_DJ_2, RoomType.LOOT_DJ_3, RoomType.WELL_DJ,
-                RoomType.GARDEN, RoomType.STATUE, RoomType.ORC, RoomType.DOOR_DONJON)) {
+                RoomType.GARDEN, RoomType.STATUE, RoomType.BLACK_MARKET,
+                RoomType.ORC, RoomType.DOOR_DONJON)) {
             expectExactly(problems, tag, "ETAGE 0", base0, t, 1);
         }
-        for (RoomType forbidden : List.of(RoomType.TEMPLE, RoomType.TREE, RoomType.BLACK_MARKET,
+        for (RoomType forbidden : List.of(RoomType.TEMPLE, RoomType.TREE,
                 RoomType.CHAPEL_1, RoomType.CHAPEL_2, RoomType.CRYPT_1, RoomType.CRYPT_2,
                 RoomType.GOBLIN_DOOR, RoomType.FIN_1, RoomType.FIN_2)) {
             expectExactly(problems, tag, "ETAGE 0", base0, forbidden, 0);
@@ -1277,7 +1291,7 @@ public class SeedHarness {
         expectExactly(problems, tag, "ETAGE 1", base1, RoomType.TREE, 1);
         expectExactly(problems, tag, "ETAGE 1", base1, RoomType.TEMPLE, 1);
         expectExactly(problems, tag, "ETAGE 1", base1, RoomType.DOOR_DONJON, 1);
-        expectExactly(problems, tag, "ETAGE 1", base1, RoomType.BLACK_MARKET, 1);
+        expectExactly(problems, tag, "ETAGE 1", base1, RoomType.BLACK_MARKET, 0);
         expectExactly(problems, tag, "ETAGE 1", base1, RoomType.WELL, 1);
         expectExactly(problems, tag, "ETAGE 1", base1, RoomType.LOOT_1, 1);
         expectExactly(problems, tag, "ETAGE 1", base1, RoomType.CHAPEL_1, 1);
@@ -1323,7 +1337,7 @@ public class SeedHarness {
                 RoomType.LOOT_DJ_1, RoomType.LOOT_DJ_2, RoomType.LOOT_DJ_3, RoomType.WELL_DJ,
                 RoomType.MONSTER_DJ_1, RoomType.MONSTER_DJ_2, RoomType.MONSTER_DJ_3,
                 RoomType.MONSTER_DJ_4, RoomType.MONSTER_DJ_5,
-                RoomType.GARDEN, RoomType.STATUE, RoomType.OGRE, RoomType.FOUNTAIN,
+                RoomType.GARDEN, RoomType.STATUE, RoomType.BLACK_MARKET, RoomType.OGRE, RoomType.FOUNTAIN,
                 RoomType.GARDE_MANGER, RoomType.FIN_1, RoomType.FIN_2)) {
             expectExactly(problems, tag, "ETAGE 1", base1, forbidden, 0);
         }

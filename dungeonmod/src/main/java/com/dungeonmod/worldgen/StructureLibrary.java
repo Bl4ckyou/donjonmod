@@ -5,7 +5,11 @@ import com.dungeonmod.worldgen.DungeonGenerator.Point;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityType;
+import net.minecraft.entity.SpawnReason;
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.NbtDouble;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtList;
 import net.minecraft.nbt.NbtSizeTracker;
@@ -33,6 +37,9 @@ final class StructureLibrary {
     static final int CELL = 10;
 
     private static final Map<String, BlockState[][][]> CACHE = new HashMap<>();
+    private record EntityTemplate(NbtCompound nbt, double x, double y, double z) {}
+    private record LoadedStructure(BlockState[][][] blocks, List<EntityTemplate> entities) {}
+    private static final Map<String, List<EntityTemplate>> ENTITY_CACHE = new HashMap<>();
     private static final Map<String, int[]> ROOM_PORTS = new HashMap<>();
     private static final Map<String, int[]> ROOM_PURPLE_PORTS = new HashMap<>();
     private static final Map<String, int[]> ROOM_WHITE_PRISON_PORTS = new HashMap<>();
@@ -84,9 +91,11 @@ final class StructureLibrary {
     // ===================== Enregistrement dynamique des salles =====================
 
     private static void registerRoom(String id, String nbtPath) {
-        BlockState[][][] data = loadNbt(nbtPath);
-        if (data == null) return;
+        LoadedStructure ls = loadNbt(nbtPath);
+        if (ls == null) return;
+        BlockState[][][] data = ls.blocks();
         CACHE.put(id, data);
+        if (!ls.entities().isEmpty()) ENTITY_CACHE.put(id, ls.entities());
         int[] ports = detectPorts(data);
         if (ports.length > 0) ROOM_PORTS.put(id, ports);
 
@@ -95,6 +104,13 @@ final class StructureLibrary {
 
         int[] whitePrison = detectWhitePrisonPorts(data);
         if (whitePrison.length > 0) ROOM_WHITE_PRISON_PORTS.put(id, whitePrison);
+    }
+
+    private static void registerVariant(String id, String nbtPath) {
+        LoadedStructure ls = loadNbt(nbtPath);
+        if (ls == null) return;
+        CACHE.put(id, ls.blocks());
+        if (!ls.entities().isEmpty()) ENTITY_CACHE.put(id, ls.entities());
     }
 
     static void loadAll() {
@@ -147,7 +163,7 @@ final class StructureLibrary {
             registerRoom("Ca1", "/test_structures/campement_1.nbt");
             registerRoom("Ca2", "/test_structures/campement_2.nbt");
             registerRoom("Ca3", "/test_structures/campement_3_ferme.nbt");
-            CACHE.put("Ca3Open", loadNbt("/test_structures/campement_3_ouvert.nbt"));
+            registerVariant("Ca3Open", "/test_structures/campement_3_ouvert.nbt");
             registerRoom("Ca4", "/test_structures/campement_4.nbt");
             registerRoom("CC1", "/test_structures/camp_central_1.nbt");
             registerRoom("CC2", "/test_structures/camp_central_2.nbt");
@@ -161,7 +177,7 @@ final class StructureLibrary {
             // Porte caverne (et non donjon) pour la salle Orc en P1 et le Temple en P4.
             registerRoom("PorteDonjon", "/test_structures/couloir_porte_grotte_1.nbt");
             registerRoom("Temple", "/test_structures/temple_ferme.nbt");
-            CACHE.put("TempleOpen", loadNbt("/test_structures/temple_ouvert.nbt"));
+            registerVariant("TempleOpen", "/test_structures/temple_ouvert.nbt");
             registerRoom("TroneG1", "/test_structures/salle_trone_gobelin_1.nbt");
             registerRoom("TroneG2", "/test_structures/salle_trone_gobelin_2.nbt");
             registerRoom("Fin1", "/test_structures/salle_fin.nbt");
@@ -170,7 +186,7 @@ final class StructureLibrary {
             // Donjon Salles Hautes
             registerRoom("Bib1", "/test_structures/bibliotheque_1.nbt");
             registerRoom("Bib2", "/test_structures/bibliotheque_2_ferme.nbt");
-            CACHE.put("Bib2Open", loadNbt("/test_structures/bibliotheque_2_ouverte.nbt"));
+            registerVariant("Bib2Open", "/test_structures/bibliotheque_2_ouverte.nbt");
             registerRoom("Shop", "/test_structures/salle_shop.nbt");
             registerRoom("porte2", "/test_structures/couloir_porte_grotte_1.nbt");
             registerRoom("porte3", "/test_structures/cul_de_sac_donjon_1.nbt");
@@ -198,7 +214,7 @@ final class StructureLibrary {
 
             // Village Gobelin
             registerRoom("PorteGob", "/test_structures/porte_gobelin_ferme.nbt");
-            CACHE.put("PorteGobOpen", loadNbt("/test_structures/porte_gobelin_ouverte.nbt"));
+            registerVariant("PorteGobOpen", "/test_structures/porte_gobelin_ouverte.nbt");
             registerRoom("CG1", "/test_structures/couloir_gobelin_1.nbt");
             registerRoom("GI2", "/test_structures/intersection_gobelin_2.nbt");
             registerRoom("GI3", "/test_structures/intersection_gobelin_3.nbt");
@@ -316,7 +332,7 @@ final class StructureLibrary {
 
     // ===================== Chargement NBT =====================
 
-    private static BlockState[][][] loadNbt(String path) {
+    private static LoadedStructure loadNbt(String path) {
         try {
             URL url = StructureLibrary.class.getResource(path);
             if (url == null) return null;
@@ -349,8 +365,26 @@ final class StructureLibrary {
                         data[x][y][z] = palette.get(ent.getInt("state"));
                     }
                 }
+                List<EntityTemplate> entities = new ArrayList<>();
+                NbtList el = nbt.getList("entities", 10);
+                for (int i = 0; i < el.size(); i++) {
+                    NbtCompound ent = el.getCompound(i);
+                    if (!ent.contains("nbt")) continue;
+                    NbtCompound entityNbt = ent.getCompound("nbt").copy();
+                    double ex = 0, ey = 0, ez = 0;
+                    NbtList posList = ent.getList("pos", 6);
+                    if (posList.isEmpty()) posList = ent.getList("pos", 5);
+                    if (posList.isEmpty()) posList = ent.getList("pos", 3);
+                    if (posList.size() >= 3) {
+                        ex = posList.getDouble(0); ey = posList.getDouble(1); ez = posList.getDouble(2);
+                    } else if (ent.contains("blockPos")) {
+                        int[] bp = ent.getIntArray("blockPos");
+                        if (bp.length >= 3) { ex = bp[0]; ey = bp[1]; ez = bp[2]; }
+                    }
+                    entities.add(new EntityTemplate(entityNbt, ex, ey, ez));
+                }
                 if (structSizeX == 0) { structSizeX = sx; structSizeY = sy; structSizeZ = sz; }
-                return data;
+                return new LoadedStructure(data, entities);
             }
         } catch (Exception e) {
             System.err.println("[DungeonPlacer] Erreur chargement " + path + ": " + e.getMessage());
@@ -389,6 +423,51 @@ final class StructureLibrary {
             } else if (state.isOf(Blocks.CHEST) || state.isOf(Blocks.TRAPPED_CHEST)) {
                 int rx = rotateX(x, z, rotation, sx, sz), rz = rotateZ(x, z, rotation, sx, sz);
                 DungeonLoot.fillChest(world, new BlockPos(ox + rx, oy + y, oz + rz), rand, roomType, oy);
+            }
+        }
+        spawnStructureEntities(world, ox, oy, oz, sx, sz, rotation, ENTITY_CACHE.get(roomType));
+    }
+
+    /** Spawn les entites sauvegardees dans le NBT (mannequins/armor stands, etc.). */
+    private static void spawnStructureEntities(ServerWorld world, int ox, int oy, int oz,
+                                               int sx, int sz, int rotation, List<EntityTemplate> templates) {
+        if (templates == null || templates.isEmpty()) return;
+        int rot = Math.floorMod(rotation, 4);
+        for (EntityTemplate t : templates) {
+            double rx, rz;
+            switch (rot) {
+                case 1 -> { rx = sz - t.z(); rz = t.x(); }
+                case 2 -> { rx = sx - t.x(); rz = sz - t.z(); }
+                case 3 -> { rx = t.z(); rz = sx - t.x(); }
+                default -> { rx = t.x(); rz = t.z(); }
+            }
+            double wx = ox + rx, wy = oy + t.y(), wz = oz + rz;
+            NbtCompound nbt = t.nbt().copy();
+            nbt.remove("UUID");
+            nbt.remove("Motion");
+            NbtList pos = new NbtList();
+            pos.add(NbtDouble.of(wx)); pos.add(NbtDouble.of(wy)); pos.add(NbtDouble.of(wz));
+            nbt.put("Pos", pos);
+            Entity entity = EntityType.getEntityFromNbt(nbt, world, SpawnReason.STRUCTURE).orElse(null);
+            if (entity == null) continue;
+            float yaw = entity.getYaw() + rot * 90.0f;
+            entity.refreshPositionAndAngles(wx, wy, wz, yaw, entity.getPitch());
+            world.spawnEntityAndPassengers(entity);
+        }
+    }
+
+    /** Remplace integralement une salle par un autre plan NBT (air compris), sans spawn d'entites. */
+    static void replaceRoom(ServerWorld world, int ox, int oy, int oz, BlockState[][][] data, int rotation) {
+        if (data == null) return;
+        int sx = data.length, sy = data[0].length, sz = data[0][0].length;
+        for (int x = 0; x < sx; x++) for (int y = 0; y < sy; y++) for (int z = 0; z < sz; z++) {
+            int rx = rotateX(x, z, rotation, sx, sz), rz = rotateZ(x, z, rotation, sx, sz);
+            BlockPos worldPos = new BlockPos(ox + rx, oy + y, oz + rz);
+            BlockState target = data[x][y][z];
+            if (target == null) target = Blocks.AIR.getDefaultState();
+            BlockState rotatedTarget = rotateBlockState(target, rotation);
+            if (!world.getBlockState(worldPos).equals(rotatedTarget)) {
+                world.setBlockState(worldPos, rotatedTarget, 2);
             }
         }
     }

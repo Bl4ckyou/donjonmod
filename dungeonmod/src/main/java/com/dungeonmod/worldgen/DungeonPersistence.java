@@ -91,14 +91,17 @@ final class DungeonPersistence {
             }
             root.put("puits", puits);
 
-            // Mur secret P5 (Salle Fin) : blocs a retirer quand la quete l'ouvre
-            NbtList finWalls = new NbtList();
-            for (BlockPos p : DungeonPlacer.lastFinWallBlocks) {
+            // Passages P5 transformables : salle posee + etat ouvert/ferme
+            NbtList finDoors = new NbtList();
+            for (DungeonPlacer.FinDoorEntry e : DungeonPlacer.lastFinDoors) {
                 NbtCompound t = new NbtCompound();
-                t.putInt("x", p.getX()); t.putInt("y", p.getY()); t.putInt("z", p.getZ());
-                finWalls.add(t);
+                t.putInt("x", e.worldX); t.putInt("y", e.worldY); t.putInt("z", e.worldZ);
+                t.putString("preType", e.preType); t.putInt("preRot", e.preRot);
+                t.putString("openType", e.openType); t.putInt("openRot", e.openRot);
+                t.putBoolean("open", e.open);
+                finDoors.add(t);
             }
-            if (!finWalls.isEmpty()) root.put("finWalls", finWalls);
+            if (!finDoors.isEmpty()) root.put("finDoors", finDoors);
 
             // Buff d'ancre cumulé des gobelins (+30 % par ancre posée)
             root.putInt("goblinBuffStacks", DungeonMod.goblinBuffStacks);
@@ -153,7 +156,7 @@ final class DungeonPersistence {
             DungeonPlacer.lastRooms.clear();
             DungeonPlacer.lastBib2Positions.clear();
             DungeonPlacer.lastPuitPositions.clear();
-            DungeonPlacer.lastFinWallBlocks.clear();
+            DungeonPlacer.lastFinDoors.clear();
 
             NbtList rooms = root.getList("rooms", 10);
             for (int i = 0; i < rooms.size(); i++) {
@@ -202,11 +205,16 @@ final class DungeonPersistence {
                 }
             }
 
-            if (root.contains("finWalls")) {
-                NbtList finWalls = root.getList("finWalls", 10);
-                for (int i = 0; i < finWalls.size(); i++) {
-                    NbtCompound t = finWalls.getCompound(i);
-                    DungeonPlacer.lastFinWallBlocks.add(new BlockPos(t.getInt("x"), t.getInt("y"), t.getInt("z")));
+            if (root.contains("finDoors")) {
+                NbtList finDoors = root.getList("finDoors", 10);
+                for (int i = 0; i < finDoors.size(); i++) {
+                    NbtCompound t = finDoors.getCompound(i);
+                    DungeonPlacer.FinDoorEntry e = new DungeonPlacer.FinDoorEntry(
+                            t.getInt("x"), t.getInt("y"), t.getInt("z"),
+                            t.getString("preType"), t.getInt("preRot"),
+                            t.getString("openType"), t.getInt("openRot"));
+                    e.open = t.getBoolean("open");
+                    DungeonPlacer.lastFinDoors.add(e);
                 }
             }
 

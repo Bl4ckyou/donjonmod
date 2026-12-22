@@ -55,6 +55,19 @@ public class DungeonPlacer {
         public Bib2Entry(int x, int y, int z, int rot) { this.worldX = x; this.worldY = y; this.worldZ = z; this.rot = rot; }
     }
 
+    /** Passage P5 transformable : salle pre-type posee, puis intersection ouverte par quete. */
+    public static class FinDoorEntry {
+        public int worldX, worldY, worldZ;
+        public String preType, openType;
+        public int preRot, openRot;
+        public boolean open;
+        public FinDoorEntry(int x, int y, int z, String preType, int preRot, String openType, int openRot) {
+            this.worldX = x; this.worldY = y; this.worldZ = z;
+            this.preType = preType; this.preRot = preRot;
+            this.openType = openType; this.openRot = openRot;
+        }
+    }
+
     public static class SpecialRoomEntry {
         public int worldX, worldZ, type;
         /** Y de téléportation dans la salle ; -1 si inconnu (ancienne sauvegarde). */
@@ -90,8 +103,8 @@ public class DungeonPlacer {
     public static final List<RoomEntry> lastRooms = new ArrayList<>();
     public static final List<BlockPos> lastPuitPositions = new ArrayList<>();
     public static final List<SpecialRoomEntry> lastSpecialRooms = new ArrayList<>();
-    /** Blocs du mur secret P5 (Fin), retires quand la quete/evenement l'ouvre. */
-    public static final List<BlockPos> lastFinWallBlocks = new ArrayList<>();
+    /** Passages transformables P5 (salle fermee -> intersection ouverte par quete). */
+    public static final List<FinDoorEntry> lastFinDoors = new ArrayList<>();
 
     static long lastSeed = 0;
     static boolean hasGenerated = false;
@@ -114,7 +127,7 @@ public class DungeonPlacer {
         lastRooms.clear();
         lastBib2Positions.clear();
         lastPuitPositions.clear();
-        lastFinWallBlocks.clear();
+        lastFinDoors.clear();
         lastSeed = 0;
         hasGenerated = false;
         lastWorldKey = null;
@@ -163,13 +176,26 @@ public class DungeonPlacer {
     public static void placeCentraleTest(ServerWorld world, int ox, int oy, int oz, int entreeDir) {
         BlockState[][][] centraleData = StructureLibrary.getData("Centrale");
         if (centraleData == null) return;
-        StructureLibrary.placeRoom(world, ox, oy, oz, centraleData, 0, null);
+        int dir = Math.floorMod(entreeDir, 4);
+        // L'entree basse du NBT salle_centrale est au NORD de la cellule (1,0) du
+        // carre 2x2. On tourne donc la Centrale pour que cette entree regarde
+        // exactement entreeDir, puis on pose le couloir dans l'axe associe.
+        int rot = Math.floorMod(dir - 3, 4);
+        StructureLibrary.placeRoom(world, ox, oy, oz, centraleData, rot, null);
+        int cellX, cellZ;
+        switch (rot) {
+            case 1 -> { cellX = 1; cellZ = 1; }
+            case 2 -> { cellX = 0; cellZ = 1; }
+            case 3 -> { cellX = 0; cellZ = 0; }
+            default -> { cellX = 1; cellZ = 0; }
+        }
         int[] dx = {1, 0, -1, 0};
         int[] dz = {0, 1, 0, -1};
-        int cx = ox + dx[entreeDir] * 20, cz = oz + dz[entreeDir] * 20;
+        int cx = ox + (cellX + dx[dir]) * CELL, cz = oz + (cellZ + dz[dir]) * CELL;
         BlockState[][][] couloirData = StructureLibrary.getData("C1");
         if (couloirData != null) {
-            StructureLibrary.placeRoom(world, cx, oy, cz, couloirData, (entreeDir + 2) % 4, null);
+            // C1 a ses ports locaux N/S : la rotation (entreeDir + 1) ouvre vers le hub.
+            StructureLibrary.placeRoom(world, cx, oy, cz, couloirData, (dir + 1) % 4, null);
         }
     }
 
@@ -241,13 +267,16 @@ public class DungeonPlacer {
             if ("Bib2".equals(rc.typeKey)) {
                 lastBib2Positions.add(new Bib2Entry(wx, wy, wz, rc.rot));
             }
+            if (rc.openTypeKey != null) {
+                lastFinDoors.add(new FinDoorEntry(wx, wy, wz, rc.typeKey, rc.rot,
+                        rc.openTypeKey, rc.openRot));
+            }
 
             if ("puit".equals(rc.typeKey) || "PuitDJ".equals(rc.typeKey) || "PuitG".equals(rc.typeKey)) {
                 lastPuitPositions.add(new BlockPos(wx, wy, wz));
             }
         }
 
-        buildFinWalls(world, result, ox, oy, oz);
         System.out.println("[DungeonPlacer] Donjon généré: " + cells.size() + " salles.");
 
         DungeonMod.lastDepartPos = new BlockPos(lastDepartX, oy + 1, lastDepartZ);
@@ -268,7 +297,7 @@ public class DungeonPlacer {
         lastRooms.clear();
         lastBib2Positions.clear();
         lastPuitPositions.clear();
-        lastFinWallBlocks.clear();
+        lastFinDoors.clear();
         RoomRewardManager.clear(world);
     }
 
@@ -291,45 +320,20 @@ public class DungeonPlacer {
 
     // ===================== P5 / Mur secret de la Salle Fin =====================
 
-    private static void buildFinWalls(ServerWorld world, DungeonResult result, int ox, int oy, int oz) {
-        lastFinWallBlocks.clear();
-        if (result == null || result.finWalls == null) return;
-        int[] dx = {1, 0, -1, 0};
-        int[] dz = {0, 1, 0, -1};
-        for (DungeonGenerator.FinWallEntry w : result.finWalls) {
-            int wx = ox + (w.cellX - result.startX) * CELL;
-            int wz = oz + (w.cellZ - result.startY) * CELL;
-            int baseY = oy + w.level * DungeonGenerator.LEVEL_HEIGHT;
-            int dir = Math.floorMod(w.dir, 4);
-            int bx = wx, bz = wz;
-            if (dir == 0) bx = wx + CELL - 1;          // bord Est de la cellule
-            else if (dir == 2) bx = wx;                // bord Ouest
-            else if (dir == 1) bz = wz + CELL - 1;     // bord Sud
-            else bz = wz;                              // bord Nord
-            for (int u = 0; u < CELL; u++) {
-                int x = (dir == 0 || dir == 2) ? bx : wx + u;
-                int z = (dir == 1 || dir == 3) ? bz : wz + u;
-                for (int y = 1; y <= 5; y++) {
-                    BlockPos pos = new BlockPos(x, baseY + y, z);
-                    if (world.getBlockState(pos).isAir()) {
-                        world.setBlockState(pos, Blocks.STONE_BRICKS.getDefaultState(), 3);
-                        lastFinWallBlocks.add(pos);
-                    }
-                }
-            }
-        }
-    }
-
-    /** Ouvre le mur secret P5 (a appeler depuis la quete/evenement dedie). */
+    /** Ouvre le passage P5 : chaque salle fermee devient son intersection (quete/evenement). */
     public static boolean openFinSecret(ServerWorld world) {
-        if (lastFinWallBlocks.isEmpty()) return false;
-        for (BlockPos pos : lastFinWallBlocks) {
-            if (world.getBlockState(pos).isOf(Blocks.STONE_BRICKS)) {
-                world.setBlockState(pos, Blocks.AIR.getDefaultState(), 3);
-            }
+        if (lastFinDoors.isEmpty()) return false;
+        boolean changed = false;
+        for (FinDoorEntry entry : lastFinDoors) {
+            if (entry.open) continue;
+            BlockState[][][] data = StructureLibrary.getData(entry.openType);
+            if (data == null) continue;
+            StructureLibrary.replaceRoom(world, entry.worldX, entry.worldY, entry.worldZ,
+                    data, entry.openRot);
+            entry.open = true;
+            changed = true;
         }
-        lastFinWallBlocks.clear();
-        return true;
+        return changed;
     }
 
     // ===================== Interactivité & Passage Secret =====================
@@ -347,22 +351,7 @@ public class DungeonPlacer {
 
             BlockState[][][] targetData = StructureLibrary.getData(entry.isOpen ? "Bib2" : "Bib2Open");
             if (targetData == null) return false;
-
-            for (int x = 0; x < sizeX; x++) {
-                for (int y = 0; y < sizeY; y++) {
-                    for (int z = 0; z < sizeZ; z++) {
-                        int rx = StructureLibrary.rotateX(x, z, entry.rot);
-                        int rz = StructureLibrary.rotateZ(x, z, entry.rot);
-                        BlockPos worldPos = new BlockPos(entry.worldX + rx, entry.worldY + y, entry.worldZ + rz);
-                        BlockState target = targetData[x][y][z];
-                        if (target == null) target = Blocks.AIR.getDefaultState();
-                        BlockState rotatedTarget = StructureLibrary.rotateBlockState(target, entry.rot);
-                        if (!world.getBlockState(worldPos).equals(rotatedTarget)) {
-                            world.setBlockState(worldPos, rotatedTarget, 2);
-                        }
-                    }
-                }
-            }
+            StructureLibrary.replaceRoom(world, entry.worldX, entry.worldY, entry.worldZ, targetData, entry.rot);
             entry.isOpen = !entry.isOpen;
             return true;
         }

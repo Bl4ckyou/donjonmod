@@ -17,6 +17,18 @@ final class GreatZonePhase {
         }
     }
 
+    /** Empreintes des salles multi-cellules deja posees (ex. Centrale 2x2). */
+    private static Set<Point> multiCellFootprintBlocked(DungeonLabelState labelState) {
+        Set<Point> blocked = new HashSet<>();
+        for (var e : labelState.specials().entrySet()) {
+            RoomType rt = e.getValue();
+            if (rt != null && rt.size.cells() > 1) {
+                blocked.addAll(DungeonRoomPlacement.footprint(e.getKey(), rt.size));
+            }
+        }
+        return blocked;
+    }
+
     private static void growMiniTree(Point root, int pDir, Map<Point, Set<Point>> adj, Set<Point> occupied, Random rng) {
         DungeonPhase.growMiniTreeBounded(root, pDir, adj, occupied, rng);
     }
@@ -146,13 +158,7 @@ final class GreatZonePhase {
         // Empreintes des salles multi-cellules deja posees (ex. Centrale 2x2) :
         // le composite ne doit pas empieter dessus meme si ces cellules ne sont
         // pas des noeuds d'adjacence.
-        Set<Point> footprintBlocked = new HashSet<>();
-        for (var e : labelState.specials().entrySet()) {
-            RoomType rt = e.getValue();
-            if (rt != null && rt.size.cells() > 1) {
-                footprintBlocked.addAll(DungeonRoomPlacement.footprint(e.getKey(), rt.size));
-            }
-        }
+        Set<Point> footprintBlocked = multiCellFootprintBlocked(labelState);
         List<Point> candidates = new ArrayList<>(leaves);
         Collections.shuffle(candidates, rng);
         for (Point pk : candidates) {
@@ -197,10 +203,11 @@ final class GreatZonePhase {
     private static boolean placeCampCentralWithBranches(Map<Point, Set<Point>> adj,
                                                         DungeonLabelState labelState, Random rng,
                                                         Point root) {
+        Set<Point> blocked = multiCellFootprintBlocked(labelState);
         List<Point> candidates = new ArrayList<>();
         for (var e : adj.entrySet()) {
             Point n = e.getKey();
-            if (n.equals(root) || labelState.hasSpecial(n)) continue;
+            if (n.equals(root) || labelState.hasSpecial(n) || blocked.contains(n)) continue;
             if (e.getValue().size() == 1) candidates.add(n);
         }
         if (candidates.isEmpty()) return false;
@@ -237,13 +244,18 @@ final class GreatZonePhase {
             DungeonCompositeRooms.Placement placement = DungeonCompositeRooms.plan(
                     adj, pk, dx, dy, DungeonCompositeRooms.CAMP_CENTRAL, Set.of(pk));
             if (placement == null) continue;
+            boolean hitsFootprint = false;
+            for (Point cell : placement.occupiedCells()) {
+                if (blocked.contains(cell)) { hitsFootprint = true; break; }
+            }
+            if (hitsFootprint) continue;
 
             Set<Point> before = new HashSet<>(adj.keySet());
             DungeonCompositeRooms.place(adj, null, placement);
             Set<Point> occupied = new HashSet<>(adj.keySet());
             boolean branchesOk = true;
             for (Point exit : placement.exitPoints()) {
-                int added = growP3Branch(exit, adj, occupied, rng);
+                int added = growP3Branch(exit, adj, occupied, blocked, rng);
                 if (added < 2) { branchesOk = false; break; }
             }
             if (branchesOk) {
@@ -266,7 +278,7 @@ final class GreatZonePhase {
 
     /** Trace une branche P3 depuis une sortie de composite, en évitant le retour et les collisions. */
     private static int growP3Branch(Point exit, Map<Point, Set<Point>> adj,
-                                    Set<Point> occupied, Random rng) {
+                                    Set<Point> occupied, Set<Point> blocked, Random rng) {
         Set<Point> nb = adj.get(exit);
         if (nb == null || nb.isEmpty()) return 0;
         Point prev = nb.iterator().next();
@@ -283,7 +295,7 @@ final class GreatZonePhase {
             boolean placed = false;
             for (int td : tryOrder) {
                 Point nn = cur.move(DungeonGenerator.DIR_OFFSET[td]);
-                if (nn.isOutOfBounds() || occupied.contains(nn)) continue;
+                if (nn.isOutOfBounds() || occupied.contains(nn) || blocked.contains(nn)) continue;
                 if (DungeonConstraints.colinearRunAfterEdge(cur, nn, adj) > DungeonGenerator.MAX_COLINEAR_RUN) continue;
                 DungeonTreeBuilder.addEdge(adj, occupied, cur, nn);
                 cur = nn; dir = td; added++;
@@ -300,7 +312,7 @@ final class GreatZonePhase {
             RoomType label = e.getValue();
             if (label == null) continue;
             Shape shape = DungeonLabels.shapeOf(adj.getOrDefault(e.getKey(), Set.of()));
-            if (label == RoomType.SHOP || label == RoomType.GARDEN || label == RoomType.STATUE
+            if (label == RoomType.SHOP || label == RoomType.BLACK_MARKET || label == RoomType.GARDEN || label == RoomType.STATUE
                     || label == RoomType.LOOT_DJ_1 || label == RoomType.LOOT_DJ_3
                     || label == RoomType.MONSTER_DJ_1 || label == RoomType.MONSTER_DJ_3 || label == RoomType.MONSTER_DJ_5) {
                 if (shape != Shape.DEAD_END) return false;
@@ -526,9 +538,11 @@ final class GreatZonePhase {
         // P3 donjon : les trois variantes de loot donjon sont toutes placées ici
         // (Lootdj1/3 sur des culs-de-sac, Lootdj2 sur un couloir droit).
         int targetM3 = 5 + rng.nextInt(2);
-        if (leaves.size() < 4 || cjList.size() < 2) { DungeonGenerator.fail("P3:leavesNull"); return null; }
+        // 2 feuilles loot DJ + 3 feuilles speciales (Jardin, Statue, Marchand Noir).
+        int leafReserved = 5;
+        if (leaves.size() < leafReserved || cjList.size() < 2) { DungeonGenerator.fail("P3:leavesNull"); return null; }
         int leafLoot = 2;
-        int availLeafM = Math.max(0, leaves.size() - leafLoot - 2);
+        int availLeafM = Math.max(0, leaves.size() - leafReserved);
         int leafM3 = Math.min(targetM3, availLeafM);
         int corrM3 = targetM3 - leafM3;
         while (corrM3 > cjList.size() - 2) { corrM3--; leafM3++; }
@@ -558,9 +572,10 @@ final class GreatZonePhase {
             if (!labelState.hasSpecial(leaves.get(i))) restLeaves.add(leaves.get(i));
         }
         restLeaves.sort(Comparator.comparingInt(lp -> -Math.abs(lp.x() - campExit.x()) - Math.abs(lp.y() - campExit.y())));
-        if (restLeaves.size() < 2) { DungeonGenerator.fail("P3:restLeavesNull"); return null; }
+        if (restLeaves.size() < 3) { DungeonGenerator.fail("P3:restLeavesNull"); return null; }
         labelState.putSpecial(restLeaves.get(0), RoomType.GARDEN);
         labelState.putSpecial(restLeaves.get(1), RoomType.STATUE);
+        labelState.putSpecial(restLeaves.get(2), RoomType.BLACK_MARKET);
 
         Collections.shuffle(cjList, rng);
         int mjPlaced = 0; List<Point> remCJ = new ArrayList<>();

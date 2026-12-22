@@ -129,9 +129,11 @@ final class UpperFloorPhase {
             if (gli < gl.size()) putSpecial(trial, trialLabels, gl.get(gli++), RoomType.GOBLIN_ARMORY);
             if (gli < gl.size()) putSpecial(trial, trialLabels, gl.get(gli++), RoomType.GOBLIN_TREASURE);
 
-            // Trône : salle 1 (passage droit) -> salle 2 (cul-de-sac), accroché au
-            // parent d'un cul-de-sac libre qui est un couloir droit.
+            // Trône : salle 1 (passage droit) -> salle 2 (cul-de-sac). Juste AVANT
+            // la salle du roi, le predecesseur doit obligatoirement etre un couloir
+            // ou une intersection gobeline generique (CG1, GI2 ou GI3).
             boolean thronePlaced = false;
+            Point throneBefore = null;
             List<Point> leavesForThrone = new ArrayList<>(gl);
             Collections.shuffle(leavesForThrone, rng);
             for (Point leaf : leavesForThrone) {
@@ -141,8 +143,14 @@ final class UpperFloorPhase {
                 if (ga.getOrDefault(par, Set.of()).size() != 2) continue;
                 List<Point> pnb = new ArrayList<>(ga.get(par));
                 if (!isStraight(pnb.get(0), pnb.get(1))) continue;
+                Point gp = null;
+                for (Point nb : pnb) if (!nb.equals(leaf)) { gp = nb; break; }
+                if (gp == null || gp.equals(gLeaf) || trial.hasSpecial(gp)) continue;
+                int gd = ga.getOrDefault(gp, Set.of()).size();
+                if (gd != 2 && gd != 3) continue;
                 putSpecial(trial, trialLabels, par, RoomType.GOBLIN_THRONE_1);
                 putSpecial(trial, trialLabels, leaf, RoomType.GOBLIN_THRONE_2);
+                throneBefore = gp;
                 thronePlaced = true;
                 break;
             }
@@ -152,7 +160,7 @@ final class UpperFloorPhase {
 
             List<Point> hl = new ArrayList<>();
             for (Point k : ga.keySet()) {
-                if (k.equals(gLeaf)) continue;
+                if (k.equals(gLeaf) || k.equals(throneBefore)) continue;
                 RoomType v = trialLabels.get(k);
                 if (v == RoomType.CG1 || v == RoomType.GI2 || v == RoomType.CDG || v == RoomType.GI3 || v == RoomType.GI4) {
                     hl.add(k);
@@ -441,7 +449,7 @@ final class UpperFloorPhase {
             if (!topLabels.containsValue(required)) { DungeonGenerator.fail("P4:monsters"); return false; }
         }
 
-        // Marchand noir (skin grotte) et salle loot sur des culs-de-sac libres.
+        // Salle loot grotte sur un cul-de-sac libre (le Marchand Noir est en P3).
         List<Point> freeCuls = new ArrayList<>();
         for (var e : topLabels.entrySet()) {
             if (e.getValue() == RoomType.CUL && !goblinCells.contains(e.getKey())
@@ -450,9 +458,8 @@ final class UpperFloorPhase {
             }
         }
         Collections.shuffle(freeCuls, rng);
-        if (freeCuls.size() < 2) { DungeonGenerator.fail("P4:noCul"); return false; }
-        putSpecial(labelState, topLabels, freeCuls.get(0), RoomType.BLACK_MARKET);
-        putSpecial(labelState, topLabels, freeCuls.get(1), RoomType.LOOT_1);
+        if (freeCuls.isEmpty()) { DungeonGenerator.fail("P4:noCul"); return false; }
+        putSpecial(labelState, topLabels, freeCuls.get(0), RoomType.LOOT_1);
 
         // Puits de la grotte sur un couloir caverne libre.
         Point wellKey = null;
@@ -477,7 +484,6 @@ final class UpperFloorPhase {
         rebuildFinalLabels(topLabels, adj, rng);
         boolean hc1 = topLabels.containsValue(RoomType.CHAPEL_1) && topLabels.containsValue(RoomType.CRYPT_1);
         boolean hpg = topLabels.containsValue(RoomType.GOBLIN_DOOR);
-        boolean hmn = topLabels.containsValue(RoomType.BLACK_MARKET);
         boolean hlt = topLabels.containsValue(RoomType.LOOT_1);
         boolean hpuit = topLabels.containsValue(RoomType.WELL);
         int gbc = 0;
@@ -489,7 +495,7 @@ final class UpperFloorPhase {
         boolean htrone = topLabels.containsValue(RoomType.GOBLIN_THRONE_1) && topLabels.containsValue(RoomType.GOBLIN_THRONE_2);
         boolean htree = topLabels.containsValue(RoomType.TREE);
         boolean htemple = topLabels.containsValue(RoomType.TEMPLE);
-        boolean ok = hc1 && hpg && hmn && hlt && hpuit && hmgCount >= 3 && htrone && htree && htemple
+        boolean ok = hc1 && hpg && hlt && hpuit && hmgCount >= 3 && htrone && htree && htemple
                 && gbc == 4 && mjPlacedKeys.size() >= 5;
         if (!ok) DungeonGenerator.fail("P4:guarantees");
         return ok;

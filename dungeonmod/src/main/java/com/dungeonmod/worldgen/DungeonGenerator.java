@@ -117,7 +117,7 @@ public class DungeonGenerator {
         public Set<Point> reservedCells = new HashSet<>();
         /** Rotations imposees des salles multi-cellules (ancre -> rotation 0..3). */
         public Map<Point, Integer> roomRotations = new HashMap<>();
-        /** Murs secrets P5 a sceller dans le monde (ouverts plus tard par quete). */
+        /** Passages P5 transformables (salle fermee -> intersection ouverte par quete). */
         public List<FinWallEntry> finWalls = new ArrayList<>();
 
         /** Adjacence d'une seule couche : arêtes dont les DEUX extrémités sont sur la couche. */
@@ -163,11 +163,17 @@ public class DungeonGenerator {
         Map<RoomType, Point> campNodes;
     }
 
-    /** Mur secret P5 : cellule de couloir, direction vers la zone cachee et etage. */
+    /**
+     * Passage secret P5 : cellule support, direction vers le petit chemin cache,
+     * etage, et type de salle AVANT ouverture (C1/C2/C3/I2/I3). Apres quete, la
+     * salle est transformee en intersection (I3 ou I4).
+     */
     public static final class FinWallEntry {
         public final int cellX, cellZ, dir, level;
-        public FinWallEntry(int cellX, int cellZ, int dir, int level) {
+        public final String preType;
+        public FinWallEntry(int cellX, int cellZ, int dir, int level, String preType) {
             this.cellX = cellX; this.cellZ = cellZ; this.dir = dir; this.level = level;
+            this.preType = preType;
         }
     }
 
