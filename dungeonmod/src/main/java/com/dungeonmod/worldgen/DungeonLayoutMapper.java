@@ -32,12 +32,18 @@ final class DungeonLayoutMapper {
             String typeKey = e.getValue() != null ? e.getValue().id : null;
             if (typeKey == null || !StructureLibrary.hasData(typeKey)) continue;
 
-            int[] requiredDirs = requiredDirections(p, g.adj.get(p));
-            int[] structPorts = StructureLibrary.getPorts(typeKey);
-            if (structPorts == null) structPorts = new int[]{3};
-            int rot = findRotation(requiredDirs, structPorts);
-            rot = applyPurplePortRotation(rot, typeKey, entryDirs.getOrDefault(p, -1),
-                    requiredDirs, structPorts);
+            Integer forcedRot = g.roomRotations != null ? g.roomRotations.get(p) : null;
+            int rot;
+            if (forcedRot != null) {
+                rot = forcedRot;
+            } else {
+                int[] requiredDirs = requiredDirections(p, g.adj.get(p));
+                int[] structPorts = StructureLibrary.getPorts(typeKey);
+                if (structPorts == null) structPorts = new int[]{3};
+                rot = findRotation(requiredDirs, structPorts);
+                rot = applyPurplePortRotation(rot, typeKey, entryDirs.getOrDefault(p, -1),
+                        requiredDirs, structPorts);
+            }
 
             int x = p.x(), y = p.y();
             int corrIdx = typeKey.startsWith("C") ? rng.nextInt(3) : Math.floorMod(x * 31 + y * 17, 3);
@@ -50,10 +56,16 @@ final class DungeonLayoutMapper {
                 String typeKey = e.getValue() != null ? e.getValue().id : null;
                 if (typeKey == null || "Centrale".equals(typeKey)) continue;
 
-                int[] requiredDirs = requiredDirections(p, g.p4Adj.get(p));
-                int[] structPorts = collectPorts(typeKey);
-                int rot = findRotation(requiredDirs, structPorts);
-                rot = applyP4SpecialRotation(rot, typeKey, p, g);
+                Integer forcedRot = g.roomRotations != null ? g.roomRotations.get(p) : null;
+                int rot;
+                if (forcedRot != null) {
+                    rot = forcedRot;
+                } else {
+                    int[] requiredDirs = requiredDirections(p, g.p4Adj.get(p));
+                    int[] structPorts = collectPorts(typeKey);
+                    rot = findRotation(requiredDirs, structPorts);
+                    rot = applyP4SpecialRotation(rot, typeKey, p, g);
+                }
 
                 int x = p.x(), y = p.y();
                 int corrIdx = typeKey.startsWith("CJ") || typeKey.startsWith("CG") ? rng.nextInt(3) : 0;

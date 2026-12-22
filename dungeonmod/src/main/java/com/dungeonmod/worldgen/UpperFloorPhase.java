@@ -241,7 +241,8 @@ final class UpperFloorPhase {
 
     static boolean generatePart4Tree(Map<Point, Set<Point>> adj, Map<Point, RoomType> topLabels,
                                               int hx, int hz, int level, Set<Point> externalBlocked,
-                                              String missingLootType, Random rng) {
+                                              String missingLootType, Random rng,
+                                              Map<Point, Integer> rotationsOut) {
         DungeonLabelState labelState = new DungeonLabelState(); labelState.absorbLabels(topLabels);
         Point[] p4Exits = { new Point(hx, hz + 2, level), new Point(hx + 1, hz + 2, level), new Point(hx - 1, hz, level), new Point(hx + 2, hz, level), new Point(hx + 1, hz - 1, level) };
         List<Point> p4List = new ArrayList<>(Arrays.asList(p4Exits)); Collections.shuffle(p4List, rng);
@@ -354,6 +355,10 @@ final class UpperFloorPhase {
         Point puitDJKey = null; for (var e : topLabels.entrySet()) { RoomType v = e.getValue(); Point k = e.getKey(); if (v == null || goblinCells.contains(k) || isHubExit.test(k)) continue;
             if (v.isDjCorridor() || v.isGoblinCorridor()) { puitDJKey = k; break; } }
         if (puitDJKey != null) putSpecial(labelState, topLabels, puitDJKey, RoomType.WELL_DJ);
+        if (!placeTreeRoom(labelState, adj, topLabels, globalOccupied, rng, rotationsOut)) {
+            DungeonGenerator.fail("P4:tree");
+            return false;
+        }
         if (!DungeonConstraints.enforceDeadEndAfterTurn(topLabels, adj, rng)) { DungeonGenerator.fail("P4:deadEnd"); return false; }
         rebuildFinalLabels(topLabels, adj, rng);
         boolean hc1 = topLabels.containsValue(RoomType.CHAPEL_1) && topLabels.containsValue(RoomType.CRYPT_1);
@@ -366,9 +371,58 @@ final class UpperFloorPhase {
         boolean hmg = false; int hmgCount = 0; for (RoomType v : topLabels.values()) if (v != null && v.isGoblinHouse()) { hmgCount++; }
         hmg = hmgCount >= 3;
         boolean htrone = topLabels.containsValue(RoomType.GOBLIN_THRONE_1) && topLabels.containsValue(RoomType.GOBLIN_THRONE_2);
-        boolean ok = hc1 && hpr && hpg && hmn && hlt && hPuitDJ && hmg && htrone && gbc == 4 && mjPlacedKeys.size() >= 5;
+        boolean htree = topLabels.containsValue(RoomType.TREE);
+        boolean ok = hc1 && hpr && hpg && hmn && hlt && hPuitDJ && hmg && htrone && htree && gbc == 4 && mjPlacedKeys.size() >= 5;
         if (!ok) DungeonGenerator.fail("P4:guarantees");
         return ok;
+    }
+
+    /**
+     * Salle Arbre (P4, 2x2x2) : grande salle a entree unique, accrochee sur une
+     * cellule generique de l'etage (de preference un cul-de-sac) avec assez de
+     * place pour son empreinte 2x2.
+     */
+    private static boolean placeTreeRoom(DungeonLabelState labelState, Map<Point, Set<Point>> adj,
+                                         Map<Point, RoomType> topLabels, Set<Point> globalOccupied,
+                                         Random rng, Map<Point, Integer> rotationsOut) {
+        List<Point> leaves = new ArrayList<>();
+        List<Point> others = new ArrayList<>();
+        for (var e : topLabels.entrySet()) {
+            RoomType v = e.getValue();
+            if (v == null || !v.isGeneric()) continue;
+            if (v == RoomType.CUL_DJ) leaves.add(e.getKey());
+            else others.add(e.getKey());
+        }
+        Collections.shuffle(leaves, rng);
+        Collections.shuffle(others, rng);
+        List<Point> candidates = new ArrayList<>(leaves);
+        candidates.addAll(others);
+        RoomType.Size3D size = RoomType.TREE.size;
+        int[][] dirs = DungeonGenerator.DIR_OFFSET;
+        for (Point p : candidates) {
+            Set<Point> pAdj = adj.getOrDefault(p, Set.of());
+            if (pAdj.size() >= 4) continue;
+            List<Integer> order = new ArrayList<>(Arrays.asList(0, 1, 2, 3));
+            Collections.shuffle(order, rng);
+            for (int ai : order) {
+                int[] d = dirs[ai];
+                Point nb = p.move(d[0], d[1]);
+                if (pAdj.contains(nb)) continue;
+                DungeonRoomPlacement.Oriented o = DungeonRoomPlacement.orientFromParent(
+                        p, ai, size, 3, 0, 0);
+                List<Point> fp = DungeonRoomPlacement.footprint(o.anchor(), size, o.rotation());
+                if (fp.contains(p)) continue;
+                if (!DungeonRoomPlacement.isFootprintFree(adj, o.anchor(), size, o.rotation(), Set.of())) continue;
+                if (!DungeonRoomPlacement.isFootprintClearOf(o.anchor(), size, o.rotation(), globalOccupied)) continue;
+                DungeonRoomPlacement.meshFootprintOnLayer(adj, o.anchor(), size, o.rotation());
+                DungeonRoomPlacement.connect(adj, p, o.entrance());
+                globalOccupied.addAll(fp);
+                putSpecial(labelState, topLabels, o.anchor(), RoomType.TREE);
+                rotationsOut.put(o.anchor(), o.rotation());
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean isStraight(Point p1, Point p2) { return p1.x() == p2.x() || p1.y() == p2.y(); }

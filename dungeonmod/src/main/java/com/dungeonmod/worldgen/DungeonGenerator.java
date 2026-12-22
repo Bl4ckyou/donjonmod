@@ -116,6 +116,8 @@ public class DungeonGenerator {
         public Map<Point, RoomType> unifiedLabels;
         /** Cellules reservees (registre d'occupation 3D) : salles multi-couches protegees. */
         public Set<Point> reservedCells = new HashSet<>();
+        /** Rotations imposees des salles multi-cellules (ancre -> rotation 0..3). */
+        public Map<Point, Integer> roomRotations = new HashMap<>();
 
         /** Adjacence d'une seule couche : arêtes dont les DEUX extrémités sont sur la couche. */
         public Map<Point, Set<Point>> adjAt(int level) {
@@ -275,15 +277,17 @@ public class DungeonGenerator {
     }
 
     private static Map<Point, RoomType> analyzePart3(Map<Point, Set<Point>> adj, Point campExit,
-                                                     Map<Point, RoomType> labels, Random rng) {
-        return GreatZonePhase.analyzePart3(adj, campExit, labels, rng);
+                                                     Map<Point, RoomType> labels, Random rng,
+                                                     Map<Point, Integer> rotationsOut) {
+        return GreatZonePhase.analyzePart3(adj, campExit, labels, rng, rotationsOut);
     }
 
     private static boolean generatePart4Tree(Map<Point, Set<Point>> adj,
                                               Map<Point, RoomType> topLabels,
                                               int hx, int hz, int level, Set<Point> externalBlocked,
-                                              String missingLootType, Random rng) {
-        return UpperFloorPhase.generatePart4Tree(adj, topLabels, hx, hz, level, externalBlocked, missingLootType, rng);
+                                              String missingLootType, Random rng,
+                                              Map<Point, Integer> rotationsOut) {
+        return UpperFloorPhase.generatePart4Tree(adj, topLabels, hx, hz, level, externalBlocked, missingLootType, rng, rotationsOut);
     }
 
     private static TreeResult generatePart2Tree(Point startPoint, Set<Point> blocked, Random rng) {
@@ -360,6 +364,7 @@ public class DungeonGenerator {
         for (int outer = 0; outer < maxAttempts; outer++) {
             long actualSeed = seed != 0 ? seed + outer : playerSeedSource.getAsLong() + outer;
             Random rng = new Random(actualSeed);
+            Map<Point, Integer> roomRotations = new HashMap<>();
 
             TreeResult sp1 = null;
             Map<Point, RoomType> labels = null;
@@ -482,8 +487,11 @@ public class DungeonGenerator {
             // Retry LOCAL de l'analyse P3 (meme graphe, pas de regeneration).
             Map<Point, RoomType> p3Labels = null;
             long __p3 = System.nanoTime();
-            for (int a = 0; a < 24 && p3Labels == null; a++)
-                p3Labels = analyzePart3(sp1.adj, camp.campExit, labels, rng);
+            for (int a = 0; a < 24 && p3Labels == null; a++) {
+                Map<Point, Integer> attemptRots = new HashMap<>();
+                p3Labels = analyzePart3(sp1.adj, camp.campExit, labels, rng, attemptRots);
+                if (p3Labels != null) roomRotations.putAll(attemptRots);
+            }
             addPhase("P3label", __p3);
             if (p3Labels == null) { fail("P3:analyzeNull"); continue; }
             labels = p3Labels;
@@ -497,6 +505,14 @@ public class DungeonGenerator {
             Map<Point, RoomType> currentTopLabels = null;
             Map<Point, Set<Point>> p4Adj = null;
             DungeonOccupancy occupancy = new DungeonOccupancy();
+            // Reserve aussi les grandes salles P3 (ex. Temple 2x2x2) sur toutes
+            // leurs couches pour que l'etage P4 ne s'installe pas au-dessus.
+            for (var le : labels.entrySet()) {
+                RoomType lrt = le.getValue();
+                if (lrt == null || lrt.size.cells() <= 1) continue;
+                int lrot = roomRotations.getOrDefault(le.getKey(), 0);
+                occupancy.reserve(DungeonRoomPlacement.volume(le.getKey(), lrt.size, lrot));
+            }
                 Point hubPoint = findPointByValue(labels, RoomType.CENTRALE);
                 long __p4 = System.nanoTime();
                 if (hubPoint != null) {
@@ -506,7 +522,9 @@ public class DungeonGenerator {
                         currentTopLabels = new HashMap<>();
                     currentTopLabels.put(topHub, RoomType.CENTRALE);
                     p4Adj = new HashMap<>();
-                    if (generatePart4Tree(p4Adj, currentTopLabels, topHub.x(), topHub.y(), topHub.level(), occupancy.cells(), missingLoot, rng)) {
+                    Map<Point, Integer> attemptRots = new HashMap<>();
+                    if (generatePart4Tree(p4Adj, currentTopLabels, topHub.x(), topHub.y(), topHub.level(), occupancy.cells(), missingLoot, rng, attemptRots)) {
+                        roomRotations.putAll(attemptRots);
                         p4Ok = true;
                         break;
                     }
@@ -542,6 +560,13 @@ public class DungeonGenerator {
             dr.p2MonsterCells = p2MonsterCells;
             dr.p1PrisonAdjacent = p1PrisonAdjacent;
             dr.reservedCells = new HashSet<>(occupancy.cells());
+            Map<Point, Integer> validRotations = new HashMap<>();
+            for (var e : roomRotations.entrySet()) {
+                if (dr.labels.containsKey(e.getKey()) || (dr.topLabels != null && dr.topLabels.containsKey(e.getKey()))) {
+                    validRotations.put(e.getKey(), e.getValue());
+                }
+            }
+            dr.roomRotations = validRotations;
 
             // --- Graphe 3D unifie : toutes les couches + aretes verticales du hub ---
             dr.unifiedAdj = new HashMap<>();

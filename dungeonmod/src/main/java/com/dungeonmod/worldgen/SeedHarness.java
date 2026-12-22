@@ -505,6 +505,7 @@ public class SeedHarness {
         if (!l0.contains(RoomType.ORC) || !l0.contains(RoomType.DOOR_DONJON)) {
             problems.add(tag + " : ETAGE 0 sans salle Orc / PorteDonjon");
         }
+        if (!l0.contains(RoomType.TEMPLE)) problems.add(tag + " : ETAGE 0 sans Temple");
         // M5 : une avant porte1 (chemin taverne) + une en P2 (couloir droit) = 2 attendues.
         long nbM5 = dr.labels.values().stream().filter(v -> v == RoomType.MONSTER_5).count();
         if (nbM5 < 2) problems.add(tag + " : ETAGE 0 avec seulement " + nbM5 + " M5 (2 attendues)");
@@ -513,6 +514,7 @@ public class SeedHarness {
         if (l1.isEmpty()) return; // déjà signalé comme P4 absente
         if (!l1.contains(RoomType.CENTRALE)) problems.add(tag + " : ETAGE 1 sans Centrale");
         if (!l1.contains(RoomType.GOBLIN_DOOR)) problems.add(tag + " : ETAGE 1 sans PorteGob");
+        if (!l1.contains(RoomType.TREE)) problems.add(tag + " : ETAGE 1 sans salle Arbre");
         if (!l1.contains(RoomType.BLACK_MARKET)) problems.add(tag + " : ETAGE 1 sans MarchandNoir");
         if (!l1.contains(RoomType.WELL_DJ)) problems.add(tag + " : ETAGE 1 sans PuitDJ");
         if (l1.stream().noneMatch(v -> v != null && v.isDjLoot())) {

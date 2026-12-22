@@ -167,6 +167,56 @@ final class GreatZonePhase {
         return false;
     }
 
+    /**
+     * Temple P3 : petite branche laterale derriere une PorteDonjon, un couloir
+     * de caverne (Theme P12) puis la salle Temple 2x2x2 (variante fermee par
+     * defaut ; TempleOpen reste en cache pour un evenement/quetes).
+     */
+    private static boolean placeTempleBranch(Map<Point, Set<Point>> adj, List<Point> pathNodes,
+                                             DungeonLabelState labelState, Random rng,
+                                             Map<Point, Integer> rotationsOut) {
+        if (pathNodes == null || pathNodes.isEmpty()) return false;
+        List<Point> candidates = new ArrayList<>(pathNodes);
+        Collections.shuffle(candidates, rng);
+        int[][] dirs = DungeonGenerator.DIR_OFFSET;
+        RoomType.Size3D size = RoomType.TEMPLE.size;
+        for (Point p : candidates) {
+            if (labelState.hasSpecial(p)) continue;
+            if (adj.getOrDefault(p, Set.of()).size() != 2) continue;
+            List<Integer> order = new ArrayList<>(Arrays.asList(0, 1, 2, 3));
+            Collections.shuffle(order, rng);
+            for (int ai : order) {
+                int[] d1 = dirs[ai];
+                Point door = p.move(d1[0], d1[1]);
+                if (door.isOutOfBounds() || adj.containsKey(door)) continue;
+                if (DungeonConstraints.colinearRunAfterEdge(p, door, adj) > DungeonGenerator.MAX_COLINEAR_RUN) continue;
+                // Porte dans l'axe de p, puis couloir de caverne qui tourne : la porte
+                // reste droite et la ligne p->porte->couloir->Temple ne depasse pas 3.
+                Point corr = door.move(d1[0], d1[1]);
+                if (corr.isOutOfBounds() || adj.containsKey(corr)) continue;
+                for (int turn : new int[]{1, 3}) {
+                    int ai2 = (ai + turn) % 4;
+                    int[] d2 = dirs[ai2];
+                    DungeonRoomPlacement.Oriented o = DungeonRoomPlacement.orientFromParent(
+                            corr, ai2, size, 3, 0, 0);
+                    List<Point> fp = DungeonRoomPlacement.footprint(o.anchor(), size, o.rotation());
+                    if (fp.contains(p) || fp.contains(door) || fp.contains(corr)) continue;
+                    if (!DungeonRoomPlacement.isFootprintFree(adj, o.anchor(), size, o.rotation(), Set.of())) continue;
+                    DungeonRoomPlacement.meshFootprintOnLayer(adj, o.anchor(), size, o.rotation());
+                    DungeonRoomPlacement.connect(adj, p, door);
+                    DungeonRoomPlacement.connect(adj, door, corr);
+                    DungeonRoomPlacement.connect(adj, corr, o.entrance());
+                    labelState.putSpecial(door, RoomType.DOOR_DONJON);
+                    labelState.setTheme(corr, Theme.P12);
+                    labelState.putSpecial(o.anchor(), RoomType.TEMPLE);
+                    rotationsOut.put(o.anchor(), o.rotation());
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     private static boolean validatePart3SpecialShapes(Map<Point, RoomType> labels, Map<Point, Set<Point>> adj) {
         for (var e : labels.entrySet()) {
             RoomType label = e.getValue();
@@ -205,7 +255,8 @@ final class GreatZonePhase {
     }
 
     static Map<Point, RoomType> analyzePart3(Map<Point, Set<Point>> adj, Point campExit,
-                                                     Map<Point, RoomType> existingLabels, Random rng) {
+                                                     Map<Point, RoomType> existingLabels, Random rng,
+                                                     Map<Point, Integer> rotationsOut) {
         DungeonLabelState labelState = new DungeonLabelState();
         labelState.putSpecials(existingLabels);
         labelState.setTheme(campExit, Theme.DJ);
@@ -340,6 +391,12 @@ final class GreatZonePhase {
         }
         if (!hubOk) { DungeonGenerator.fail("P3:hubNull"); bibNodes = null; return null; }
         if (!placeOrcBranch(adj, hubPathNodes, labelState, rng)) { DungeonGenerator.fail("P3:orcNull"); return null; }
+        List<Point> templeCandidates = new ArrayList<>(bfsP3);
+        templeCandidates.addAll(hubPathNodes);
+        if (!placeTempleBranch(adj, templeCandidates, labelState, rng, rotationsOut)) {
+            DungeonGenerator.fail("P3:templeNull");
+            return null;
+        }
         cjList.remove(bibNodes[0]);
         if (shopNode != null) { labelState.putSpecial(shopNode, RoomType.SHOP); leaves.remove(shopNode); }
         leaves.remove(bibNodes[1]); leaves.remove(bibNodes[0]);
