@@ -143,6 +143,16 @@ final class GreatZonePhase {
     private static boolean placeLeafComposite(Map<Point, Set<Point>> adj, List<Point> leaves,
                                               DungeonLabelState labelState, Random rng,
                                               DungeonCompositeRooms.Spec spec) {
+        // Empreintes des salles multi-cellules deja posees (ex. Centrale 2x2) :
+        // le composite ne doit pas empieter dessus meme si ces cellules ne sont
+        // pas des noeuds d'adjacence.
+        Set<Point> footprintBlocked = new HashSet<>();
+        for (var e : labelState.specials().entrySet()) {
+            RoomType rt = e.getValue();
+            if (rt != null && rt.size.cells() > 1) {
+                footprintBlocked.addAll(DungeonRoomPlacement.footprint(e.getKey(), rt.size));
+            }
+        }
         List<Point> candidates = new ArrayList<>(leaves);
         Collections.shuffle(candidates, rng);
         for (Point pk : candidates) {
@@ -155,6 +165,11 @@ final class GreatZonePhase {
             DungeonCompositeRooms.Placement placement = DungeonCompositeRooms.plan(
                     adj, pk, dx, dy, spec, Set.of(pk));
             if (placement == null) continue;
+            boolean overlap = false;
+            for (Point cell : placement.occupiedCells()) {
+                if (footprintBlocked.contains(cell)) { overlap = true; break; }
+            }
+            if (overlap) continue;
             DungeonCompositeRooms.place(adj, null, placement);
             Set<Point> labeled = new HashSet<>();
             for (var e : placement.labelPoints().entrySet()) {
@@ -170,6 +185,114 @@ final class GreatZonePhase {
             return true;
         }
         return false;
+    }
+
+    /**
+     * Place le Camp central comme point de passage de l'arbre P3 : accroché sur
+     * un cul-de-sac, ses deux sorties deviennent le départ de deux nouvelles
+     * branches qui continuent P3 (salles/couloirs génériques étiquetés ensuite
+     * par le flux normal). Le placement est transactionnel (rollback si une
+     * branche ne peut pas être tracée).
+     */
+    private static boolean placeCampCentralWithBranches(Map<Point, Set<Point>> adj,
+                                                        DungeonLabelState labelState, Random rng,
+                                                        Point root) {
+        List<Point> candidates = new ArrayList<>();
+        for (var e : adj.entrySet()) {
+            Point n = e.getKey();
+            if (n.equals(root) || labelState.hasSpecial(n)) continue;
+            if (e.getValue().size() == 1) candidates.add(n);
+        }
+        if (candidates.isEmpty()) return false;
+        // Favorise un point plutôt profond dans l'arbre pour que le Camp central
+        // soit un carrefour central de P3 plutôt qu'une simple feuille de bord.
+        Map<Point, Integer> depth = new HashMap<>();
+        Queue<Point> q = new ArrayDeque<>();
+        q.add(root); depth.put(root, 0);
+        while (!q.isEmpty()) {
+            Point cur = q.poll();
+            int d = depth.get(cur);
+            for (Point nb : adj.getOrDefault(cur, Set.of())) {
+                if (!depth.containsKey(nb)) { depth.put(nb, d + 1); q.add(nb); }
+            }
+        }
+        int maxDepth = 0;
+        for (int d : depth.values()) maxDepth = Math.max(maxDepth, d);
+        List<Point> deep = new ArrayList<>(), others = new ArrayList<>();
+        for (Point c : candidates) {
+            if (depth.getOrDefault(c, 0) >= maxDepth / 2) deep.add(c); else others.add(c);
+        }
+        Collections.shuffle(deep, rng);
+        Collections.shuffle(others, rng);
+        deep.addAll(others);
+        candidates = deep;
+
+        for (Point pk : candidates) {
+            Set<Point> nb = adj.get(pk);
+            if (nb == null || nb.size() != 1) continue;
+            Point parent = nb.iterator().next();
+            int dx = pk.x() - parent.x(), dy = pk.y() - parent.y();
+            if (!DungeonCompositeRooms.isPlacementFree(adj, pk, dx, dy,
+                    DungeonCompositeRooms.CAMP_CENTRAL, Set.of(pk))) continue;
+            DungeonCompositeRooms.Placement placement = DungeonCompositeRooms.plan(
+                    adj, pk, dx, dy, DungeonCompositeRooms.CAMP_CENTRAL, Set.of(pk));
+            if (placement == null) continue;
+
+            Set<Point> before = new HashSet<>(adj.keySet());
+            DungeonCompositeRooms.place(adj, null, placement);
+            Set<Point> occupied = new HashSet<>(adj.keySet());
+            boolean branchesOk = true;
+            for (Point exit : placement.exitPoints()) {
+                int added = growP3Branch(exit, adj, occupied, rng);
+                if (added < 2) { branchesOk = false; break; }
+            }
+            if (branchesOk) {
+                for (var e : placement.labelPoints().entrySet()) {
+                    labelState.putSpecial(e.getValue(), e.getKey());
+                }
+                // Les cellules ajoutees (sorties et branches) restent en theme donjon.
+                List<Point> addedForTheme = new ArrayList<>();
+                for (Point n : adj.keySet()) if (!before.contains(n)) addedForTheme.add(n);
+                labelState.setTheme(addedForTheme, Theme.DJ);
+                return true;
+            }
+            // Rollback : retire toutes les cellules ajoutées par le composite et ses branches.
+            List<Point> added = new ArrayList<>();
+            for (Point n : new HashSet<>(adj.keySet())) if (!before.contains(n)) added.add(n);
+            removeNodesClean(adj, added);
+        }
+        return false;
+    }
+
+    /** Trace une branche P3 depuis une sortie de composite, en évitant le retour et les collisions. */
+    private static int growP3Branch(Point exit, Map<Point, Set<Point>> adj,
+                                    Set<Point> occupied, Random rng) {
+        Set<Point> nb = adj.get(exit);
+        if (nb == null || nb.isEmpty()) return 0;
+        Point prev = nb.iterator().next();
+        int dir = 0;
+        int ddx = exit.x() - prev.x(), ddy = exit.y() - prev.y();
+        for (int i = 0; i < DungeonGenerator.DIR_OFFSET.length; i++) {
+            if (DungeonGenerator.DIR_OFFSET[i][0] == ddx && DungeonGenerator.DIR_OFFSET[i][1] == ddy) { dir = i; break; }
+        }
+        int len = 3 + rng.nextInt(3);
+        Point cur = exit;
+        int added = 0;
+        for (int step = 0; step < len; step++) {
+            int[] tryOrder = {dir, (dir + 1) % 4, (dir + 3) % 4, (dir + 2) % 4};
+            boolean placed = false;
+            for (int td : tryOrder) {
+                Point nn = cur.move(DungeonGenerator.DIR_OFFSET[td]);
+                if (nn.isOutOfBounds() || occupied.contains(nn)) continue;
+                if (DungeonConstraints.colinearRunAfterEdge(cur, nn, adj) > DungeonGenerator.MAX_COLINEAR_RUN) continue;
+                DungeonTreeBuilder.addEdge(adj, occupied, cur, nn);
+                cur = nn; dir = td; added++;
+                placed = true;
+                break;
+            }
+            if (!placed) break;
+        }
+        return added;
     }
 
     private static boolean validatePart3SpecialShapes(Map<Point, RoomType> labels, Map<Point, Set<Point>> adj) {
@@ -343,21 +466,6 @@ final class GreatZonePhase {
         }
         if (shopNode == null) { DungeonGenerator.fail("P3:shopNull"); return null; }
 
-        Set<Point> allNodes = new HashSet<>(adj.keySet());
-        List<Point> leaves = new ArrayList<>(), internals = new ArrayList<>();
-        for (Point n : allNodes) {
-            if (n.equals(campExit)) continue;
-            if (adj.get(n).size() == 1 && !labelState.hasSpecial(n)) leaves.add(n);
-            else if (adj.get(n).size() >= 2 && !labelState.hasSpecial(n)) internals.add(n);
-        }
-
-        List<Point> cjList = new ArrayList<>(), ij2List = new ArrayList<>(), ij3List = new ArrayList<>(), ij4List = new ArrayList<>();
-        for (Point node : internals) {
-            int deg = adj.get(node).size();
-            if (deg == 2) { List<Point> nb = new ArrayList<>(adj.get(node)); if (isStraight(nb.get(0), nb.get(1))) cjList.add(node); else ij2List.add(node); }
-            else if (deg == 3) ij3List.add(node); else if (deg == 4) ij4List.add(node);
-        }
-
         labelState.putSpecial(bibNodes[0], RoomType.BIB_1); labelState.putSpecial(bibNodes[1], RoomType.BIB_2);
         Point b2 = bibNodes[1]; Point b1 = bibNodes[0];
         int ddx = b2.x() - b1.x(), ddz = b2.y() - b1.y();
@@ -378,14 +486,30 @@ final class GreatZonePhase {
             DungeonGenerator.fail("P3:hubNull");
             return null;
         }
-        cjList.remove(bibNodes[0]);
-        if (shopNode != null) { labelState.putSpecial(shopNode, RoomType.SHOP); leaves.remove(shopNode); }
-        leaves.remove(bibNodes[1]); leaves.remove(bibNodes[0]);
+        if (shopNode != null) labelState.putSpecial(shopNode, RoomType.SHOP);
 
-        if (!placeLeafComposite(adj, leaves, labelState, rng, DungeonCompositeRooms.CAMP_CENTRAL)) {
+        // Camp central : carrefour au milieu de l'arbre P3, ses deux sorties
+        // engendrent deux nouvelles branches qui portent la suite de P3.
+        if (!placeCampCentralWithBranches(adj, labelState, rng, campExit)) {
             DungeonGenerator.fail("P3:campCentralNull");
             return null;
         }
+
+        Set<Point> allNodes = new HashSet<>(adj.keySet());
+        List<Point> leaves = new ArrayList<>(), internals = new ArrayList<>();
+        for (Point n : allNodes) {
+            if (n.equals(campExit)) continue;
+            if (adj.get(n).size() == 1 && !labelState.hasSpecial(n)) leaves.add(n);
+            else if (adj.get(n).size() >= 2 && !labelState.hasSpecial(n)) internals.add(n);
+        }
+
+        List<Point> cjList = new ArrayList<>(), ij2List = new ArrayList<>(), ij3List = new ArrayList<>(), ij4List = new ArrayList<>();
+        for (Point node : internals) {
+            int deg = adj.get(node).size();
+            if (deg == 2) { List<Point> nb = new ArrayList<>(adj.get(node)); if (isStraight(nb.get(0), nb.get(1))) cjList.add(node); else ij2List.add(node); }
+            else if (deg == 3) ij3List.add(node); else if (deg == 4) ij4List.add(node);
+        }
+
         if (!placeLeafComposite(adj, leaves, labelState, rng, DungeonCompositeRooms.INTENDANT)) {
             DungeonGenerator.fail("P3:intendantNull");
             return null;
