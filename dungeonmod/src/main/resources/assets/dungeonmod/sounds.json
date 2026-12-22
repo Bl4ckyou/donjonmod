@@ -363,5 +363,65 @@
         "volume": 0.8
       }
     ]
+  },
+  "ambient.step_stone": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "dungeonmod:ambient/step_stone_1"
+      },
+      {
+        "name": "dungeonmod:ambient/step_stone_2"
+      },
+      {
+        "name": "dungeonmod:ambient/step_stone_3"
+      },
+      {
+        "name": "dungeonmod:ambient/step_stone_4"
+      }
+    ]
+  },
+  "ambient.breath_low": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "dungeonmod:ambient/breath_low"
+      }
+    ]
+  },
+  "ambient.breath_soft": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "dungeonmod:ambient/breath_soft"
+      }
+    ]
+  },
+  "ambient.cave_groan": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "dungeonmod:ambient/cave_groan_1"
+      },
+      {
+        "name": "dungeonmod:ambient/cave_groan_2"
+      }
+    ]
+  },
+  "ambient.drip_echo": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "dungeonmod:ambient/drip_echo"
+      }
+    ]
+  },
+  "ambient.pebble_trickle": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "dungeonmod:ambient/pebble_trickle"
+      }
+    ]
   }
 }
