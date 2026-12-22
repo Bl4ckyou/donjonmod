@@ -1,0 +1,175 @@
+package com.dungeonmod.gameplay;
+
+import com.dungeonmod.network.DungeonMapPayload;
+import com.dungeonmod.worldgen.DungeonGenerator;
+import com.dungeonmod.worldgen.DungeonPlacer;
+import com.dungeonmod.worldgen.DungeonWorldManager;
+import com.dungeonmod.worldgen.RoomType;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.text.Text;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.TeleportTarget;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * Découverte progressive et synchronisation de la Carte du donjon.
+ * Chaque joueur mémorise les salles approchées (rayon de 1 cellule autour de
+ * sa salle) ; les puits déjà découverts servent de points de voyage.
+ */
+public final class DungeonMapService {
+    private DungeonMapService() {}
+
+    private static final int REVEAL_RADIUS = 1;
+    private static final int MAX_LEVEL = 1;
+    private static final Set<String> WELL_TYPES = Set.of("puit", "PuitDJ", "PuitG");
+
+    private static int cell() { return DungeonPlacer.getCellSize(); }
+
+    private static long roomKey(int level, int gridX, int gridZ) {
+        return ((long) (level + 64) << 52)
+             | ((long) (gridX + 100000) << 26)
+             | ((long) (gridZ + 100000) & 0x3FFFFFFL);
+    }
+
+    private static void ensureRun(PlayerModState state) {
+        long key = DungeonPlacer.getLastSeed()
+            ^ ((long) DungeonPlacer.getLastOriginX() << 32)
+            ^ ((long) DungeonPlacer.getLastOriginZ() << 16)
+            ^ DungeonPlacer.getLastOriginY();
+        if (state.mapRunKey != key) {
+            state.mapRunKey = key;
+            state.mapDiscovered.clear();
+        }
+    }
+
+    /** Appelé périodiquement : révèle les salles autour du joueur dans le donjon actif. */
+    public static void track(ServerPlayerEntity player) {
+        if (player == null || !DungeonPlacer.hasGeneratedDungeon()) return;
+        ServerWorld world = player.getServerWorld();
+        if (world == null || !DungeonWorldManager.isDungeonWorld(world)) return;
+        PlayerModState state = PlayerModState.of(player);
+        ensureRun(state);
+
+        int originX = DungeonPlacer.getLastOriginX();
+        int originZ = DungeonPlacer.getLastOriginZ();
+        int originY = DungeonPlacer.getLastOriginY();
+        int px = Math.floorDiv((int) Math.floor(player.getX()) - originX, cell());
+        int pz = Math.floorDiv((int) Math.floor(player.getZ()) - originZ, cell());
+        int level = playerLevel(player.getY(), originY);
+
+        for (DungeonPlacer.RoomEntry room : DungeonPlacer.lastRooms) {
+            RoomType rt = RoomType.byId(room.typeKey);
+            int w = rt != null ? DungeonPlacer.roomWidth(rt, room.rot) : 1;
+            int d = rt != null ? DungeonPlacer.roomDepth(rt, room.rot) : 1;
+            int h = rt != null ? rt.size.y() : 1;
+            if (level < room.level || level > room.level + h - 1) continue;
+            int rx = Math.floorDiv(room.worldX - originX, cell());
+            int rz = Math.floorDiv(room.worldZ - originZ, cell());
+            if (px >= rx - REVEAL_RADIUS && px < rx + w + REVEAL_RADIUS
+                    && pz >= rz - REVEAL_RADIUS && pz < rz + d + REVEAL_RADIUS) {
+                state.mapDiscovered.add(roomKey(room.level, rx, rz));
+            }
+        }
+    }
+
+    private static int playerLevel(double y, int originY) {
+        int level = (int) Math.floor((y - originY) / DungeonGenerator.LEVEL_HEIGHT);
+        return Math.max(0, Math.min(MAX_LEVEL, level));
+    }
+
+    /** Ouvre la carte : met à jour la découverte puis envoie l'instantané au client. */
+    public static void openMap(ServerPlayerEntity player) {
+        if (player == null) return;
+        track(player);
+        ServerPlayNetworking.send(player, buildPayload(player));
+    }
+
+    private static DungeonMapPayload buildPayload(ServerPlayerEntity player) {
+        ServerWorld world = player.getServerWorld();
+        boolean active = world != null && DungeonWorldManager.isDungeonWorld(world)
+                && DungeonPlacer.hasGeneratedDungeon();
+        if (!active) {
+            return new DungeonMapPayload(false, 0, 0, 0, 0, 0, 0, 0, List.of(), List.of());
+        }
+        PlayerModState state = PlayerModState.of(player);
+        ensureRun(state);
+        int originX = DungeonPlacer.getLastOriginX();
+        int originZ = DungeonPlacer.getLastOriginZ();
+        int originY = DungeonPlacer.getLastOriginY();
+        int px = Math.floorDiv((int) Math.floor(player.getX()) - originX, cell());
+        int pz = Math.floorDiv((int) Math.floor(player.getZ()) - originZ, cell());
+        int playerLevel = playerLevel(player.getY(), originY);
+
+        List<DungeonMapPayload.Room> rooms = new ArrayList<>();
+        List<DungeonMapPayload.Well> wells = new ArrayList<>();
+        int minX = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
+        int maxX = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
+        int wellId = 0;
+        for (DungeonPlacer.RoomEntry room : DungeonPlacer.lastRooms) {
+            RoomType rt = RoomType.byId(room.typeKey);
+            int w = rt != null ? DungeonPlacer.roomWidth(rt, room.rot) : 1;
+            int d = rt != null ? DungeonPlacer.roomDepth(rt, room.rot) : 1;
+            int h = rt != null ? rt.size.y() : 1;
+            int rx = Math.floorDiv(room.worldX - originX, cell());
+            int rz = Math.floorDiv(room.worldZ - originZ, cell());
+            boolean discovered = state.mapDiscovered.contains(roomKey(room.level, rx, rz));
+            for (int lvl = room.level; lvl <= Math.min(MAX_LEVEL, room.level + h - 1); lvl++) {
+                if (lvl < 0) continue;
+                rooms.add(new DungeonMapPayload.Room(rx, rz, w, d, lvl, room.typeKey, discovered));
+                minX = Math.min(minX, rx);
+                minZ = Math.min(minZ, rz);
+                maxX = Math.max(maxX, rx + w - 1);
+                maxZ = Math.max(maxZ, rz + d - 1);
+            }
+            if (WELL_TYPES.contains(room.typeKey)) {
+                wells.add(new DungeonMapPayload.Well(wellId++, rx, rz, w, d,
+                    Math.max(0, Math.min(MAX_LEVEL, room.level)), room.typeKey, discovered));
+            }
+        }
+        if (rooms.isEmpty()) {
+            minX = minZ = maxX = maxZ = 0;
+        }
+        return new DungeonMapPayload(true, px, pz, playerLevel,
+            minX, minZ, maxX, maxZ, List.copyOf(rooms), List.copyOf(wells));
+    }
+
+    /** Téléporte le joueur vers un puits découvert (validation serveur). */
+    public static boolean teleportToWell(ServerPlayerEntity player, int wellId) {
+        if (player == null) return false;
+        ServerWorld world = player.getServerWorld();
+        if (world == null || !DungeonWorldManager.isDungeonWorld(world)
+                || !DungeonPlacer.hasGeneratedDungeon()) {
+            return false;
+        }
+        track(player);
+        PlayerModState state = PlayerModState.of(player);
+        int originX = DungeonPlacer.getLastOriginX();
+        int originZ = DungeonPlacer.getLastOriginZ();
+        int id = 0;
+        for (DungeonPlacer.RoomEntry room : DungeonPlacer.lastRooms) {
+            if (!WELL_TYPES.contains(room.typeKey)) continue;
+            if (id == wellId) {
+                int rx = Math.floorDiv(room.worldX - originX, cell());
+                int rz = Math.floorDiv(room.worldZ - originZ, cell());
+                if (!state.mapDiscovered.contains(roomKey(room.level, rx, rz))) {
+                    player.sendMessage(Text.literal("§cCe puits n'a pas encore été découvert."), true);
+                    return false;
+                }
+                double tx = room.worldX + cell() / 2.0;
+                double ty = room.worldY + 4.0; // même hauteur de sécurité que /donjon aller
+                double tz = room.worldZ + cell() / 2.0;
+                player.teleportTo(new TeleportTarget(world, new Vec3d(tx, ty, tz),
+                    Vec3d.ZERO, player.getYaw(), player.getPitch(), TeleportTarget.NO_OP));
+                player.sendMessage(Text.literal("§6Voyage vers le puits."), true);
+                return true;
+            }
+            id++;
+        }
+        return false;
+    }
+}

@@ -18,6 +18,7 @@ public final class DungeonZoneTracker {
         if (server.getTicks() % CHECK_INTERVAL != 0) return;
         for (ServerWorld world : server.getWorlds()) {
             for (ServerPlayerEntity player : world.getPlayers()) {
+                DungeonMapService.track(player);
                 DungeonZone zone = DungeonPlacer.zoneAt(world, player.getBlockPos());
                 var state = PlayerModState.of(player);
                 if (state.syncedDungeonZone != zone) {

@@ -63,6 +63,10 @@ final class MiscItems extends ItemRegistrar {
             "§7Une dent de loup.", "§7Révèle la protection et la force du porteur.", "§7Les ennemis affaiblis (< 40%) sont soulignés.");
         registerModeled("conseil", "§aConseil", Items.PAPER,
             "§7Un précieux conseil de Gaspard.");
+        registerModeled("carte_du_donjon", "§6Carte du donjon", Items.FILLED_MAP,
+            "§7Une carte en parchemin du donjon.",
+            "§7Clic droit : l'ouvrir.",
+            "§7Les puits découverts permettent de voyager.");
         registerModeled("ongle_cyclope", "§7Ongle du Cyclope", Items.BONE,
             "§7Un ongle tranchant de cyclope.");
         registerModeled("caillou", "§8Caillou", Items.SNOWBALL,

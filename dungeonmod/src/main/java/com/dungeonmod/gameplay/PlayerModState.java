@@ -82,4 +82,8 @@ public final class PlayerModState {
 
     // ---------- Ancre / respawn ----------
     public BlockPos anchorSpawn;
+
+    // ---------- Carte du donjon ----------
+    public long mapRunKey;
+    public final Set<Long> mapDiscovered = new HashSet<>();
 }

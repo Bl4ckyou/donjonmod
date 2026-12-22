@@ -23,6 +23,8 @@ Scripts pratiques à la racine de `dungeonmod/` :
 | `run_server.py` | Lance le serveur dédié de test (`online-mode=false`, auto-acceptation EULA, auto-op de `DevDungeon` niveau 4) |
 | `test_algo.py [n]` | Harnais de régression de la génération (100 % attendu) |
 | `check_nbt.py` | Vérifie les ports violet/blanc de quelques structures |
+| `generer_assets_carte.py` | Génère en pixel-art (Pillow) le parchemin, les boutons, la brume, les icônes de salles et l'icône de la Carte du donjon |
+| `generer_sons_ambiance.py` | Génère les bruitages d'ambiance OGG (souffles, pas, cailloux, échos) |
 
 Depuis le terminal intégré de VSCodium, chaque script se relance dans sa propre fenêtre de terminal système (serveur et client ne partagent plus le même processus terminal).
 
@@ -69,6 +71,18 @@ Toutes les commandes sont réservées aux opérateurs (niveau 2).
 - **Boss Cyclope** : combos contextuels (lancer de pierre, cloche, coup de tête, charge), œil vulnérable, mort scénarisée avec mini-cinématique puis marchand.
 - **Boutiques** : écran custom `ShopScreen` / `ShopScreenHandler` (onglet troc isolé dans `ShopSellTab`), échanges validés côté serveur.
 - **État joueur** : les effets/cooldowns/combos par joueur sont portés par une data attachment Fabric (`gameplay/PlayerModState`), libérée automatiquement avec le joueur (aucune Map statique par UUID). Les données persistantes (ancre, armure lourde, Tétralame, PV max) restent sérialisées en NBT via les mixins.
+
+## Carte du donjon
+
+L'item **`carte_du_donjon`** (« Carte du donjon », clic droit) ouvre une carte en parchemin pixel-art :
+
+- les salles visitées apparaissent avec des **icônes** par type (départ, refuge, puits, temple, arbre, village gobelin, prison, jardin, Fin, loot, monstre, porte, Centrale, marchand, crypte, Orc…) et se dessinent par rapport aux salles (pas l'intérieur des pièces) ;
+- les salles non encore découvertes restent sous un **brouillard** ; chaque joueur révèle les salles autour de lui en explorant ;
+- les **puits découverts** (`puit`, `PuitDJ`, `PuitG`) sont cliquables sur la carte ou dans le panneau latéral et permettent de **voyager** directement dessus (validation côté serveur) ;
+- deux onglets permettent de passer du **niveau I** au **niveau II** ; le marqueur du joueur suit sa salle et son étage ;
+- l'interface réutilise la palette bois/parchemin des boutons existants (`close.png`, boutons de mode) et toutes les textures sont dessinées par `generer_assets_carte.py`, sans génération d'image.
+
+La découverte est stockée sur `PlayerModState` (`mapRunKey`, `mapDiscovered`) et se réinitialise à chaque nouveau donjon ; les données serveur sont envoyées via `DungeonMapPayload` et le voyage via `MapTeleportPayload`.
 
 ## Musique et ambiance
 

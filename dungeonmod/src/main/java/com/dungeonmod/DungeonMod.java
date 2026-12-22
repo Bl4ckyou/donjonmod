@@ -143,6 +143,10 @@ public class DungeonMod implements ModInitializer {
             com.dungeonmod.network.CombatStatePayload.ID, com.dungeonmod.network.CombatStatePayload.CODEC);
         net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C().register(
             com.dungeonmod.network.DungeonZonePayload.ID, com.dungeonmod.network.DungeonZonePayload.CODEC);
+        net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C().register(
+            com.dungeonmod.network.DungeonMapPayload.ID, com.dungeonmod.network.DungeonMapPayload.CODEC);
+        net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playC2S().register(
+            com.dungeonmod.network.MapTeleportPayload.ID, com.dungeonmod.network.MapTeleportPayload.CODEC);
 
         net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.registerGlobalReceiver(
             com.dungeonmod.network.JumpStatePayload.ID, (payload, context) -> {
@@ -164,6 +168,12 @@ public class DungeonMod implements ModInitializer {
             (handler, server) -> clearPlayerState(handler.player.getUuid()));
 
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> resetSessionState());
+
+        net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.registerGlobalReceiver(
+            com.dungeonmod.network.MapTeleportPayload.ID, (payload, context) -> {
+                context.server().execute(() -> com.dungeonmod.gameplay.DungeonMapService
+                    .teleportToWell(context.player(), payload.wellId()));
+            });
 
         net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.registerGlobalReceiver(
             com.dungeonmod.network.OpenShopPayload.ID, (payload, context) -> {
@@ -452,6 +462,13 @@ public class DungeonMod implements ModInitializer {
                     }
                     sp.setHealth(sp.getHealth() + 2.0f);
                     if (!sp.isCreative()) stack.decrement(1);
+                }
+                return ActionResult.SUCCESS;
+            }
+
+            if (com.dungeonmod.util.CustomItemName.is(stack, "carte_du_donjon")) {
+                if (!world.isClient() && player instanceof ServerPlayerEntity sp) {
+                    com.dungeonmod.gameplay.DungeonMapService.openMap(sp);
                 }
                 return ActionResult.SUCCESS;
             }

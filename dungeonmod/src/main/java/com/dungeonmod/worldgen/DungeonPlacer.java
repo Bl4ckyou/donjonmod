@@ -187,6 +187,13 @@ public class DungeonPlacer {
     }
 
     public static boolean hasGeneratedDungeon() { return hasGenerated; }
+    public static int getCellSize() { return CELL; }
+    public static int roomWidth(RoomType type, int rot) {
+        return type != null ? DungeonRoomPlacement.rotatedWidth(type.size, rot) : 1;
+    }
+    public static int roomDepth(RoomType type, int rot) {
+        return type != null ? DungeonRoomPlacement.rotatedDepth(type.size, rot) : 1;
+    }
     public static int getStructSizeX() { return StructureLibrary.getStructSizeX(); }
     public static int getStructSizeZ() { return StructureLibrary.getStructSizeZ(); }
     public static Map<String, Integer> getLabelToType() { return LABEL_TO_TYPE; }

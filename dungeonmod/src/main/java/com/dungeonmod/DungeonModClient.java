@@ -93,6 +93,10 @@ public class DungeonModClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(com.dungeonmod.network.DungeonZonePayload.ID, (payload, context) -> {
             context.client().execute(() -> MusicController.setDungeonZone(payload.zone()));
         });
+        ClientPlayNetworking.registerGlobalReceiver(com.dungeonmod.network.DungeonMapPayload.ID, (payload, context) -> {
+            context.client().execute(() -> context.client().setScreen(
+                new com.dungeonmod.screen.DungeonMapScreen(payload)));
+        });
         ClientPlayNetworking.registerGlobalReceiver(com.dungeonmod.network.EpeeCooldownPayload.ID, (payload, context) -> {
             context.client().execute(() -> {
                 if (context.client().player != null) {

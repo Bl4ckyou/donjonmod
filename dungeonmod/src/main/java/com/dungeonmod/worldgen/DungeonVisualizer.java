@@ -60,8 +60,9 @@ public class DungeonVisualizer {
         ROOM_LABELS.put(t, l);
     }
 
-    private static String colorOf(RoomType t) { return ROOM_COLORS.getOrDefault(t, "#607D8B"); }
-    private static String nameOf(RoomType t) { return ROOM_LABELS.getOrDefault(t, t.id); }
+    public static String colorOf(RoomType t) { return ROOM_COLORS.getOrDefault(t, "#607D8B"); }
+    public static int colorRgb(RoomType t) { return Integer.parseInt(colorOf(t).substring(1), 16); }
+    public static String nameOf(RoomType t) { return ROOM_LABELS.getOrDefault(t, t.id); }
     private static String shortName(RoomType t) {
         String n = nameOf(t);
         return n.length() > 9 ? n.substring(0, 8) + "…" : n;
