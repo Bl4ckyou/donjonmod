@@ -72,22 +72,22 @@ Toutes les commandes sont réservées aux opérateurs (niveau 2).
 
 ## Musique et ambiance
 
-Les musiques d'ambiance sont diffusées côté client en OGG Vorbis (44,1 kHz, `stream: true`). Un encadré en haut à droite affiche le titre en cours, les changements de zone utilisent un fondu enchaîné (~2,5 s), et le `MusicTracker` vanilla est bloqué pour éviter toute superposition. Hors combat, un silence aléatoire de 10 à 25 s sépare deux pistes pour laisser respirer les bruitages ; en combat, les pistes s'enchaînent directement. Des bruitages d'ambiance ponctuels (gobelins, gouttes d'eau, craquements, vaisselle, pièces, pages, vent, grotte, feu, métal) sont joués discrètement autour du joueur toutes les 7 à 18 s environ.
+Les musiques d'ambiance sont diffusées côté client en OGG Vorbis (44,1 kHz, `stream: true`). Un encadré en haut à droite affiche le titre en cours, les changements de zone sont détectés en ~0,5 s (vérification serveur/client toutes les 0,25 s, 3 confirmations anti-clignotement, boss en 2 confirmations) et utilisent un fondu enchaîné (~1,5 s) sans silence artificiel, et le `MusicTracker` vanilla est bloqué pour éviter toute superposition. Hors combat, un silence aléatoire de 10 à 25 s sépare deux pistes pour laisser respirer les bruitages ; en combat, les pistes s'enchaînent directement. Des bruitages d'ambiance ponctuels (gobelins, gouttes d'eau, craquements, vaisselle, pièces, pages, vent, grotte, feu, métal) sont joués discrètement autour du joueur toutes les 7 à 18 s environ.
 
-Le serveur connaît l'emplacement exact du joueur dans le donjon (toutes les salles, couloirs compris, sont enregistrées dans `dungeonmod_last.nbt`) et synchronise sa zone réelle au client (`DungeonZonePayload`) : la musique et les bruitages ne dépendent plus seulement de la luminosité ou de la proximité d'un PNJ.
+Le serveur connaît l'emplacement du joueur dans le donjon (toutes les salles, couloirs et grandes salles multi-cellules sont enregistrés dans `dungeonmod_last.nbt` avec leur empreinte tournée ; en cas de boîtes qui se recouvrent, la salle de plus petit volume est retenue) et synchronise sa zone réelle au client (`DungeonZonePayload`). La musique et les bruitages ne dépendent plus de la luminosité : grottes et donjon utilisent directement la playlist sombre.
 
 | Zone réelle du donjon | Salles / phases concernées | Musique | Ambiance sonore |
 |---|---|---|---|
 | **Lobby / Overworld** | Spawn, village cassé hors donjon | Playlist refuge (ci-dessous) | Forêt, vent, craquements, bois, feu discret |
 | **Refuges** | Taverne T1–T4, camps Ca1–Ca4, boutique `Shop`, bibliothèques Bib1/Bib2 | *Light the Bonfire*, *And Then We Rest*, *Magic Tavern* | Feu, vaisselle, pièces, pages, craquements |
-| **Grottes** | P1/P2 et biome grotte P4 : départ, porte, prison P1, salles M1–M5, loot, garde-manger, fontaine, puits, Cyclope, Marchand Noir, couloirs C/I, Temple (zone chapelle) | Playlist exploration si éclairé, sinon playlist sombre | Gouttes d'eau, grotte, gobelins (renforcés à proximité), craquements |
-| **Donjon de pierre** | Biome P3 uniquement : couloirs CJ/IJ, salles MJ, loots DJ, Centrale, Statue, Puits DJ | Playlist exploration si éclairé, sinon playlist sombre | Craquements, eau, grotte, métal, vent, gobelins au loin |
+| **Grottes** | P1/P2 et biome grotte P4 : départ, porte, prison P1, salles M1–M5, loot, garde-manger, fontaine, puits, Cyclope, couloirs C/I, Temple (zone chapelle) | Playlist sombre | Gouttes d'eau, grotte, gobelins (renforcés à proximité), craquements |
+| **Donjon de pierre** | Biome P3 uniquement : couloirs CJ/IJ, salles MJ, loots DJ, Centrale, Statue, Puits DJ, Marchand Noir | Playlist sombre | Craquements, eau, grotte, métal, vent, gobelins au loin |
 | **Village gobelin** | Étage P4 : PorteGob, couloirs/intersections CG/GI, PuitsG, MarchG, ArmG, maisons MG1–MG3, TrésorG | Playlist village gobelin : *Dungeons and Dragons*, *Tavern Loop One*, *Phantom's Dance* | Très forte proportion de bruits de gobelins, pièces, métal |
 | **Chapelle** | Chapelle1, Chapelle2 (P4) | Playlist sacrée : *Organ Gorgon*, *Desperation*, *Sanctuary*, *The Dead Marshes* | Grotte, craquements, eau, vent |
 | **Crypte** | Crypte1, Crypte2 (P4) | Playlist sacrée : *Organ Gorgon*, *Desperation*, *Sanctuary*, *The Dead Marshes* | Gouttes d'eau, grotte, craquements, gobelins rares |
 | **Prison** | Prison P1 et PrisonC1–PrisonC4 (P3) | Playlist sombre | Eau, métal (chaînes/verrous), craquements, gobelins rares |
 | **Jardin** | Salle Jardin (P3/P4) | Playlist jardin : *Solace*, *Lake of Light*, *Wildflowers* | Forêt, vent, eau, craquements, bois |
-| **Combat** | Dès qu'un mob hostile cible le joueur ou qu'il y a des dégâts récents (~4 s de grâce) | *Goliath*, *Simulacra*, *Heart of Thunder* | Aucun bruitage d'ambiance (musique directe, crossfade actif) |
+| **Combat** | Dès qu'un mob hostile cible le joueur ou qu'il y a des dégâts récents (~4 s de grâce), prioritaire sur la zone | *Goliath*, *Simulacra*, *Heart of Thunder* | Aucun bruitage d'ambiance (musique directe, crossfade actif) |
 
 Playlists musicales :
 - **Refuges / Lobby** : *Light the Bonfire* (Vindsvept), *And Then We Rest* (Scott Buckley), *Magic Tavern* (Alexander Nakarada).

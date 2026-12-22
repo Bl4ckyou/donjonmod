@@ -139,6 +139,8 @@ public class DungeonPlacer {
         if (world == null || !DungeonWorldManager.isDungeonWorld(world)) {
             return DungeonZone.LOBBY;
         }
+        RoomEntry best = null;
+        int bestVolume = Integer.MAX_VALUE;
         for (RoomEntry room : lastRooms) {
             RoomType rt = RoomType.byId(room.typeKey);
             int sx = rt != null ? DungeonRoomPlacement.rotatedWidth(rt.size, room.rot) : 1;
@@ -150,9 +152,16 @@ public class DungeonPlacer {
             if (pos.getX() >= room.worldX && pos.getX() < maxX
                 && pos.getY() >= room.worldY && pos.getY() < maxY
                 && pos.getZ() >= room.worldZ && pos.getZ() < maxZ) {
-                return DungeonZone.fromRoomType(room.typeKey);
+                // En cas de boites qui se recouvrent (grande salle + voisinage),
+                // on garde la salle la plus specifique (plus petit volume).
+                int volume = sx * sy * sz;
+                if (volume < bestVolume) {
+                    bestVolume = volume;
+                    best = room;
+                }
             }
         }
+        if (best != null) return DungeonZone.fromRoomType(best.typeKey);
         // Anciennes sauvegardes sans toutes les salles, ou position hors salle :
         // l'étage supérieur est le donjon P4, sinon la grotte P1/P2.
         boolean upper = pos.getY() >= lastOriginY + DungeonGenerator.LEVEL_HEIGHT / 2;

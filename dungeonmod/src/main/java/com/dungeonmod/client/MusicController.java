@@ -44,13 +44,13 @@ public final class MusicController {
             track("boss_goliath"), track("boss_simulacra"), track("boss_thunder")));
     }
 
-    private static final int ZONE_CHECK_INTERVAL = 10;
-    private static final int ZONE_CONFIRM_CHECKS = 12; // ~6 s pour éviter les changements trop fréquents
-    private static final int BOSS_CONFIRM_CHECKS = 2;  // entrée/sortie de combat plus réactive
+    private static final int ZONE_CHECK_INTERVAL = 5;  // 0,25 s : on reagit vite au changement de salle
+    private static final int ZONE_CONFIRM_CHECKS = 3;  // ~0,5 s de confirmation anti-clignotement
+    private static final int BOSS_CONFIRM_CHECKS = 2;  // ~0,25 s pour le combat
     private static final int INITIAL_DELAY = 40;
     private static final int SILENCE_MIN_TICKS = 200; // 10 s
     private static final int SILENCE_MAX_TICKS = 500; // 25 s
-    private static final int FADE_TICKS = 50; // ~2,5 s de fondu enchaîné
+    private static final int FADE_TICKS = 30; // ~1,5 s de fondu enchaîné
     private static final float FADE_STEP = 1.0f / FADE_TICKS;
 
     private static final Map<Identifier, String> TITLES = new java.util.HashMap<>();
@@ -185,7 +185,9 @@ public final class MusicController {
                     currentZone = zone;
                     candidateZone = null;
                     candidateChecks = 0;
-                    delayTicks = wasNull ? INITIAL_DELAY : (zone == Zone.BOSS ? 5 : 20);
+                    // Changement de zone : le nouveau morceau demarre immediatement en
+                    // fondu entre avec l'ancien (plus de silence artificiel de 1 s).
+                    delayTicks = wasNull ? INITIAL_DELAY : 0;
                 }
             } else {
                 candidateZone = zone;
@@ -251,8 +253,8 @@ public final class MusicController {
             Identifier dim = client.world.getRegistryKey().getValue();
             boolean inDungeon = DungeonMod.MOD_ID.equals(dim.getNamespace()) && dim.getPath().startsWith("dungeon");
             if (!inDungeon) return Zone.LOBBY;
-            // En attendant la première synchronisation serveur dans le donjon.
-            return client.world.getLightLevel(client.player.getBlockPos()) <= 4 ? Zone.DARK : Zone.EXPLORATION;
+            // En attendant la premiere synchronisation serveur dans le donjon.
+            return Zone.DARK;
         }
 
         return switch (dz) {
@@ -261,10 +263,8 @@ public final class MusicController {
             case CHAPEL, CRYPT -> Zone.SACRED;
             case GARDEN -> Zone.GARDEN;
             case GOBLIN_VILLAGE -> Zone.GOBLIN;
-            case CAVE, DUNGEON -> {
-                int light = client.world.getLightLevel(client.player.getBlockPos());
-                yield light <= 4 ? Zone.DARK : Zone.EXPLORATION;
-            }
+            // Le donjon est sombre par nature : plus de condition de lumiere.
+            case CAVE, DUNGEON -> Zone.DARK;
             case LOBBY -> Zone.LOBBY;
         };
     }

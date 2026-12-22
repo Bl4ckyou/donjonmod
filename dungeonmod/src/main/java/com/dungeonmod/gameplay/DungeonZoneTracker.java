@@ -12,7 +12,7 @@ import net.minecraft.server.world.ServerWorld;
 public final class DungeonZoneTracker {
     private DungeonZoneTracker() {}
 
-    private static final int CHECK_INTERVAL = 10;
+    private static final int CHECK_INTERVAL = 5; // 0,25 s : la zone suit le joueur de pres
 
     public static void tick(MinecraftServer server) {
         if (server.getTicks() % CHECK_INTERVAL != 0) return;
