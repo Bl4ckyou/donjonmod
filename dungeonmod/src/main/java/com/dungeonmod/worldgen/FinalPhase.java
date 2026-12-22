@@ -86,7 +86,7 @@ final class FinalPhase {
         Point s1 = p.move(dirs[ai][0], dirs[ai][1]);
         Map<Point, Set<Point>> extra = new HashMap<>();
         Set<Point> treeCells = new HashSet<>();
-        if (!cellOnlyTouches(s1, p, planarBlocked, treeCells, extra)) { DungeonGenerator.fail("P5:s1"); return false; }
+        if (!cellOnlyTouches(s1, planarBlocked, treeCells, extra)) { DungeonGenerator.fail("P5:s1"); return false; }
         treeCells.add(s1);
         addExtra(extra, p, s1);
 
@@ -107,7 +107,7 @@ final class FinalPhase {
             for (int di : ds) {
                 if ((di + 2) % 4 == direction(prev, cur)) continue;
                 Point next = cur.move(dirs[di][0], dirs[di][1]);
-                if (!cellOnlyTouches(next, cur, planarBlocked, treeCells, extra)) continue;
+                if (!cellOnlyTouches(next, planarBlocked, treeCells, extra)) continue;
                 if (colinearRunCombined(baseAdj, extra, cur, next) > DungeonGenerator.MAX_COLINEAR_RUN) continue;
                 treeCells.add(next);
                 addExtra(extra, cur, next);
@@ -154,7 +154,7 @@ final class FinalPhase {
             for (int di : ds) {
                 Point leaf = root.move(dirs[di][0], dirs[di][1]);
                 if (finCells.contains(leaf)) continue;
-                if (!cellOnlyTouches(leaf, root, planarBlocked, treeCells, extra)) continue;
+                if (!cellOnlyTouches(leaf, planarBlocked, treeCells, extra)) continue;
                 if (colinearRunCombined(baseAdj, extra, root, leaf) > DungeonGenerator.MAX_COLINEAR_RUN) continue;
                 treeCells.add(leaf);
                 addExtra(extra, root, leaf);
@@ -163,7 +163,7 @@ final class FinalPhase {
                 if (rng.nextBoolean()) {
                     Point leaf2 = leaf.move(dirs[di][0], dirs[di][1]);
                     if (!finCells.contains(leaf2)
-                            && cellOnlyTouches(leaf2, leaf, planarBlocked, treeCells, extra)
+                            && cellOnlyTouches(leaf2, planarBlocked, treeCells, extra)
                             && colinearRunCombined(baseAdj, extra, leaf, leaf2) <= DungeonGenerator.MAX_COLINEAR_RUN) {
                         treeCells.add(leaf2);
                         addExtra(extra, leaf, leaf2);
@@ -284,7 +284,7 @@ final class FinalPhase {
     }
 
     /** Cellule libre (les salles existantes voisines sont tolérées comme ailleurs dans l'algo). */
-    private static boolean cellOnlyTouches(Point cell, Point allowedParent, Set<Point> planarBlocked,
+    private static boolean cellOnlyTouches(Point cell, Set<Point> planarBlocked,
                                            Set<Point> treeCells, Map<Point, Set<Point>> extra) {
         if (cell.isOutOfBounds()) return false;
         if (planarBlocked.contains(cell.atLevel(0))) return false;
