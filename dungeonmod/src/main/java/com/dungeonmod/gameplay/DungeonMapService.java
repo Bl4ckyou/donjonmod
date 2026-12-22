@@ -20,8 +20,9 @@ import java.util.Set;
 
 /**
  * Découverte progressive et synchronisation de la Carte du donjon.
- * Chaque joueur mémorise les salles approchées (rayon de 1 cellule autour de
- * sa salle) ; les puits déjà découverts servent de points de voyage.
+ * Chaque joueur mémorise uniquement la salle qu'il occupe réellement ; les puits
+ * déjà découverts servent de points de voyage. Seules les arêtes d'adjacence
+ * réelles entre salles découvertes sont envoyées au client.
  */
 public final class DungeonMapService {
     private DungeonMapService() {}
@@ -35,6 +36,12 @@ public final class DungeonMapService {
         return ((long) (level + 64) << 52)
              | ((long) (gridX + 100000) << 26)
              | ((long) (gridZ + 100000) & 0x3FFFFFFL);
+    }
+
+    private static long cellKey(int level, int x, int z) {
+        return ((long) (level + 64) << 52)
+             | ((long) (x + 100000) << 26)
+             | ((long) (z + 100000) & 0x3FFFFFFL);
     }
 
     private static void ensureRun(PlayerModState state) {
@@ -96,7 +103,7 @@ public final class DungeonMapService {
         boolean active = world != null && DungeonWorldManager.isDungeonWorld(world)
                 && DungeonPlacer.hasGeneratedDungeon();
         if (!active) {
-            return new DungeonMapPayload(false, 0, 0, 0, 0, 0, 0, 0, List.of(), List.of());
+            return new DungeonMapPayload(false, 0, 0, 0, 0, 0, 0, 0, List.of(), List.of(), List.of());
         }
         PlayerModState state = PlayerModState.of(player);
         ensureRun(state);
@@ -161,8 +168,25 @@ public final class DungeonMapService {
         if (rooms.isEmpty()) {
             minX = minZ = maxX = maxZ = 0;
         }
+        // Arêtes réelles du graphe, uniquement si les deux cellules sont découvertes
+        // (aucune information sur les salles inconnues n'est envoyée au client).
+        Set<Long> discoveredCells = new java.util.HashSet<>();
+        for (DungeonMapPayload.Room r : rooms) {
+            for (int dz = 0; dz < r.d(); dz++) {
+                for (int dx = 0; dx < r.w(); dx++) {
+                    discoveredCells.add(cellKey(r.level(), r.x() + dx, r.z() + dz));
+                }
+            }
+        }
+        List<DungeonMapPayload.Edge> edges = new ArrayList<>();
+        for (DungeonPlacer.AdjEdge e : DungeonPlacer.lastAdjEdges) {
+            if (e.level() < 0 || e.level() > MAX_LEVEL) continue;
+            if (!discoveredCells.contains(cellKey(e.level(), e.x1(), e.z1()))) continue;
+            if (!discoveredCells.contains(cellKey(e.level(), e.x2(), e.z2()))) continue;
+            edges.add(new DungeonMapPayload.Edge(e.level(), e.x1(), e.z1(), e.x2(), e.z2()));
+        }
         return new DungeonMapPayload(true, px, pz, playerLevel,
-            minX, minZ, maxX, maxZ, List.copyOf(rooms), List.copyOf(wells));
+            minX, minZ, maxX, maxZ, List.copyOf(rooms), List.copyOf(wells), List.copyOf(edges));
     }
 
     private static final class GroupBox {

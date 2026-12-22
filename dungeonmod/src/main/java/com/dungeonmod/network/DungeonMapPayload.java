@@ -15,13 +15,17 @@ import java.util.List;
 public record DungeonMapPayload(boolean active,
                                 int playerX, int playerZ, int playerLevel,
                                 int minX, int minZ, int maxX, int maxZ,
-                                List<Room> rooms, List<Well> wells) implements CustomPayload {
+                                List<Room> rooms, List<Well> wells,
+                                List<Edge> edges) implements CustomPayload {
     public static final CustomPayload.Id<DungeonMapPayload> ID =
         new CustomPayload.Id<>(Identifier.of("dungeonmod", "dungeon_map"));
 
     public record Room(int x, int z, int w, int d, int level, String typeKey, boolean discovered) {}
 
     public record Well(int id, int x, int z, int w, int d, int level, String typeKey, boolean discovered) {}
+
+    /** Arête réelle du graphe entre deux cellules adjacentes (même étage). */
+    public record Edge(int level, int x1, int z1, int x2, int z2) {}
 
     public static final PacketCodec<PacketByteBuf, DungeonMapPayload> CODEC = PacketCodec.of(
         (value, buf) -> {
@@ -52,6 +56,13 @@ public record DungeonMapPayload(boolean active,
                 b.writeString(w.typeKey());
                 b.writeBoolean(w.discovered());
             });
+            buf.writeCollection(value.edges(), (b, e) -> {
+                b.writeVarInt(e.level());
+                b.writeVarInt(e.x1());
+                b.writeVarInt(e.z1());
+                b.writeVarInt(e.x2());
+                b.writeVarInt(e.z2());
+            });
         },
         buf -> {
             boolean active = buf.readBoolean();
@@ -68,8 +79,10 @@ public record DungeonMapPayload(boolean active,
             List<Well> wells = buf.readCollection(ArrayList::new, b -> new Well(
                 b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(),
                 b.readVarInt(), b.readString(), b.readBoolean()));
+            List<Edge> edges = buf.readCollection(ArrayList::new, b -> new Edge(
+                b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt()));
             return new DungeonMapPayload(active, playerX, playerZ, playerLevel,
-                minX, minZ, maxX, maxZ, List.copyOf(rooms), List.copyOf(wells));
+                minX, minZ, maxX, maxZ, List.copyOf(rooms), List.copyOf(wells), List.copyOf(edges));
         }
     );
 

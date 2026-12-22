@@ -66,6 +66,16 @@ final class DungeonPersistence {
             }
             if (!allRooms.isEmpty()) root.put("allRooms", allRooms);
 
+            NbtList adjEdges = new NbtList();
+            for (DungeonPlacer.AdjEdge e : DungeonPlacer.lastAdjEdges) {
+                NbtCompound t = new NbtCompound();
+                t.putInt("level", e.level());
+                t.putInt("x1", e.x1()); t.putInt("z1", e.z1());
+                t.putInt("x2", e.x2()); t.putInt("z2", e.z2());
+                adjEdges.add(t);
+            }
+            if (!adjEdges.isEmpty()) root.put("adjEdges", adjEdges);
+
             NbtList goblins = new NbtList();
             for (Map.Entry<UUID, Identifier> e : DungeonMod.zombieTextures.entrySet()) {
                 NbtCompound g = new NbtCompound();
@@ -154,6 +164,7 @@ final class DungeonPersistence {
                 : Identifier.of("minecraft", "overworld");
 
             DungeonPlacer.lastSpecialRooms.clear();
+            DungeonPlacer.lastAdjEdges.clear();
             DungeonPlacer.lastRooms.clear();
             DungeonPlacer.lastBib2Positions.clear();
             DungeonPlacer.lastPuitPositions.clear();
@@ -183,6 +194,16 @@ final class DungeonPersistence {
                     int level = wy >= DungeonPlacer.lastOriginY + 5 ? 1 : 0;
                     DungeonPlacer.lastRooms.add(new DungeonPlacer.RoomEntry(
                         sr.worldX, wy, sr.worldZ, level, sr.typeKey));
+                }
+            }
+
+            if (root.contains("adjEdges")) {
+                NbtList adjEdges = root.getList("adjEdges", 10);
+                for (int i = 0; i < adjEdges.size(); i++) {
+                    NbtCompound t = adjEdges.getCompound(i);
+                    DungeonPlacer.lastAdjEdges.add(new DungeonPlacer.AdjEdge(
+                        t.getInt("level"), t.getInt("x1"), t.getInt("z1"),
+                        t.getInt("x2"), t.getInt("z2")));
                 }
             }
 

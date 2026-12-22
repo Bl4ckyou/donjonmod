@@ -113,6 +113,9 @@ public class DungeonPlacer {
     public static final List<RoomEntry> lastRooms = new ArrayList<>();
     public static final List<BlockPos> lastPuitPositions = new ArrayList<>();
     public static final List<SpecialRoomEntry> lastSpecialRooms = new ArrayList<>();
+    /** Vraies aretes d'adjacence du graphe (coordonnees de grille, par etage). */
+    public record AdjEdge(int level, int x1, int z1, int x2, int z2) {}
+    public static final List<AdjEdge> lastAdjEdges = new ArrayList<>();
     /** Passages transformables P5 (salle fermee -> intersection ouverte par quete). */
     public static final List<FinDoorEntry> lastFinDoors = new ArrayList<>();
 
@@ -134,6 +137,7 @@ public class DungeonPlacer {
     /** Efface l'état en mémoire du donjon actif (fin de run / arrêt serveur). */
     public static void clearActiveDungeonState() {
         lastSpecialRooms.clear();
+        lastAdjEdges.clear();
         lastRooms.clear();
         lastBib2Positions.clear();
         lastPuitPositions.clear();
@@ -272,6 +276,7 @@ public class DungeonPlacer {
         List<RoomCell> cells = DungeonLayoutMapper.convert(result);
         Set<Point> p5PathCells = computeP5PathCells(result);
         resetGenerationState(world);
+        captureAdjEdges(result);
 
         lastOriginX = ox; lastOriginZ = oz; lastDepartX = 0; lastDepartZ = 0; lastOriginY = oy;
         lastWorldKey = world.getRegistryKey().getValue();
@@ -354,11 +359,37 @@ public class DungeonPlacer {
         DungeonMod.zombieTextures.clear();
         DungeonMod.zombieSpawns.clear();
         lastSpecialRooms.clear();
+        lastAdjEdges.clear();
         lastRooms.clear();
         lastBib2Positions.clear();
         lastPuitPositions.clear();
         lastFinDoors.clear();
         RoomRewardManager.clear(world);
+    }
+
+    /** Capture l'adjacence REELLE du graphe (et non le simple voisinage geometrique). */
+    private static void captureAdjEdges(DungeonResult result) {
+        lastAdjEdges.clear();
+        if (result == null || result.unifiedAdj == null) return;
+        Set<String> seen = new HashSet<>();
+        for (var entry : result.unifiedAdj.entrySet()) {
+            Point a = entry.getKey();
+            if (a.level() < 0 || a.level() > 1) continue;
+            for (Point b : entry.getValue()) {
+                if (a.level() != b.level()) continue;
+                int dx = Math.abs(a.x() - b.x());
+                int dz = Math.abs(a.y() - b.y());
+                if (dx + dz != 1) continue;
+                int ax = a.x() - result.startX, az = a.y() - result.startY;
+                int bx = b.x() - result.startX, bz = b.y() - result.startY;
+                if (ax > bx || (ax == bx && az > bz)) {
+                    int tx = ax; ax = bx; bx = tx;
+                    int tz = az; az = bz; bz = tz;
+                }
+                String key = a.level() + "|" + ax + "|" + az + "|" + bx + "|" + bz;
+                if (seen.add(key)) lastAdjEdges.add(new AdjEdge(a.level(), ax, az, bx, bz));
+            }
+        }
     }
 
     private static boolean isCorridorOrIntersection(String typeKey) {

@@ -20,8 +20,10 @@ import net.minecraft.util.Identifier;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Carte du donjon style Minecraft : fenêtre parchemin biseautée, carte en blocs
@@ -501,6 +503,23 @@ public class DungeonMapScreen extends Screen {
         return ((long) x << 32) ^ (z & 0xFFFFFFFFL);
     }
 
+    private static void addLinkRect(List<Rect> out, float px, float py, float cell,
+                                    int pathW, int x1, int z1, int x2, int z2) {
+        float cx1 = px + (x1 + 0.5f) * cell, cy1 = py + (z1 + 0.5f) * cell;
+        float cx2 = px + (x2 + 0.5f) * cell, cy2 = py + (z2 + 0.5f) * cell;
+        if (x1 == x2) {
+            int rx = Math.round(cx1 - pathW / 2.0f);
+            int ry = Math.round(Math.min(cy1, cy2) - pathW / 2.0f);
+            int rh = Math.round(Math.abs(cy2 - cy1) + pathW);
+            out.add(new Rect(rx, ry, pathW, rh));
+        } else {
+            int rx = Math.round(Math.min(cx1, cx2) - pathW / 2.0f);
+            int ry = Math.round(cy1 - pathW / 2.0f);
+            int rw = Math.round(Math.abs(cx2 - cx1) + pathW);
+            out.add(new Rect(rx, ry, rw, pathW));
+        }
+    }
+
     private void drawMap(DrawContext context, int x, int y, int mouseX, int mouseY) {
         int vx = x + VX, vy = y + VY;
         MapLayout lay = layout(x, y);
@@ -548,52 +567,63 @@ public class DungeonMapScreen extends Screen {
             if (inside(mouseX, mouseY, rx, ry, rw, rh)) hoverRoom = r;
         }
 
-        // 2) owner map cellule par cellule -> liaisons adjacentes
-        Map<Long, DungeonMapPayload.Room> owner = new HashMap<>();
-        for (DungeonMapPayload.Room r : floorRooms) {
-            for (int dz = 0; dz < r.d(); dz++) {
-                for (int dx = 0; dx < r.w(); dx++) {
-                    owner.put(packCell(r.x() + dx, r.z() + dz), r);
-                }
-            }
-        }
+        // 2) chemins : vraies arêtes d'adjacence du graphe (pas le simple contact géométrique)
         float px = ox - data.minX() * cellSize;
         float py = oy - data.minZ() * cellSize;
         int pathW = Math.max(6, Math.round(cellSize * 0.38f));
         List<Rect> pathRects = new ArrayList<>();
-        for (Map.Entry<Long, DungeonMapPayload.Room> e : owner.entrySet()) {
-            int cx = (int) (e.getKey() >> 32);
-            int cz = (int) (long) e.getKey();
-            DungeonMapPayload.Room a = e.getValue();
-            int[][] neighbors = {{cx + 1, cz}, {cx, cz + 1}};
-            for (int[] nb : neighbors) {
-                DungeonMapPayload.Room b = owner.get(packCell(nb[0], nb[1]));
-                if (b == null || b == a) continue;
-                float x1 = px + (cx + 0.5f) * cellSize;
-                float y1 = py + (cz + 0.5f) * cellSize;
-                float x2 = px + (nb[0] + 0.5f) * cellSize;
-                float y2 = py + (nb[1] + 0.5f) * cellSize;
-                if (cx == nb[0]) {
-                    int rx = Math.round(x1 - pathW / 2.0f);
-                    int ry = Math.round(Math.min(y1, y2) - pathW / 2.0f);
-                    int rh = Math.round(Math.abs(y2 - y1) + pathW);
-                    pathRects.add(new Rect(rx, ry, pathW, rh));
-                } else {
-                    int rx = Math.round(Math.min(x1, x2) - pathW / 2.0f);
-                    int ry = Math.round(y1 - pathW / 2.0f);
-                    int rw = Math.round(Math.abs(x2 - x1) + pathW);
-                    pathRects.add(new Rect(rx, ry, rw, pathW));
+        if (!data.edges().isEmpty()) {
+            Set<Long> discovered = new HashSet<>();
+            for (DungeonMapPayload.Room r : floorRooms) {
+                for (int dz = 0; dz < r.d(); dz++) {
+                    for (int dx = 0; dx < r.w(); dx++) {
+                        discovered.add(packCell(r.x() + dx, r.z() + dz));
+                    }
                 }
             }
-        }
-        for (DungeonMapPayload.Room r : floorRooms) {
-            RoomType rt = RoomType.byId(r.typeKey());
-            if (!isCorridor(rt)) continue;
-            for (int dz = 0; dz < r.d(); dz++) {
-                for (int dx = 0; dx < r.w(); dx++) {
-                    int cx = Math.round(px + (r.x() + dx + 0.5f) * cellSize);
-                    int cy = Math.round(py + (r.z() + dz + 0.5f) * cellSize);
-                    pathRects.add(new Rect(cx - pathW / 2, cy - pathW / 2, pathW, pathW));
+            Set<String> seen = new HashSet<>();
+            for (DungeonMapPayload.Edge e : data.edges()) {
+                if (e.level() != floor) continue;
+                if (!discovered.contains(packCell(e.x1(), e.z1()))) continue;
+                if (!discovered.contains(packCell(e.x2(), e.z2()))) continue;
+                int ax = e.x1(), az = e.z1(), bx = e.x2(), bz = e.z2();
+                if (ax > bx || (ax == bx && az > bz)) {
+                    int tx = ax; ax = bx; bx = tx;
+                    int tz = az; az = bz; bz = tz;
+                }
+                if (!seen.add(ax + "," + az + "|" + bx + "," + bz)) continue;
+                addLinkRect(pathRects, px, py, cellSize, pathW, e.x1(), e.z1(), e.x2(), e.z2());
+            }
+        } else {
+            // Compatibilité anciennes sauvegardes sans arêtes : voisinage géométrique.
+            Map<Long, DungeonMapPayload.Room> owner = new HashMap<>();
+            for (DungeonMapPayload.Room r : floorRooms) {
+                for (int dz = 0; dz < r.d(); dz++) {
+                    for (int dx = 0; dx < r.w(); dx++) {
+                        owner.put(packCell(r.x() + dx, r.z() + dz), r);
+                    }
+                }
+            }
+            for (Map.Entry<Long, DungeonMapPayload.Room> e : owner.entrySet()) {
+                int cx = (int) (e.getKey() >> 32);
+                int cz = (int) (long) e.getKey();
+                DungeonMapPayload.Room a = e.getValue();
+                int[][] neighbors = {{cx + 1, cz}, {cx, cz + 1}};
+                for (int[] nb : neighbors) {
+                    DungeonMapPayload.Room b = owner.get(packCell(nb[0], nb[1]));
+                    if (b == null || b == a) continue;
+                    addLinkRect(pathRects, px, py, cellSize, pathW, cx, cz, nb[0], nb[1]);
+                }
+            }
+            for (DungeonMapPayload.Room r : floorRooms) {
+                RoomType rt = RoomType.byId(r.typeKey());
+                if (!isCorridor(rt)) continue;
+                for (int dz = 0; dz < r.d(); dz++) {
+                    for (int dx = 0; dx < r.w(); dx++) {
+                        int cx = Math.round(px + (r.x() + dx + 0.5f) * cellSize);
+                        int cy = Math.round(py + (r.z() + dz + 0.5f) * cellSize);
+                        pathRects.add(new Rect(cx - pathW / 2, cy - pathW / 2, pathW, pathW));
+                    }
                 }
             }
         }
