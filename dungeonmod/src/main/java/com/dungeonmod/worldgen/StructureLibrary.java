@@ -198,7 +198,8 @@ final class StructureLibrary {
             registerRoom("Jardin", "/test_structures/salle_jardin.nbt");
             registerRoom("Statue", "/test_structures/salle_statue.nbt");
             registerRoom("Centrale", "/test_structures/salle_centrale.nbt");
-            ROOM_PORTS.put("Centrale", new int[]{0});
+            // Entree basse reelle du NBT : face nord de la cellule (1,0) du carre 2x2.
+            ROOM_PORTS.put("Centrale", new int[]{3});
 
             registerRoom("MarchandNoir", "/test_structures/salle_marchand_noir.nbt");
             registerRoom("Chapelle1", "/test_structures/salle_chapelle_1.nbt");

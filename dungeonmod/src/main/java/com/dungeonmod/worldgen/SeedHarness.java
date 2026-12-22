@@ -414,6 +414,11 @@ public class SeedHarness {
             if (t != RoomType.CENTRALE && rotObj == null) {
                 problems.add(tag + " : rotation manquante pour " + t.id + " @ " + p.key());
             }
+            if (t == RoomType.CENTRALE && p.level() == 0
+                    && (rotObj == null || rotObj != 0)) {
+                problems.add(tag + " : rotation Centrale @ " + p.key()
+                        + " doit etre 0 (entree P3 nord-est + sorties P4), mais est " + rotObj);
+            }
             int rot = rotObj == null ? 0 : rotObj;
             if (rot < 0 || rot > 3) {
                 problems.add(tag + " : rotation invalide " + rot + " pour " + t.id + " @ " + p.key());

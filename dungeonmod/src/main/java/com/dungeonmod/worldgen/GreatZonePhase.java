@@ -350,7 +350,8 @@ final class GreatZonePhase {
      */
     private static boolean placeHub(Map<Point, Set<Point>> adj, Point[] bibNodes,
                                     int ddx, int ddz, int cdx, int cdz, Random rng,
-                                    DungeonLabelState labelState, List<Point> hubPathNodes) {
+                                    DungeonLabelState labelState, List<Point> hubPathNodes,
+                                    Map<Point, Integer> rotationsOut) {
         if (bibNodes == null || bibNodes.length < 2) return false;
         Point b2 = bibNodes[1];
         int corridorLen = 4;
@@ -403,6 +404,12 @@ final class GreatZonePhase {
             adj.get(hubEntry).add(wKey); adj.get(wKey).add(hubEntry);
             labelState.setTheme(corrNodes, Theme.P12);
             labelState.putSpecial(hubKey, RoomType.CENTRALE);
+            // La Centrale est une grande salle multi-cellules : sa rotation est
+            // imposee explicitement comme Temple/Arbre (elle ne passe pas par la
+            // regle des ports violets, qui est prevue pour les salles 1x1).
+            // Orientation 0 : entree basse du NBT au nord de la cellule (1,0),
+            // en face du couloir P3, et sorties P4 alignees sur les marqueurs.
+            rotationsOut.put(hubKey, 0);
             HUB_OK.merge(corridorLen, 1, Integer::sum);
             hubPathNodes.addAll(corrNodes);
             return true;
@@ -492,7 +499,7 @@ final class GreatZonePhase {
         List<Point> placedAux = new ArrayList<>();
         if (shopNode != null) placedAux.add(shopNode);
         if (bibNodes != null) { placedAux.add(bibNodes[0]); placedAux.add(bibNodes[1]); }
-        boolean hubOk = placeHub(adj, bibNodes, ddx, ddz, cdx, cdz, rng, labelState, hubPathNodes);
+        boolean hubOk = placeHub(adj, bibNodes, ddx, ddz, cdx, cdz, rng, labelState, hubPathNodes, rotationsOut);
         if (!hubOk) {
             removeNodesClean(adj, placedAux);
             DungeonGenerator.fail("P3:hubNull");
