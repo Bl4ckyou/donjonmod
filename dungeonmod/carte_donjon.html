@@ -157,7 +157,7 @@ function layout() {
   const gridW = b.maxX - b.minX + 1, gridH = b.maxZ - b.minZ + 1;
   const fit = Math.min((VW - 24) / gridW, (VH - 24) / gridH);
   const base = Math.max(16, Math.min(30, fit));
-  const cell = Math.round(base * zoom * 4) / 4;
+  const cell = Math.max(20, Math.round(base * zoom * 4) / 4);
   const contentW = gridW * cell, contentH = gridH * cell;
   let ox, oy;
   if (contentW > VW - 16) {
@@ -356,10 +356,9 @@ function drawFloor(mapLay, rooms) {
     }
   }
 
-  // 3) emplacements + icônes : l'icône zoome avec les cases (échelle entière nette)
-  const iconScale = Math.max(1, Math.floor((cell - 12) / 16));
-  const iconPx = 16 * iconScale;
-  const slot = iconPx + 8;
+  // 3) emplacements + icônes : taille proportionnelle au zoom (fluide, sans saut)
+  const iconPx = Math.max(10, Math.min(64, Math.round(cell * 0.72)));
+  const slot = iconPx + 6;
   for (const r of rooms) {
     const key = iconKey(r.typeKey);
     if (!key || !IMG[key]) continue;
@@ -377,14 +376,15 @@ function drawFloor(mapLay, rooms) {
     ctx.fillRect(sx + 3, sy + 3, slot - 6, slot - 6);
     ctx.fillStyle = "rgba(30,22,12,0.28)";
     ctx.fillRect(sx + 4, sy + 5, slot - 8, slot - 9);
-    ctx.drawImage(IMG[key], sx + 4, sy + 4, iconPx, iconPx);
+    ctx.drawImage(IMG[key], sx + 3, sy + 3, iconPx, iconPx);
   }
 
   // 4) marqueur joueur : flèche blanche cerclée de noir, orientée selon le yaw
   if (player.level === floor) {
     const pcx = px(player.x + 0.5), pcy = py(player.z + 0.5);
     if (!playerArrow) playerArrow = makePlayerArrow();
-    const arw = 12 * iconScale, arh = 16 * iconScale;
+    const arrowScale = Math.max(0.75, slot / 24);
+    const arw = Math.round(12 * arrowScale), arh = Math.round(16 * arrowScale);
     // ombre portée fixe
     ctx.fillStyle = "rgba(0,0,0,0.35)";
     ctx.fillRect(Math.round(pcx - arw / 2 + 1), Math.round(pcy - arh / 2 + 2), arw, arw);
@@ -703,7 +703,7 @@ canvas.addEventListener("wheel", (ev) => {
   const gx = (p.x - before.ox) / before.cell;
   const gz = (p.y - before.oy) / before.cell;
   const factor = ev.deltaY < 0 ? 1.15 : 1 / 1.15;
-  zoom = Math.max(0.55, Math.min(5.0, zoom * factor));
+  zoom = Math.max(0.5, Math.min(4.0, zoom * factor));
   const after = layout();
   panX += p.x - (after.ox + gx * after.cell);
   panY += p.y - (after.oy + gz * after.cell);

@@ -423,7 +423,7 @@ public class DungeonMapScreen extends Screen {
                 boolean hov = inside(mouseX, mouseY, bx, by, bw, WELL_H);
                 drawInsetSlot(context, bx, by, bw, WELL_H, hov ? C_BODY : C_SLOT_FILL);
                 drawItemIcon(context, stackCache.computeIfAbsent(Items.CAULDRON, ItemStack::new),
-                    bx + 4, by + 1, 1);
+                    bx + 12, by + 9, 1.0f);
                 String coord = well.x() + "," + well.z();
                 int coordW = this.textRenderer.getWidth(coord);
                 int labelMax = bw - 24 - coordW - 8;
@@ -462,12 +462,12 @@ public class DungeonMapScreen extends Screen {
         context.fill(x + 3, y + 3, x + w - 3, y + h - 3, fill);
     }
 
-    /** Dessine un item vanilla centré dans un carré de côté 16*scale à (cx, cy). */
-    private void drawItemIcon(DrawContext context, ItemStack stack, int cx, int cy, int scale) {
+    /** Dessine un item vanilla centré en (cx, cy), à l'échelle donnee (1 = 16x16 natif). */
+    private void drawItemIcon(DrawContext context, ItemStack stack, float cx, float cy, float scale) {
         if (stack.isEmpty()) return;
         MatrixStack ms = context.getMatrices();
         ms.push();
-        ms.translate(cx + 8.0f, cy + 8.0f, 0.0f);
+        ms.translate(cx, cy, 0.0f);
         ms.scale(scale, scale, 1.0f);
         context.drawItemWithoutEntity(stack, -8, -8);
         ms.pop();
@@ -483,7 +483,7 @@ public class DungeonMapScreen extends Screen {
         int gridH = Math.max(1, data.maxZ() - data.minZ() + 1);
         float fit = Math.min((VW - 20) / (float) gridW, (VH - 20) / (float) gridH);
         float base = Math.min(Math.max(fit, 22.0f), 28.0f);
-        float cell = Math.max(4.0f, base * (float) zoom);
+        float cell = Math.max(20.0f, base * (float) zoom);
         float contentW = gridW * cell, contentH = gridH * cell;
         float ox, oy;
         if (contentW > VW - 16) {
@@ -668,10 +668,10 @@ public class DungeonMapScreen extends Screen {
             }
         }
 
-        // 4) slots + items vanilla (l'échelle suit le zoom, entière pour rester nette)
-        int iconScale = Math.max(1, (int) ((cellSize - 8) / 16.0f));
-        int iconPx = 16 * iconScale;
+        // 4) slots + items vanilla : taille proportionnelle au zoom (pas de saut brutal)
+        int iconPx = Math.max(10, Math.min(64, Math.round(cellSize * 0.72f)));
         int slot = iconPx + 6;
+        float itemScale = iconPx / 16.0f;
         for (DungeonMapPayload.Room r : floorRooms) {
             RoomType rt = RoomType.byId(r.typeKey());
             ItemStack stack = iconStack(rt);
@@ -686,7 +686,7 @@ public class DungeonMapScreen extends Screen {
             context.fill(sx + slot - 2, sy + 1, sx + slot - 1, sy + slot - 1, C_HILITE);
             context.fill(sx + 2, sy + 2, sx + slot - 2, sy + slot - 2, C_SLOT_FILL);
             context.fill(sx + 3, sy + 4, sx + slot - 3, sy + slot - 3, 0x28000000);
-            drawItemIcon(context, stack, sx + 3, sy + 3, iconScale);
+            drawItemIcon(context, stack, sx + slot / 2.0f, sy + slot / 2.0f, itemScale);
 
             if (isWell(rt)) {
                 for (DungeonMapPayload.Well well : data.wells()) {
@@ -723,14 +723,15 @@ public class DungeonMapScreen extends Screen {
             float yaw = this.client != null && this.client.player != null
                     ? this.client.player.getYaw() : 180.0f;
             float angle = (float) Math.toRadians(yaw + 180.0f);
-            float ar = 16.0f * iconScale;
+            float arrowScale = Math.max(0.75f, slot / 24.0f);
+            float ar = 16.0f * arrowScale;
             MatrixStack ms = context.getMatrices();
             ms.push();
             context.fill(Math.round(pcx - ar / 2.0f + 1), Math.round(pcy - ar / 2.0f + 2),
                     Math.round(pcx + ar / 2.0f + 1), Math.round(pcy + ar / 2.0f + 2), 0x44000000);
             ms.translate(pcx, pcy, 0.0);
             ms.multiply(new org.joml.Quaternionf().rotationZ(angle));
-            ms.scale(iconScale, iconScale, 1.0f);
+            ms.scale(arrowScale, arrowScale, 1.0f);
             context.drawTexture(RenderLayer::getGuiTextured, ARROW_DYN, -8, -8,
                     0, 0, 16, 16, 16, 16);
             ms.pop();
@@ -837,7 +838,7 @@ public class DungeonMapScreen extends Screen {
         double gx = (mouseX - before.ox()) / before.cell();
         double gz = (mouseY - before.oy()) / before.cell();
         double factor = verticalAmount > 0 ? 1.15 : 1.0 / 1.15;
-        zoom = Math.max(0.55, Math.min(5.0, zoom * factor));
+        zoom = Math.max(0.5, Math.min(4.0, zoom * factor));
         MapLayout after = layout(x, y);
         panX += mouseX - (after.ox() + gx * after.cell());
         panY += mouseY - (after.oy() + gz * after.cell());
