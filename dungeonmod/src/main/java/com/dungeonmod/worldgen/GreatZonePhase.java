@@ -137,82 +137,34 @@ final class GreatZonePhase {
     private static boolean isStraight(Point p1, Point p2) { return p1.x() == p2.x() || p1.y() == p2.y(); }
 
     /**
-     * Salle Orc : sur le chemin bibliotheque -> hub, une petite branche laterale
-     * derriere une PorteDonjon (couloir droit) puis la salle Orc en cul-de-sac.
+     * Bloc Prison (P3, biome donjon) : PRISON_CENTRAL accroché sur un cul-de-sac
+     * libre de l'arbre P3 (même principe que l'ancien placement P4).
      */
-    private static boolean placeOrcBranch(Map<Point, Set<Point>> adj, List<Point> pathNodes,
-                                          DungeonLabelState labelState, Random rng) {
-        if (pathNodes == null || pathNodes.isEmpty()) return false;
-        List<Point> candidates = new ArrayList<>(pathNodes);
+    private static boolean placePrisonBlock(Map<Point, Set<Point>> adj, List<Point> leaves,
+                                            DungeonLabelState labelState, Random rng) {
+        List<Point> candidates = new ArrayList<>(leaves);
         Collections.shuffle(candidates, rng);
-        int[][] dirs = {{1, 0}, {0, 1}, {-1, 0}, {0, -1}};
-        for (Point p : candidates) {
-            if (adj.getOrDefault(p, Set.of()).size() != 2) continue;
-            List<int[]> order = new ArrayList<>(Arrays.asList(dirs));
-            Collections.shuffle(order, rng);
-            for (int[] d : order) {
-                Point door = p.move(d);
-                Point orc = door.move(d);
-                if (door.isOutOfBounds() || orc.isOutOfBounds()) continue;
-                if (adj.containsKey(door) || adj.containsKey(orc)) continue;
-                if (DungeonConstraints.colinearRunAfterEdge(p, door, adj) > DungeonGenerator.MAX_COLINEAR_RUN) continue;
-                adj.put(door, new HashSet<>()); adj.put(orc, new HashSet<>());
-                adj.get(p).add(door); adj.get(door).add(p);
-                adj.get(door).add(orc); adj.get(orc).add(door);
-                labelState.putSpecial(door, RoomType.DOOR_DONJON);
-                labelState.putSpecial(orc, RoomType.ORC);
-                return true;
+        for (Point pk : candidates) {
+            if (labelState.hasSpecial(pk)) continue;
+            Set<Point> nb = adj.get(pk);
+            if (nb == null || nb.size() != 1) continue;
+            Point parent = nb.iterator().next();
+            int dx = pk.x() - parent.x(), dy = pk.y() - parent.y();
+            int sx = -dy, sy = dx;
+            Point preC2 = pk.move(dx, dy);
+            Point preC4 = pk.move(sx, sy);
+            Point preC3 = preC2.move(sx, sy);
+            if (preC2.isOutOfBounds() || preC4.isOutOfBounds() || preC3.isOutOfBounds()
+                    || adj.containsKey(preC2) || adj.containsKey(preC4) || adj.containsKey(preC3)) continue;
+            DungeonCompositeRooms.Placement placement = DungeonCompositeRooms.plan(
+                    adj, pk, dx, dy, DungeonCompositeRooms.PRISON_CENTRAL, Set.of(pk));
+            if (placement == null) continue;
+            DungeonCompositeRooms.place(adj, null, placement);
+            for (var e : placement.labelPoints().entrySet()) {
+                labelState.putSpecial(e.getValue(), e.getKey());
             }
-        }
-        return false;
-    }
-
-    /**
-     * Temple P3 : petite branche laterale derriere une PorteDonjon, un couloir
-     * de caverne (Theme P12) puis la salle Temple 2x2x2 (variante fermee par
-     * defaut ; TempleOpen reste en cache pour un evenement/quetes).
-     */
-    private static boolean placeTempleBranch(Map<Point, Set<Point>> adj, List<Point> pathNodes,
-                                             DungeonLabelState labelState, Random rng,
-                                             Map<Point, Integer> rotationsOut) {
-        if (pathNodes == null || pathNodes.isEmpty()) return false;
-        List<Point> candidates = new ArrayList<>(pathNodes);
-        Collections.shuffle(candidates, rng);
-        int[][] dirs = DungeonGenerator.DIR_OFFSET;
-        RoomType.Size3D size = RoomType.TEMPLE.size;
-        for (Point p : candidates) {
-            if (labelState.hasSpecial(p)) continue;
-            if (adj.getOrDefault(p, Set.of()).size() != 2) continue;
-            List<Integer> order = new ArrayList<>(Arrays.asList(0, 1, 2, 3));
-            Collections.shuffle(order, rng);
-            for (int ai : order) {
-                int[] d1 = dirs[ai];
-                Point door = p.move(d1[0], d1[1]);
-                if (door.isOutOfBounds() || adj.containsKey(door)) continue;
-                if (DungeonConstraints.colinearRunAfterEdge(p, door, adj) > DungeonGenerator.MAX_COLINEAR_RUN) continue;
-                // Porte dans l'axe de p, puis couloir de caverne qui tourne : la porte
-                // reste droite et la ligne p->porte->couloir->Temple ne depasse pas 3.
-                Point corr = door.move(d1[0], d1[1]);
-                if (corr.isOutOfBounds() || adj.containsKey(corr)) continue;
-                for (int turn : new int[]{1, 3}) {
-                    int ai2 = (ai + turn) % 4;
-                    int[] d2 = dirs[ai2];
-                    DungeonRoomPlacement.Oriented o = DungeonRoomPlacement.orientFromParent(
-                            corr, ai2, size, 3, 0, 0);
-                    List<Point> fp = DungeonRoomPlacement.footprint(o.anchor(), size, o.rotation());
-                    if (fp.contains(p) || fp.contains(door) || fp.contains(corr)) continue;
-                    if (!DungeonRoomPlacement.isFootprintFree(adj, o.anchor(), size, o.rotation(), Set.of())) continue;
-                    DungeonRoomPlacement.meshFootprintOnLayer(adj, o.anchor(), size, o.rotation());
-                    DungeonRoomPlacement.connect(adj, p, door);
-                    DungeonRoomPlacement.connect(adj, door, corr);
-                    DungeonRoomPlacement.connect(adj, corr, o.entrance());
-                    labelState.putSpecial(door, RoomType.DOOR_DONJON);
-                    labelState.setTheme(corr, Theme.P12);
-                    labelState.putSpecial(o.anchor(), RoomType.TEMPLE);
-                    rotationsOut.put(o.anchor(), o.rotation());
-                    return true;
-                }
-            }
+            leaves.remove(pk);
+            return true;
         }
         return false;
     }
@@ -235,7 +187,7 @@ final class GreatZonePhase {
     }
 
     static TreeResult generatePart3Tree(Point startPoint, Set<Point> blocked, Random rng) {
-        return generateTrunkTree(35, 45, startPoint, blocked, DungeonGenerator.PART3_MAX_IJ3, DungeonGenerator.PART3_MAX_IJ4, rng);
+        return generateTrunkTree(45, 58, startPoint, blocked, DungeonGenerator.PART3_MAX_IJ3, DungeonGenerator.PART3_MAX_IJ4, rng);
     }
 
     /** Stats hub : par longueur de couloir, nb de fois "atteinte" et nb de succes. */
@@ -321,15 +273,18 @@ final class GreatZonePhase {
     }
 
     static Map<Point, RoomType> analyzePart3(Map<Point, Set<Point>> adj, Point campExit,
+                                                     Set<Point> p3PathCells,
                                                      Map<Point, RoomType> existingLabels, Random rng,
                                                      Map<Point, Integer> rotationsOut) {
         DungeonLabelState labelState = new DungeonLabelState();
         labelState.putSpecials(existingLabels);
         labelState.setTheme(campExit, Theme.DJ);
+        if (p3PathCells != null) labelState.setTheme(p3PathCells, Theme.DJ);
         Map<Point, RoomType> specials = labelState.specials();
 
         Set<Point> allLabeled = new HashSet<>(specials.keySet());
         allLabeled.add(campExit);
+        if (p3PathCells != null) allLabeled.addAll(p3PathCells);
         List<Point> bfsP3 = new ArrayList<>();
         Set<Point> seen = new HashSet<>(); Queue<Point> q = new LinkedList<>();
         q.add(campExit); seen.add(campExit);
@@ -391,7 +346,7 @@ final class GreatZonePhase {
         Set<Point> allNodes = new HashSet<>(adj.keySet());
         List<Point> leaves = new ArrayList<>(), internals = new ArrayList<>();
         for (Point n : allNodes) {
-            if (n.equals(campExit)) continue;
+            if (n.equals(campExit) || (p3PathCells != null && p3PathCells.contains(n))) continue;
             if (adj.get(n).size() == 1 && !labelState.hasSpecial(n)) leaves.add(n);
             else if (adj.get(n).size() >= 2 && !labelState.hasSpecial(n)) internals.add(n);
         }
@@ -423,72 +378,69 @@ final class GreatZonePhase {
             DungeonGenerator.fail("P3:hubNull");
             return null;
         }
-        if (!placeOrcBranch(adj, hubPathNodes, labelState, rng)) { DungeonGenerator.fail("P3:orcNull"); return null; }
-        // Temple : uniquement dans l'arbre P3 pur (pas sur le chemin Bib -> Hub).
-        List<Point> templeCandidates = new ArrayList<>(bfsP3);
-        if (!placeTempleBranch(adj, templeCandidates, labelState, rng, rotationsOut)) {
-            DungeonGenerator.fail("P3:templeNull");
-            return null;
-        }
         cjList.remove(bibNodes[0]);
         if (shopNode != null) { labelState.putSpecial(shopNode, RoomType.SHOP); leaves.remove(shopNode); }
         leaves.remove(bibNodes[1]); leaves.remove(bibNodes[0]);
 
-        List<RoomType> p3LootList = new ArrayList<>(RoomType.LOOT_P3_P4);
-        Collections.shuffle(p3LootList, rng);
-        RoomType p3LootA = p3LootList.get(0), p3LootB = p3LootList.get(1);
-        int leafLoot, corrLoot;
-        if (p3LootA == RoomType.LOOT_DJ_2 || p3LootB == RoomType.LOOT_DJ_2) { leafLoot = 1; corrLoot = 1; }
-        else { leafLoot = 2; corrLoot = 0; }
+        if (!placePrisonBlock(adj, leaves, labelState, rng)) { DungeonGenerator.fail("P3:prisonNull"); return null; }
 
+        // P3 donjon : les trois variantes de loot donjon sont toutes placées ici
+        // (Lootdj1/3 sur des culs-de-sac, Lootdj2 sur un couloir droit).
         int targetM3 = 5 + rng.nextInt(2);
+        if (leaves.size() < 4 || cjList.size() < 2) { DungeonGenerator.fail("P3:leavesNull"); return null; }
+        int leafLoot = 2;
         int availLeafM = Math.max(0, leaves.size() - leafLoot - 2);
-        if (availLeafM + cjList.size() < targetM3 || leaves.size() < leafLoot + 2) { DungeonGenerator.fail("P3:leavesNull"); return null; }
         int leafM3 = Math.min(targetM3, availLeafM);
         int corrM3 = targetM3 - leafM3;
-        if (corrM3 > cjList.size()) { corrM3 = cjList.size(); leafM3 = targetM3 - corrM3; }
+        while (corrM3 > cjList.size() - 2) { corrM3--; leafM3++; }
+        if (leafM3 > availLeafM || corrM3 < 0) { DungeonGenerator.fail("P3:leavesNull"); return null; }
 
-        Collections.shuffle(leaves, rng); int li = leafLoot;
-        Map<Point, RoomType> p3LootAssign = new HashMap<>();
-        if (leafLoot == 2) { p3LootAssign.put(leaves.get(0), p3LootA); p3LootAssign.put(leaves.get(1), p3LootB); }
-        else { RoomType leafType = p3LootA == RoomType.LOOT_DJ_2 ? p3LootB : p3LootA; p3LootAssign.put(leaves.get(0), leafType); }
-        for (var e : p3LootAssign.entrySet()) labelState.putSpecial(e.getKey(), e.getValue());
+        Collections.shuffle(leaves, rng);
+        int li = 0;
+        labelState.putSpecial(leaves.get(li++), RoomType.LOOT_DJ_1);
+        labelState.putSpecial(leaves.get(li++), RoomType.LOOT_DJ_3);
 
         Set<Point> mjSet = DungeonConstraints.monsterPoints(specials);
         int placedLeafM3 = 0;
-        List<RoomType> leafPool = new ArrayList<>(RoomType.LEAF_MONSTERS_P3_P4);
+        List<RoomType> leafPool = new ArrayList<>(RoomType.LEAF_MONSTERS_DJ);
         Collections.shuffle(leafPool, rng);
         while (placedLeafM3 < leafM3 && li < leaves.size()) {
             Point cand = leaves.get(li++);
             if (!DungeonConstraints.isFarFromAll(adj, cand, mjSet, DungeonGenerator.MONSTER_MIN_DIST)) continue;
-            RoomType type = placedLeafM3 < 3 ? leafPool.get(placedLeafM3) : RoomType.LEAF_MONSTERS_P3_P4.get(rng.nextInt(3));
+            RoomType type = placedLeafM3 < leafPool.size()
+                    ? leafPool.get(placedLeafM3)
+                    : RoomType.LEAF_MONSTERS_DJ.get(rng.nextInt(RoomType.LEAF_MONSTERS_DJ.size()));
             labelState.putSpecial(cand, type); mjSet.add(cand); placedLeafM3++;
         }
         if (placedLeafM3 < leafM3) { DungeonGenerator.fail("P3:monstersNull"); return null; }
 
         List<Point> restLeaves = new ArrayList<>();
-        for (int i = leafLoot; i < leaves.size(); i++) if (!labelState.hasSpecial(leaves.get(i))) restLeaves.add(leaves.get(i));
+        for (int i = leafLoot; i < leaves.size(); i++) {
+            if (!labelState.hasSpecial(leaves.get(i))) restLeaves.add(leaves.get(i));
+        }
         restLeaves.sort(Comparator.comparingInt(lp -> -Math.abs(lp.x() - campExit.x()) - Math.abs(lp.y() - campExit.y())));
         if (restLeaves.size() < 2) { DungeonGenerator.fail("P3:restLeavesNull"); return null; }
         labelState.putSpecial(restLeaves.get(0), RoomType.GARDEN);
         labelState.putSpecial(restLeaves.get(1), RoomType.STATUE);
 
-        if (cjList.size() < corrM3 + corrLoot + 1) { DungeonGenerator.fail("P3:corridorsNull"); return null; }
         Collections.shuffle(cjList, rng);
         int mjPlaced = 0; List<Point> remCJ = new ArrayList<>();
-        List<RoomType> corrPool = new ArrayList<>(RoomType.CORRIDOR_MONSTERS_P3_P4);
+        List<RoomType> corrPool = new ArrayList<>(RoomType.CORRIDOR_MONSTERS_DJ);
         Collections.shuffle(corrPool, rng);
         for (Point n : cjList) {
             if (mjPlaced < corrM3) {
                 if (DungeonConstraints.isFarFromAll(adj, n, mjSet, DungeonGenerator.MONSTER_MIN_DIST)) {
-                    RoomType type = mjPlaced < 2 ? corrPool.get(mjPlaced) : RoomType.CORRIDOR_MONSTERS_P3_P4.get(rng.nextInt(2));
+                    RoomType type = mjPlaced < corrPool.size()
+                            ? corrPool.get(mjPlaced)
+                            : RoomType.CORRIDOR_MONSTERS_DJ.get(rng.nextInt(RoomType.CORRIDOR_MONSTERS_DJ.size()));
                     labelState.putSpecial(n, type); mjSet.add(n); mjPlaced++;
                 } else remCJ.add(n);
             } else remCJ.add(n);
         }
-        int lc = 0;
-        if (corrLoot == 1 && lc < remCJ.size()) { RoomType corrType = p3LootA == RoomType.LOOT_DJ_2 ? p3LootA : p3LootB; labelState.putSpecial(remCJ.get(lc), corrType); lc++; }
-        if (remCJ.size() > lc) labelState.putSpecial(remCJ.get(lc), RoomType.WELL_DJ); else lc--;
+        if (mjPlaced < corrM3) { DungeonGenerator.fail("P3:monstersNull"); return null; }
+        if (remCJ.size() < 2) { DungeonGenerator.fail("P3:corridorsNull"); return null; }
+        labelState.putSpecial(remCJ.get(0), RoomType.LOOT_DJ_2);
+        labelState.putSpecial(remCJ.get(1), RoomType.WELL_DJ);
 
         List<Point> genericOrder = new ArrayList<>();
         genericOrder.add(campExit); genericOrder.addAll(restLeaves); genericOrder.addAll(remCJ);

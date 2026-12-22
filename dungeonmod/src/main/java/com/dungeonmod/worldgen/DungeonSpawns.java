@@ -50,7 +50,7 @@ final class DungeonSpawns {
                 String lootKey = "M";
                 if (p1PrisonAdjacent != null && gp.equals(p1PrisonAdjacent)) {
                     lootKey = "M2_PRISON";
-                } else if ("M5".equals(rc.typeKey) && !p2M5Cells.contains(gp)) {
+                } else if ("M5".equals(rc.typeKey) && rc.level == 0 && !p2M5Cells.contains(gp)) {
                     lootKey = "M5_P1";
                 } else if (isP2 && p2KeyRooms.containsKey(roomCorner)) {
                     lootKey = p2KeyRooms.get(roomCorner);

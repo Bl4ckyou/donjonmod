@@ -141,6 +141,7 @@ final class CavePhase {
             if (!labelState.hasSpecial(n)) { labelState.putSpecial(n, RoomType.WELL); wellPlaced = true; break; }
         }
         if (!wellPlaced) return null;
+        if (!placeOrcBranch(adj, labelState, rng)) { DungeonGenerator.fail("P1:orcNull"); return null; }
 
         List<Point> genericOrder = new ArrayList<>();
         genericOrder.addAll(freeLeaves);
@@ -248,6 +249,35 @@ final class CavePhase {
             }
         }
         return best != null ? best : leaves.get(0);
+    }
+
+    /** Salle Orc (P1) : branche laterale derriere une PorteDonjon puis la salle Orc. */
+    private static boolean placeOrcBranch(Map<Point, Set<Point>> adj, DungeonLabelState labelState, Random rng) {
+        List<Point> candidates = new ArrayList<>(adj.keySet());
+        Collections.shuffle(candidates, rng);
+        int[][] dirs = DungeonGenerator.DIR_OFFSET;
+        for (Point p : candidates) {
+            if (labelState.hasSpecial(p)) continue;
+            if (adj.getOrDefault(p, Set.of()).size() != 2) continue;
+            List<Integer> order = new ArrayList<>(Arrays.asList(0, 1, 2, 3));
+            Collections.shuffle(order, rng);
+            for (int ai : order) {
+                int[] d = dirs[ai];
+                Point door = p.move(d[0], d[1]);
+                Point orc = door.move(d[0], d[1]);
+                if (door.isOutOfBounds() || orc.isOutOfBounds()) continue;
+                if (adj.containsKey(door) || adj.containsKey(orc)) continue;
+                if (DungeonConstraints.colinearRunAfterEdge(p, door, adj) > DungeonGenerator.MAX_COLINEAR_RUN) continue;
+                adj.put(door, new HashSet<>());
+                adj.put(orc, new HashSet<>());
+                adj.get(p).add(door); adj.get(door).add(p);
+                adj.get(door).add(orc); adj.get(orc).add(door);
+                labelState.putSpecial(door, RoomType.DOOR_DONJON);
+                labelState.putSpecial(orc, RoomType.ORC);
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean validatePart1SpecialShapes(Map<Point, RoomType> labels, Map<Point, Set<Point>> adj) {

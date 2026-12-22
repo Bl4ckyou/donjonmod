@@ -16,7 +16,7 @@ import java.util.Set;
 /** Convertit le graphe logique du générateur en cellules de salles orientées. */
 final class DungeonLayoutMapper {
 
-    private static final Set<String> P4_EXT_EXCLUSIONS = Set.of("Chapelle2", "Crypte2", "PrisonC2", "PrisonC3", "PrisonC4");
+    private static final Set<String> P4_EXT_EXCLUSIONS = Set.of("Chapelle2", "Crypte2");
     private static final Set<String> GOBLIN_VILLAGE_ROOMS = Set.of(
         "CG1", "GI2", "GI3", "GI4", "CDG", "PuitG", "MarchG", "ArmG", "MG1", "MG2", "MG3", "TresorG");
 
@@ -38,8 +38,7 @@ final class DungeonLayoutMapper {
                 rot = forcedRot;
             } else {
                 int[] requiredDirs = requiredDirections(p, g.adj.get(p));
-                int[] structPorts = StructureLibrary.getPorts(typeKey);
-                if (structPorts == null) structPorts = new int[]{3};
+                int[] structPorts = collectPorts(typeKey);
                 rot = findRotation(requiredDirs, structPorts);
                 rot = applyPurplePortRotation(rot, typeKey, entryDirs.getOrDefault(p, -1),
                         requiredDirs, structPorts);
@@ -51,6 +50,7 @@ final class DungeonLayoutMapper {
         }
 
         if (g.topLabels != null && g.p4Adj != null) {
+            Map<Point, Integer> p4EntryDirs = computeP4EntryDirections(g);
             for (var e : g.topLabels.entrySet()) {
                 Point p = e.getKey();
                 String typeKey = e.getValue() != null ? e.getValue().id : null;
@@ -64,7 +64,7 @@ final class DungeonLayoutMapper {
                     int[] requiredDirs = requiredDirections(p, g.p4Adj.get(p));
                     int[] structPorts = collectPorts(typeKey);
                     rot = findRotation(requiredDirs, structPorts);
-                    rot = applyP4SpecialRotation(rot, typeKey, p, g);
+                    rot = applyP4SpecialRotation(rot, typeKey, p, g, p4EntryDirs);
                 }
 
                 int x = p.x(), y = p.y();
@@ -92,6 +92,37 @@ final class DungeonLayoutMapper {
             for (Point nb : nbs) {
                 if (visited.contains(nb)) continue;
                 visited.add(nb);
+                int nx = nb.x(), ny = nb.y();
+                int cx = p.x(), cy = p.y();
+                entryDirMap.put(nb, nx > cx ? 0 : nx < cx ? 2 : ny > cy ? 1 : 3);
+                queue.add(nb);
+            }
+        }
+        return entryDirMap;
+    }
+
+    /** Directions d'entrée des salles de l'étage P4, enracinées sur l'empreinte du hub. */
+    private static Map<Point, Integer> computeP4EntryDirections(DungeonResult g) {
+        Map<Point, Integer> entryDirMap = new HashMap<>();
+        Queue<Point> queue = new LinkedList<>();
+        Set<Point> visited = new HashSet<>();
+        for (var e : g.topLabels.entrySet()) {
+            if (e.getValue() != RoomType.CENTRALE) continue;
+            Point p = e.getKey();
+            for (int dx = 0; dx <= 1; dx++) {
+                for (int dz = 0; dz <= 1; dz++) {
+                    Point root = new Point(p.x() + dx, p.y() + dz, p.level());
+                    if (visited.add(root)) {
+                        entryDirMap.put(root, -1);
+                        queue.add(root);
+                    }
+                }
+            }
+        }
+        while (!queue.isEmpty()) {
+            Point p = queue.poll();
+            for (Point nb : g.p4Adj.getOrDefault(p, Set.of())) {
+                if (!visited.add(nb)) continue;
                 int nx = nb.x(), ny = nb.y();
                 int cx = p.x(), cy = p.y();
                 entryDirMap.put(nb, nx > cx ? 0 : nx < cx ? 2 : ny > cy ? 1 : 3);
@@ -182,16 +213,24 @@ final class DungeonLayoutMapper {
     }
 
     /** Recadrage explicite des structures spéciales de la partie 4. */
-    private static int applyP4SpecialRotation(int rot, String typeKey, Point p, DungeonResult g) {
+    private static int applyP4SpecialRotation(int rot, String typeKey, Point p, DungeonResult g,
+                                              Map<Point, Integer> entryDirs) {
         RoomType rt = RoomType.byId(typeKey);
         if (rt == null) return rot;
-        boolean special = rt == RoomType.CHAPEL_1 || rt == RoomType.CHAPEL_2
-            || rt == RoomType.CRYPT_1 || rt == RoomType.CRYPT_2
-            || rt.isPrisonCentral() || rt == RoomType.GOBLIN_DOOR;
-        if (!special) return rot;
-
         int[] purplePorts = StructureLibrary.getPurplePorts(typeKey);
         if (purplePorts == null || purplePorts.length != 1) return rot;
+        if (rt == RoomType.GOBLIN_THRONE_1) {
+            int ed = entryDirs.getOrDefault(p, -1);
+            if (ed < 0) return rot;
+            int candidate = rotationForPort(purplePorts[0], (ed + 2) % 4, rot);
+            int[] requiredDirs = requiredDirections(p, g.p4Adj.get(p));
+            int[] structPorts = collectPorts(typeKey);
+            return coversRequired(requiredDirs, structPorts, candidate) ? candidate : rot;
+        }
+        boolean special = rt == RoomType.CHAPEL_1 || rt == RoomType.CHAPEL_2
+            || rt == RoomType.CRYPT_1 || rt == RoomType.CRYPT_2
+            || rt == RoomType.GOBLIN_DOOR;
+        if (!special) return rot;
 
         String targetLabel = "Chapelle2".equals(typeKey) ? "Chapelle1" : null;
         int targetDir = -1;

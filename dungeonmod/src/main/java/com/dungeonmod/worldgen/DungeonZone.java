@@ -47,13 +47,14 @@ public enum DungeonZone {
             case "Prison", "PrisonC1", "PrisonC2", "PrisonC3", "PrisonC4" -> PRISON;
             case "Jardin", "Arbre" -> GARDEN;
             case "Temple" -> CHAPEL;
+            case "MarchandNoir", "Orc", "PorteDonjon" -> CAVE;
 
             // Donjon de pierre (P3/P4 hors village gobelin)
             case "CJ1", "CJ2", "CJ3", "IJ2", "IJ3", "IJ4", "culDJ",
                  "MJ1", "MJ2", "MJ3", "MJ4", "MJ5",
                  "Lootdj1", "Lootdj2", "Lootdj3", "PuitDJ",
-                 "Statue", "Centrale", "MarchandNoir",
-                 "Orc", "PorteDonjon", "Fin1", "Fin2" -> DUNGEON;
+                 "Statue", "Centrale",
+                 "Fin1", "Fin2" -> DUNGEON;
 
             // Grottes (P1/P2 et salles communes)
             case "D", "porte", "porte2", "Loot1", "GardeManger",

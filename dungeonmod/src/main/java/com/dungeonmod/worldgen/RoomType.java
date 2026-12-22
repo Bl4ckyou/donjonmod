@@ -182,6 +182,11 @@ public enum RoomType {
         return this == CJ1 || this == CJ2 || this == CJ3;
     }
 
+    /** Vrai si c'est un couloir de caverne (C1/C2/C3). */
+    public boolean isCaveCorridor() {
+        return this == C1 || this == C2 || this == C3;
+    }
+
     /** Vrai si c'est un couloir Goblin (CG1). */
     public boolean isGoblinCorridor() {
         return this == CG1;
@@ -232,15 +237,17 @@ public enum RoomType {
     // ===================== Pools (ex-RoomPools) =====================
 
     public static final List<RoomType> CORRIDORS_P1_P2 = List.of(C1, C2, C3);
-    public static final List<RoomType> CORRIDORS_P3_P4 = List.of(CJ1, CJ2, CJ3);
-    public static final List<RoomType> LEAF_MONSTERS_P3_P4 = List.of(MONSTER_DJ_1, MONSTER_DJ_3, MONSTER_DJ_5);
-    public static final List<RoomType> CORRIDOR_MONSTERS_P3_P4 = List.of(MONSTER_DJ_2, MONSTER_DJ_4);
-    public static final List<RoomType> LOOT_P3_P4 = List.of(LOOT_DJ_1, LOOT_DJ_2, LOOT_DJ_3);
+    public static final List<RoomType> CORRIDORS_DJ = List.of(CJ1, CJ2, CJ3);
+    public static final List<RoomType> LEAF_MONSTERS_DJ = List.of(MONSTER_DJ_1, MONSTER_DJ_3, MONSTER_DJ_5);
+    public static final List<RoomType> CORRIDOR_MONSTERS_DJ = List.of(MONSTER_DJ_2, MONSTER_DJ_4);
+    public static final List<RoomType> LOOT_DJ = List.of(LOOT_DJ_1, LOOT_DJ_2, LOOT_DJ_3);
+    public static final List<RoomType> CAVE_LEAF_MONSTERS = List.of(MONSTER_1, MONSTER_3);
+    public static final List<RoomType> CAVE_CORRIDOR_MONSTERS = List.of(MONSTER_2, MONSTER_4, MONSTER_5);
 
     /** Tirage aleatoire de C1/C2/C3. */
     public static RoomType pickC(Random rng) { return CORRIDORS_P1_P2.get(rng.nextInt(3)); }
     /** Tirage aleatoire de CJ1/CJ2/CJ3. */
-    public static RoomType pickCJ(Random rng) { return CORRIDORS_P3_P4.get(rng.nextInt(3)); }
+    public static RoomType pickCJ(Random rng) { return CORRIDORS_DJ.get(rng.nextInt(3)); }
 
     // ===================== Shape/Label mapping =====================
 

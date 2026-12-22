@@ -505,7 +505,9 @@ public class SeedHarness {
         if (!l0.contains(RoomType.ORC) || !l0.contains(RoomType.DOOR_DONJON)) {
             problems.add(tag + " : ETAGE 0 sans salle Orc / PorteDonjon");
         }
-        if (!l0.contains(RoomType.TEMPLE)) problems.add(tag + " : ETAGE 0 sans Temple");
+        if (l0.stream().noneMatch(v -> v != null && v.isPrisonCentral())) {
+            problems.add(tag + " : ETAGE 0 sans bloc Prison centrale");
+        }
         boolean hasFin1 = l0.contains(RoomType.FIN_1) || l1.contains(RoomType.FIN_1);
         boolean hasFin2 = l0.contains(RoomType.FIN_2) || l1.contains(RoomType.FIN_2);
         if (!(hasFin1 && hasFin2)) {
@@ -520,17 +522,33 @@ public class SeedHarness {
         if (!l1.contains(RoomType.CENTRALE)) problems.add(tag + " : ETAGE 1 sans Centrale");
         if (!l1.contains(RoomType.GOBLIN_DOOR)) problems.add(tag + " : ETAGE 1 sans PorteGob");
         if (!l1.contains(RoomType.TREE)) problems.add(tag + " : ETAGE 1 sans salle Arbre");
+        if (!l1.contains(RoomType.TEMPLE)) problems.add(tag + " : ETAGE 1 sans Temple");
         if (!l1.contains(RoomType.BLACK_MARKET)) problems.add(tag + " : ETAGE 1 sans MarchandNoir");
-        if (!l1.contains(RoomType.WELL_DJ)) problems.add(tag + " : ETAGE 1 sans PuitDJ");
-        if (l1.stream().noneMatch(v -> v != null && v.isDjLoot())) {
-            problems.add(tag + " : ETAGE 1 sans aucun lootdj");
-        }
+        if (!l1.contains(RoomType.WELL)) problems.add(tag + " : ETAGE 1 sans Puit grotte");
+        if (!l1.contains(RoomType.LOOT_1)) problems.add(tag + " : ETAGE 1 sans salle loot grotte");
         if (!(l1.contains(RoomType.GOBLIN_THRONE_1) && l1.contains(RoomType.GOBLIN_THRONE_2))) {
             problems.add(tag + " : ETAGE 1 sans Trone Gobelin 1/2");
+        }
+        if (!(l1.contains(RoomType.MONSTER_1) && l1.contains(RoomType.MONSTER_2)
+                && l1.contains(RoomType.MONSTER_3) && l1.contains(RoomType.MONSTER_4)
+                && l1.contains(RoomType.MONSTER_5))) {
+            problems.add(tag + " : ETAGE 1 sans les 5 salles monstre grotte");
+        }
+        for (RoomType v : l1) {
+            if (v == null) continue;
+            if (v.isDjCorridor() || v.isDjLoot() || v == RoomType.CUL_DJ || v == RoomType.WELL_DJ
+                    || v == RoomType.MONSTER_DJ_1 || v == RoomType.MONSTER_DJ_2 || v == RoomType.MONSTER_DJ_3
+                    || v == RoomType.MONSTER_DJ_4 || v == RoomType.MONSTER_DJ_5) {
+                problems.add(tag + " : ETAGE 1 contient encore du theme donjon : " + v.id);
+                break;
+            }
         }
         if (!(l0.containsAll(List.of(RoomType.CAMP_CENTRAL_1, RoomType.CAMP_CENTRAL_2,
                 RoomType.CAMP_CENTRAL_3, RoomType.CAMP_CENTRAL_4)))) {
             problems.add(tag + " : ETAGE 0 sans Camp central complet");
+        }
+        if (!(l0.containsAll(List.of(RoomType.CAMP_1, RoomType.CAMP_2, RoomType.CAMP_3, RoomType.CAMP_4)))) {
+            problems.add(tag + " : ETAGE 0 sans Camp complet");
         }
         if (!(l0.containsAll(List.of(RoomType.INTENDANT_1, RoomType.INTENDANT_2, RoomType.INTENDANT_3)))) {
             problems.add(tag + " : ETAGE 0 sans branche Intendant 1/2/3");

@@ -100,7 +100,6 @@ public class DungeonGenerator {
         public Point startPoint;
         public String startKey;
         public int startX, startY;
-        public String missingLootType;
         public long seed;
         public Set<Point> p2Monster5Cells = new HashSet<>();
         public Set<Point> p1MonsterCells = new HashSet<>();
@@ -276,17 +275,17 @@ public class DungeonGenerator {
     }
 
     private static Map<Point, RoomType> analyzePart3(Map<Point, Set<Point>> adj, Point campExit,
+                                                     Set<Point> p3PathCells,
                                                      Map<Point, RoomType> labels, Random rng,
                                                      Map<Point, Integer> rotationsOut) {
-        return GreatZonePhase.analyzePart3(adj, campExit, labels, rng, rotationsOut);
+        return GreatZonePhase.analyzePart3(adj, campExit, p3PathCells, labels, rng, rotationsOut);
     }
 
     private static boolean generatePart4Tree(Map<Point, Set<Point>> adj,
                                               Map<Point, RoomType> topLabels,
                                               int hx, int hz, int level, Set<Point> externalBlocked,
-                                              String missingLootType, Random rng,
-                                              Map<Point, Integer> rotationsOut) {
-        return UpperFloorPhase.generatePart4Tree(adj, topLabels, hx, hz, level, externalBlocked, missingLootType, rng, rotationsOut);
+                                              Random rng, Map<Point, Integer> rotationsOut) {
+        return UpperFloorPhase.generatePart4Tree(adj, topLabels, hx, hz, level, externalBlocked, rng, rotationsOut);
     }
 
     private static TreeResult generatePart2Tree(Point startPoint, Set<Point> blocked, Random rng) {
@@ -457,14 +456,13 @@ public class DungeonGenerator {
 
             if (findPointByValue(labels, RoomType.DOOR_2) == null) { fail("P2:noDoor2"); continue; }
 
+            // P3 commence apres Porte2 : le Camp central, le Campement et l'Intendant
+            // sont maintenant dans la biome donjon (couloirs DJ / etiquettes P3).
             CampResult camp = placeCampAndPath(sp1.adj, porte2Key, rng);
             if (camp == null) { fail("P3:campNull"); continue; }
-            for (Point e : camp.campPathSet) {
-                if (labels.containsKey(e)) continue;
-                Set<Point> nb = sp1.adj.get(e);
-                if (nb != null && nb.size() == 2) labels.put(e, labelForNeighbors(nb, Theme.P12, rng));
-            }
             for (var e : camp.campNodes.entrySet()) labels.put(e.getValue(), e.getKey());
+            Set<Point> p3PathCells = new HashSet<>(camp.campPathSet);
+            p3PathCells.add(camp.campExit);
 
             TreeResult sp3 = generatePart3Tree(camp.campExit, new HashSet<>(sp1.adj.keySet()), rng);
             if (sp3.adj.size() < 10) { fail("P3:tooSmall"); continue; }
@@ -476,17 +474,12 @@ public class DungeonGenerator {
             long __p3 = System.nanoTime();
             for (int a = 0; a < 24 && p3Labels == null; a++) {
                 Map<Point, Integer> attemptRots = new HashMap<>();
-                p3Labels = analyzePart3(sp1.adj, camp.campExit, labels, rng, attemptRots);
+                p3Labels = analyzePart3(sp1.adj, camp.campExit, p3PathCells, labels, rng, attemptRots);
                 if (p3Labels != null) roomRotations.putAll(attemptRots);
             }
             addPhase("P3label", __p3);
             if (p3Labels == null) { fail("P3:analyzeNull"); continue; }
             labels = p3Labels;
-
-            String missingLoot = null;
-            Set<RoomType> p3LootTypes = new HashSet<>();
-            for (RoomType v : labels.values()) if (v != null && v.isDjLoot()) p3LootTypes.add(v);
-            for (RoomType lt : RoomType.LOOT_P3_P4) { if (!p3LootTypes.contains(lt)) { missingLoot = lt.id; break; } }
 
             boolean p4Ok = false;
             Map<Point, RoomType> currentTopLabels = null;
@@ -510,7 +503,7 @@ public class DungeonGenerator {
                     currentTopLabels.put(topHub, RoomType.CENTRALE);
                     p4Adj = new HashMap<>();
                     Map<Point, Integer> attemptRots = new HashMap<>();
-                    if (generatePart4Tree(p4Adj, currentTopLabels, topHub.x(), topHub.y(), topHub.level(), occupancy.cells(), missingLoot, rng, attemptRots)) {
+                    if (generatePart4Tree(p4Adj, currentTopLabels, topHub.x(), topHub.y(), topHub.level(), occupancy.cells(), rng, attemptRots)) {
                         roomRotations.putAll(attemptRots);
                         p4Ok = true;
                         break;
@@ -583,7 +576,6 @@ public class DungeonGenerator {
             dr.startX = sp1.startX; dr.startY = sp1.startY;
             dr.topLabels = currentTopLabels;
             dr.p4Adj = p4Adj.isEmpty() ? null : p4Adj;
-            dr.missingLootType = missingLoot;
             dr.seed = actualSeed;
             dr.p2Monster5Cells = p2M5Cells;
             dr.p1MonsterCells = p1MonsterCells;

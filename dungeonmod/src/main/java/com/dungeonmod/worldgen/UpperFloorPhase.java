@@ -11,6 +11,8 @@ final class UpperFloorPhase {
 
     private static final int P4_MAX_IJ3 = 2;
     private static final int P4_MAX_IJ4 = 1;
+    /** P4 est desormais le biome grotte (P12), plus le donjon (DJ). */
+    private static final Theme P4_THEME = Theme.P12;
 
     private static void putSpecial(DungeonLabelState labelState, Map<Point, RoomType> workingLabels,
                                    Point point, RoomType label) {
@@ -32,21 +34,21 @@ final class UpperFloorPhase {
                                        Map<Point, RoomType> topLabels, Point startPoint, Random rng) {
         List<Point> lf = new ArrayList<>(), co = new ArrayList<>(), i3 = new ArrayList<>(), i4 = new ArrayList<>();
         for (Point k : tr.keySet()) { int d = tr.get(k).size(); if (d == 1) lf.add(k); else if (d == 2) co.add(k); else if (d == 3) i3.add(k); else if (d == 4) i4.add(k); }
-        if (tr.get(startPoint).size() == 1) putGenericWorking(labelState, topLabels, startPoint, Theme.DJ, RoomType.pickCJ(rng));
-        else putGeneric(labelState, topLabels, startPoint, Theme.DJ, tr.get(startPoint), rng);
-        for (Point k : i3) if (!topLabels.containsKey(k)) putGeneric(labelState, topLabels, k, Theme.DJ, tr.get(k), rng);
-        for (Point k : i4) if (!topLabels.containsKey(k)) putGeneric(labelState, topLabels, k, Theme.DJ, tr.get(k), rng);
-        for (Point k : co) if (!topLabels.containsKey(k)) putGeneric(labelState, topLabels, k, Theme.DJ, tr.get(k), rng);
-        for (Point k : lf) if (!topLabels.containsKey(k)) putGeneric(labelState, topLabels, k, Theme.DJ, tr.get(k), rng);
+        if (tr.get(startPoint).size() == 1) putGenericWorking(labelState, topLabels, startPoint, P4_THEME, RoomType.pickC(rng));
+        else putGeneric(labelState, topLabels, startPoint, P4_THEME, tr.get(startPoint), rng);
+        for (Point k : i3) if (!topLabels.containsKey(k)) putGeneric(labelState, topLabels, k, P4_THEME, tr.get(k), rng);
+        for (Point k : i4) if (!topLabels.containsKey(k)) putGeneric(labelState, topLabels, k, P4_THEME, tr.get(k), rng);
+        for (Point k : co) if (!topLabels.containsKey(k)) putGeneric(labelState, topLabels, k, P4_THEME, tr.get(k), rng);
+        for (Point k : lf) if (!topLabels.containsKey(k)) putGeneric(labelState, topLabels, k, P4_THEME, tr.get(k), rng);
         for (Point ip : i4) {
             for (Point nb : tr.get(ip)) {
                 RoomType lbl = topLabels.get(nb);
-                if (lbl == null || !lbl.isDjCorridor()) continue;
+                if (lbl == null || !lbl.isCaveCorridor()) continue;
                 List<Point> nAd = new ArrayList<>(tr.get(nb));
                 if (nAd.size() != 2) continue;
                 Point a0 = nAd.get(0), a1 = nAd.get(1);
                 if ((a1.x() - a0.x()) * (nb.x() - ip.x()) + (a1.y() - a0.y()) * (nb.y() - ip.y()) == 0)
-                    putGenericWorking(labelState, topLabels, nb, Theme.DJ, RoomType.IJ2);
+                    putGenericWorking(labelState, topLabels, nb, P4_THEME, RoomType.I2);
             }
         }
     }
@@ -60,7 +62,7 @@ final class UpperFloorPhase {
                                                Map<Point, RoomType> topLabels, Map<Point, Set<Point>> gt,
                                                Set<Point> globalOccupied, Set<Point> goblinCells, Random rng) {
         List<Point> candidates = new ArrayList<>();
-        for (Point k : gt.keySet()) if (topLabels.get(k) == RoomType.CUL_DJ) candidates.add(k);
+        for (Point k : gt.keySet()) if (topLabels.get(k) == RoomType.CUL) candidates.add(k);
         Collections.shuffle(candidates, rng);
         for (Point gLeaf : candidates) {
             Set<Point> gLeafAdj = gt.get(gLeaf);
@@ -276,7 +278,7 @@ final class UpperFloorPhase {
                                              Point cs, Set<Point> globalOccupied, Random rng) {
         for (Point k : ct.keySet()) {
             RoomType leafLabel = topLabels.get(k);
-            if (ct.get(k).size() != 1 || k.equals(cs) || leafLabel != RoomType.CUL_DJ) continue;
+            if (ct.get(k).size() != 1 || k.equals(cs) || leafLabel != RoomType.CUL) continue;
             Point parent = ct.get(k).iterator().next();
             int dx = k.x() - parent.x(), dy = k.y() - parent.y();
             if (k.move(dx, dy).isOutOfBounds() || globalOccupied.contains(k.move(dx, dy))) continue;
@@ -323,30 +325,6 @@ final class UpperFloorPhase {
         }
     }
 
-    private static void placePrisonBlock(DungeonLabelState labelState, Map<Point, Set<Point>> adj,
-                                          Map<Point, RoomType> topLabels, Map<Point, Set<Point>> pt,
-                                          Point ps, Set<Point> globalOccupied) {
-        for (Point pk : pt.keySet()) {
-            RoomType vp = topLabels.get(pk);
-            if (pt.get(pk).size() != 1 || pk.equals(ps) || vp == null || vp != RoomType.CUL_DJ) continue;
-            Point np = pt.get(pk).iterator().next(); int dx = pk.x() - np.x(), dy = pk.y() - np.y();
-            int sx = -dy, sy = dx;
-            Point preC2 = pk.move(dx, dy);
-            Point preC4 = pk.move(sx, sy);
-            Point preC3 = preC2.move(sx, sy);
-            if (preC2.isOutOfBounds() || preC4.isOutOfBounds() || preC3.isOutOfBounds()
-                    || adj.containsKey(preC2) || adj.containsKey(preC4) || adj.containsKey(preC3)
-                    || globalOccupied.contains(preC2) || globalOccupied.contains(preC4) || globalOccupied.contains(preC3)) continue;
-            DungeonCompositeRooms.Placement prison = DungeonCompositeRooms.plan(adj, pk, dx, dy, DungeonCompositeRooms.PRISON_CENTRAL, Set.of(pk));
-            if (prison == null) continue;
-            boolean occupied = false; for (Point cell : prison.occupiedCells()) { if (!cell.equals(pk) && globalOccupied.contains(cell)) { occupied = true; break; } }
-            if (occupied) continue;
-            DungeonCompositeRooms.place(adj, null, prison); globalOccupied.addAll(prison.occupiedCells());
-            for (var e : prison.labelPoints().entrySet()) putSpecial(labelState, topLabels, e.getValue(), e.getKey());
-            return;
-        }
-    }
-
     private static void rebuildFinalLabels(Map<Point, RoomType> topLabels, Map<Point, Set<Point>> adj, Random rng) {
         DungeonLabelState labelState = new DungeonLabelState(); labelState.absorbLabels(topLabels);
         topLabels.clear(); topLabels.putAll(labelState.buildLabels(adj, rng));
@@ -354,8 +332,7 @@ final class UpperFloorPhase {
 
     static boolean generatePart4Tree(Map<Point, Set<Point>> adj, Map<Point, RoomType> topLabels,
                                               int hx, int hz, int level, Set<Point> externalBlocked,
-                                              String missingLootType, Random rng,
-                                              Map<Point, Integer> rotationsOut) {
+                                              Random rng, Map<Point, Integer> rotationsOut) {
         DungeonLabelState labelState = new DungeonLabelState(); labelState.absorbLabels(topLabels);
         Point[] p4Exits = { new Point(hx, hz + 2, level), new Point(hx + 1, hz + 2, level), new Point(hx - 1, hz, level), new Point(hx + 2, hz, level), new Point(hx + 1, hz - 1, level) };
         List<Point> p4List = new ArrayList<>(Arrays.asList(p4Exits)); Collections.shuffle(p4List, rng);
@@ -376,7 +353,7 @@ final class UpperFloorPhase {
             if (!cjPt.isOutOfBounds() && !globalOccupied.contains(cjPt)) {
                 adj.putIfAbsent(pp, new HashSet<>()); adj.putIfAbsent(cjPt, new HashSet<>()); adj.get(pp).add(hk); adj.get(hk).add(pp);
                 adj.get(pp).add(cjPt); adj.get(cjPt).add(pp); globalOccupied.add(pp); globalOccupied.add(cjPt);
-                labelState.setTheme(pp, Theme.DJ); labelState.setTheme(cjPt, Theme.DJ); cjKeys.add(cjPt); cjDirs.add(new int[]{adx, ady}); exitKeys.add(pp);
+                labelState.setTheme(pp, P4_THEME); labelState.setTheme(cjPt, P4_THEME); cjKeys.add(cjPt); cjDirs.add(new int[]{adx, ady}); exitKeys.add(pp);
             }
         }
         Map<Point, List<Point>> reservedChains = new HashMap<>();
@@ -413,81 +390,158 @@ final class UpperFloorPhase {
             for (var e : tr.entrySet()) { adj.putIfAbsent(e.getKey(), new HashSet<>()); adj.get(e.getKey()).addAll(e.getValue()); }
         }
         Set<Point> seenTreeCells = new HashSet<>(); for (Map<Point, Set<Point>> t : allTrees) for (Point k : t.keySet()) if (!seenTreeCells.add(k)) { DungeonGenerator.fail("P4:dupCell"); return false; }
-        for (Point ek : exitKeys) { if (topLabels.containsKey(ek)) continue; Set<Point> skn = adj.get(ek); if (skn == null) continue; putGeneric(labelState, topLabels, ek, Theme.DJ, skn, rng); }
-        for (Point cjk : cjKeys) { Set<Point> cn = adj.get(cjk); if (cn == null) continue; putGeneric(labelState, topLabels, cjk, Theme.DJ, cn, rng); }
+        for (Point ek : exitKeys) { if (topLabels.containsKey(ek)) continue; Set<Point> skn = adj.get(ek); if (skn == null) continue; putGeneric(labelState, topLabels, ek, P4_THEME, skn, rng); }
+        for (Point cjk : cjKeys) { Set<Point> cn = adj.get(cjk); if (cn == null) continue; putGeneric(labelState, topLabels, cjk, P4_THEME, cn, rng); }
         if (allTrees.size() < 5) { DungeonGenerator.fail("P4:trees<5"); return false; }
         List<Integer> idxs = new ArrayList<>(Arrays.asList(0, 1, 2, 3, 4)); Collections.shuffle(idxs, rng);
-        int gIdx = idxs.get(0), cIdx = idxs.get(1), pIdx = idxs.get(2); Set<Point> goblinCells = new HashSet<>();
-        placePrisonBlock(labelState, adj, topLabels, allTrees.get(pIdx), allStarts.get(pIdx), globalOccupied);
+        int gIdx = idxs.get(0), cIdx = idxs.get(1); Set<Point> goblinCells = new HashSet<>();
         placeChapelAndCrypt(labelState, adj, topLabels, allTrees.get(cIdx), allStarts.get(cIdx), globalOccupied, rng);
         if (!placeGoblinVillage(labelState, adj, topLabels, allTrees.get(gIdx), globalOccupied, goblinCells, rng)) { DungeonGenerator.fail("P4:goblinVillage"); return false; }
         DungeonLabels.reclassifyGeneric(topLabels, adj, rng);
         java.util.function.Predicate<Point> isHubExit = kp -> (kp.x() == hx-1 && kp.y() == hz) || (kp.x() == hx+2 && kp.y() == hz) || (kp.x() == hx+1 && kp.y() == hz-1) || (kp.x() == hx && kp.y() == hz+2) || (kp.x() == hx+1 && kp.y() == hz+2);
-        int mjT = 5 + rng.nextInt(6); Map<Point, Integer> treeForNode = new HashMap<>(); for (int ti = 0; ti < allTrees.size(); ti++) for (Point k : allTrees.get(ti).keySet()) treeForNode.put(k, ti);
-        Set<Point> mjPlacedKeys = new HashSet<>(); Map<Integer, Set<RoomType>> mjTypesOnTree = new HashMap<>(); for (int ti = 0; ti < allTrees.size(); ti++) mjTypesOnTree.put(ti, new HashSet<>());
-        for (int attempt = 0; attempt < 50 && mjPlacedKeys.size() < mjT; attempt++) {
+
+        // Monstres de la biome grotte : M1/M3 sur les culs-de-sac, M2/M4/M5 sur les couloirs droits.
+        int mjT = 5 + rng.nextInt(6);
+        Map<Point, Integer> treeForNode = new HashMap<>();
+        for (int ti = 0; ti < allTrees.size(); ti++) for (Point k : allTrees.get(ti).keySet()) treeForNode.put(k, ti);
+        Set<Point> mjPlacedKeys = new HashSet<>();
+        Map<Integer, Set<RoomType>> mjTypesOnTree = new HashMap<>();
+        for (int ti = 0; ti < allTrees.size(); ti++) mjTypesOnTree.put(ti, new HashSet<>());
+        List<RoomType> caveMonsters = List.of(RoomType.MONSTER_1, RoomType.MONSTER_2, RoomType.MONSTER_3,
+                RoomType.MONSTER_4, RoomType.MONSTER_5);
+        for (int attempt = 0; attempt < 80 && mjPlacedKeys.size() < mjT; attempt++) {
             List<Object[]> cands = new ArrayList<>();
-            for (Point k : topLabels.keySet()) { if (mjPlacedKeys.contains(k) || goblinCells.contains(k) || isHubExit.test(k)) continue;
-                RoomType v = topLabels.get(k); if (v == null) continue;
-                boolean isLeaf = v == RoomType.CUL_DJ; boolean isCorr = v.isDjCorridor() || v.isGoblinCorridor();
-                if (!isLeaf && !isCorr) continue;
+            for (Point k : topLabels.keySet()) {
+                if (mjPlacedKeys.contains(k) || goblinCells.contains(k) || isHubExit.test(k)) continue;
+                RoomType v = topLabels.get(k);
+                if (v == null || !(v == RoomType.CUL || v.isCaveCorridor())) continue;
                 if (!DungeonConstraints.isFarFromAll(adj, k, mjPlacedKeys, DungeonGenerator.MONSTER_MIN_DIST)) continue;
-                int ti = treeForNode.getOrDefault(k, -1); Set<RoomType> usedOnTree = mjTypesOnTree.getOrDefault(ti, new HashSet<>());
-                List<RoomType> pool = isLeaf ? RoomType.LEAF_MONSTERS_P3_P4 : RoomType.CORRIDOR_MONSTERS_P3_P4;
+                int ti = treeForNode.getOrDefault(k, -1);
+                Set<RoomType> usedOnTree = mjTypesOnTree.getOrDefault(ti, new HashSet<>());
+                List<RoomType> pool = v == RoomType.CUL ? RoomType.CAVE_LEAF_MONSTERS : RoomType.CAVE_CORRIDOR_MONSTERS;
                 for (RoomType t : pool) if (!usedOnTree.contains(t)) cands.add(new Object[]{k, t, ti});
             }
             if (cands.isEmpty()) break;
-            // 1b : preferer un candidat dont le type MONSTER_DJ manque encore. On garde mjT
-            // (meme nombre de monstres) tout en couvrant les 5 types -> moins d'echecs P4.
             List<Object[]> priority = new ArrayList<>();
             for (Object[] c : cands) {
                 RoomType ct = (RoomType) c[1];
-                if (ct == RoomType.MONSTER_DJ_1 || ct == RoomType.MONSTER_DJ_2 || ct == RoomType.MONSTER_DJ_3
-                        || ct == RoomType.MONSTER_DJ_4 || ct == RoomType.MONSTER_DJ_5) {
-                    if (!topLabels.containsValue(ct)) priority.add(c);
-                }
+                if (caveMonsters.contains(ct) && !topLabels.containsValue(ct)) priority.add(c);
             }
             List<Object[]> pickFrom = priority.isEmpty() ? cands : priority;
             Object[] ch = pickFrom.get(rng.nextInt(pickFrom.size()));
             Point best = (Point) ch[0]; RoomType bestType = (RoomType) ch[1]; int ti = (int) ch[2];
-            putSpecial(labelState, topLabels, best, bestType); mjPlacedKeys.add(best);
+            putSpecial(labelState, topLabels, best, bestType);
+            mjPlacedKeys.add(best);
             if (ti >= 0) mjTypesOnTree.get(ti).add(bestType);
         }
-        if (!(topLabels.containsValue(RoomType.MONSTER_DJ_1) && topLabels.containsValue(RoomType.MONSTER_DJ_2)
-            && topLabels.containsValue(RoomType.MONSTER_DJ_3) && topLabels.containsValue(RoomType.MONSTER_DJ_4)
-            && topLabels.containsValue(RoomType.MONSTER_DJ_5))) { DungeonGenerator.fail("P4:monstersDJ"); return false; }
-        for (var e : new ArrayList<>(topLabels.entrySet())) { if (e.getValue() == RoomType.CUL_DJ && !isHubExit.test(e.getKey())) { putSpecial(labelState, topLabels, e.getKey(), RoomType.BLACK_MARKET); break; } }
-        if (missingLootType != null) {
-            RoomType missingLT = RoomType.byId(missingLootType);
-            boolean lootCorr = missingLT == RoomType.LOOT_DJ_2; Point lk = null;
-            for (var e : topLabels.entrySet()) { RoomType v = e.getValue(); Point k = e.getKey(); if (v == null || goblinCells.contains(k) || isHubExit.test(k)) continue;
-                if (lootCorr && (v.isDjCorridor() || v.isGoblinCorridor())) { lk = k; break; }
-                if (!lootCorr && v == RoomType.CUL_DJ) { lk = k; break; } }
-            if (lk != null && missingLT != null) putSpecial(labelState, topLabels, lk, missingLT);
+        for (RoomType required : caveMonsters) {
+            if (!topLabels.containsValue(required)) { DungeonGenerator.fail("P4:monsters"); return false; }
         }
-        Point puitDJKey = null; for (var e : topLabels.entrySet()) { RoomType v = e.getValue(); Point k = e.getKey(); if (v == null || goblinCells.contains(k) || isHubExit.test(k)) continue;
-            if (v.isDjCorridor() || v.isGoblinCorridor()) { puitDJKey = k; break; } }
-        if (puitDJKey != null) putSpecial(labelState, topLabels, puitDJKey, RoomType.WELL_DJ);
+
+        // Marchand noir (skin grotte) et salle loot sur des culs-de-sac libres.
+        List<Point> freeCuls = new ArrayList<>();
+        for (var e : topLabels.entrySet()) {
+            if (e.getValue() == RoomType.CUL && !goblinCells.contains(e.getKey()) && !isHubExit.test(e.getKey())) {
+                freeCuls.add(e.getKey());
+            }
+        }
+        Collections.shuffle(freeCuls, rng);
+        if (freeCuls.size() < 2) { DungeonGenerator.fail("P4:noCul"); return false; }
+        putSpecial(labelState, topLabels, freeCuls.get(0), RoomType.BLACK_MARKET);
+        putSpecial(labelState, topLabels, freeCuls.get(1), RoomType.LOOT_1);
+
+        // Puits de la grotte sur un couloir caverne libre.
+        Point wellKey = null;
+        for (var e : topLabels.entrySet()) {
+            RoomType v = e.getValue(); Point k = e.getKey();
+            if (v != null && v.isCaveCorridor() && !goblinCells.contains(k) && !isHubExit.test(k)) {
+                wellKey = k; break;
+            }
+        }
+        if (wellKey != null) putSpecial(labelState, topLabels, wellKey, RoomType.WELL);
+
         if (!placeTreeRoom(labelState, adj, topLabels, globalOccupied, rng, rotationsOut)) {
             DungeonGenerator.fail("P4:tree");
+            return false;
+        }
+        if (!placeTempleRoom(labelState, adj, topLabels, globalOccupied, rng, rotationsOut)) {
+            DungeonGenerator.fail("P4:temple");
             return false;
         }
         if (!DungeonConstraints.enforceDeadEndAfterTurn(topLabels, adj, rng)) { DungeonGenerator.fail("P4:deadEnd"); return false; }
         rebuildFinalLabels(topLabels, adj, rng);
         boolean hc1 = topLabels.containsValue(RoomType.CHAPEL_1) && topLabels.containsValue(RoomType.CRYPT_1);
-        boolean hpr = false; for (RoomType v : topLabels.values()) if (v != null && v.isPrisonCentral()) { hpr = true; break; }
         boolean hpg = topLabels.containsValue(RoomType.GOBLIN_DOOR);
         boolean hmn = topLabels.containsValue(RoomType.BLACK_MARKET);
-        boolean hlt = topLabels.containsValue(RoomType.LOOT_DJ_1) || topLabels.containsValue(RoomType.LOOT_DJ_2) || topLabels.containsValue(RoomType.LOOT_DJ_3);
-        boolean hPuitDJ = topLabels.containsValue(RoomType.WELL_DJ);
-        int gbc = 0; for (RoomType v : topLabels.values()) if (v == RoomType.GOBLIN_WELL || v == RoomType.GOBLIN_MARCH || v == RoomType.GOBLIN_ARMORY || v == RoomType.GOBLIN_TREASURE) gbc++;
-        boolean hmg = false; int hmgCount = 0; for (RoomType v : topLabels.values()) if (v != null && v.isGoblinHouse()) { hmgCount++; }
-        hmg = hmgCount >= 3;
+        boolean hlt = topLabels.containsValue(RoomType.LOOT_1);
+        boolean hpuit = topLabels.containsValue(RoomType.WELL);
+        int gbc = 0;
+        for (RoomType v : topLabels.values()) {
+            if (v == RoomType.GOBLIN_WELL || v == RoomType.GOBLIN_MARCH || v == RoomType.GOBLIN_ARMORY || v == RoomType.GOBLIN_TREASURE) gbc++;
+        }
+        int hmgCount = 0;
+        for (RoomType v : topLabels.values()) if (v != null && v.isGoblinHouse()) hmgCount++;
         boolean htrone = topLabels.containsValue(RoomType.GOBLIN_THRONE_1) && topLabels.containsValue(RoomType.GOBLIN_THRONE_2);
         boolean htree = topLabels.containsValue(RoomType.TREE);
-        boolean ok = hc1 && hpr && hpg && hmn && hlt && hPuitDJ && hmg && htrone && htree && gbc == 4 && mjPlacedKeys.size() >= 5;
+        boolean htemple = topLabels.containsValue(RoomType.TEMPLE);
+        boolean ok = hc1 && hpg && hmn && hlt && hpuit && hmgCount >= 3 && htrone && htree && htemple
+                && gbc == 4 && mjPlacedKeys.size() >= 5;
         if (!ok) DungeonGenerator.fail("P4:guarantees");
         return ok;
+    }
+
+    /**
+     * Temple (P4, 2x2x2) : branche derriere une PorteDonjon et un couloir de
+     * caverne qui tourne, dans la biome grotte. Variante fermee par defaut.
+     */
+    private static boolean placeTempleRoom(DungeonLabelState labelState, Map<Point, Set<Point>> adj,
+                                           Map<Point, RoomType> topLabels, Set<Point> globalOccupied,
+                                           Random rng, Map<Point, Integer> rotationsOut) {
+        List<Point> candidates = new ArrayList<>();
+        for (var e : topLabels.entrySet()) {
+            RoomType v = e.getValue();
+            if (v == null || labelState.hasSpecial(e.getKey())) continue;
+            if (v.theme != P4_THEME) continue;
+            if (v.isCaveCorridor() || v == RoomType.I2) candidates.add(e.getKey());
+        }
+        Collections.shuffle(candidates, rng);
+        RoomType.Size3D size = RoomType.TEMPLE.size;
+        int[][] dirs = DungeonGenerator.DIR_OFFSET;
+        for (Point p : candidates) {
+            if (adj.getOrDefault(p, Set.of()).size() != 2) continue;
+            List<Integer> order = new ArrayList<>(Arrays.asList(0, 1, 2, 3));
+            Collections.shuffle(order, rng);
+            for (int ai : order) {
+                int[] d1 = dirs[ai];
+                Point door = p.move(d1[0], d1[1]);
+                if (door.isOutOfBounds() || adj.containsKey(door)) continue;
+                if (DungeonConstraints.colinearRunAfterEdge(p, door, adj) > DungeonGenerator.MAX_COLINEAR_RUN) continue;
+                Point corr = door.move(d1[0], d1[1]);
+                if (corr.isOutOfBounds() || adj.containsKey(corr)) continue;
+                for (int turn : new int[]{1, 3}) {
+                    int ai2 = (ai + turn) % 4;
+                    DungeonRoomPlacement.Oriented o = DungeonRoomPlacement.orientFromParent(
+                            corr, ai2, size, 3, 0, 0);
+                    List<Point> fp = DungeonRoomPlacement.footprint(o.anchor(), size, o.rotation());
+                    if (fp.contains(p) || fp.contains(door) || fp.contains(corr)) continue;
+                    if (!DungeonRoomPlacement.isFootprintFree(adj, o.anchor(), size, o.rotation(), Set.of())) continue;
+                    if (!DungeonRoomPlacement.isFootprintClearOf(o.anchor(), size, o.rotation(), globalOccupied)) continue;
+                    DungeonRoomPlacement.meshFootprintOnLayer(adj, o.anchor(), size, o.rotation());
+                    DungeonRoomPlacement.connect(adj, p, door);
+                    DungeonRoomPlacement.connect(adj, door, corr);
+                    DungeonRoomPlacement.connect(adj, corr, o.entrance());
+                    putSpecial(labelState, topLabels, door, RoomType.DOOR_DONJON);
+                    RoomType corrLabel = DungeonLabels.shapeLabel(
+                            DungeonLabels.shapeOf(adj.getOrDefault(corr, Set.of())), P4_THEME, rng);
+                    putGenericWorking(labelState, topLabels, corr, P4_THEME, corrLabel);
+                    putSpecial(labelState, topLabels, o.anchor(), RoomType.TEMPLE);
+                    rotationsOut.put(o.anchor(), o.rotation());
+                    globalOccupied.addAll(fp);
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /**
@@ -502,8 +556,8 @@ final class UpperFloorPhase {
         List<Point> others = new ArrayList<>();
         for (var e : topLabels.entrySet()) {
             RoomType v = e.getValue();
-            if (v == null || !v.isGeneric()) continue;
-            if (v == RoomType.CUL_DJ) leaves.add(e.getKey());
+            if (v == null || !v.isGeneric() || v.theme != P4_THEME) continue;
+            if (v == RoomType.CUL) leaves.add(e.getKey());
             else others.add(e.getKey());
         }
         Collections.shuffle(leaves, rng);

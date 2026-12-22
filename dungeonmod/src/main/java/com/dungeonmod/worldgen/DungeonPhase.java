@@ -143,6 +143,7 @@ final class DungeonPhase {
         return finalLabels;
     }
 
+    /** Entrée P3 : Porte2 -> Camp central -> (Campement + Intendant), chemins étiquetés DJ en P3. */
     static CampResult placeCampAndPath(Map<Point, Set<Point>> adj, Point porte2, Random rng) {
         if (adj.get(porte2) == null || adj.get(porte2).isEmpty()) return null;
         Map<Point, Set<Point>> work = DungeonTreeBuilder.copyAdj(adj);
