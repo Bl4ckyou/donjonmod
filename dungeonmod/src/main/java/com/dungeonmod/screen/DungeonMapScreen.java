@@ -29,6 +29,7 @@ public class DungeonMapScreen extends Screen {
     private static final Identifier TAB_SELECTED = Identifier.of("dungeonmod", "textures/gui/map/tab_selected.png");
     private static final Identifier WELL_BTN = Identifier.of("dungeonmod", "textures/gui/map/well_button.png");
     private static final Identifier WELL_BTN_HOVER = Identifier.of("dungeonmod", "textures/gui/map/well_button_hover.png");
+    private static final Identifier BADGE = Identifier.of("dungeonmod", "textures/gui/map/badge.png");
     private static final Identifier PLAYER = Identifier.of("dungeonmod", "textures/gui/map/player.png");
     private static final Identifier BTN_ESCAPE = Identifier.of("dungeonmod", "textures/gui/common/close.png");
 
@@ -145,15 +146,31 @@ public class DungeonMapScreen extends Screen {
                 y + PANEL_Y + 52, 0x5A3A22, false);
     }
 
+    private static final int BADGE_SIZE = 22;
+    private static final int ICON_SIZE = 16;
+
     private MapLayout layout(int x, int y) {
         int vx = x + MAP_X, vy = y + MAP_Y;
         int gridW = Math.max(1, data.maxX() - data.minX() + 1);
         int gridH = Math.max(1, data.maxZ() - data.minZ() + 1);
         float fit = Math.min((MAP_W - 10) / (float) (gridW + 1), (MAP_H - 10) / (float) (gridH + 1));
-        float base = Math.min(fit, 26.0f);
-        float cell = Math.max(2.0f, base * (float) zoom);
-        float ox = vx + MAP_W / 2.0f - (gridW * cell) / 2.0f + (float) panX;
-        float oy = vy + MAP_H / 2.0f - (gridH * cell) / 2.0f + (float) panY;
+        // Au debut : cadrage profond ; ensuite on resserre jusqu'a une echelle
+        // lisible (22 px/cellule = badges 22x22 sans chevauchement), puis la vue
+        // suit le joueur (zoom molette + glisser).
+        float base = Math.min(Math.max(fit, 22.0f), 28.0f);
+        float cell = Math.max(4.0f, base * (float) zoom);
+        float contentW = gridW * cell, contentH = gridH * cell;
+        float ox, oy;
+        if (contentW > MAP_W - 6) {
+            ox = vx + MAP_W / 2.0f - (data.playerX() - data.minX() + 0.5f) * cell + (float) panX;
+        } else {
+            ox = vx + MAP_W / 2.0f - contentW / 2.0f + (float) panX;
+        }
+        if (contentH > MAP_H - 6) {
+            oy = vy + MAP_H / 2.0f - (data.playerZ() - data.minZ() + 0.5f) * cell + (float) panY;
+        } else {
+            oy = vy + MAP_H / 2.0f - contentH / 2.0f + (float) panY;
+        }
         return new MapLayout(cell, ox, oy);
     }
 
@@ -190,10 +207,6 @@ public class DungeonMapScreen extends Screen {
         }
     }
 
-    private static int cardSize(float cellSize) {
-        return Math.max(14, Math.min(20, Math.round(cellSize * 1.35f)));
-    }
-
     private static double[] clipToCard(double cx, double cy, double tx, double ty, double half) {
         double dx = tx - cx, dy = ty - cy;
         if (dx == 0.0 && dy == 0.0) return new double[]{cx, cy};
@@ -228,7 +241,6 @@ public class DungeonMapScreen extends Screen {
         float ox = lay.ox();
         float oy = lay.oy();
         List<DungeonMapPayload.Room> floorRooms = roomsOnFloor(floor);
-        int card = cardSize(cellSize);
 
         context.enableScissor(vx, vy, vx + MAP_W, vy + MAP_H);
 
@@ -256,8 +268,8 @@ public class DungeonMapScreen extends Screen {
             }
         }
 
-        // 3) chemins d'encre pointillés entre salles adjacentes, arrêtés au bord des cartes
-        double half = card / 2.0 + 1.5;
+        // 3) chemins d'encre pointillés entre salles adjacentes, arrêtés au bord des badges
+        double half = BADGE_SIZE / 2.0 + 1.5;
         for (int i = 0; i < floorRooms.size(); i++) {
             DungeonMapPayload.Room a = floorRooms.get(i);
             double ax = ox + (a.x() - data.minX() + a.w() / 2.0f) * cellSize;
@@ -289,26 +301,21 @@ public class DungeonMapScreen extends Screen {
             if (icon == null) continue;
             float cx = ox + (room.x() - data.minX() + room.w() / 2.0f) * cellSize;
             float cy = oy + (room.z() - data.minZ() + room.d() / 2.0f) * cellSize;
-            int ix = Math.round(cx - card / 2.0f);
-            int iy = Math.round(cy - card / 2.0f);
+            int ix = Math.round(cx - BADGE_SIZE / 2.0f);
+            int iy = Math.round(cy - BADGE_SIZE / 2.0f);
+            // badge parchemin 22x22 + icone 16x16 dessinee 1:1 (aucune deformation)
+            context.fill(ix + 1, iy + 2, ix + BADGE_SIZE + 1, iy + BADGE_SIZE + 2, 0x44000000);
+            context.drawTexture(RenderLayer::getGuiTextured, BADGE, ix, iy,
+                    0, 0, BADGE_SIZE, BADGE_SIZE, BADGE_SIZE, BADGE_SIZE);
+            context.drawTexture(RenderLayer::getGuiTextured, icon(icon), ix + 3, iy + 3,
+                    0, 0, ICON_SIZE, ICON_SIZE, ICON_SIZE, ICON_SIZE);
 
-            // ombre discrète, bord brun, intérieur parchemin, coins coupés
-            context.fill(ix + 1, iy + 1, ix + card + 1, iy + card + 1, 0x55000000);
-            context.fill(ix, iy, ix + card, iy + card, 0xFF4A3520);
-            context.fill(ix + 1, iy + 1, ix + card - 1, iy + card - 1, 0xFFECCA9A);
-            context.fill(ix + 1, iy + 1, ix + card - 1, iy + 2, 0xFFF4DCB2);
-            int iconSize = Math.max(8, card - 5);
-            int tx = ix + (card - iconSize) / 2;
-            int ty = iy + (card - iconSize) / 2;
-            context.drawTexture(RenderLayer::getGuiTextured, icon(icon), tx, ty,
-                    0, 0, iconSize, iconSize, 10, 10);
-
-            boolean hovered = mouseX >= ix && mouseX < ix + card && mouseY >= iy && mouseY < iy + card;
+            boolean hovered = mouseX >= ix && mouseX < ix + BADGE_SIZE && mouseY >= iy && mouseY < iy + BADGE_SIZE;
             if (isWell(rt)) {
                 for (DungeonMapPayload.Well well : data.wells()) {
                     if (well.x() == room.x() && well.z() == room.z() && well.level() == room.level()
                             && well.discovered()) {
-                        wellHits.add(new WellHit(well.id(), ix - 2, iy - 2, card + 4, card + 4));
+                        wellHits.add(new WellHit(well.id(), ix - 2, iy - 2, BADGE_SIZE + 4, BADGE_SIZE + 4));
                         if (hovered) hoverWellOnMap = well;
                         break;
                     }

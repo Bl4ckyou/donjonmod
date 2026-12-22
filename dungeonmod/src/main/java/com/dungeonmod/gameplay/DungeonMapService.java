@@ -127,10 +127,20 @@ public final class DungeonMapService {
                 if (lvl < 0) continue;
                 if (!state.mapDiscovered.contains(roomKey(lvl, rx, rz))) continue;
                 String gid = groupKey(rt);
-                String gkey = lvl + ":" + gid;
+                String gkey;
+                String boxType;
+                if (gid != null) {
+                    gkey = lvl + ":G:" + gid;
+                    boxType = gid;
+                } else {
+                    // Salle simple : cle unique par position (ne jamais fusionner
+                    // deux salles distinctes du meme type, ex. deux puits ou couloirs).
+                    gkey = lvl + ":R:" + rx + ":" + rz;
+                    boxType = rt != null ? rt.id : room.typeKey;
+                }
                 GroupBox box = grouped.get(gkey);
                 if (box == null) {
-                    box = new GroupBox(lvl, gid, rx, rz);
+                    box = new GroupBox(lvl, boxType, rx, rz);
                     grouped.put(gkey, box);
                 }
                 box.include(rx, rz, w, d);
@@ -187,7 +197,7 @@ public final class DungeonMapService {
         if (rt == RoomType.CRYPT_1 || rt == RoomType.CRYPT_2) return RoomType.CRYPT_1.id;
         if (rt == RoomType.FIN_1 || rt == RoomType.FIN_2) return RoomType.FIN_1.id;
         if (rt == RoomType.GOBLIN_THRONE_1 || rt == RoomType.GOBLIN_THRONE_2) return RoomType.GOBLIN_THRONE_1.id;
-        return rt.id;
+        return null;
     }
 
     /** Téléporte le joueur vers un puits découvert (validation serveur). */

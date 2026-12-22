@@ -253,353 +253,237 @@ def make_player():
     save(img, os.path.join(MAP_DIR, "player.png"))
 
 
-def make_icon(name, grid):
-    colors = {
-        '.': (0, 0, 0, 0), 'o': INK, 'p': PARCH, 'P': PARCH_LIGHT, 'c': CREAM,
-        'g': GOLD, 'G': GOLD_DARK, 'r': ICON_RED, 'R': ICON_RED_D,
-        'b': BLUE, 'B': BLUE_D, 'n': GREEN, 'N': GREEN_D,
-        'u': PURPLE, 'U': PURPLE_L, 'y': GREY, 'Y': GREY_D,
-        'a': ORANGE, 'k': BROWN, 'K': BROWN_D,
-    }
-    if any(len(row) != 10 for row in grid):
-        raise ValueError("Icône " + name + " : lignes de 10 pixels attendues")
-    img = Image.new("RGBA", (10, 10), (0, 0, 0, 0))
-    for y, row in enumerate(grid):
-        for x, ch in enumerate(row):
-            img.putpixel((x, y), colors[ch])
+def make_badge():
+    # badge 22x22 : carré parchemin à coins chanfreinés, bord brun (icône 16x16 au centre)
+    w = h = 22
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    # contour chanfreiné
+    d.polygon([(3, 0), (18, 0), (21, 3), (21, 18), (18, 21), (3, 21), (0, 18), (0, 3)], fill=OUTLINE)
+    d.polygon([(4, 2), (17, 2), (19, 4), (19, 17), (17, 19), (4, 19), (2, 17), (2, 4)], fill=PARCH_LIGHT)
+    d.line((4, 2, 17, 2), fill=(248, 226, 184, 255))
+    d.line((4, 19, 17, 19), fill=PARCH_DARK)
+    save(img, os.path.join(MAP_DIR, "badge.png"))
+
+
+def _icon():
+    return Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+
+
+def _finish(img, name):
     save(img, os.path.join(MAP_DIR, f"icon_{name}.png"))
 
 
 def make_icons():
-    icons = {
-        "depart": [
-            "....oo....",
-            "....onno..",
-            "....onno..",
-            "....ono...",
-            "....oo....",
-            "....oo....",
-            "....oo....",
-            "...oooo...",
-            "..........",
-            "..........",
-        ],
-        "taverne": [
-            "..........",
-            "..oooooo..",
-            "..oPPPPo..",
-            "..oPppPo..",
-            "..oPPPPooo",
-            "..oPPPPo.o",
-            "..oPPPPo.o",
-            "..oooooo..",
-            "..........",
-            "..........",
-        ],
-        "camp": [
-            "....oo....",
-            "...oooo...",
-            "..okkkko..",
-            ".okkkkkko.",
-            ".okkookko.",
-            "okkkookkko",
-            "okkoooooko",
-            "oooooooooo",
-            "..........",
-            "..........",
-        ],
-        "camp_central": [
-            "....o.....",
-            "...oao....",
-            "..oaao....",
-            "..orrao...",
-            "...ooo....",
-            "..oKKKo...",
-            ".oKKoKKo..",
-            "oKKo.oKKo.",
-            "oooooooooo",
-            "..........",
-        ],
-        "intendant": [
-            "...oo.....",
-            "..o..o....",
-            ".o....o...",
-            ".o....o...",
-            "..o..o....",
-            "...oo.....",
-            "....o.....",
-            "....o.....",
-            "....oo....",
-            "....oo....",
-        ],
-        "shop": [
-            "....oo....",
-            "...oggo...",
-            "..oggggo..",
-            ".oggggggo.",
-            ".ogKKKKgo.",
-            ".oggggggo.",
-            ".oggggggo.",
-            "..oggggo..",
-            "...oooo...",
-            "..........",
-        ],
-        "bibli": [
-            "..........",
-            ".oooooooo.",
-            ".opPPPPpo.",
-            ".opPoPoPpo",
-            ".opPPPPpo.",
-            ".opPoPoPpo",
-            ".opPPPPpo.",
-            ".oooooooo.",
-            "..........",
-            "..........",
-        ],
-        "centrale": [
-            "...oooo...",
-            "..oGGGGo..",
-            "..oGkkGo..",
-            "..oGGGGo..",
-            "..oGkkGo..",
-            "...oooo...",
-            ".oGGGGGGo.",
-            ".oooooooo.",
-            "..........",
-            "..........",
-        ],
-        "temple": [
-            "....oo....",
-            "...oggo...",
-            "..oggggo..",
-            ".opoopoop.",
-            ".opgpgpgp.",
-            ".opgpgpgp.",
-            ".opgpgpgp.",
-            ".oooooooo.",
-            "..........",
-            "..........",
-        ],
-        "chapelle": [
-            "....oo....",
-            "....gg....",
-            "..ooggoo..",
-            "....gg....",
-            "....gg....",
-            "...oooo...",
-            "...oppo...",
-            "...oooo...",
-            "..........",
-            "..........",
-        ],
-        "arbre": [
-            "....oo....",
-            "...onno...",
-            "..onnnno..",
-            ".onnnnnno.",
-            ".onnnnnno.",
-            "..onnnno..",
-            "....oo....",
-            "....oo....",
-            "...oooo...",
-            "..........",
-        ],
-        "jardin": [
-            "...ooo....",
-            "..orRro...",
-            "..orRro...",
-            "...ooo....",
-            "....o.....",
-            "...ono....",
-            "..oonoo...",
-            "....o.....",
-            "...ooo....",
-            "..........",
-        ],
-        "crypte": [
-            "...oooo...",
-            "..oyyyyo..",
-            ".oyyyyyyo.",
-            ".oyyKKyyo.",
-            ".oyyKKyyo.",
-            ".oyyyyyyo.",
-            ".oyyyyyyo.",
-            ".oooooooo.",
-            "..........",
-            "..........",
-        ],
-        "prison": [
-            "..........",
-            ".oooooooo.",
-            ".oyoyoyoy.",
-            ".oyoyoyoy.",
-            ".oyoyoyoy.",
-            ".oyoyoyoy.",
-            ".oyoyoyoy.",
-            ".oooooooo.",
-            "..........",
-            "..........",
-        ],
-        "puits": [
-            "..oooooo..",
-            ".okkkkkko.",
-            "okkkkkkkko",
-            "oooooooooo",
-            ".oyyYYyyo.",
-            ".oyYbbYyo.",
-            ".oyYbbYyo.",
-            ".oyYbbYyo.",
-            ".oyyYYyyo.",
-            "..oooooo..",
-        ],
-        "fin": [
-            "..oooooo..",
-            ".orrrrrro.",
-            ".orooooRo.",
-            ".oroRrRoo.",
-            ".oroRrRoo.",
-            ".orooooRo.",
-            ".orrrrrro.",
-            "..oooooo..",
-            "..........",
-            "..........",
-        ],
-        "loot": [
-            "..........",
-            ".oooooooo.",
-            ".ogggggGo.",
-            ".ogKKKKGo.",
-            ".ogggggGo.",
-            ".ogoGGogo.",
-            ".ogggggGo.",
-            ".oooooooo.",
-            "..........",
-            "..........",
-        ],
-        "tresor": [
-            "..........",
-            "..oooooo..",
-            ".ogggggo..",
-            "ogGoGgoggo",
-            "oggggggggo",
-            "ogGoGgoggo",
-            ".oggggggo.",
-            "..oooooo..",
-            "..........",
-            "..........",
-        ],
-        "monstre": [
-            "o........o",
-            "oo......oo",
-            ".orrrrrro.",
-            ".oroRrRoo.",
-            ".orrrrrro.",
-            "..orRrro..",
-            "...oooo...",
-            "..........",
-            "..........",
-            "..........",
-        ],
-        "cyclope": [
-            "..........",
-            "..oooooo..",
-            ".occcccco.",
-            "occcbbccco",
-            "occbbbbcco",
-            "occbbbbcco",
-            "occcbbccco",
-            ".occcccco.",
-            "..oooooo..",
-            "..........",
-        ],
-        "orc": [
-            ".o......o.",
-            ".oo....oo.",
-            "..onnnno..",
-            ".onnccnno.",
-            ".onnnnnno.",
-            "..onkKno..",
-            "...oooo...",
-            "..........",
-            "..........",
-            "..........",
-        ],
-        "gobelin": [
-            "o........o",
-            "oo......oo",
-            ".ouuuuuo..",
-            ".uUuUuUu..",
-            ".uuuuuuu..",
-            "..uucuu...",
-            "..ooooo...",
-            "..........",
-            "..........",
-            "..........",
-        ],
-        "maison": [
-            "...oo.....",
-            "..okko....",
-            ".okkkko...",
-            "okkkkkko..",
-            ".opyyypo..",
-            ".opkkypo..",
-            ".opkkypo..",
-            ".oppyypo..",
-            ".oooooooo.",
-            "..........",
-        ],
-        "portegob": [
-            "..oooooo..",
-            ".ouuuuuuo.",
-            ".ouooooou.",
-            ".ouo..ouo.",
-            ".ouo..ouo.",
-            ".ouo..ouo.",
-            ".ouo..ouo.",
-            ".ooooooou.",
-            "..........",
-            "..........",
-        ],
-        "marchand": [
-            "....oo....",
-            "...oggo...",
-            "..oggggo..",
-            ".oggggggo.",
-            ".ogKKKKgo.",
-            ".oggggggo.",
-            ".oggggggo.",
-            "..oggggo..",
-            "...oooo...",
-            "..........",
-        ],
-        "armurerie": [
-            "....oo....",
-            "...oyyo...",
-            "...oyyo...",
-            "...oyyo...",
-            "...oyyo...",
-            "...oyyo...",
-            "..ooyyoo..",
-            "...oooo...",
-            "..o....o..",
-            "..........",
-        ],
-        "trone": [
-            "..........",
-            "o...oo...o",
-            "oo.oooo.oo",
-            "ooggggggoo",
-            "oggggggggo",
-            "oggggggggo",
-            "oggggggggo",
-            "oooooooooo",
-            "..........",
-            "..........",
-        ],
-    }
-    for name, grid in icons.items():
-        make_icon(name, grid)
+    # Icônes 16x16 dessinées à la main (formes pleines, contour brun, peu de couleurs)
+    # --- départ : bannière verte sur mât ---
+    im = _icon(); d = ImageDraw.Draw(im)
+    d.line((5, 2, 5, 14), fill=INK, width=1)
+    d.line((4, 14, 8, 14), fill=INK, width=1)
+    d.polygon([(6, 2), (13, 4), (6, 7)], fill=GREEN, outline=INK)
+    _finish(im, "depart")
 
+    # --- taverne : chope de bière ---
+    im = _icon(); d = ImageDraw.Draw(im)
+    d.rounded_rectangle((3, 5, 10, 13), radius=1, fill=BROWN, outline=INK)
+    d.rectangle((4, 3, 9, 5), fill=CREAM, outline=INK)
+    d.rounded_rectangle((10, 7, 13, 11), radius=1, outline=INK, width=1)
+    d.line((4, 8, 9, 8), fill=BROWN_D)
+    d.line((4, 11, 9, 11), fill=BROWN_D)
+    _finish(im, "taverne")
+
+    # --- campement : tente ---
+    im = _icon(); d = ImageDraw.Draw(im)
+    d.polygon([(8, 2), (15, 13), (1, 13)], fill=BROWN, outline=INK)
+    d.polygon([(8, 5), (11, 13), (5, 13)], fill=INK)
+    d.line((1, 14, 15, 14), fill=INK)
+    _finish(im, "camp")
+
+    # --- camp central : feu de camp ---
+    im = _icon(); d = ImageDraw.Draw(im)
+    d.line((2, 13, 14, 13), fill=INK, width=2)
+    d.line((4, 10, 12, 14), fill=BROWN_D, width=2)
+    d.polygon([(4, 10), (8, 2), (10, 7), (12, 5), (12, 10)], fill=ORANGE, outline=INK)
+    d.polygon([(6, 10), (8, 5), (10, 10)], fill=GOLD)
+    _finish(im, "camp_central")
+
+    # --- intendant : clé ---
+    im = _icon(); d = ImageDraw.Draw(im)
+    d.ellipse((2, 2, 8, 8), outline=INK, width=1, fill=GOLD)
+    d.ellipse((4, 4, 6, 6), fill=INK)
+    d.line((7, 7, 13, 13), fill=INK, width=2)
+    d.line((10, 13, 12, 11), fill=INK, width=2)
+    d.line((12, 10, 14, 12), fill=INK, width=1)
+    _finish(im, "intendant")
+
+    # --- boutique / marchand : bourse ---
+    im = _icon(); d = ImageDraw.Draw(im)
+    d.polygon([(4, 5), (12, 5), (14, 13), (2, 13)], fill=BROWN, outline=INK)
+    d.rectangle((5, 3, 11, 5), fill=BROWN_D, outline=INK)
+    d.ellipse((6, 7, 10, 11), fill=GOLD, outline=INK)
+    _finish(im, "shop")
+    _finish(im.copy(), "marchand")
+
+    # --- bibliothèque : livre ouvert ---
+    im = _icon(); d = ImageDraw.Draw(im)
+    d.polygon([(2, 4), (8, 6), (8, 13), (2, 11)], fill=CREAM, outline=INK)
+    d.polygon([(14, 4), (8, 6), (8, 13), (14, 11)], fill=CREAM, outline=INK)
+    d.line((4, 7, 7, 8), fill=BROWN_D)
+    d.line((4, 9, 7, 10), fill=BROWN_D)
+    d.line((9, 8, 12, 7), fill=BROWN_D)
+    d.line((9, 10, 12, 9), fill=BROWN_D)
+    _finish(im, "bibli")
+
+    # --- centrale : tour ---
+    im = _icon(); d = ImageDraw.Draw(im)
+    d.rectangle((4, 4, 12, 14), fill=GREY, outline=INK)
+    d.rectangle((3, 2, 13, 4), fill=BROWN, outline=INK)
+    d.rectangle((6, 8, 10, 14), fill=CREAM, outline=INK)
+    d.rectangle((7, 10, 9, 14), fill=INK)
+    d.line((1, 14, 15, 14), fill=INK)
+    _finish(im, "centrale")
+
+    # --- temple ---
+    im = _icon(); d = ImageDraw.Draw(im)
+    d.polygon([(8, 2), (15, 7), (1, 7)], fill=GOLD, outline=INK)
+    d.rectangle((2, 7, 14, 13), fill=CREAM, outline=INK)
+    for x in (4, 7, 10):
+        d.rectangle((x, 8, x + 1, 13), fill=BROWN, outline=INK)
+    d.line((1, 14, 15, 14), fill=INK)
+    _finish(im, "temple")
+
+    # --- chapelle : petite église avec croix ---
+    im = _icon(); d = ImageDraw.Draw(im)
+    d.rectangle((4, 6, 12, 14), fill=CREAM, outline=INK)
+    d.polygon([(8, 2), (13, 6), (3, 6)], fill=BROWN, outline=INK)
+    d.line((8, 0, 8, 4), fill=INK)
+    d.line((6, 2, 10, 2), fill=INK)
+    d.rectangle((7, 10, 9, 14), fill=INK)
+    _finish(im, "chapelle")
+
+    # --- crypte : tombe ---
+    im = _icon(); d = ImageDraw.Draw(im)
+    d.rounded_rectangle((3, 4, 13, 14), radius=4, fill=GREY, outline=INK)
+    d.line((8, 6, 8, 11), fill=INK)
+    d.line((6, 8, 10, 8), fill=INK)
+    _finish(im, "crypte")
+
+    # --- arbre ---
+    im = _icon(); d = ImageDraw.Draw(im)
+    d.rectangle((7, 9, 9, 14), fill=BROWN_D, outline=INK)
+    d.ellipse((3, 1, 13, 10), fill=GREEN, outline=INK)
+    d.ellipse((5, 3, 9, 6), fill=(102, 154, 94, 255))
+    _finish(im, "arbre")
+
+    # --- jardin : fleur ---
+    im = _icon(); d = ImageDraw.Draw(im)
+    d.line((8, 8, 8, 14), fill=GREEN_D, width=1)
+    d.line((8, 11, 11, 9), fill=GREEN_D)
+    d.ellipse((5, 1, 11, 7), fill=RED, outline=INK)
+    d.ellipse((7, 3, 9, 5), fill=GOLD, outline=INK)
+    _finish(im, "jardin")
+
+    # --- prison : barreaux ---
+    im = _icon(); d = ImageDraw.Draw(im)
+    d.rectangle((2, 2, 14, 14), fill=GREY_D, outline=INK)
+    for x in (4, 7, 10, 13):
+        d.line((x, 3, x, 13), fill=GREY, width=1)
+    d.line((3, 8, 13, 8), fill=INK)
+    _finish(im, "prison")
+
+    # --- puits ---
+    im = _icon(); d = ImageDraw.Draw(im)
+    d.polygon([(2, 4), (8, 1), (14, 4)], fill=BROWN, outline=INK)
+    d.line((3, 4, 3, 9), fill=BROWN_D, width=1)
+    d.line((13, 4, 13, 9), fill=BROWN_D, width=1)
+    d.line((8, 4, 8, 7), fill=INK)
+    d.rectangle((3, 9, 13, 14), fill=GREY, outline=INK)
+    d.rectangle((5, 10, 11, 14), fill=BLUE_D, outline=INK)
+    d.line((7, 11, 7, 12), fill=CREAM)
+    _finish(im, "puits")
+
+    # --- Fin : crâne ---
+    im = _icon(); d = ImageDraw.Draw(im)
+    d.ellipse((3, 1, 13, 11), fill=CREAM, outline=INK)
+    d.rectangle((5, 9, 11, 14), fill=CREAM, outline=INK)
+    d.rectangle((5, 6, 7, 8), fill=INK)
+    d.rectangle((9, 6, 11, 8), fill=INK)
+    d.line((8, 9, 8, 11), fill=INK)
+    d.line((6, 12, 6, 13), fill=INK)
+    d.line((10, 12, 10, 13), fill=INK)
+    _finish(im, "fin")
+
+    # --- loot : coffre ---
+    im = _icon(); d = ImageDraw.Draw(im)
+    d.rectangle((2, 6, 14, 13), fill=BROWN, outline=INK)
+    d.pieslice((2, 2, 14, 10), 180, 360, fill=BROWN_D, outline=INK)
+    d.rectangle((6, 7, 10, 10), fill=GOLD, outline=INK)
+    _finish(im, "loot")
+    _finish(im.copy(), "tresor")
+
+    # --- monstre : tête cornue ---
+    im = _icon(); d = ImageDraw.Draw(im)
+    d.polygon([(2, 2), (5, 5), (11, 5), (14, 2), (13, 9), (11, 13), (5, 13), (3, 9)], fill=ICON_RED, outline=INK)
+    d.rectangle((5, 8, 7, 9), fill=CREAM)
+    d.rectangle((9, 8, 11, 9), fill=CREAM)
+    _finish(im, "monstre")
+
+    # --- cyclope : œil ---
+    im = _icon(); d = ImageDraw.Draw(im)
+    d.polygon([(1, 8), (4, 4), (12, 4), (15, 8), (12, 12), (4, 12)], fill=CREAM, outline=INK)
+    d.ellipse((5, 5, 11, 11), fill=BLUE, outline=INK)
+    d.ellipse((7, 7, 9, 9), fill=INK)
+    d.point((6, 6), fill=CREAM)
+    _finish(im, "cyclope")
+
+    # --- orc : visage vert à défenses ---
+    im = _icon(); d = ImageDraw.Draw(im)
+    d.ellipse((3, 2, 13, 13), fill=GREEN, outline=INK)
+    d.rectangle((5, 6, 7, 8), fill=INK)
+    d.rectangle((9, 6, 11, 8), fill=INK)
+    d.line((6, 10, 7, 12), fill=CREAM, width=1)
+    d.line((10, 10, 9, 12), fill=CREAM, width=1)
+    d.line((8, 9, 8, 11), fill=INK)
+    _finish(im, "orc")
+
+    # --- gobelin : tête violette oreilles pointues ---
+    im = _icon(); d = ImageDraw.Draw(im)
+    d.polygon([(1, 4), (5, 6), (5, 12), (2, 11)], fill=PURPLE, outline=INK)
+    d.polygon([(15, 4), (11, 6), (11, 12), (14, 11)], fill=PURPLE, outline=INK)
+    d.ellipse((4, 4, 12, 13), fill=PURPLE, outline=INK)
+    d.rectangle((6, 7, 7, 8), fill=CREAM)
+    d.rectangle((9, 7, 10, 8), fill=CREAM)
+    _finish(im, "gobelin")
+
+    # --- maison gobeline ---
+    im = _icon(); d = ImageDraw.Draw(im)
+    d.polygon([(2, 7), (8, 2), (14, 7)], fill=RED, outline=INK)
+    d.rectangle((3, 7, 13, 14), fill=CREAM, outline=INK)
+    d.rectangle((7, 10, 9, 14), fill=BROWN_D, outline=INK)
+    _finish(im, "maison")
+
+    # --- porte gobeline ---
+    im = _icon(); d = ImageDraw.Draw(im)
+    d.rectangle((2, 3, 14, 14), fill=PURPLE, outline=INK)
+    d.rounded_rectangle((5, 5, 11, 15), radius=3, fill=INK)
+    d.rectangle((4, 5, 6, 13), fill=CREAM)
+    _finish(im, "portegob")
+
+    # --- armurerie : épée ---
+    im = _icon(); d = ImageDraw.Draw(im)
+    d.polygon([(8, 1), (10, 4), (9, 10), (7, 10), (6, 4)], fill=GREY, outline=INK)
+    d.line((4, 10, 12, 10), fill=GOLD, width=2)
+    d.line((8, 10, 8, 14), fill=BROWN_D, width=2)
+    _finish(im, "armurerie")
+
+    # --- trône : couronne ---
+    im = _icon(); d = ImageDraw.Draw(im)
+    d.polygon([(2, 12), (2, 4), (5, 7), (8, 2), (11, 7), (14, 4), (14, 12)], fill=GOLD, outline=INK)
+    d.rectangle((3, 12, 13, 14), fill=BROWN_D, outline=INK)
+    d.point((8, 8), fill=RED)
+    d.point((5, 10), fill=RED)
+    d.point((11, 10), fill=RED)
+    _finish(im, "trone")
 
 def main():
     print("Génération des assets pixel-art de la carte :")
@@ -607,6 +491,7 @@ def main():
     make_item()
     make_fog()
     make_reveal()
+    make_badge()
     make_ribbon("tab.png", 44, 16, RIBBON, RIBBON_LO, RIBBON_HI)
     make_ribbon("tab_selected.png", 44, 16, RED, RIBBON_LO, RED_HI, selected=True)
     make_ribbon("well_button.png", 92, 16, RIBBON, RIBBON_LO, RIBBON_HI)
