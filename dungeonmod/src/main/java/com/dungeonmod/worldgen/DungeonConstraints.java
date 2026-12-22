@@ -166,22 +166,41 @@ final class DungeonConstraints {
 
     /** Longueur max d'une run colineaire dans l'adj. */
     static int maxColinearRunInGraph(Map<Point, Set<Point>> adj) {
+        return maxColinearRunInGraph(adj, Set.of());
+    }
+
+    /**
+     * Longueur max d'une run colineaire en ignorant les cellules "coupure"
+     * (grandes salles multi-cellules, portes...). Les aretes qui traversent une
+     * coupure ne sont pas comptees.
+     */
+    static int maxColinearRunInGraph(Map<Point, Set<Point>> adj, Set<Point> breaks) {
         int max = 0;
         Set<String> seenAxes = new HashSet<>();
         for (Point p : adj.keySet()) {
+            if (breaks.contains(p)) continue;
             for (Point nb : adj.getOrDefault(p, Set.of())) {
+                if (breaks.contains(nb)) continue;
                 int dx = Integer.signum(nb.x() - p.x());
                 int dy = Integer.signum(nb.y() - p.y());
                 if (Math.abs(dx) + Math.abs(dy) != 1) continue;
                 int ndx = dx, ndy = dy;
                 if (ndx < 0 || (ndx == 0 && ndy < 0)) { ndx = -ndx; ndy = -ndy; }
                 Point cur = p;
-                while (adj.getOrDefault(cur, Set.of()).contains(cur.move(-ndx, -ndy))) {
-                    cur = cur.move(-ndx, -ndy);
+                while (true) {
+                    Point prev = cur.move(-ndx, -ndy);
+                    if (breaks.contains(prev) || !adj.getOrDefault(cur, Set.of()).contains(prev)) break;
+                    cur = prev;
                 }
                 String key = cur.key() + "|" + ndx + "," + ndy;
                 if (!seenAxes.add(key)) continue;
-                int run = colinearRunInAdj(cur, ndx, ndy, adj);
+                int run = 0; Point walk = cur;
+                while (true) {
+                    Point next = walk.move(ndx, ndy);
+                    if (breaks.contains(next) || !adj.getOrDefault(walk, Set.of()).contains(next)) break;
+                    run++;
+                    walk = next;
+                }
                 if (run > max) max = run;
             }
         }
@@ -191,6 +210,10 @@ final class DungeonConstraints {
     /** True si aucune droite geometrique de l'adj ne depasse maxRun. */
     static boolean respectsColinearLimit(Map<Point, Set<Point>> adj, int maxRun) {
         return maxColinearRunInGraph(adj) <= maxRun;
+    }
+
+    static boolean respectsColinearLimitWithBreaks(Map<Point, Set<Point>> adj, Set<Point> breaks, int maxRun) {
+        return maxColinearRunInGraph(adj, breaks) <= maxRun;
     }
 
     /** Vrai pour une cellule PORTE (coupe naturellement une ligne droite). */

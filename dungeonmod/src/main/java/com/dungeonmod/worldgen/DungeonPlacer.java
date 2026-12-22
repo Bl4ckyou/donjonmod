@@ -74,11 +74,14 @@ public class DungeonPlacer {
     }
 
     public static class RoomEntry {
-        public final int worldX, worldY, worldZ, level;
+        public final int worldX, worldY, worldZ, level, rot;
         public final String typeKey;
         public RoomEntry(int worldX, int worldY, int worldZ, int level, String typeKey) {
+            this(worldX, worldY, worldZ, level, typeKey, 0);
+        }
+        public RoomEntry(int worldX, int worldY, int worldZ, int level, String typeKey, int rot) {
             this.worldX = worldX; this.worldY = worldY; this.worldZ = worldZ;
-            this.level = level; this.typeKey = typeKey;
+            this.level = level; this.typeKey = typeKey; this.rot = rot;
         }
     }
 
@@ -87,6 +90,8 @@ public class DungeonPlacer {
     public static final List<RoomEntry> lastRooms = new ArrayList<>();
     public static final List<BlockPos> lastPuitPositions = new ArrayList<>();
     public static final List<SpecialRoomEntry> lastSpecialRooms = new ArrayList<>();
+    /** Blocs du mur secret P5 (Fin), retires quand la quete/evenement l'ouvre. */
+    public static final List<BlockPos> lastFinWallBlocks = new ArrayList<>();
 
     static long lastSeed = 0;
     static boolean hasGenerated = false;
@@ -109,6 +114,7 @@ public class DungeonPlacer {
         lastRooms.clear();
         lastBib2Positions.clear();
         lastPuitPositions.clear();
+        lastFinWallBlocks.clear();
         lastSeed = 0;
         hasGenerated = false;
         lastWorldKey = null;
@@ -122,9 +128,9 @@ public class DungeonPlacer {
         }
         for (RoomEntry room : lastRooms) {
             RoomType rt = RoomType.byId(room.typeKey);
-            int sx = rt != null ? rt.size.x() : 1;
+            int sx = rt != null ? DungeonRoomPlacement.rotatedWidth(rt.size, room.rot) : 1;
             int sy = rt != null ? rt.size.y() : 1;
-            int sz = rt != null ? rt.size.z() : 1;
+            int sz = rt != null ? DungeonRoomPlacement.rotatedDepth(rt.size, room.rot) : 1;
             int maxX = room.worldX + sx * CELL;
             int maxY = room.worldY + sy * DungeonGenerator.LEVEL_HEIGHT;
             int maxZ = room.worldZ + sz * CELL;
@@ -215,14 +221,20 @@ public class DungeonPlacer {
             BlockState[][][] data = getData(rc.typeKey, rc.corrIdx);
             StructureLibrary.placeRoom(world, wx, wy, wz, data, rc.rot, rc.typeKey);
 
-            NpcSpawnHelper.scanRoom(world, wx, wy, wz, CELL, LABEL_TO_TYPE.getOrDefault(rc.typeKey, 0));
+            RoomType rcType = RoomType.byId(rc.typeKey);
+            int rcW = rcType != null ? DungeonRoomPlacement.rotatedWidth(rcType.size, rc.rot) * CELL : CELL;
+            int rcD = rcType != null ? DungeonRoomPlacement.rotatedDepth(rcType.size, rc.rot) * CELL : CELL;
+            int rcH = rcType != null ? rcType.size.y() * DungeonGenerator.LEVEL_HEIGHT : CELL;
+            NpcSpawnHelper.scanRoom(world, wx, wy, wz, rcW, rcH, rcD, LABEL_TO_TYPE.getOrDefault(rc.typeKey, 0));
 
-            lastRooms.add(new RoomEntry(wx, wy, wz, rc.level, rc.typeKey));
+            lastRooms.add(new RoomEntry(wx, wy, wz, rc.level, rc.typeKey, rc.rot));
             if ("D".equals(rc.typeKey)) { lastDepartX = wx + CELL / 2; lastDepartZ = wz + CELL / 2; }
 
             if (!isCorridorOrIntersection(rc.typeKey)) {
                 int teleportY = wy + ("Centrale".equals(rc.typeKey) ? 5 : 4);
-                lastSpecialRooms.add(new SpecialRoomEntry(wx, wz, teleportY, rc.typeKey));
+                int spX = wx + (rcW - CELL) / 2;
+                int spZ = wz + (rcD - CELL) / 2;
+                lastSpecialRooms.add(new SpecialRoomEntry(spX, spZ, teleportY, rc.typeKey));
             }
 
             if ("Bib2".equals(rc.typeKey)) {
@@ -234,6 +246,7 @@ public class DungeonPlacer {
             }
         }
 
+        buildFinWalls(world, result, ox, oy, oz);
         System.out.println("[DungeonPlacer] Donjon généré: " + cells.size() + " salles.");
 
         DungeonMod.lastDepartPos = new BlockPos(lastDepartX, oy + 1, lastDepartZ);
@@ -254,6 +267,7 @@ public class DungeonPlacer {
         lastRooms.clear();
         lastBib2Positions.clear();
         lastPuitPositions.clear();
+        lastFinWallBlocks.clear();
         RoomRewardManager.clear(world);
     }
 
@@ -272,6 +286,48 @@ public class DungeonPlacer {
             return StructureLibrary.getData(prefix + ((corrIdx % 3) + 1));
         }
         return StructureLibrary.getData(typeKey);
+    }
+
+    // ===================== P5 / Mur secret de la Salle Fin =====================
+
+    private static void buildFinWalls(ServerWorld world, DungeonResult result, int ox, int oy, int oz) {
+        lastFinWallBlocks.clear();
+        if (result == null || result.finWalls == null) return;
+        int[] dx = {1, 0, -1, 0};
+        int[] dz = {0, 1, 0, -1};
+        for (DungeonGenerator.FinWallEntry w : result.finWalls) {
+            int wx = ox + (w.cellX - result.startX) * CELL;
+            int wz = oz + (w.cellZ - result.startY) * CELL;
+            int dir = Math.floorMod(w.dir, 4);
+            int bx = wx, bz = wz;
+            if (dir == 0) bx = wx + CELL - 1;          // bord Est de la cellule
+            else if (dir == 2) bx = wx;                // bord Ouest
+            else if (dir == 1) bz = wz + CELL - 1;     // bord Sud
+            else bz = wz;                              // bord Nord
+            for (int u = 0; u < CELL; u++) {
+                int x = (dir == 0 || dir == 2) ? bx : wx + u;
+                int z = (dir == 1 || dir == 3) ? bz : wz + u;
+                for (int y = 1; y <= 5; y++) {
+                    BlockPos pos = new BlockPos(x, oy + y, z);
+                    if (world.getBlockState(pos).isAir()) {
+                        world.setBlockState(pos, Blocks.STONE_BRICKS.getDefaultState(), 3);
+                        lastFinWallBlocks.add(pos);
+                    }
+                }
+            }
+        }
+    }
+
+    /** Ouvre le mur secret P5 (a appeler depuis la quete/evenement dedie). */
+    public static boolean openFinSecret(ServerWorld world) {
+        if (lastFinWallBlocks.isEmpty()) return false;
+        for (BlockPos pos : lastFinWallBlocks) {
+            if (world.getBlockState(pos).isOf(Blocks.STONE_BRICKS)) {
+                world.setBlockState(pos, Blocks.AIR.getDefaultState(), 3);
+            }
+        }
+        lastFinWallBlocks.clear();
+        return true;
     }
 
     // ===================== Interactivité & Passage Secret =====================

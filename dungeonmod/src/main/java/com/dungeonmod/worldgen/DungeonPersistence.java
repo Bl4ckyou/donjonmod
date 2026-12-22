@@ -59,6 +59,7 @@ final class DungeonPersistence {
                 t.putInt("y", room.worldY);
                 t.putInt("z", room.worldZ);
                 t.putInt("level", room.level);
+                t.putInt("rot", room.rot);
                 t.putString("type", room.typeKey);
                 allRooms.add(t);
             }
@@ -89,6 +90,15 @@ final class DungeonPersistence {
                 puits.add(t);
             }
             root.put("puits", puits);
+
+            // Mur secret P5 (Salle Fin) : blocs a retirer quand la quete l'ouvre
+            NbtList finWalls = new NbtList();
+            for (BlockPos p : DungeonPlacer.lastFinWallBlocks) {
+                NbtCompound t = new NbtCompound();
+                t.putInt("x", p.getX()); t.putInt("y", p.getY()); t.putInt("z", p.getZ());
+                finWalls.add(t);
+            }
+            if (!finWalls.isEmpty()) root.put("finWalls", finWalls);
 
             // Buff d'ancre cumulé des gobelins (+30 % par ancre posée)
             root.putInt("goblinBuffStacks", DungeonMod.goblinBuffStacks);
@@ -143,6 +153,7 @@ final class DungeonPersistence {
             DungeonPlacer.lastRooms.clear();
             DungeonPlacer.lastBib2Positions.clear();
             DungeonPlacer.lastPuitPositions.clear();
+            DungeonPlacer.lastFinWallBlocks.clear();
 
             NbtList rooms = root.getList("rooms", 10);
             for (int i = 0; i < rooms.size(); i++) {
@@ -158,7 +169,7 @@ final class DungeonPersistence {
                     NbtCompound t = allRooms.getCompound(i);
                     DungeonPlacer.lastRooms.add(new DungeonPlacer.RoomEntry(
                         t.getInt("x"), t.getInt("y"), t.getInt("z"),
-                        t.getInt("level"), t.getString("type")));
+                        t.getInt("level"), t.getString("type"), t.contains("rot") ? t.getInt("rot") : 0));
                 }
             } else {
                 // Compatibilité : ancienne sauvegarde avec les seules salles spéciales.
@@ -188,6 +199,14 @@ final class DungeonPersistence {
                 for (int i = 0; i < puits.size(); i++) {
                     NbtCompound t = puits.getCompound(i);
                     DungeonPlacer.lastPuitPositions.add(new BlockPos(t.getInt("x"), t.getInt("y"), t.getInt("z")));
+                }
+            }
+
+            if (root.contains("finWalls")) {
+                NbtList finWalls = root.getList("finWalls", 10);
+                for (int i = 0; i < finWalls.size(); i++) {
+                    NbtCompound t = finWalls.getCompound(i);
+                    DungeonPlacer.lastFinWallBlocks.add(new BlockPos(t.getInt("x"), t.getInt("y"), t.getInt("z")));
                 }
             }
 

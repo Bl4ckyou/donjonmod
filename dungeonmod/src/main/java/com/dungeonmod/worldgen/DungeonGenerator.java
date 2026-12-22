@@ -118,6 +118,8 @@ public class DungeonGenerator {
         public Set<Point> reservedCells = new HashSet<>();
         /** Rotations imposees des salles multi-cellules (ancre -> rotation 0..3). */
         public Map<Point, Integer> roomRotations = new HashMap<>();
+        /** Murs secrets P5 a sceller dans le monde (ouverts plus tard par quete). */
+        public List<FinWallEntry> finWalls = new ArrayList<>();
 
         /** Adjacence d'une seule couche : arêtes dont les DEUX extrémités sont sur la couche. */
         public Map<Point, Set<Point>> adjAt(int level) {
@@ -160,6 +162,14 @@ public class DungeonGenerator {
         Point campExit;
         Set<Point> campPathSet;
         Map<RoomType, Point> campNodes;
+    }
+
+    /** Mur secret P5 : cellule de couloir avant Fin et direction vers Fin1. */
+    public static final class FinWallEntry {
+        public final int cellX, cellZ, dir;
+        public FinWallEntry(int cellX, int cellZ, int dir) {
+            this.cellX = cellX; this.cellZ = cellZ; this.dir = dir;
+        }
     }
 
     // ===================== Rules =====================
@@ -453,6 +463,12 @@ public class DungeonGenerator {
                 p2Labels = analyzePart2(sp1.adj, tavern.exitPoint, labels, tavern.pathSet, rng);
             if (p2Labels == null) { fail("P2:analyzeNull"); continue; }
             labels = p2Labels;
+            Set<Point> caveCorridorPool = new HashSet<>();
+            for (var e : labels.entrySet()) {
+                if (e.getValue() == RoomType.C1 || e.getValue() == RoomType.C2 || e.getValue() == RoomType.C3) {
+                    caveCorridorPool.add(e.getKey());
+                }
+            }
 
             Set<Point> p2M5Cells = new HashSet<>();
             Set<Point> p2MonsterCells = new HashSet<>();
@@ -496,6 +512,12 @@ public class DungeonGenerator {
             if (p3Labels == null) { fail("P3:analyzeNull"); continue; }
             labels = p3Labels;
 
+            List<FinWallEntry> finWalls = new ArrayList<>();
+            if (!FinalPhase.placeFinSecret(sp1.adj, labels, caveCorridorPool, rng, roomRotations, finWalls)) {
+                fail("P5:finNull");
+                continue;
+            }
+
             String missingLoot = null;
             Set<RoomType> p3LootTypes = new HashSet<>();
             for (RoomType v : labels.values()) if (v != null && v.isDjLoot()) p3LootTypes.add(v);
@@ -536,7 +558,17 @@ public class DungeonGenerator {
             int m5 = placeMonster5OnDoorPaths(labels, sp1.adj, sp1.startPoint);
             if (m5 < 1) { fail("P4:noM5"); continue; }
 
-                if (!respectsColinearLimit(sp1.adj)) {
+                // Les grandes salles multi-cellules (Fin 2x8, Temple/Arbre 2x2,
+                // Centrale 2x2) sont des volumes : leurs lignes internes ne sont
+                // pas des couloirs et coupent la mesure de colinearite.
+                Set<Point> bigRoomCells = new HashSet<>();
+                for (var le : labels.entrySet()) {
+                    RoomType lrt = le.getValue();
+                    if (lrt == null || lrt.size.cells() <= 1) continue;
+                    int lrot = roomRotations.getOrDefault(le.getKey(), 0);
+                    bigRoomCells.addAll(DungeonRoomPlacement.footprint(le.getKey(), lrt.size, lrot));
+                }
+                if (!DungeonConstraints.respectsColinearLimitWithBreaks(sp1.adj, bigRoomCells, MAX_COLINEAR_RUN)) {
                     // Diagnostic : la run fautive vient-elle d'une PORTE (coupure legitime) ?
                     boolean doorAwareOk = DungeonConstraints.respectsColinearLimitDoorAware(
                             sp1.adj, labels, MAX_COLINEAR_RUN);
@@ -567,6 +599,7 @@ public class DungeonGenerator {
                 }
             }
             dr.roomRotations = validRotations;
+            dr.finWalls = finWalls;
 
             // --- Graphe 3D unifie : toutes les couches + aretes verticales du hub ---
             dr.unifiedAdj = new HashMap<>();

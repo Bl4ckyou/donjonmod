@@ -30,6 +30,7 @@ public final class RoomRewardManager {
         final Map<UUID, BlockPos> mobPos = new HashMap<>();
         final Map<UUID, Integer> missingTicks = new HashMap<>();
         final Map<BlockPos, String> roomLootKeys = new HashMap<>();
+        final Map<BlockPos, int[]> roomSizes = new HashMap<>();
         final Set<BlockPos> rewardedRooms = new HashSet<>();
 
         void clear() {
@@ -37,6 +38,7 @@ public final class RoomRewardManager {
             mobPos.clear();
             missingTicks.clear();
             roomLootKeys.clear();
+            roomSizes.clear();
             rewardedRooms.clear();
         }
     }
@@ -57,7 +59,14 @@ public final class RoomRewardManager {
     }
 
     public static void registerRoom(ServerWorld world, BlockPos roomCorner, String lootKey) {
-        state(world).roomLootKeys.put(roomCorner, lootKey);
+        registerRoom(world, roomCorner, lootKey, ROOM_SIZE, ROOM_SIZE);
+    }
+
+    /** Enregistre une salle de recompense de dimensions explicites (grandes salles). */
+    public static void registerRoom(ServerWorld world, BlockPos roomCorner, String lootKey, int width, int depth) {
+        State st = state(world);
+        st.roomLootKeys.put(roomCorner, lootKey);
+        st.roomSizes.put(roomCorner, new int[]{Math.max(1, width), Math.max(1, depth)});
     }
 
     public static void registerMob(ServerWorld world, BlockPos roomCorner, UUID mobUuid, BlockPos mobPos) {
@@ -77,6 +86,7 @@ public final class RoomRewardManager {
             if (state.rewardedRooms.contains(room)) {
                 it.remove();
                 state.roomLootKeys.remove(room);
+                state.roomSizes.remove(room);
                 continue;
             }
             Set<UUID> mobs = e.getValue();
@@ -86,6 +96,7 @@ public final class RoomRewardManager {
                 it.remove();
                 spawnRewardChest(world, state, room);
                 state.roomLootKeys.remove(room);
+                state.roomSizes.remove(room);
             }
         }
     }
@@ -119,7 +130,8 @@ public final class RoomRewardManager {
     }
 
     private static void spawnRewardChest(ServerWorld world, State state, BlockPos roomCorner) {
-        BlockPos chestPos = findChestSpot(world, roomCorner);
+        int[] sz = state.roomSizes.getOrDefault(roomCorner, new int[]{ROOM_SIZE, ROOM_SIZE});
+        BlockPos chestPos = findChestSpot(world, roomCorner, sz[0], sz[1]);
         if (chestPos == null) {
             System.out.println("[RoomReward] ECHEC findChestSpot dans la salle " + roomCorner);
             return;
@@ -133,13 +145,13 @@ public final class RoomRewardManager {
         System.out.println("[RoomReward] Coffre place a " + chestPos + " (salle " + roomCorner + ")");
     }
 
-    private static BlockPos findChestSpot(ServerWorld world, BlockPos roomCorner) {
+    private static BlockPos findChestSpot(ServerWorld world, BlockPos roomCorner, int width, int depth) {
         int baseX = roomCorner.getX();
         int baseY = roomCorner.getY();
         int baseZ = roomCorner.getZ();
-        for (int attempt = 0; attempt < 40; attempt++) {
-            int rx = baseX + world.random.nextInt(ROOM_SIZE);
-            int rz = baseZ + world.random.nextInt(ROOM_SIZE);
+        for (int attempt = 0; attempt < 80; attempt++) {
+            int rx = baseX + world.random.nextInt(width);
+            int rz = baseZ + world.random.nextInt(depth);
             BlockPos p = new BlockPos(rx, baseY + 1, rz);
             if (!world.getBlockState(p).isAir()) continue;
             if (world.getBlockState(p.down()).isAir()) continue;

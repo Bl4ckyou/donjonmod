@@ -58,6 +58,14 @@ final class DungeonSpawns {
                 RoomRewardManager.registerRoom(world, roomCorner, lootKey);
             }
 
+            if ("Fin1".equals(rc.typeKey) || "Fin2".equals(rc.typeKey)) {
+                RoomType rt = RoomType.byId(rc.typeKey);
+                if (rt != null) {
+                    int width = DungeonRoomPlacement.rotatedWidth(rt.size, rc.rot) * CELL;
+                    int depth = DungeonRoomPlacement.rotatedDepth(rt.size, rc.rot) * CELL;
+                    spawnFinRoom(world, rc, wx, wz, oy, roomCorner, width, depth);
+                }
+            }
             if ("M1".equals(rc.typeKey) || "M2".equals(rc.typeKey)) {
                 int normals = 3 + (isP2 ? 2 : 0);
                 for (int i = 0; i < normals; i++) spawnNormalAt(world, wx, wz, oy, roomCorner);
@@ -137,15 +145,38 @@ final class DungeonSpawns {
 
     /** Spot aléatoire : bloc d'air à oy+yLevel avec un bloc solide en dessous. */
     private static BlockPos findRandomSpawnSpot(ServerWorld world, int wx, int wz, int oy, int yLevel) {
-        for (int attempt = 0; attempt < 40; attempt++) {
-            int rx = wx + world.random.nextInt(CELL);
-            int rz = wz + world.random.nextInt(CELL);
+        return findRandomSpawnSpot(world, wx, wz, oy, CELL, CELL, yLevel);
+    }
+
+    private static BlockPos findRandomSpawnSpot(ServerWorld world, int wx, int wz, int oy,
+                                                 int width, int depth, int yLevel) {
+        for (int attempt = 0; attempt < 120; attempt++) {
+            int rx = wx + world.random.nextInt(width);
+            int rz = wz + world.random.nextInt(depth);
             BlockPos p = new BlockPos(rx, oy + yLevel, rz);
             if (!world.getBlockState(p).isAir()) continue;
             if (world.getBlockState(p.down()).isAir()) continue;
             return p;
         }
         return null;
+    }
+
+    /** Salle Fin : quelques gobelins + coffre de recompense a la cle dans la grande salle. */
+    private static void spawnFinRoom(ServerWorld world, RoomCell rc, int wx, int wz, int oy,
+                                     BlockPos roomCorner, int width, int depth) {
+        int count = "Fin1".equals(rc.typeKey) ? 2 : 3;
+        int spawned = 0;
+        for (int i = 0; i < count; i++) {
+            BlockPos spot = findRandomSpawnSpot(world, wx, wz, oy, width, depth, 1);
+            if (spot == null) continue;
+            double mx = spot.getX() + 0.5, mz = spot.getZ() + 0.5;
+            double my = spot.getY() + 1.0;
+            java.util.UUID id = spawnNormalGoblin(world, mx, my, mz);
+            RoomRewardManager.registerMob(world, roomCorner, id,
+                new BlockPos((int) mx, (int) my, (int) mz));
+            spawned++;
+        }
+        if (spawned > 0) RoomRewardManager.registerRoom(world, roomCorner, "M", width, depth);
     }
 
     /** Gobelin normal sur un spot aléatoire au sol, 1 bloc au-dessus du sol. */

@@ -9,12 +9,16 @@ import java.util.List;
 public class NpcSpawnHelper {
 
     public static void scanRoom(ServerWorld world, int wx, int wy, int wz, int size, int roomType) {
+        scanRoom(world, wx, wy, wz, size, size, size, roomType);
+    }
+
+    public static void scanRoom(ServerWorld world, int wx, int wy, int wz, int width, int height, int depth, int roomType) {
         List<NpcRegistry.NpcEntry> entries = NpcRegistry.getAll();
         if (entries.isEmpty()) return;
 
-        for (int x = wx; x < wx + size; x++) {
-            for (int z = wz; z < wz + size; z++) {
-                for (int y = wy; y < wy + size; y++) {
+        for (int x = wx; x < wx + width; x++) {
+            for (int z = wz; z < wz + depth; z++) {
+                for (int y = wy; y < wy + height; y++) {
                     BlockPos pos = new BlockPos(x, y, z);
                     var state = world.getBlockState(pos);
                     for (var entry : entries) {
