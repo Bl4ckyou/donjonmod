@@ -13,6 +13,7 @@ import base64
 import io
 import json
 import os
+import zipfile
 from PIL import Image, ImageDraw
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -427,6 +428,67 @@ def icon_png_data_url(rows):
 
 
 # ---------------------------------------------------------------------------
+# Icônes : sprites d'items vanilla Minecraft (extraits du jar client local)
+# ---------------------------------------------------------------------------
+MC_JAR = os.environ.get("MC_CLIENT_JAR") or os.path.expanduser(
+    "~/.gradle/caches/fabric-loom/1.21.4/minecraft-client.jar")
+MC_ICON_FILES = {
+    "depart": "item/compass_00.png",
+    "taverne": "item/honey_bottle.png",
+    "puits": "item/cauldron.png",
+    "camp_central": "item/campfire.png",
+    "garde_manger": "item/apple.png",
+    "marche_noir": "item/ender_pearl.png",
+    "fontaine": "item/water_bucket.png",
+    "arbre": "block/oak_sapling.png",
+    "monstre": "item/iron_sword.png",
+    "miniboss": "item/netherite_sword.png",
+    "statue": "item/armor_stand.png",
+    "fin": "item/nether_star.png",
+    "loot": "item/chest_minecart.png",
+    "tresor": "item/gold_ingot.png",
+    "prison_c": "block/iron_bars.png",
+    "camp": "item/bundle.png",
+    "intendant": "item/emerald.png",
+    "biblio": "item/book.png",
+    "temple": "item/bell.png",
+    "chapelle": "item/candle.png",
+    "crypte": "item/bone.png",
+    "jardin": "block/poppy.png",
+    "centrale": "block/redstone_lamp.png",
+    "maison": "item/spruce_door.png",
+    "armurerie": "item/iron_chestplate.png",
+    "orc": "item/rotten_flesh.png",
+    "cyclope": "item/ender_eye.png",
+    "loot_dj": "item/experience_bottle.png",
+    "monstre_dj": "item/diamond_sword.png",
+}
+
+
+def load_icons():
+    """Sprite vanilla si présent dans le jar client, sinon repli pixel-art local."""
+    icons = {}
+    jar = None
+    if os.path.isfile(MC_JAR):
+        jar = zipfile.ZipFile(MC_JAR)
+    for key, rel in MC_ICON_FILES.items():
+        data = None
+        if jar is not None:
+            member = "assets/minecraft/textures/" + rel
+            try:
+                data = jar.read(member)
+            except KeyError:
+                data = None
+        if data is not None:
+            icons[key] = "data:image/png;base64," + base64.b64encode(data).decode("ascii")
+        elif key in ICONS:
+            icons[key] = icon_png_data_url(ICONS[key])
+    if jar is not None:
+        jar.close()
+    return icons
+
+
+# ---------------------------------------------------------------------------
 # Données de démonstration : salles réellement découvertes, couloirs inclus
 # x, z, w, d, level, typeKey  (une entrée = une salle / un composite)
 # ---------------------------------------------------------------------------
@@ -604,7 +666,7 @@ for (const [key, url] of Object.entries(ICONS)) {
 
 // ---------- état ----------
 let floor = 0;
-let player = { x: 2, z: 5, level: 0 };
+let player = { x: 2, z: 5, level: 0, yaw: 0 };
 let zoom = 1, panX = 0, panY = 0;
 let dragging = false, dragX = 0, dragY = 0;
 let mouse = { x: -1, y: -1 };
@@ -777,6 +839,38 @@ function makePanelPattern() {
   return ctx.createPattern(t, "repeat");
 }
 
+// ---------- flèche joueur (sprite pixel rendu 1 fois) ----------
+let playerArrow = null;
+function makePlayerArrow() {
+  const arrow = [
+    ".....k.....",
+    "....kWk....",
+    "....kWk....",
+    "...kWWWk...",
+    "...kWWWk...",
+    "..kWWWWWk..",
+    "..kWksWWk..",
+    ".kWWksWWWk.",
+    ".kWWksWWWk.",
+    ".kWkkkskWk.",
+    "kWWk...kWWk",
+    "kWk.....kWk",
+    "kk.......kk",
+  ];
+  const t = document.createElement("canvas");
+  t.width = 11; t.height = 13;
+  const c = t.getContext("2d");
+  for (let yy = 0; yy < arrow.length; yy++) {
+    for (let xx = 0; xx < arrow[yy].length; xx++) {
+      const ch = arrow[yy][xx];
+      if (ch === ".") continue;
+      c.fillStyle = ch === "k" ? "#17110a" : (ch === "s" ? "#c8c0b0" : "#f7f4ea");
+      c.fillRect(xx, yy, 1, 1);
+    }
+  }
+  return t;
+}
+
 // ---------- rendu : carte ----------
 function drawFloor(mapLay, rooms) {
   const cell = mapLay.cell;
@@ -881,57 +975,44 @@ function drawFloor(mapLay, rooms) {
     }
   }
 
-  // 3) emplacements + icônes 16x16 (slot creusé façon inventaire Minecraft)
+  // 3) emplacements + icônes : l'icône zoome avec les cases (échelle entière nette)
+  const iconScale = Math.max(1, Math.floor((cell - 12) / 16));
+  const iconPx = 16 * iconScale;
+  const slot = iconPx + 8;
   for (const r of rooms) {
     const key = iconKey(r.typeKey);
     if (!key || !IMG[key]) continue;
     const cx = px(r.x + r.w / 2), cy = py(r.z + r.d / 2);
-    const sx = Math.round(cx - 12), sy = Math.round(cy - 12);
+    const sx = Math.round(cx - slot / 2), sy = Math.round(cy - slot / 2);
     ctx.fillStyle = "#1c140b";
-    ctx.fillRect(sx, sy, 24, 24);
+    ctx.fillRect(sx, sy, slot, slot);
     ctx.fillStyle = "#8f7045";
-    ctx.fillRect(sx + 1, sy + 1, 22, 2);
-    ctx.fillRect(sx + 1, sy + 1, 2, 22);
+    ctx.fillRect(sx + 1, sy + 1, slot - 2, 2);
+    ctx.fillRect(sx + 1, sy + 1, 2, slot - 2);
     ctx.fillStyle = "#f0d3a7";
-    ctx.fillRect(sx + 1, sy + 21, 22, 2);
-    ctx.fillRect(sx + 21, sy + 1, 2, 22);
+    ctx.fillRect(sx + 1, sy + slot - 3, slot - 2, 2);
+    ctx.fillRect(sx + slot - 3, sy + 1, 2, slot - 2);
     ctx.fillStyle = "#c9a56e";
-    ctx.fillRect(sx + 3, sy + 3, 18, 18);
-    ctx.fillStyle = "rgba(30,22,12,0.30)";
-    ctx.fillRect(sx + 4, sy + 5, 16, 15);
-    ctx.drawImage(IMG[key], sx + 4, sy + 4, 16, 16);
+    ctx.fillRect(sx + 3, sy + 3, slot - 6, slot - 6);
+    ctx.fillStyle = "rgba(30,22,12,0.28)";
+    ctx.fillRect(sx + 4, sy + 5, slot - 8, slot - 9);
+    ctx.drawImage(IMG[key], sx + 4, sy + 4, iconPx, iconPx);
   }
 
-  // 4) marqueur joueur : flèche blanche à contour noir (carte Minecraft)
+  // 4) marqueur joueur : flèche blanche cerclée de noir, orientée selon le yaw
   if (player.level === floor) {
-    const pcx = Math.round(px(player.x + 0.5));
-    const pcy = Math.round(py(player.z + 0.5));
-    const arrow = [
-      ".....k.....",
-      "....kWk....",
-      "....kWk....",
-      "...kWWWk...",
-      "...kWWWk...",
-      "..kWWWWWk..",
-      "..kWksWWk..",
-      ".kWWksWWWk.",
-      ".kWWksWWWk.",
-      ".kWkkkskWk.",
-      "kWWk...kWWk",
-      "kWk.....kWk",
-      "kk.......kk",
-    ];
-    const ax = pcx - 5, ay = pcy - 6;
+    const pcx = px(player.x + 0.5), pcy = py(player.z + 0.5);
+    if (!playerArrow) playerArrow = makePlayerArrow();
+    const arw = 12 * iconScale, arh = 16 * iconScale;
+    // ombre portée fixe
     ctx.fillStyle = "rgba(0,0,0,0.35)";
-    ctx.fillRect(ax + 1, ay + 2, 12, 12);
-    for (let yy = 0; yy < arrow.length; yy++) {
-      for (let xx = 0; xx < arrow[yy].length; xx++) {
-        const ch = arrow[yy][xx];
-        if (ch === ".") continue;
-        ctx.fillStyle = ch === "k" ? "#17110a" : (ch === "s" ? "#c8c0b0" : "#f7f4ea");
-        ctx.fillRect(ax + xx, ay + yy, 1, 1);
-      }
-    }
+    ctx.fillRect(Math.round(pcx - arw / 2 + 1), Math.round(pcy - arh / 2 + 2), arw, arw);
+    ctx.save();
+    ctx.translate(pcx + 0.5, pcy + 0.5);
+    ctx.rotate(player.yaw);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(playerArrow, -arw / 2, -arh / 2, arw, arh);
+    ctx.restore();
   }
 
   // contour doré sur la salle survolée
@@ -1037,6 +1118,18 @@ function drawPanel() {
     ctx.fillRect(PX + 2, ly + 2, 8, 8);
     drawText(row[1], PX + 18, ly + 3, "#3f2f1c", 1, false);
   });
+
+  // commandes
+  drawText("COMMANDES", PX, 250, "#3f2f1c", 1, false);
+  ctx.fillStyle = "#8f7045";
+  ctx.fillRect(PX, 261, PW - 4, 1);
+  const cmds = [
+    "Q / E : TOURNER",
+    "MOLETTE : ZOOM",
+    "GLISSER : DEPLACER",
+    "DOUBLE-CLIC : CENTRER",
+  ];
+  cmds.forEach((line, i) => drawText(line, PX, 270 + i * 14, "#5c4026", 1, false));
 
   // encart position
   const bx = PX, by = 336, bw = PW - 4, bh = 46;
@@ -1247,6 +1340,17 @@ canvas.addEventListener("mouseleave", () => {
   render();
 });
 
+window.addEventListener("keydown", (ev) => {
+  if (ev.repeat) return;
+  if (ev.key === "q" || ev.key === "Q" || ev.key === "ArrowLeft") {
+    player.yaw -= Math.PI / 8;
+    render();
+  } else if (ev.key === "e" || ev.key === "E" || ev.key === "ArrowRight") {
+    player.yaw += Math.PI / 8;
+    render();
+  }
+});
+
 function travel(w) {
   player = { x: w.x, z: w.z, level: w.level };
   floor = w.level;
@@ -1262,7 +1366,7 @@ render();
 
 
 def main():
-    icons = {k: icon_png_data_url(v) for k, v in ICONS.items()}
+    icons = load_icons()
     html = (TEMPLATE
             .replace("__ICONS__", json.dumps(icons))
             .replace("__PALETTE__", json.dumps(PALETTE))
