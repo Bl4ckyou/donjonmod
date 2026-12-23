@@ -291,7 +291,7 @@ public class MinotaurEntity extends BossEntity implements BossHasCombos<Minotaur
 
     @Override protected Text getBossBarName() { return Text.literal("§cMinotaure"); }
     @Override protected SoundEvent getWelcomeSound() { return SoundEvents.ENTITY_RAVAGER_ROAR; }
-    @Override protected Text getWelcomeMessage() { return Text.literal("§6⚔ L'Antre du Minotaure ⚔"); }
+    @Override protected Text getWelcomeMessage() { return Text.empty(); }
     @Override protected BossAnimation getIdleAnimation() { return MinotaurAttack.IDLE; }
     @Override protected BossAnimation getWalkAnimation() { return MinotaurAttack.WALK; }
     @Override protected int postAttackCooldownTicks() {

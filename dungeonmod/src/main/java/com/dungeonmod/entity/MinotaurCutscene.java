@@ -2,7 +2,6 @@ package com.dungeonmod.entity;
 
 import com.dungeonmod.ModItems;
 import com.dungeonmod.entity.boss.BossRoom;
-import com.dungeonmod.loot.DungeonLoot;
 import com.dungeonmod.network.BossCutscenePayload;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.block.Blocks;
@@ -34,13 +33,9 @@ public final class MinotaurCutscene {
     public static final int INTRO_GATE_CLOSE_TICK = 56;
     public static final int DEATH_DECOMPOSE_START = 46;
     public static final int DEATH_DECOMPOSE_END = 92;
-    public static final int DEATH_ITEM_SPAWN = 86;
-    public static final int DEATH_ITEM_ARRIVE = 140;
-    public static final int DEATH_PICKUP_TICK = 146;
-    public static final int DEATH_CHEST_TICK = 154;
-    public static final int DEATH_GATE_OPEN_TICK = 172;
-    public static final int DEATH_DURATION = 200;
-    public static final double REWARD_START_HEIGHT = 14.0;
+    public static final int DEATH_CHEST_TICK = 112;
+    public static final int DEATH_GATE_OPEN_TICK = 154;
+    public static final int DEATH_DURATION = 185;
 
     private enum Mode { INTRO, DEATH }
 
@@ -48,9 +43,8 @@ public final class MinotaurCutscene {
     private static int elapsed;
     private static MinotaurEntity boss;
     private static final List<ServerPlayerEntity> players = new ArrayList<>();
-    private static Vec3d itemStart = Vec3d.ZERO;
     private static BlockPos chestPos;
-    private static boolean gateClosed, decomposed, itemSpawned, pickedUp, chestSpawned, gateOpened;
+    private static boolean gateClosed, decomposed, chestSpawned, gateOpened;
     private static ServerWorld world;
     private static Vec3d sceneCenter = Vec3d.ZERO;
     private static float doorYaw;
@@ -58,6 +52,7 @@ public final class MinotaurCutscene {
     private static final List<BlockPos> savedGateBlocks = new ArrayList<>();
     private static final List<BlockPos> savedRoomBars = new ArrayList<>();
     private static Vec3d savedGateCenter = Vec3d.ZERO;
+    private static int savedMinX, savedMaxX, savedMinZ, savedMaxZ, savedMinY, savedMaxY;
 
     private static void clearRuntime() {
         mode = null;
@@ -65,10 +60,9 @@ public final class MinotaurCutscene {
         boss = null;
         world = null;
         players.clear();
-        itemStart = Vec3d.ZERO;
         sceneCenter = Vec3d.ZERO;
         chestPos = null;
-        gateClosed = decomposed = itemSpawned = pickedUp = chestSpawned = gateOpened = false;
+        gateClosed = decomposed = chestSpawned = gateOpened = false;
         savedGateBlocks.clear();
         savedRoomBars.clear();
         savedGateCenter = Vec3d.ZERO;
@@ -161,8 +155,18 @@ public final class MinotaurCutscene {
             : new Vec3d(sceneCenter.x - Math.sin(rad) * 8.0, sceneCenter.y + 1.5, sceneCenter.z + Math.cos(rad) * 8.0);
         savedGateBlocks.clear();
         savedGateBlocks.addAll(m.getGateBlocks());
+        savedRoomBars.clear();
+        savedRoomBars.addAll(m.getRoomBars());
         savedGateCenter = entrance;
-        itemStart = new Vec3d(sceneCenter.x, sceneCenter.y + 14.0, sceneCenter.z);
+        if (room.isDefined()) {
+            savedMinX = room.minX(); savedMaxX = room.maxX();
+            savedMinZ = room.minZ(); savedMaxZ = room.maxZ();
+        } else {
+            savedMinX = (int) Math.floor(sceneCenter.x) - 10; savedMaxX = savedMinX + 20;
+            savedMinZ = (int) Math.floor(sceneCenter.z) - 10; savedMaxZ = savedMinZ + 20;
+        }
+        savedMinY = (int) Math.floor(m.getGroundY()) - 2;
+        savedMaxY = savedMinY + 20;
         chestPos = findChestPos(sw, sceneCenter);
         collectPlayers(sw, m);
         for (ServerPlayerEntity p : players) {
@@ -170,7 +174,7 @@ public final class MinotaurCutscene {
                 BossCutscenePayload.SCENE_MINOTAUR_DEATH, m.getId(),
                 sceneCenter.x, sceneCenter.y, sceneCenter.z, doorYaw,
                 entrance.x, entrance.y, entrance.z, doorYaw + 180.0f,
-                DEATH_DURATION, "§cLe gardien de la Centrale est vaincu"));
+                DEATH_DURATION, ""));
         }
     }
 
@@ -221,20 +225,6 @@ public final class MinotaurCutscene {
                 boss.discard();
             }
         }
-        if (elapsed == DEATH_ITEM_SPAWN && !itemSpawned) startRewardDrop();
-        if (elapsed >= DEATH_ITEM_SPAWN && elapsed < DEATH_PICKUP_TICK) {
-            float t = MathHelper.clamp((elapsed - DEATH_ITEM_SPAWN) / (float) (DEATH_ITEM_ARRIVE - DEATH_ITEM_SPAWN), 0.0f, 1.0f);
-            float e = t * t * (3.0f - 2.0f * t);
-            Vec3d target = rewardTarget();
-            Vec3d pos = new Vec3d(
-                MathHelper.lerp(e, itemStart.x, target.x),
-                MathHelper.lerp(e, itemStart.y, target.y),
-                MathHelper.lerp(e, itemStart.z, target.z));
-            if (elapsed % 2 == 0) {
-                world.spawnParticles(ParticleTypes.ENCHANT, pos.x, pos.y + 0.2, pos.z, 3, 0.25, 0.25, 0.25, 0.02);
-            }
-        }
-        if (elapsed == DEATH_PICKUP_TICK && !pickedUp) pickUpReward();
         if (elapsed == DEATH_CHEST_TICK && !chestSpawned) spawnChest();
         if (elapsed == DEATH_GATE_OPEN_TICK && !gateOpened) openGate();
         if (elapsed >= DEATH_DURATION) finish();
@@ -263,14 +253,6 @@ public final class MinotaurCutscene {
         return stack;
     }
 
-    private static void startRewardDrop() {
-        itemSpawned = true;
-        world.playSound(null, itemStart.x, itemStart.y, itemStart.z,
-            SoundEvents.ENTITY_ENDERMAN_TELEPORT, SoundCategory.BLOCKS, 1.2f, 1.4f);
-        world.spawnParticles(ParticleTypes.ENCHANT, itemStart.x, itemStart.y, itemStart.z,
-            16, 0.4, 0.3, 0.4, 0.05);
-    }
-
     private static ServerPlayerEntity primaryPlayer() {
         ServerPlayerEntity best = null;
         double bestDist = Double.MAX_VALUE;
@@ -282,34 +264,16 @@ public final class MinotaurCutscene {
         return best;
     }
 
-    private static Vec3d rewardTarget() {
-        ServerPlayerEntity p = primaryPlayer();
-        if (p != null) return new Vec3d(p.getX(), p.getY() + 1.0, p.getZ());
-        return new Vec3d(sceneCenter.x, sceneCenter.y + 1.2, sceneCenter.z);
-    }
-    private static void pickUpReward() {
-        pickedUp = true;
-        ServerPlayerEntity p = primaryPlayer();
-        if (p == null) return;
-        ItemStack stack = createRewardStack();
-        boolean added = p.getInventory().insertStack(stack);
-        if (!added && !stack.isEmpty()) {
-            ItemEntity drop = new ItemEntity(world, p.getX(), p.getY() + 0.5, p.getZ(), stack);
-            drop.setPickupDelay(0);
-            world.spawnEntity(drop);
-        }
-        p.sendMessage(Text.literal("§6Vous récupérez le §9Glaive du Minotaure§6 !"), false);
-        p.playSoundToPlayer(SoundEvents.ENTITY_PLAYER_LEVELUP, SoundCategory.PLAYERS, 1.0f, 1.2f);
-        world.spawnParticles(ParticleTypes.ENCHANT, p.getX(), p.getY() + 1.2, p.getZ(), 30, 0.8, 0.8, 0.8, 0.25);
-        world.spawnParticles(ParticleTypes.CRIT, p.getX(), p.getY() + 1.0, p.getZ(), 18, 0.7, 0.7, 0.7, 0.15);
-    }
-
     private static void spawnChest() {
         chestSpawned = true;
         if (chestPos == null) chestPos = findChestPos(world, sceneCenter);
         if (chestPos == null) return;
         world.setBlockState(chestPos, Blocks.CHEST.getDefaultState(), 3);
-        DungeonLoot.fillChest(world, chestPos, new java.util.Random(), "Centrale", (int) Math.floor(sceneCenter.y));
+        if (world.getBlockEntity(chestPos) instanceof net.minecraft.block.entity.ChestBlockEntity chest) {
+            chest.clear();
+            chest.setStack(0, createRewardStack());
+            chest.markDirty();
+        }
         world.playSound(null, chestPos, SoundEvents.ENTITY_PLAYER_LEVELUP, SoundCategory.BLOCKS, 1.0f, 1.0f);
         world.spawnParticles(ParticleTypes.CLOUD, chestPos.getX() + 0.5, chestPos.getY() + 0.6, chestPos.getZ() + 0.5,
             24, 0.9, 0.5, 0.9, 0.03);
@@ -321,6 +285,16 @@ public final class MinotaurCutscene {
         gateOpened = true;
         java.util.Set<BlockPos> toOpen = new java.util.HashSet<>(savedGateBlocks);
         toOpen.addAll(savedRoomBars);
+        // Filet de sécurité (anciennes sauvegardes / NBT sans roomBars) :
+        // scanne tout le volume de la Centrale pour retirer les barreaux de base.
+        for (int x = savedMinX; x < savedMaxX; x++) {
+            for (int z = savedMinZ; z < savedMaxZ; z++) {
+                for (int y = savedMinY; y <= savedMaxY; y++) {
+                    BlockPos pos = new BlockPos(x, y, z);
+                    if (world.getBlockState(pos).isOf(Blocks.IRON_BARS)) toOpen.add(pos);
+                }
+            }
+        }
         if (toOpen.isEmpty()) return;
         for (BlockPos pos : toOpen) {
             if (!world.getBlockState(pos).isOf(Blocks.IRON_BARS)) continue;

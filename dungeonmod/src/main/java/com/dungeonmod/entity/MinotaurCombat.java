@@ -7,7 +7,6 @@ import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
-import net.minecraft.text.Text;
 import net.minecraft.util.math.Vec3d;
 
 /**
@@ -359,11 +358,6 @@ final class MinotaurCombat {
             SoundEvents.ENTITY_RAVAGER_ROAR, SoundCategory.HOSTILE, 2.0f, 0.75f);
         sw.spawnParticles(ParticleTypes.ANGRY_VILLAGER, minotaur.getX(), minotaur.getY() + 2.4, minotaur.getZ(),
             24, 1.4, 1.2, 1.4, 0.05);
-        for (PlayerEntity p : sw.getPlayers()) {
-            if (p.squaredDistanceTo(minotaur) <= 20.0 * 20.0) {
-                p.sendMessage(Text.literal("§cLe Minotaure entre en fureur !"), true);
-            }
-        }
     }
 
     private void endAttack() {

@@ -1,13 +1,10 @@
 package com.dungeonmod.client;
 
-import com.dungeonmod.entity.MinotaurCutscene;
 import com.dungeonmod.network.BossCutscenePayload;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.ItemEntity;
-import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 
@@ -33,7 +30,6 @@ public final class CyclopsCutsceneClient {
     private static float entranceYaw = 0.0f;
     private static String caption = "";
     private static Vec3d startPos = null;
-    private static ItemEntity rewardDummy = null;
     private static float startYaw = 0.0f;
     private static float startPitch = 0.0f;
 
@@ -41,55 +37,12 @@ public final class CyclopsCutsceneClient {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (!active) return;
             elapsed++;
-            if (scene == BossCutscenePayload.SCENE_MINOTAUR_DEATH) updateRewardDummy(client);
-            if (elapsed > duration + 100) {
-                active = false;
-                clearRewardDummy();
-            }
+            if (elapsed > duration + 100) active = false;
         });
         HudLayers.registerOnTop("cyclops_cutscene", CyclopsCutsceneClient::renderOverlay);
     }
 
-    private static void clearRewardDummy() {
-        if (rewardDummy == null) return;
-        MinecraftClient client = MinecraftClient.getInstance();
-        if (client.world != null) {
-            client.world.removeEntity(rewardDummy.getId(), Entity.RemovalReason.DISCARDED);
-        }
-        rewardDummy = null;
-    }
-
-    private static void updateRewardDummy(MinecraftClient client) {
-        if (client.world == null || client.player == null) return;
-        if (elapsed >= MinotaurCutscene.DEATH_PICKUP_TICK) {
-            clearRewardDummy();
-            return;
-        }
-        if (elapsed < MinotaurCutscene.DEATH_ITEM_SPAWN) return;
-        Vec3d start = new Vec3d(center.x, center.y + MinotaurCutscene.REWARD_START_HEIGHT, center.z);
-        if (rewardDummy == null) {
-            ItemStack stack = MinotaurCutscene.createRewardStack();
-            ItemEntity item = new ItemEntity(client.world, start.x, start.y, start.z, stack);
-            item.setNoGravity(true);
-            item.setGlowing(true);
-            item.setPickupDelay(32767);
-            item.setVelocity(Vec3d.ZERO);
-            client.world.addEntity(item);
-            item.prevX = start.x; item.prevY = start.y; item.prevZ = start.z;
-            rewardDummy = item;
-        }
-        float t = MathHelper.clamp((elapsed - MinotaurCutscene.DEATH_ITEM_SPAWN)
-            / (float) (MinotaurCutscene.DEATH_ITEM_ARRIVE - MinotaurCutscene.DEATH_ITEM_SPAWN), 0.0f, 1.0f);
-        float e = smooth(t);
-        Vec3d target = new Vec3d(client.player.getX(), client.player.getY() + 1.0, client.player.getZ());
-        Vec3d pos = lerp(start, target, e);
-        double ox = rewardDummy.getX(), oy = rewardDummy.getY(), oz = rewardDummy.getZ();
-        rewardDummy.setPosition(pos.x, pos.y, pos.z);
-        rewardDummy.prevX = ox; rewardDummy.prevY = oy; rewardDummy.prevZ = oz;
-    }
-
     public static void start(BossCutscenePayload payload) {
-        clearRewardDummy();
         active = true;
         scene = payload.scene();
         elapsed = 0;
@@ -117,7 +70,6 @@ public final class CyclopsCutsceneClient {
 
     public static void stop() {
         active = false;
-        clearRewardDummy();
     }
 
     public static boolean isActive() {
@@ -248,9 +200,23 @@ public final class CyclopsCutsceneClient {
         float[] lookA = lookAt(camA, bossPos.add(0.0, 1.8, 0.0));
         float[] lookB = lookAt(camB, entrance.add(0.0, 0.3, 0.0));
 
+        // Plan à la troisième personne montrant le joueur dans la salle, grille fermée derrière lui.
+        Vec3d inward = new Vec3d(-dir.x, 0.0, -dir.z);
+        Vec3d sideIn = new Vec3d(-inward.z, 0.0, inward.x);
+        Vec3d playerFeet = client.player != null
+            ? client.player.getLerpedPos(tickDelta)
+            : new Vec3d(start.x, start.y - PLAYER_EYE_HEIGHT, start.z);
+        double shotDist = MathHelper.lerp(smooth((p - 0.78f) / 0.22f), 3.15f, 2.65f);
+        Vec3d shotPos = new Vec3d(
+            playerFeet.x + inward.x * shotDist + sideIn.x * 1.25,
+            playerFeet.y + 1.85,
+            playerFeet.z + inward.z * shotDist + sideIn.z * 1.25);
+        Vec3d shotFocus = new Vec3d(playerFeet.x, playerFeet.y + 1.05, playerFeet.z);
+        float[] shotLook = lookAt(shotPos, shotFocus);
+
         if (p < 0.16f) return blendFrame(start, startLook, camA, lookA, p / 0.16f);
-        if (p < 0.40f) {
-            float t = smooth((p - 0.16f) / 0.24f);
+        if (p < 0.34f) {
+            float t = smooth((p - 0.16f) / 0.18f);
             Vec3d pushed = new Vec3d(
                 center.x + dir.x * MathHelper.lerp(t, 2.0f, 1.35f) + side.x * -1.5,
                 center.y + 3.2 + 0.2 * Math.sin(Math.PI * t),
@@ -258,10 +224,10 @@ public final class CyclopsCutsceneClient {
             float[] lookPush = lookAt(pushed, bossPos.add(0.0, 1.8, 0.0));
             return new CameraFrame(pushed, lookPush[0], lookPush[1]);
         }
-        if (p < 0.58f) return blendFrame(camA, lookA, camB, lookB, (p - 0.40f) / 0.18f);
-        if (p < 0.78f) return new CameraFrame(camB, lookB[0], lookB[1]);
-        if (p < 0.94f) return blendFrame(camB, lookB, start, startLook, (p - 0.78f) / 0.16f);
-        return new CameraFrame(start, startYaw, startPitch);
+        if (p < 0.44f) return blendFrame(camA, lookA, camB, lookB, (p - 0.34f) / 0.10f);
+        if (p < 0.66f) return new CameraFrame(camB, lookB[0], lookB[1]);
+        if (p < 0.78f) return blendFrame(camB, lookB, shotPos, shotLook, (p - 0.66f) / 0.12f);
+        return new CameraFrame(shotPos, shotLook[0], shotLook[1]);
     }
 
     private static CameraFrame sampleMinotaurDeath(float tickDelta) {
@@ -283,20 +249,21 @@ public final class CyclopsCutsceneClient {
         Vec3d focus = boss != null ? boss.getLerpedPos(tickDelta).add(0.0, 1.1, 0.0)
             : new Vec3d(center.x, center.y + 1.1, center.z);
         // Orbite compacte dans la chambre (rayon 2,7 : air garanti à 360°).
-        float orbitAngle = (float) Math.toRadians(-35.0 + 95.0 * p / 0.42f);
+        float orbitP = MathHelper.clamp(p / 0.46f, 0.0f, 1.0f);
+        float orbitAngle = (float) Math.toRadians(-35.0 + 95.0 * orbitP);
         Vec3d orbitPos = new Vec3d(
             center.x + Math.cos(orbitAngle) * 2.7 * dir.x + Math.sin(orbitAngle) * 2.7 * side.x,
             center.y + 3.2,
             center.z + Math.cos(orbitAngle) * 2.7 * dir.z + Math.sin(orbitAngle) * 2.7 * side.z);
         float[] orbitLook = lookAt(orbitPos, focus);
+        float[] orbitEndLook = lookAt(orbitPos, new Vec3d(center.x, center.y + 1.1, center.z));
 
-        Vec3d itemPos = new Vec3d(
+        Vec3d chestPos = new Vec3d(
             center.x + dir.x * -1.5 + side.x * 2.2,
             center.y + 3.0,
             center.z + dir.z * -1.5 + side.z * 2.2);
-        float itemT = MathHelper.clamp((p - 0.44f) / 0.27f, 0.0f, 1.0f);
-        Vec3d highFocus = new Vec3d(center.x, center.y + MathHelper.lerp(itemT, 13.5, 2.8), center.z);
-        float[] itemLook = lookAt(itemPos, highFocus);
+        Vec3d chestFocus = new Vec3d(center.x, center.y + 0.8, center.z);
+        float[] chestLook = lookAt(chestPos, chestFocus);
 
         Vec3d gatePos = new Vec3d(
             center.x + dir.x * -2.0 + side.x * -1.0,
@@ -307,12 +274,12 @@ public final class CyclopsCutsceneClient {
             center.z + dir.z * (len * 0.45));
         float[] gateLook = lookAt(gatePos, gateFocus);
 
-        if (p < 0.42f) return new CameraFrame(orbitPos, orbitLook[0], orbitLook[1]);
-        if (p < 0.58f) return blendFrame(orbitPos, orbitLook, itemPos, itemLook, (p - 0.42f) / 0.16f);
-        if (p < 0.68f) return new CameraFrame(itemPos, itemLook[0], itemLook[1]);
-        if (p < 0.80f) return blendFrame(itemPos, itemLook, gatePos, gateLook, (p - 0.68f) / 0.12f);
-        if (p < 0.90f) return new CameraFrame(gatePos, gateLook[0], gateLook[1]);
-        if (p < 0.985f) return blendFrame(gatePos, gateLook, start, startLook, (p - 0.90f) / 0.085f);
+        if (p < 0.46f) return new CameraFrame(orbitPos, orbitLook[0], orbitLook[1]);
+        if (p < 0.56f) return blendFrame(orbitPos, orbitEndLook, chestPos, chestLook, (p - 0.46f) / 0.10f);
+        if (p < 0.74f) return new CameraFrame(chestPos, chestLook[0], chestLook[1]);
+        if (p < 0.82f) return blendFrame(chestPos, chestLook, gatePos, gateLook, (p - 0.74f) / 0.08f);
+        if (p < 0.91f) return new CameraFrame(gatePos, gateLook[0], gateLook[1]);
+        if (p < 0.985f) return blendFrame(gatePos, gateLook, start, startLook, (p - 0.91f) / 0.075f);
         return new CameraFrame(start, startYaw, startPitch);
     }
 
