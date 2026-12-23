@@ -19,7 +19,7 @@
 <body>
 <div class="wrap"><canvas id="map" width="640" height="400"></canvas></div>
 <script>
-const ICONS = {"depart": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAoklEQVQ4y82Tyw2AIBBEKUKjXXCiDGMHnKiEaqjCOuhmzZAMQVw/RzaZoMvMCwIaM2Q550TT72BKqSjGKN77Or6C1mWpZpistRehh3kIXjWsBZ9AFwhensIhBBXyC7Bvm8g0lfETgE3TIAD0YezTDYAmqw0c81yf4YGwIhWQcy5iYVXs8SgRvgHaz2CAId4JHqEabiEtqAdw/vNG0thrzB/vBGBOD7CWHulfAAAAAElFTkSuQmCC", "taverne": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAs0lEQVQ4y2NgGNTgSq7nfxBe6a76n3TNT7//P7N+KRxvPv/mPymaGUAaQDaD8HRzMdIMACpmAGoEGwLUzBDbf4h0L4AMARnwf6LYf7IMAIXB/8u6EEyqITDNIBdcz5eAY6IMQda8K14ajEEuAGGChoBCH90AkCaYV4gyABZwIMVw24Gau9deAPPxGgAKeZACmAFg26HOJ8oAoCQDUDHcEJhBIM1EByKyIeiY6GgEGYKOcQEAxyf4TbakclYAAAAASUVORK5CYII=", "puits": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAKlBMVEUAAAD////Y2NioqKiYmJiWlpZagvN4eHhycnJEb+k0X9ouWNMjT8w1NTVOyVFYAAAAAXRSTlMAQObYZgAAAF9JREFUeNpjQAK8d+9eANPXS1x8Qazrp2et3lMLZNyZlrls5Vkg4+6dlbPO3gUyLtnevXsjFsRQUjbtADMUgQxbIOMyjHFDESrFC1TTegHEMFIOBTMYLitHxMItRXIDAP6wJr53Fh5xAAAAAElFTkSuQmCC", "camp_central": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAANlBMVEUAAAD////U/v988vVb4+jCnWK4lF8lxs2fhE2YeEkTp6uWdEGRcUIIj5J0WjZfSitMPSY2Kxv6/OC3AAAAAXRSTlMAQObYZgAAAGpJREFUeNp1j1EKxCAMBatG3zZrYrz/ZdfIUrSl+XnMMAger8d3ZtkFsCVyELAmDKI1EaaUaHnFOSa6EhNQDAlif84lIwSM6ZMtfwqHyGO6G2ulfJtq9ZlCm5nWOmeK81Qd2Lxy0bd7/voHyQIFPgUA22UAAAAASUVORK5CYII=", "garde_manger": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAIVBMVEUAAAD/lp3/Xmn/HCvdFyV+Nw60Ex51KAKcEBdUJAlUCQ5dkieqAAAAAXRSTlMAQObYZgAAAFxJREFUeNpjQAHsMEYkjFEAoTjapxeA6cTMlnQQq81IUMisHMQwNjZ2TgcxnJ1dnL2AjLIUt5RkMCMtzS05C2Rsmlua2wIQoy3NJQPEYFiR0dbFAAJc5VULkFwAACePFkH36dcVAAAAAElFTkSuQmCC", "marche_noir": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAGFBMVEUAAAAp3+sAkpUKUGADQVAFKjIRGyENEhflIjUTAAAAAXRSTlMAQObYZgAAAFZJREFUeNpjQIBQKM3qnAZlGCsnQBhOQmZgBluYsmsChJHqEgYWSk0LdikAMdjNnEzcwUKlKSkhEKGw1NBwsFBJmqs5A0RVsnIBmFXkagJhsJeXIxwBAPgZD+HK8EObAAAAAElFTkSuQmCC", "fontaine": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAG1BMVEUAAABnYWFZWFhPT09JSEg/PkI0NDgtLTIbGyGy1Y61AAAAAXRSTlMAQObYZgAAAFRJREFUeNpjwAtYXFwgtHtHO5il0tHR0Z4AZCSpd7S7FgAZboImLukghpNZaloomCFoHgpmJAsqu4aDGO7BJqHpDkBGQXlQeUEB2MgSIAUGbCg2AgAFXRNUfZjCgAAAAABJRU5ErkJggg==", "arbre": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAG1BMVEUAAABXrT9Ajy9/YTlwUy4fZRlaPx4QUhBMMhRxFB0lAAAAAXRSTlMAQObYZgAAAHBJREFUeNpjQAVMEIqRIZQBBAoUGYrdGRgYGFyCyk3SGBgYhEQdStwCQSpUzFgchAQYQHItDIwgBmuJEHsAAwMDm1ugYkgGAwODakiKhVurAgOTEpuIRwaTAkibqpMAA4jBJOEIokDKPQSgjAwGBgYArKANopKCfzUAAAAASUVORK5CYII=", "monstre": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAi0lEQVQ4y2NgIAO4uLj8h2GyNMOAhITEf7I079u3j3QDqKb5xo0bNNKMLVRBfJAmomwGKc7OzoYbQpJmZEOmTZsGVgzSBGKT5GeYASAMcg3JAYbuFZI1e5qJ/s/wkwNrhAUq0YaANHemq//XkOMGawBphBlEMPRBGGQzTDMygBlE0M8k+xfdBnINAAA+k7meeyM0+AAAAABJRU5ErkJggg==", "miniboss": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAKlBMVEUAAACGe4ZwZ3BdVl1zRUNRRE5PPD5gNDI7OTtKKUAyJycvISIjEBIWCBTo6UOrAAAAAXRSTlMAQObYZgAAAFVJREFUeNpjgADOmVDGRBmogBCUMTHwAERAVQciMDkYJDCTgTMqB8ydMHXZAbACzawciEqlZQegSmMgNHdNFkRky4Eza0D0zB4GhjMgxiyoSoY7UAYAZfEWu0XQZ4wAAAAASUVORK5CYII=", "statue": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAG1BMVEUAAACwsLCoqKidnZ20kFqiglGPd0VfSSg9MB5m++xFAAAAAXRSTlMAQObYZgAAAE9JREFUeNpjAAJ2BigobYAySqCM8rLyArCKUFc3D7BIR0YGRI49IoIBwnD3gDLCoSJlqW5QNR4wqYwImBqoSLl7BsRkJSMhCYjJHR0NDAwAat8Qp8615KcAAAAASUVORK5CYII=", "fin": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAHlBMVEUAAAD9/6ja4uLg4nfL1ta5ycnS0gCIpKRkkJBVa2uOynhjAAAAAXRSTlMAQObYZgAAAEpJREFUeNpjwA4aoDRHJZTRrj4BwmgVhTA6SkQqQSyOUhcR10qQCkXBZMHwCSARV9NwsL6ZJaKVENVTxaHap7tDGZyVDFAwAdliAFlNENjnSBVaAAAAAElFTkSuQmCC", "loot": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAAPFBMVEUAAADNzc2prq+lpaWepKaUl5iAg4mreS2nbh92dnZrbnJnb3OPaR1/XyJoTh4/QkM3MScjLC8oHgsJCQpx8x+aAAAAAXRSTlMAQObYZgAAAHtJREFUeNptylESwyAIRVFLEn0qETD732sV40dnygwf50J4R1WDz+aNW3/IDOg2IwGcwPqGjpQwl/u09JYBBoa7zSDtc4B5sJmHS/LRF6OHSpKbk8r6iCSDFKn6h1WKl5RzulpYpRqVs0Z5Br1cVmIxeyzsYvu6i1//zxcH+QdXdJaL2AAAAABJRU5ErkJggg==", "tresor": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAG1BMVEUAAAD//////eD99V/61krpsRXclhOyZBF1KALSidGuAAAAAXRSTlMAQObYZgAAAFpJREFUeNpjwAHKIRR7uUsBmFtsbGwO4jobGxubNDAUGYOAkgVDibKxsZGSmQdDiZGxknJYGpBhImSalhbiwVBqAqYbGNhDTNNCOxoYGBhKXSM6IOZWNGC3FwCLuxUEBRwUswAAAABJRU5ErkJggg==", "prison_c": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAElBMVEUAAADFxcWrrKucnJxyeW5oaGgPdKREAAAAAXRSTlMAQObYZgAAAF1JREFUeNoljcENgCAQBAexARU7OAsgHn9iwp8H9N+K4e43ye7sgrB3GpAIDqcelQLI/ByUraJAY+uIlWMnQU5Lv5RhOzJBiN5RYjUohEoyPbz59p02HouiXzzLavyAUgxXVoAGwwAAAABJRU5ErkJggg==", "camp": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAAM1BMVEUAAAD+/vv566vvzVbfohvCnWK4lF+fhE2YeEnJbAOWdEGRcUJ0WjaxPwBfSitMPSY2Kxv8xuXJAAAAAXRSTlMAQObYZgAAAGJJREFUeNp1j0sOgDAIBe1XsbzS+5/WQjSRGtlMZvI2bL+H1bEUIvh99gWUM8F5Su+iHmd5XEA5hkSQ20stFAJNDHMpe0WImBhapNd6duamsMBdhFszWDgO5qldVxqGu+/XF9Q9BR3Tq8mHAAAAAElFTkSuQmCC", "intendant": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAHlBMVEWZcUCLZzyAXjZ4WDZrUzJmTShFPztVOh8wLCkoIhzvqI70AAAAaklEQVR42l3MSw7DIBADUJuk6noiRqwDRXOCqjdCnATNFbht89nFT5a8MogblDckGistoLfWfIyOOX2egZXf4VugYvKS945I5bqtOzREfkISpCXSrlFM0qICH613H/74OaBuyrOwXLNly397kBjiKVRVMQAAAABJRU5ErkJggg==", "biblio": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAIVBMVEUAAADW1ta3t7eZmZlbW1tlSxdUPhNSLhBEJQoxIQQWEAXuGgy6AAAAAXRSTlMAQObYZgAAAFhJREFUeNpjQAEzJ0Dp0kwoHRo6AUK3hkYC6bLQ0IjQsAkM01MjQoFCnRCZ0A4HhpnqoUDayIBhuVAZkFaewcBVqA6iVzEAhSA0UEi5A0QDhSA0UGgVigsAYf4glv1MND8AAAAASUVORK5CYII=", "temple": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAJ1BMVEUAAAD+/73/9o3/7E/+1jn1zCfTljK0ZSqDW0qcTxZfNSNAIRQzGQ49alwmAAAAAXRSTlMAQObYZgAAAFJJREFUeNpjQIAVq3avWr0ayNi158zuPXtAQuxpaQVguVJnk0wwI8XI2BPCUEJnlMAYSYJKmmBGmYsLWBeboqCQUgHIPGcXZ7MJIKGZQMCABQAAkUwWP9V0SPAAAAAASUVORK5CYII=", "chapelle": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAG1BMVEUAAAD/9+b+7sj95KvkzYLRrWSsejgzMGUhIDT8zlVaAAAAAXRSTlMAQObYZgAAAEpJREFUeNpjYoACJhBRAGWEsASAGaz3+J5CRD4c+ABlPBCEMPg/CkB1CUJ1CQhAGYwMKAwwLQBVwwiVEoQq/iXIwAURWai4gIEBAKWGC40yH6chAAAAAElFTkSuQmCC", "crypte": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAElBMVEUAAAD///38++3o5dLLxqV7fmuVDo9QAAAAAXRSTlMAQObYZgAAAEBJREFUeNpjQAUsJlCGs2oAhOEkZAplKLtClCiFBkAEVBmgAgEMKAIuUAFjQYgAs6JgANR0YahSVxMogyEU1QEAGS0HkMqcmpYAAAAASUVORK5CYII=", "jardin": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAcUlEQVQ4y2NgGAW0B28NdP7PVpL6T5bG/aqaYM0w9kU2TtI0lygzg2mSXQHSgIzJ8gLIZgU3tf9qUar/yQ5AsXYGBq9+DfIMEEhGNQDEJwuADCBZM7LftQu0wAaA+CSFB8iQaFczMA3CZDkf5hJ8BgAAxodHN8UEDfgAAAAASUVORK5CYII=", "centrale": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAHlBMVEX////u///W//7E//7M7PCc8u1v49xJ1cwry8ArubCw6MYmAAAAY0lEQVR42mOAA86ZMzs6OmZOYeCc0dFe0dEJZHSUl5WXd0xh4GgvT0srr2gBMsqCTdOBDM72VCPlMBCjPFlRyCwdKFUGYpQDFUOkEIph2sEGlqeXd4AYICtADJClM4GWukABAJACLvlnO3vrAAAAAElFTkSuQmCC", "maison": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAcElEQVQ4y2NgoDWwcwn+T5Fmz4BU8g0AaabYBRQ7n2xXdAcZ/G90UAZjEJts28lyBcjWw8lK/z9M9ARjEBskRpLzQRp/nkwDYxCbJG+AFIM0/v9/9f/fv91gNlkGgDSDDCHZAJB/0b1AUhhQHAt0BQC1x4L/5kOeogAAAABJRU5ErkJggg==", "armurerie": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAjElEQVQ4jc2R0QnAIAxEu4ZDOJn7OJIzuI3lfVxJa1LSvwYOjLl7SDyOX1StdT31yUNDzTnXGCMEhB4aDVDv/WbgzJ31bAANEEZBFLZzF9Bau4x6qmSDePDeAKWUhRhEQQmP/NtvcPkWRm7QArQDL8zzU4BIKYC3cYVTAP2GJy0wBLxBUmEL8ZQKf60THqBitQbYAN8AAAAASUVORK5CYII=", "orc": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAeUlEQVQ4y2NgoAdwcXH5D8Jka4YBkg2BaT548OD/GzdukGYAsmYY9jQT/Z/hJ0ecIRISEmADQDaDNE+bNg1Ma8hxE+8KkCEgDLIZ2RCQGNGGwJwNshnmFaINAGnuTFeHOxvmIpJtJjnuKdaM7OwhYjMIgDSSrZkSAABx5YE7nrv/FQAAAABJRU5ErkJggg==", "cyclope": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAJ1BMVEUAAADL/N215FqX0WuIw1pxrEllm31XkUNOg4YxY2QeSDUQLDEbKxAqU3maAAAAAXRSTlMAQObYZgAAAF1JREFUeNpjwAo4V0HpGR0Q1oy0tMwFQJqrTcg1bRaIkai8PCwbyFiZZHWqNHMDkBHqBWWkVp1yjdwAUhyyOCIbpHhGamnrbCCDYWdHR+YGEIN758zdQArE2o1sMwC2eh5UbZUu5wAAAABJRU5ErkJggg==", "loot_dj": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAIVBMVEUAAACM9OIszbE0mYglhHQbe2sQXlELTUIMNzAGOTEDJiC5a2thAAAAAXRSTlMAQObYZgAAAFtJREFUeNpjwAo4OqB0swmE1WyS5rIAJGAiVJ7mBWIYas4szwLJOM1aNb0MKLc4HchwAzKWgBhmQAaXe+XMIisGIMOtvFwRpJhhabozUAYktCxtFZACsVYh2wwA2BYa2KT1S0MAAAAASUVORK5CYII=", "monstre_dj": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAAJFBMVEUAAAAOPzYIJSAz68uk/fArx6weincVY1VoTh5JNhUoHguJZycazUdMAAAAAXRSTlMAQObYZgAAAExJREFUGNN1jsENwDAMAgGndpLuv29/jZFa/+4QwkA/ks5jyPky8cHxwyQAxslZNAaYiux9Zlb4A0XjNcVu1r0hvYacGwB0Rq0OSC4ehwkBE0lygnsAAAAASUVORK5CYII=", "shop": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAIVBMVEUAAADb/+uv/c2C9q1B84QX3WIAqiwAlSkAexgAUwAALQC5+lfcAAAAAXRSTlMAQObYZgAAAENJREFUeNpjwApmzoTQnCKuE8CMiSpuUWABIRW31AUghmqQWhmUYdaGxgg2a4UyPEpBDIZpFe1WEAPTgTJgsGoVVpsBDRwS6h42ddsAAAAASUVORK5CYII=", "marchand": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAT0lEQVQ4y2NgGAU4QX0Qz38YJkvzj0tZ/3/+zATTee7c/0k2AKQZhkGAJEOQDQCBlxtFSTcABkCa70wTJs8bIP+DNFNsAMmakQ0hW/MIAgDaCV8WPs8pnQAAAABJRU5ErkJggg==", "trone": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAZUlEQVQ4y2NgGJ6gKVbsPzZMtOaXG0X/v3oXjoLvTBP+b6/H958ozX//l/0HARANMwAkTtAQkAEgxSCN6JphmCgDQBjZ7yBNINuJNgCmCR1TbABRYQCzhSwDYIZgUwQzhGEUYAAANYisw3NdQN0AAAAASUVORK5CYII=", "prison": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAPUlEQVQ4y2NgoBVQ1bH9j0yTZYBnQOp/sg0AATuXYPI1w2wn2xCYRorCYIgHIkXOh9k+TGKBooCkOBaIAQAjATE5zBRFTgAAAABJRU5ErkJggg=="};
+const ICONS = {"depart": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAoklEQVQ4y82Tyw2AIBBEKUKjXXCiDGMHnKiEaqjCOuhmzZAMQVw/RzaZoMvMCwIaM2Q550TT72BKqSjGKN77Or6C1mWpZpistRehh3kIXjWsBZ9AFwhensIhBBXyC7Bvm8g0lfETgE3TIAD0YezTDYAmqw0c81yf4YGwIhWQcy5iYVXs8SgRvgHaz2CAId4JHqEabiEtqAdw/vNG0thrzB/vBGBOD7CWHulfAAAAAElFTkSuQmCC", "taverne": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABXklEQVQ4T6WTMUvDUBSFTzpIF7VCrKm0iGJQEd2yOTpJJtFBuvgT8h/cHBR/TsFRBOkgbRU1KUqx9GkNpNFQGodE7oNXEpMWpXe58Hjny3k590qYsKQJ9UgF6LoeErjf78P3fXieh1qtlno3cUjii+NrBNtXyNR3eKc6ODxKhcQAJD4/O+XCaAnY/kkpAYkBDMMIm80mhAOCCBiJFUVBpVKJaRIONE1DtVrlECr6OtlXVRWWZSFgLX7e6Pa4NgZYX8iEq9oeyuUyTNOEbdv8MmOMi/23Bh7fA2krnwtTAZuFTCjPTGFa3Y0lQJDc4An25zfu2RgAOViaz0KWZbRZF8VCftjJTetjMN4BpfBlXWJjpYiX1w6WS4vD/vDcRi+7xlMY+QSRwqxXTzi4c+Z4Cp3bm9E/kRyIFMQcOI7DJ1Gk8HsiUycxmgKNs+u6PIW0cR65C9E9IDd/3oX/bucPYfrdEQFbUn8AAAAASUVORK5CYII=", "puits": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAKlBMVEUAAAD////Y2NioqKiYmJiWlpZagvN4eHhycnJEb+k0X9ouWNMjT8w1NTVOyVFYAAAAAXRSTlMAQObYZgAAAF9JREFUeNpjQAK8d+9eANPXS1x8Qazrp2et3lMLZNyZlrls5Vkg4+6dlbPO3gUyLtnevXsjFsRQUjbtADMUgQxbIOMyjHFDESrFC1TTegHEMFIOBTMYLitHxMItRXIDAP6wJr53Fh5xAAAAAElFTkSuQmCC", "camp_central": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAANlBMVEUAAAD////U/v988vVb4+jCnWK4lF8lxs2fhE2YeEkTp6uWdEGRcUIIj5J0WjZfSitMPSY2Kxv6/OC3AAAAAXRSTlMAQObYZgAAAGpJREFUeNp1j1EKxCAMBatG3zZrYrz/ZdfIUrSl+XnMMAger8d3ZtkFsCVyELAmDKI1EaaUaHnFOSa6EhNQDAlif84lIwSM6ZMtfwqHyGO6G2ulfJtq9ZlCm5nWOmeK81Qd2Lxy0bd7/voHyQIFPgUA22UAAAAASUVORK5CYII=", "garde_manger": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAIVBMVEUAAAD/lp3/Xmn/HCvdFyV+Nw60Ex51KAKcEBdUJAlUCQ5dkieqAAAAAXRSTlMAQObYZgAAAFxJREFUeNpjQAHsMEYkjFEAoTjapxeA6cTMlnQQq81IUMisHMQwNjZ2TgcxnJ1dnL2AjLIUt5RkMCMtzS05C2Rsmlua2wIQoy3NJQPEYFiR0dbFAAJc5VULkFwAACePFkH36dcVAAAAAElFTkSuQmCC", "marche_noir": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAGFBMVEUAAAAp3+sAkpUKUGADQVAFKjIRGyENEhflIjUTAAAAAXRSTlMAQObYZgAAAFZJREFUeNpjQIBQKM3qnAZlGCsnQBhOQmZgBluYsmsChJHqEgYWSk0LdikAMdjNnEzcwUKlKSkhEKGw1NBwsFBJmqs5A0RVsnIBmFXkagJhsJeXIxwBAPgZD+HK8EObAAAAAElFTkSuQmCC", "fontaine": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAG1BMVEUAAABnYWFZWFhPT09JSEg/PkI0NDgtLTIbGyGy1Y61AAAAAXRSTlMAQObYZgAAAFRJREFUeNpjwAtYXFwgtHtHO5il0tHR0Z4AZCSpd7S7FgAZboImLukghpNZaloomCFoHgpmJAsqu4aDGO7BJqHpDkBGQXlQeUEB2MgSIAUGbCg2AgAFXRNUfZjCgAAAAABJRU5ErkJggg==", "arbre": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAG1BMVEUAAABXrT9Ajy9/YTlwUy4fZRlaPx4QUhBMMhRxFB0lAAAAAXRSTlMAQObYZgAAAHBJREFUeNpjQAVMEIqRIZQBBAoUGYrdGRgYGFyCyk3SGBgYhEQdStwCQSpUzFgchAQYQHItDIwgBmuJEHsAAwMDm1ugYkgGAwODakiKhVurAgOTEpuIRwaTAkibqpMAA4jBJOEIokDKPQSgjAwGBgYArKANopKCfzUAAAAASUVORK5CYII=", "monstre": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAi0lEQVQ4y2NgIAO4uLj8h2GyNMOAhITEf7I079u3j3QDqKb5xo0bNNKMLVRBfJAmomwGKc7OzoYbQpJmZEOmTZsGVgzSBGKT5GeYASAMcg3JAYbuFZI1e5qJ/s/wkwNrhAUq0YaANHemq//XkOMGawBphBlEMPRBGGQzTDMygBlE0M8k+xfdBnINAAA+k7meeyM0+AAAAABJRU5ErkJggg==", "miniboss": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAKlBMVEUAAACGe4ZwZ3BdVl1zRUNRRE5PPD5gNDI7OTtKKUAyJycvISIjEBIWCBTo6UOrAAAAAXRSTlMAQObYZgAAAFVJREFUeNpjgADOmVDGRBmogBCUMTHwAERAVQciMDkYJDCTgTMqB8ydMHXZAbACzawciEqlZQegSmMgNHdNFkRky4Eza0D0zB4GhjMgxiyoSoY7UAYAZfEWu0XQZ4wAAAAASUVORK5CYII=", "statue": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAG1BMVEUAAACwsLCoqKidnZ20kFqiglGPd0VfSSg9MB5m++xFAAAAAXRSTlMAQObYZgAAAE9JREFUeNpjAAJ2BigobYAySqCM8rLyArCKUFc3D7BIR0YGRI49IoIBwnD3gDLCoSJlqW5QNR4wqYwImBqoSLl7BsRkJSMhCYjJHR0NDAwAat8Qp8615KcAAAAASUVORK5CYII=", "fin": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAHlBMVEUAAAD9/6ja4uLg4nfL1ta5ycnS0gCIpKRkkJBVa2uOynhjAAAAAXRSTlMAQObYZgAAAEpJREFUeNpjwA4aoDRHJZTRrj4BwmgVhTA6SkQqQSyOUhcR10qQCkXBZMHwCSARV9NwsL6ZJaKVENVTxaHap7tDGZyVDFAwAdliAFlNENjnSBVaAAAAAElFTkSuQmCC", "loot": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAAPFBMVEUAAADNzc2prq+lpaWepKaUl5iAg4mreS2nbh92dnZrbnJnb3OPaR1/XyJoTh4/QkM3MScjLC8oHgsJCQpx8x+aAAAAAXRSTlMAQObYZgAAAHtJREFUeNptylESwyAIRVFLEn0qETD732sV40dnygwf50J4R1WDz+aNW3/IDOg2IwGcwPqGjpQwl/u09JYBBoa7zSDtc4B5sJmHS/LRF6OHSpKbk8r6iCSDFKn6h1WKl5RzulpYpRqVs0Z5Br1cVmIxeyzsYvu6i1//zxcH+QdXdJaL2AAAAABJRU5ErkJggg==", "tresor": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAG1BMVEUAAAD//////eD99V/61krpsRXclhOyZBF1KALSidGuAAAAAXRSTlMAQObYZgAAAFpJREFUeNpjwAHKIRR7uUsBmFtsbGwO4jobGxubNDAUGYOAkgVDibKxsZGSmQdDiZGxknJYGpBhImSalhbiwVBqAqYbGNhDTNNCOxoYGBhKXSM6IOZWNGC3FwCLuxUEBRwUswAAAABJRU5ErkJggg==", "prison_c": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAElBMVEUAAADFxcWrrKucnJxyeW5oaGgPdKREAAAAAXRSTlMAQObYZgAAAF1JREFUeNoljcENgCAQBAexARU7OAsgHn9iwp8H9N+K4e43ye7sgrB3GpAIDqcelQLI/ByUraJAY+uIlWMnQU5Lv5RhOzJBiN5RYjUohEoyPbz59p02HouiXzzLavyAUgxXVoAGwwAAAABJRU5ErkJggg==", "camp": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAAM1BMVEUAAAD+/vv566vvzVbfohvCnWK4lF+fhE2YeEnJbAOWdEGRcUJ0WjaxPwBfSitMPSY2Kxv8xuXJAAAAAXRSTlMAQObYZgAAAGJJREFUeNp1j0sOgDAIBe1XsbzS+5/WQjSRGtlMZvI2bL+H1bEUIvh99gWUM8F5Su+iHmd5XEA5hkSQ20stFAJNDHMpe0WImBhapNd6duamsMBdhFszWDgO5qldVxqGu+/XF9Q9BR3Tq8mHAAAAAElFTkSuQmCC", "intendant": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAHlBMVEWZcUCLZzyAXjZ4WDZrUzJmTShFPztVOh8wLCkoIhzvqI70AAAAaklEQVR42l3MSw7DIBADUJuk6noiRqwDRXOCqjdCnATNFbht89nFT5a8MogblDckGistoLfWfIyOOX2egZXf4VugYvKS945I5bqtOzREfkISpCXSrlFM0qICH613H/74OaBuyrOwXLNly397kBjiKVRVMQAAAABJRU5ErkJggg==", "biblio": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAIVBMVEUAAADW1ta3t7eZmZlbW1tlSxdUPhNSLhBEJQoxIQQWEAXuGgy6AAAAAXRSTlMAQObYZgAAAFhJREFUeNpjQAEzJ0Dp0kwoHRo6AUK3hkYC6bLQ0IjQsAkM01MjQoFCnRCZ0A4HhpnqoUDayIBhuVAZkFaewcBVqA6iVzEAhSA0UEi5A0QDhSA0UGgVigsAYf4glv1MND8AAAAASUVORK5CYII=", "temple": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAJ1BMVEUAAAD+/73/9o3/7E/+1jn1zCfTljK0ZSqDW0qcTxZfNSNAIRQzGQ49alwmAAAAAXRSTlMAQObYZgAAAFJJREFUeNpjQIAVq3avWr0ayNi158zuPXtAQuxpaQVguVJnk0wwI8XI2BPCUEJnlMAYSYJKmmBGmYsLWBeboqCQUgHIPGcXZ7MJIKGZQMCABQAAkUwWP9V0SPAAAAAASUVORK5CYII=", "chapelle": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAG1BMVEUAAAD/9+b+7sj95KvkzYLRrWSsejgzMGUhIDT8zlVaAAAAAXRSTlMAQObYZgAAAEpJREFUeNpjYoACJhBRAGWEsASAGaz3+J5CRD4c+ABlPBCEMPg/CkB1CUJ1CQhAGYwMKAwwLQBVwwiVEoQq/iXIwAURWai4gIEBAKWGC40yH6chAAAAAElFTkSuQmCC", "crypte": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAElBMVEUAAAD///38++3o5dLLxqV7fmuVDo9QAAAAAXRSTlMAQObYZgAAAEBJREFUeNpjQAUsJlCGs2oAhOEkZAplKLtClCiFBkAEVBmgAgEMKAIuUAFjQYgAs6JgANR0YahSVxMogyEU1QEAGS0HkMqcmpYAAAAASUVORK5CYII=", "jardin": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAcUlEQVQ4y2NgGAW0B28NdP7PVpL6T5bG/aqaYM0w9kU2TtI0lygzg2mSXQHSgIzJ8gLIZgU3tf9qUar/yQ5AsXYGBq9+DfIMEEhGNQDEJwuADCBZM7LftQu0wAaA+CSFB8iQaFczMA3CZDkf5hJ8BgAAxodHN8UEDfgAAAAASUVORK5CYII=", "centrale": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAHlBMVEX////u///W//7E//7M7PCc8u1v49xJ1cwry8ArubCw6MYmAAAAY0lEQVR42mOAA86ZMzs6OmZOYeCc0dFe0dEJZHSUl5WXd0xh4GgvT0srr2gBMsqCTdOBDM72VCPlMBCjPFlRyCwdKFUGYpQDFUOkEIph2sEGlqeXd4AYICtADJClM4GWukABAJACLvlnO3vrAAAAAElFTkSuQmCC", "maison": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAcElEQVQ4y2NgoDWwcwn+T5Fmz4BU8g0AaabYBRQ7n2xXdAcZ/G90UAZjEJts28lyBcjWw8lK/z9M9ARjEBskRpLzQRp/nkwDYxCbJG+AFIM0/v9/9f/fv91gNlkGgDSDDCHZAJB/0b1AUhhQHAt0BQC1x4L/5kOeogAAAABJRU5ErkJggg==", "armurerie": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAjElEQVQ4jc2R0QnAIAxEu4ZDOJn7OJIzuI3lfVxJa1LSvwYOjLl7SDyOX1StdT31yUNDzTnXGCMEhB4aDVDv/WbgzJ31bAANEEZBFLZzF9Bau4x6qmSDePDeAKWUhRhEQQmP/NtvcPkWRm7QArQDL8zzU4BIKYC3cYVTAP2GJy0wBLxBUmEL8ZQKf60THqBitQbYAN8AAAAASUVORK5CYII=", "orc": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAeUlEQVQ4y2NgoAdwcXH5D8Jka4YBkg2BaT548OD/GzdukGYAsmYY9jQT/Z/hJ0ecIRISEmADQDaDNE+bNg1Ma8hxE+8KkCEgDLIZ2RCQGNGGwJwNshnmFaINAGnuTFeHOxvmIpJtJjnuKdaM7OwhYjMIgDSSrZkSAABx5YE7nrv/FQAAAABJRU5ErkJggg==", "cyclope": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAJ1BMVEUAAADL/N215FqX0WuIw1pxrEllm31XkUNOg4YxY2QeSDUQLDEbKxAqU3maAAAAAXRSTlMAQObYZgAAAF1JREFUeNpjwAo4V0HpGR0Q1oy0tMwFQJqrTcg1bRaIkai8PCwbyFiZZHWqNHMDkBHqBWWkVp1yjdwAUhyyOCIbpHhGamnrbCCDYWdHR+YGEIN758zdQArE2o1sMwC2eh5UbZUu5wAAAABJRU5ErkJggg==", "loot_dj": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAIVBMVEUAAACM9OIszbE0mYglhHQbe2sQXlELTUIMNzAGOTEDJiC5a2thAAAAAXRSTlMAQObYZgAAAFtJREFUeNpjwAo4OqB0swmE1WyS5rIAJGAiVJ7mBWIYas4szwLJOM1aNb0MKLc4HchwAzKWgBhmQAaXe+XMIisGIMOtvFwRpJhhabozUAYktCxtFZACsVYh2wwA2BYa2KT1S0MAAAAASUVORK5CYII=", "monstre_dj": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAAJFBMVEUAAAAOPzYIJSAz68uk/fArx6weincVY1VoTh5JNhUoHguJZycazUdMAAAAAXRSTlMAQObYZgAAAExJREFUGNN1jsENwDAMAgGndpLuv29/jZFa/+4QwkA/ks5jyPky8cHxwyQAxslZNAaYiux9Zlb4A0XjNcVu1r0hvYacGwB0Rq0OSC4ehwkBE0lygnsAAAAASUVORK5CYII=", "shop": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAIVBMVEUAAADb/+uv/c2C9q1B84QX3WIAqiwAlSkAexgAUwAALQC5+lfcAAAAAXRSTlMAQObYZgAAAENJREFUeNpjwApmzoTQnCKuE8CMiSpuUWABIRW31AUghmqQWhmUYdaGxgg2a4UyPEpBDIZpFe1WEAPTgTJgsGoVVpsBDRwS6h42ddsAAAAASUVORK5CYII=", "marchand": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAT0lEQVQ4y2NgGAU4QX0Qz38YJkvzj0tZ/3/+zATTee7c/0k2AKQZhkGAJEOQDQCBlxtFSTcABkCa70wTJs8bIP+DNFNsAMmakQ0hW/MIAgDaCV8WPs8pnQAAAABJRU5ErkJggg==", "trone": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAZUlEQVQ4y2NgGJ6gKVbsPzZMtOaXG0X/v3oXjoLvTBP+b6/H958ozX//l/0HARANMwAkTtAQkAEgxSCN6JphmCgDQBjZ7yBNINuJNgCmCR1TbABRYQCzhSwDYIZgUwQzhGEUYAAANYisw3NdQN0AAAAASUVORK5CYII=", "prison": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAPUlEQVQ4y2NgoBVQ1bH9j0yTZYBnQOp/sg0AATuXYPI1w2wn2xCYRorCYIgHIkXOh9k+TGKBooCkOBaIAQAjATE5zBRFTgAAAABJRU5ErkJggg=="};
 const ROOMS = [{"x": 1, "z": 5, "w": 1, "d": 1, "level": 0, "typeKey": "D"}, {"x": 2, "z": 5, "w": 1, "d": 1, "level": 0, "typeKey": "C1"}, {"x": 3, "z": 5, "w": 1, "d": 1, "level": 0, "typeKey": "C1"}, {"x": 4, "z": 4, "w": 2, "d": 2, "level": 0, "typeKey": "T1"}, {"x": 6, "z": 5, "w": 1, "d": 1, "level": 0, "typeKey": "C1"}, {"x": 7, "z": 5, "w": 1, "d": 1, "level": 0, "typeKey": "C1"}, {"x": 8, "z": 5, "w": 1, "d": 1, "level": 0, "typeKey": "puit"}, {"x": 9, "z": 5, "w": 1, "d": 1, "level": 0, "typeKey": "C1"}, {"x": 10, "z": 5, "w": 1, "d": 1, "level": 0, "typeKey": "C1"}, {"x": 11, "z": 4, "w": 2, "d": 2, "level": 0, "typeKey": "Chapelle1"}, {"x": 13, "z": 5, "w": 1, "d": 1, "level": 0, "typeKey": "C1"}, {"x": 14, "z": 5, "w": 1, "d": 1, "level": 0, "typeKey": "MarchandNoir"}, {"x": 14, "z": 6, "w": 1, "d": 1, "level": 0, "typeKey": "C1"}, {"x": 14, "z": 7, "w": 1, "d": 1, "level": 0, "typeKey": "Crypte1"}, {"x": 8, "z": 4, "w": 1, "d": 1, "level": 0, "typeKey": "C1"}, {"x": 8, "z": 3, "w": 1, "d": 1, "level": 0, "typeKey": "C1"}, {"x": 9, "z": 3, "w": 1, "d": 1, "level": 0, "typeKey": "C1"}, {"x": 10, "z": 3, "w": 1, "d": 1, "level": 0, "typeKey": "C1"}, {"x": 10, "z": 1, "w": 2, "d": 2, "level": 0, "typeKey": "PrisonC1"}, {"x": 8, "z": 6, "w": 1, "d": 1, "level": 0, "typeKey": "C1"}, {"x": 8, "z": 7, "w": 1, "d": 1, "level": 0, "typeKey": "C1"}, {"x": 7, "z": 7, "w": 1, "d": 1, "level": 0, "typeKey": "C1"}, {"x": 6, "z": 7, "w": 1, "d": 1, "level": 0, "typeKey": "C1"}, {"x": 5, "z": 7, "w": 1, "d": 1, "level": 0, "typeKey": "GardeManger"}, {"x": 4, "z": 7, "w": 1, "d": 1, "level": 0, "typeKey": "Int1"}, {"x": 3, "z": 7, "w": 1, "d": 1, "level": 0, "typeKey": "C1"}, {"x": 2, "z": 7, "w": 1, "d": 1, "level": 0, "typeKey": "C1"}, {"x": 1, "z": 7, "w": 1, "d": 1, "level": 0, "typeKey": "C1"}, {"x": 1, "z": 6, "w": 1, "d": 1, "level": 0, "typeKey": "C1"}, {"x": 8, "z": 8, "w": 2, "d": 2, "level": 0, "typeKey": "CC1"}, {"x": 9, "z": 7, "w": 1, "d": 1, "level": 0, "typeKey": "C1"}, {"x": 10, "z": 7, "w": 1, "d": 1, "level": 0, "typeKey": "Statue"}, {"x": 10, "z": 8, "w": 1, "d": 1, "level": 0, "typeKey": "C1"}, {"x": 11, "z": 8, "w": 1, "d": 1, "level": 0, "typeKey": "C1"}, {"x": 12, "z": 8, "w": 1, "d": 1, "level": 0, "typeKey": "Fontaine"}, {"x": 11, "z": 9, "w": 1, "d": 1, "level": 0, "typeKey": "C1"}, {"x": 12, "z": 9, "w": 1, "d": 1, "level": 0, "typeKey": "C1"}, {"x": 13, "z": 9, "w": 1, "d": 1, "level": 0, "typeKey": "TresorG"}, {"x": 3, "z": 3, "w": 1, "d": 1, "level": 1, "typeKey": "puit"}, {"x": 4, "z": 3, "w": 1, "d": 1, "level": 1, "typeKey": "C1"}, {"x": 5, "z": 3, "w": 1, "d": 1, "level": 1, "typeKey": "C1"}, {"x": 6, "z": 2, "w": 2, "d": 2, "level": 1, "typeKey": "Arbre"}, {"x": 8, "z": 3, "w": 1, "d": 1, "level": 1, "typeKey": "C1"}, {"x": 9, "z": 3, "w": 1, "d": 1, "level": 1, "typeKey": "M1"}, {"x": 9, "z": 4, "w": 1, "d": 1, "level": 1, "typeKey": "C1"}, {"x": 9, "z": 5, "w": 1, "d": 1, "level": 1, "typeKey": "M5"}, {"x": 10, "z": 5, "w": 1, "d": 1, "level": 1, "typeKey": "Statue"}, {"x": 8, "z": 5, "w": 1, "d": 1, "level": 1, "typeKey": "C1"}, {"x": 8, "z": 6, "w": 2, "d": 2, "level": 1, "typeKey": "Temple"}];
 const WELLS = [{"id": 0, "x": 10, "z": 5, "w": 1, "d": 1, "level": 0, "typeKey": "puit"}, {"id": 1, "x": 3, "z": 3, "w": 1, "d": 1, "level": 1, "typeKey": "puit"}];
 const EXITS = [{"level": 0, "x": 3, "z": 7, "dx": 0, "dz": 1}, {"level": 1, "x": 4, "z": 3, "dx": 0, "dz": 1}, {"level": 1, "x": 10, "z": 5, "dx": 1, "dz": 0}];
@@ -145,11 +145,11 @@ function floorStyle(rt) {
 
 // ---------- zones thématiques (fond coloré + filigrane) ----------
 const ZONES = [
-  { label: "LES GROTTES", tint: "rgba(58,74,48,0.30)", text: "#7d9a68", motif: "rgba(111,143,78,0.44)", motifType: "dots" },
-  { label: "LE DONJON", tint: "rgba(48,64,102,0.30)", text: "#7f93bd", motif: "rgba(126,143,176,0.44)", motifType: "bricks" },
-  { label: "LE SANCTUAIRE", tint: "rgba(58,42,96,0.32)", text: "#9b7fc4", motif: "rgba(198,164,98,0.53)", motifType: "stars" },
-  { label: "VILLAGE GOBELIN", tint: "rgba(63,34,20,0.36)", text: "#b56a44", motif: "rgba(192,106,58,0.53)", motifType: "ember" },
-  { label: "LA ZONE DE FIN", tint: "rgba(96,28,38,0.36)", text: "#c07888", motif: "rgba(208,100,112,0.6)", motifType: "cross" },
+  { label: "LES GROTTES", tint: "rgba(58,74,48,0.30)", text: "#7d9a68", bgText: "#4d6142", motif: "rgba(111,143,78,0.44)", motifType: "dots" },
+  { label: "LE DONJON", tint: "rgba(48,64,102,0.30)", text: "#7f93bd", bgText: "#4f607e", motif: "rgba(126,143,176,0.44)", motifType: "bricks" },
+  { label: "LE SANCTUAIRE", tint: "rgba(58,42,96,0.32)", text: "#9b7fc4", bgText: "#675586", motif: "rgba(198,164,98,0.53)", motifType: "stars" },
+  { label: "VILLAGE GOBELIN", tint: "rgba(63,34,20,0.36)", text: "#b56a44", bgText: "#784831", motif: "rgba(192,106,58,0.53)", motifType: "ember" },
+  { label: "LA ZONE DE FIN", tint: "rgba(96,28,38,0.36)", text: "#c07888", bgText: "#7a424e", motif: "rgba(208,100,112,0.6)", motifType: "cross" },
 ];
 function zoneOf(rt, level) {
   if (!rt) return 0;
@@ -349,7 +349,7 @@ function drawFloor(mapLay, rooms) {
       ctx.save();
       ctx.translate(lx, ly);
       ctx.scale(labelScale, labelScale);
-      drawText(z.label, 0, 0, z.text, 1, false);
+      drawText(z.label, 0, 0, z.bgText, 1, false);
       ctx.restore();
       placed.push([lx, ly, tw, th]);
       break;
@@ -363,7 +363,8 @@ function drawFloor(mapLay, rooms) {
       owner.set((r.x + dx) + "," + (r.z + dz), r);
     }
   }
-  const pathW = Math.max(8, Math.round(cell * 0.38));
+  const pathW = Math.max(1, Math.round(cell * 0.38));
+  const pathBorder = cell >= 16 ? 2 : (cell >= 8 ? 1 : 0);
   const links = [];
   const seen = new Set();
   for (const [key, a] of owner) {
@@ -398,9 +399,12 @@ function drawFloor(mapLay, rooms) {
     const cx = px(r.x + 0.5), cy = py(r.z + 0.5);
     pathRects.push([Math.round(cx - pathW / 2), Math.round(cy - pathW / 2), pathW, pathW]);
   }
-  // liseré sombre
-  ctx.fillStyle = "#4a3622";
-  for (const [x, y, w, h] of pathRects) ctx.fillRect(x - 2, y - 2, w + 4, h + 4);
+  // liseré sombre (épaisseur adaptée au dézoom)
+  if (pathBorder > 0) {
+    ctx.fillStyle = "#4a3622";
+    for (const [x, y, w, h] of pathRects)
+      ctx.fillRect(x - pathBorder, y - pathBorder, w + pathBorder * 2, h + pathBorder * 2);
+  }
   // chemin brun + grain pixel (motif global sans couture)
   ctx.fillStyle = "#8a6238";
   for (const [x, y, w, h] of pathRects) ctx.fillRect(x, y, w, h);
@@ -434,10 +438,12 @@ function drawFloor(mapLay, rooms) {
     const cx = px(e.x + 0.5), cy = py(e.z + 0.5);
     const halfW = Math.floor(pathW / 2), left = -halfW, right = pathW - halfW;
     const boundary = cell * 0.5;
-    const solidEnd = boundary + Math.max(2, cell * 0.20);
-    const frayLen = Math.max(2, cell * 0.13);
-    fillOriented(cx, cy, e.dx, e.dz, pathW / 2, solidEnd, left - 2, left, "#4a3622");
-    fillOriented(cx, cy, e.dx, e.dz, pathW / 2, solidEnd, right, right + 2, "#4a3622");
+    const solidEnd = boundary + Math.max(1, cell * 0.20);
+    const frayLen = Math.max(1, cell * 0.13);
+    if (pathBorder > 0) {
+      fillOriented(cx, cy, e.dx, e.dz, pathW / 2, solidEnd, left - pathBorder, left, "#4a3622");
+      fillOriented(cx, cy, e.dx, e.dz, pathW / 2, solidEnd, right, right + pathBorder, "#4a3622");
+    }
     fillOriented(cx, cy, e.dx, e.dz, 0, solidEnd, left, right, "#8a6238");
     if (e.dx !== 0) {
       const xa = cx, xb = cx + e.dx * solidEnd;
@@ -476,28 +482,31 @@ function drawFloor(mapLay, rooms) {
     const x = Math.round(px(r.x)), y = Math.round(py(r.z));
     const w = Math.round(r.w * cell), h = Math.round(r.d * cell);
     const st = FLOOR_STYLES[floorStyle(r.typeKey)];
+    const inset = cell >= 10 ? 2 : 1;
     ctx.fillStyle = "#3f2f1c";
     ctx.fillRect(x, y, w, h);
     ctx.fillStyle = st[0];
-    ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
-    ctx.fillStyle = st[1];
-    ctx.fillRect(x + 2, y + 2, w - 4, 2);
-    ctx.fillRect(x + 2, y + 2, 2, h - 4);
-    ctx.fillStyle = st[2];
-    ctx.fillRect(x + 2, y + h - 4, w - 4, 2);
-    ctx.fillRect(x + w - 4, y + 2, 2, h - 4);
-    // grain + planches
-    for (let yy = y + 4; yy < y + h - 4; yy++) {
-      for (let xx = x + 4; xx < x + w - 4; xx++) {
-        const hsh = hash2(xx * 3 + 5, yy * 3 + 11);
-        if (hsh % 19 === 0) { ctx.fillStyle = st[2]; ctx.fillRect(xx, yy, 1, 1); }
-        else if (hsh % 23 === 0) { ctx.fillStyle = st[1]; ctx.fillRect(xx, yy, 1, 1); }
-      }
-    }
-    if (floorStyle(r.typeKey) === "wood") {
+    ctx.fillRect(x + inset, y + inset, w - inset * 2, h - inset * 2);
+    if (cell >= 10) {
+      ctx.fillStyle = st[1];
+      ctx.fillRect(x + 2, y + 2, w - 4, 2);
+      ctx.fillRect(x + 2, y + 2, 2, h - 4);
       ctx.fillStyle = st[2];
-      for (let yy = y + 8; yy < y + h - 4; yy += 8) {
-        ctx.fillRect(x + 4, yy, w - 8, 1);
+      ctx.fillRect(x + 2, y + h - 4, w - 4, 2);
+      ctx.fillRect(x + w - 4, y + 2, 2, h - 4);
+      // grain + planches
+      for (let yy = y + 4; yy < y + h - 4; yy++) {
+        for (let xx = x + 4; xx < x + w - 4; xx++) {
+          const hsh = hash2(xx * 3 + 5, yy * 3 + 11);
+          if (hsh % 19 === 0) { ctx.fillStyle = st[2]; ctx.fillRect(xx, yy, 1, 1); }
+          else if (hsh % 23 === 0) { ctx.fillStyle = st[1]; ctx.fillRect(xx, yy, 1, 1); }
+        }
+      }
+      if (floorStyle(r.typeKey) === "wood") {
+        ctx.fillStyle = st[2];
+        for (let yy = y + 8; yy < y + h - 4; yy += 8) {
+          ctx.fillRect(x + 4, yy, w - 8, 1);
+        }
       }
     }
   }
@@ -535,7 +544,7 @@ function drawFloor(mapLay, rooms) {
     if (!playerMarker) playerMarker = makePlayerMarker();
     const pcx = mapLay.ox + (player.x - mapLay.minX + 0.5) * cell;
     const pcy = mapLay.oy + (player.z - mapLay.minZ + 0.5) * cell;
-    const markerScale = Math.max(0.6, slot / 26);
+    const markerScale = Math.max(0.28, slot / 26);
     ctx.save();
     ctx.translate(pcx, pcy);
     ctx.rotate(player.yaw);
@@ -555,6 +564,44 @@ function drawFloor(mapLay, rooms) {
     ctx.fillStyle = "#c6a462";
     ctx.fillRect(hx + 2, hy + 2, hw - 4, 1); ctx.fillRect(hx + 2, hy + hh - 3, hw - 4, 1);
     ctx.fillRect(hx + 2, hy + 2, 1, hh - 4); ctx.fillRect(hx + hw - 3, hy + 2, 1, hh - 4);
+  }
+
+  // étiquettes compactes de zone au premier plan, placées hors des salles
+  {
+    const blocked = rooms.map(r => [Math.round(px(r.x)) - 2, Math.round(py(r.z)) - 2,
+      Math.round(r.w * cell) + 4, Math.round(r.d * cell) + 4]);
+    const placed = [];
+    const order = ZONES.map((_, i) => i).sort((a, b) => counts[b] - counts[a]);
+    const offsets = [];
+    for (let dy = -140; dy <= 140; dy += 8)
+      for (let dx = -180; dx <= 180; dx += 8)
+        offsets.push([dx, dy, dx * dx + dy * dy]);
+    offsets.sort((a, b) => a[2] - b[2]);
+    for (const zi of order) {
+      if (!counts[zi]) continue;
+      const z = ZONES[zi];
+      const tw = textWidth(z.label), tw2 = tw + 14, th = 12;
+      const ax = Math.round(px(sumX[zi] / counts[zi]) - tw2 / 2);
+      const ay = Math.round(py(sumZ[zi] / counts[zi]) - th / 2);
+      for (const off of offsets) {
+        const lx = ax + off[0], ly = ay + off[1];
+        if (lx < VX + 3 || lx + tw2 > VX + VW - 14 || ly < VY + 3 || ly + th > VY + VH - 3) continue;
+        let hit = blocked.some(r => lx < r[0] + r[2] && lx + tw2 > r[0] && ly < r[1] + r[3] && ly + th > r[1]);
+        if (!hit) hit = placed.some(r => lx < r[0] + r[2] + 3 && lx + tw2 + 3 > r[0] && ly < r[1] + r[3] + 3 && ly + th + 3 > r[1]);
+        if (hit) continue;
+        ctx.fillStyle = z.text;
+        ctx.fillRect(lx, ly, tw2, th);
+        ctx.fillStyle = "rgba(12,9,5,0.9)";
+        ctx.fillRect(lx + 1, ly + 1, tw2 - 2, th - 2);
+        ctx.fillStyle = z.text;
+        ctx.fillRect(lx + 4, ly + 3, 6, 6);
+        ctx.fillStyle = "#f0d3a7";
+        ctx.fillRect(lx + 5, ly + 4, 4, 4);
+        drawText(z.label, lx + 12, ly + 2, "#f5ebd2", 1, false);
+        placed.push([lx, ly, tw2, th]);
+        break;
+      }
+    }
   }
 }
 

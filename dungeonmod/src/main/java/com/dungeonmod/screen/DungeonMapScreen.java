@@ -1,5 +1,6 @@
 package com.dungeonmod.screen;
 
+import com.dungeonmod.ModItems;
 import com.dungeonmod.network.DungeonMapPayload;
 import com.dungeonmod.network.MapTeleportPayload;
 import com.dungeonmod.worldgen.DungeonVisualizer;
@@ -113,6 +114,10 @@ public class DungeonMapScreen extends Screen {
 
     private NativeImageBackedTexture fogTexture;
     private NativeImageBackedTexture arrowTexture;
+    private final float[] zoneGridX = new float[MapZone.values().length];
+    private final float[] zoneGridZ = new float[MapZone.values().length];
+    private final int[] zoneCount = new int[MapZone.values().length];
+    private ItemStack tavernStack;
 
     public DungeonMapScreen(DungeonMapPayload data) {
         super(Text.literal("Carte du donjon"));
@@ -277,7 +282,7 @@ public class DungeonMapScreen extends Screen {
         if (rt == RoomType.BLACK_MARKET) return Items.ECHO_SHARD;
         if (rt == RoomType.ORC) return Items.IRON_AXE;
         if (rt == RoomType.OGRE) return Items.ENDER_EYE;
-        if (rt.isTavern()) return Items.HONEY_BOTTLE;
+        if (rt.isTavern()) return null; // item custom (biere_viking) via iconStack
         if (rt.isCamp()) return Items.CAMPFIRE;
         if (rt.isCampCentral()) return Items.SOUL_CAMPFIRE;
         if (rt.isIntendant()) return Items.BARREL;
@@ -303,6 +308,13 @@ public class DungeonMapScreen extends Screen {
     }
 
     private ItemStack iconStack(RoomType rt) {
+        if (rt != null && rt.isTavern()) {
+            if (tavernStack == null) {
+                var beer = ModItems.get("biere_viking");
+                tavernStack = beer != null ? beer.createStack() : new ItemStack(Items.HONEY_BOTTLE);
+            }
+            return tavernStack;
+        }
         Item item = iconItem(rt);
         if (item == null) return ItemStack.EMPTY;
         return stackCache.computeIfAbsent(item, ItemStack::new);
@@ -652,19 +664,21 @@ public class DungeonMapScreen extends Screen {
      * pas de bord net ni de cadre, juste des brins de chemin qui s'effilochent.
      */
     private static void drawFrontierStub(DrawContext context, float px, float py, float cell,
-                                         int pathW, int x, int z, int dx, int dz) {
+                                         int pathW, int pathBorder, int x, int z, int dx, int dz) {
         float cx = px + (x + 0.5f) * cell;
         float cy = py + (z + 0.5f) * cell;
         int half = pathW / 2;
         int left = -half, right = pathW - half;
         float boundary = cell * 0.5f;
-        float solidEnd = boundary + Math.max(2.0f, cell * 0.20f);
-        float frayLen = Math.max(2.0f, cell * 0.13f);
+        float solidEnd = boundary + Math.max(1.0f, cell * 0.20f);
+        float frayLen = Math.max(1.0f, cell * 0.13f);
 
         // bordures sombres sur les cotes, a partir du bord du chemin/centre ;
         // ainsi elles ne traversent jamais un chemin perpendiculaire deja dessine.
-        fillOriented(context, cx, cy, dx, dz, half, solidEnd, left - 2, left, 0xFF4A3622);
-        fillOriented(context, cx, cy, dx, dz, half, solidEnd, right, right + 2, 0xFF4A3622);
+        if (pathBorder > 0) {
+            fillOriented(context, cx, cy, dx, dz, half, solidEnd, left - pathBorder, left, 0xFF4A3622);
+            fillOriented(context, cx, cy, dx, dz, half, solidEnd, right, right + pathBorder, 0xFF4A3622);
+        }
         // partie pleine du chemin + meme grain que les autres troncons
         fillOriented(context, cx, cy, dx, dz, 0.0f, solidEnd, left, right, 0xFF8A6238);
         if (dx != 0) {
@@ -714,6 +728,7 @@ public class DungeonMapScreen extends Screen {
         int[] counts = new int[MapZone.values().length];
         for (DungeonMapPayload.Room r : rooms) {
             MapZone z = zoneOf(r.zone());
+            if (RoomType.byId(r.typeKey()) == RoomType.CENTRALE && r.level() >= 1) z = MapZone.SANCTUARY;
             for (int dz = 0; dz < r.d(); dz++) {
                 for (int dx = 0; dx < r.w(); dx++) {
                     int gx = r.x() + dx, gz = r.z() + dz;
@@ -724,6 +739,14 @@ public class DungeonMapScreen extends Screen {
                     sumZ[z.ordinal()] += gz + 0.5;
                     counts[z.ordinal()]++;
                 }
+            }
+        }
+        for (MapZone z : MapZone.values()) {
+            int i = z.ordinal();
+            zoneCount[i] = counts[i];
+            if (counts[i] > 0) {
+                zoneGridX[i] = (float) (sumX[i] / counts[i]);
+                zoneGridZ[i] = (float) (sumZ[i] / counts[i]);
             }
         }
         // expansion de 3 cellules autour des zones connues (halo colore dans la brume)
@@ -790,7 +813,7 @@ public class DungeonMapScreen extends Screen {
                 ms.push();
                 ms.translate(lx, ly, 0.0f);
                 ms.scale(labelScale, labelScale, 1.0f);
-                context.drawText(this.textRenderer, z.label, 0, 0, z.textColor, false);
+                context.drawText(this.textRenderer, z.label, 0, 0, dimColor(z.textColor, 0.62f), false);
                 ms.pop();
                 placed.add(new int[]{lx, ly, tw, th});
                 done = true;
@@ -798,6 +821,13 @@ public class DungeonMapScreen extends Screen {
             }
             if (!done) continue;
         }
+    }
+
+    private static int dimColor(int argb, float factor) {
+        int r = (int) (((argb >> 16) & 0xFF) * factor);
+        int g = (int) (((argb >> 8) & 0xFF) * factor);
+        int b = (int) ((argb & 0xFF) * factor);
+        return 0xFF000000 | (r << 16) | (g << 8) | b;
     }
 
     private static void drawZoneMotif(DrawContext context, int x, int y, int w, int h,
@@ -825,6 +855,61 @@ public class DungeonMapScreen extends Screen {
             case FIN -> {
                 context.fill(mx - 2, my, mx + 3, my + 1, z.motif);
                 context.fill(mx, my - 2, mx + 1, my + 3, z.motif);
+            }
+        }
+    }
+
+    /**
+     * Étiquettes compactes de zone, dessinées au premier plan mais placées dans
+     * les zones libres (hors salles) : lisibles sans masquer la carte. Le grand
+     * nom en filigrane reste en arrière-plan.
+     */
+    private void drawZoneTags(DrawContext context, List<DungeonMapPayload.Room> rooms,
+                              float px, float py, float cell, int vx, int vy) {
+        List<int[]> blocked = new ArrayList<>();
+        for (DungeonMapPayload.Room r : rooms) {
+            int rx = Math.round(px + r.x() * cell), ry = Math.round(py + r.z() * cell);
+            int rw = Math.round(r.w() * cell), rh = Math.round(r.d() * cell);
+            blocked.add(new int[]{rx - 2, ry - 2, rw + 4, rh + 4});
+        }
+        List<int[]> placed = new ArrayList<>();
+        MapZone[] zones = MapZone.values();
+        Integer[] order = new Integer[zones.length];
+        for (int i = 0; i < zones.length; i++) order[i] = i;
+        java.util.Arrays.sort(order, (a, b) -> Integer.compare(zoneCount[b], zoneCount[a]));
+        List<int[]> offsets = new ArrayList<>();
+        for (int dy = -140; dy <= 140; dy += 8) {
+            for (int dx = -180; dx <= 180; dx += 8) {
+                offsets.add(new int[]{dx, dy, dx * dx + dy * dy});
+            }
+        }
+        offsets.sort(Comparator.comparingInt(o -> o[2]));
+        for (int i : order) {
+            if (zoneCount[i] == 0) continue;
+            MapZone z = zones[i];
+            int tw = this.textRenderer.getWidth(z.label);
+            int tw2 = tw + 14, th = 12;
+            int ax = Math.round(px + zoneGridX[i] * cell - tw2 / 2.0f);
+            int ay = Math.round(py + zoneGridZ[i] * cell - th / 2.0f);
+            for (int[] off : offsets) {
+                int lx = ax + off[0], ly = ay + off[1];
+                if (lx < vx + 3 || lx + tw2 > vx + VW - 14 || ly < vy + 3 || ly + th > vy + VH - 3) continue;
+                boolean hit = false;
+                for (int[] r : blocked) {
+                    if (lx < r[0] + r[2] && lx + tw2 > r[0] && ly < r[1] + r[3] && ly + th > r[1]) { hit = true; break; }
+                }
+                if (hit) continue;
+                for (int[] r : placed) {
+                    if (lx < r[0] + r[2] + 3 && lx + tw2 + 3 > r[0] && ly < r[1] + r[3] + 3 && ly + th + 3 > r[1]) { hit = true; break; }
+                }
+                if (hit) continue;
+                context.fill(lx, ly, lx + tw2, ly + th, z.textColor);
+                context.fill(lx + 1, ly + 1, lx + tw2 - 1, ly + th - 1, 0xE60C0905);
+                context.fill(lx + 4, ly + 3, lx + 10, ly + 9, z.textColor);
+                context.fill(lx + 5, ly + 4, lx + 9, ly + 8, 0xFFF0D3A7);
+                context.drawText(this.textRenderer, z.label, lx + 12, ly + 2, C_CREAM, false);
+                placed.add(new int[]{lx, ly, tw2, th});
+                break;
             }
         }
     }
@@ -884,7 +969,8 @@ public class DungeonMapScreen extends Screen {
         // 2) chemins : vraies arêtes d'adjacence du graphe (pas le simple contact géométrique)
         float px = mapPx;
         float py = mapPy;
-        int pathW = Math.max(6, Math.round(cellSize * 0.38f));
+        int pathW = Math.max(1, Math.round(cellSize * 0.38f));
+        int pathBorder = cellSize >= 16 ? 2 : (cellSize >= 8 ? 1 : 0);
         List<Rect> pathRects = new ArrayList<>();
         if (!data.edges().isEmpty()) {
             Set<Long> discovered = new HashSet<>();
@@ -941,8 +1027,13 @@ public class DungeonMapScreen extends Screen {
                 }
             }
         }
-        // liseré sombre puis chemin brun texturé
-        for (Rect rc : pathRects) context.fill(rc.x - 2, rc.y - 2, rc.x + rc.w + 2, rc.y + rc.h + 2, 0xFF4A3622);
+        // liseré sombre puis chemin brun texturé (épaisseur adaptée au dézoom)
+        if (pathBorder > 0) {
+            for (Rect rc : pathRects) {
+                context.fill(rc.x - pathBorder, rc.y - pathBorder,
+                        rc.x + rc.w + pathBorder, rc.y + rc.h + pathBorder, 0xFF4A3622);
+            }
+        }
         for (Rect rc : pathRects) context.fill(rc.x, rc.y, rc.x + rc.w, rc.y + rc.h, 0xFF8A6238);
         for (Rect rc : pathRects) {
             drawPathGrain(context, rc.x, rc.y, rc.x + rc.w, rc.y + rc.h);
@@ -953,7 +1044,7 @@ public class DungeonMapScreen extends Screen {
         for (DungeonMapPayload.Exit e : data.exits()) {
             if (e.level() != floor) continue;
             if (!seenStubs.add(e.x() + "," + e.z() + "|" + e.dx() + "," + e.dz())) continue;
-            drawFrontierStub(context, px, py, cellSize, pathW, e.x(), e.z(), e.dx(), e.dz());
+            drawFrontierStub(context, px, py, cellSize, pathW, pathBorder, e.x(), e.z(), e.dx(), e.dz());
         }
 
         // 3) sols des salles (blocs texturés par famille)
@@ -964,22 +1055,25 @@ public class DungeonMapScreen extends Screen {
             int ry = Math.round(py + r.z() * cellSize);
             int rw = Math.round(r.w() * cellSize), rh = Math.round(r.d() * cellSize);
             FloorStyle st = floorStyle(rt);
+            int inset = cellSize >= 10 ? 2 : 1;
             context.fill(rx, ry, rx + rw, ry + rh, 0xFF3F2F1C);
-            context.fill(rx + 2, ry + 2, rx + rw - 2, ry + rh - 2, st.base());
-            context.fill(rx + 2, ry + 2, rx + rw - 2, ry + 4, st.light());
-            context.fill(rx + 2, ry + 2, rx + 4, ry + rh - 2, st.light());
-            context.fill(rx + 2, ry + rh - 4, rx + rw - 2, ry + rh - 2, st.dark());
-            context.fill(rx + rw - 4, ry + 2, rx + rw - 2, ry + rh - 2, st.dark());
-            for (int yy = ry + 4; yy < ry + rh - 4; yy++) {
-                for (int xx = rx + 4; xx < rx + rw - 4; xx++) {
-                    long h = hash2(xx * 3 + 5, yy * 3 + 11);
-                    if (h % 19 == 0) context.fill(xx, yy, xx + 1, yy + 1, st.dark());
-                    else if (h % 23 == 0) context.fill(xx, yy, xx + 1, yy + 1, st.light());
+            context.fill(rx + inset, ry + inset, rx + rw - inset, ry + rh - inset, st.base());
+            if (cellSize >= 10) {
+                context.fill(rx + 2, ry + 2, rx + rw - 2, ry + 4, st.light());
+                context.fill(rx + 2, ry + 2, rx + 4, ry + rh - 2, st.light());
+                context.fill(rx + 2, ry + rh - 4, rx + rw - 2, ry + rh - 2, st.dark());
+                context.fill(rx + rw - 4, ry + 2, rx + rw - 2, ry + rh - 2, st.dark());
+                for (int yy = ry + 4; yy < ry + rh - 4; yy++) {
+                    for (int xx = rx + 4; xx < rx + rw - 4; xx++) {
+                        long h = hash2(xx * 3 + 5, yy * 3 + 11);
+                        if (h % 19 == 0) context.fill(xx, yy, xx + 1, yy + 1, st.dark());
+                        else if (h % 23 == 0) context.fill(xx, yy, xx + 1, yy + 1, st.light());
+                    }
                 }
-            }
-            if (st == F_WOOD) {
-                for (int yy = ry + 8; yy < ry + rh - 4; yy += 8) {
-                    context.fill(rx + 4, yy, rx + rw - 4, yy + 1, st.dark());
+                if (st == F_WOOD) {
+                    for (int yy = ry + 8; yy < ry + rh - 4; yy += 8) {
+                        context.fill(rx + 4, yy, rx + rw - 4, yy + 1, st.dark());
+                    }
                 }
             }
         }
@@ -1036,6 +1130,9 @@ public class DungeonMapScreen extends Screen {
             context.fill(hx + hw - 3, hy + 2, hx + hw - 2, hy + hh - 2, C_GOLD);
         }
 
+        // étiquettes compactes de zone au premier plan (dans les espaces libres)
+        drawZoneTags(context, floorRooms, px, py, cellSize, vx, vy);
+
         // 6) marqueur joueur : gros point + barre indiquant la direction du regard
         if (data.playerLevel() == floor && arrowTexture != null) {
             float pcx = px + (data.playerX() + 0.5f) * cellSize;
@@ -1043,7 +1140,7 @@ public class DungeonMapScreen extends Screen {
             float yaw = this.client != null && this.client.player != null
                     ? this.client.player.getYaw() : 180.0f;
             float angle = (float) Math.toRadians(yaw + 180.0f);
-            float markerScale = Math.max(0.6f, slot / 26.0f);
+            float markerScale = Math.max(0.28f, slot / 26.0f);
             int dotShadow = Math.round(13 * markerScale);
             MatrixStack ms = context.getMatrices();
             ms.push();

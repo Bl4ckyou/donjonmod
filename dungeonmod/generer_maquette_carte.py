@@ -477,7 +477,13 @@ def load_icons():
         jar = zipfile.ZipFile(MC_JAR)
     for key, rel in MC_ICON_FILES.items():
         data = None
-        if jar is not None:
+        if key == "taverne":
+            beer_path = os.path.join(BASE, "src", "main", "resources", "assets",
+                                     "dungeonmod", "textures", "item", "biere_blonde.png")
+            if os.path.isfile(beer_path):
+                with open(beer_path, "rb") as f:
+                    data = f.read()
+        if data is None and jar is not None:
             member = "assets/minecraft/textures/" + rel
             try:
                 data = jar.read(member)
@@ -774,11 +780,11 @@ function floorStyle(rt) {
 
 // ---------- zones thématiques (fond coloré + filigrane) ----------
 const ZONES = [
-  { label: "LES GROTTES", tint: "rgba(58,74,48,0.30)", text: "#7d9a68", motif: "rgba(111,143,78,0.44)", motifType: "dots" },
-  { label: "LE DONJON", tint: "rgba(48,64,102,0.30)", text: "#7f93bd", motif: "rgba(126,143,176,0.44)", motifType: "bricks" },
-  { label: "LE SANCTUAIRE", tint: "rgba(58,42,96,0.32)", text: "#9b7fc4", motif: "rgba(198,164,98,0.53)", motifType: "stars" },
-  { label: "VILLAGE GOBELIN", tint: "rgba(63,34,20,0.36)", text: "#b56a44", motif: "rgba(192,106,58,0.53)", motifType: "ember" },
-  { label: "LA ZONE DE FIN", tint: "rgba(96,28,38,0.36)", text: "#c07888", motif: "rgba(208,100,112,0.6)", motifType: "cross" },
+  { label: "LES GROTTES", tint: "rgba(58,74,48,0.30)", text: "#7d9a68", bgText: "#4d6142", motif: "rgba(111,143,78,0.44)", motifType: "dots" },
+  { label: "LE DONJON", tint: "rgba(48,64,102,0.30)", text: "#7f93bd", bgText: "#4f607e", motif: "rgba(126,143,176,0.44)", motifType: "bricks" },
+  { label: "LE SANCTUAIRE", tint: "rgba(58,42,96,0.32)", text: "#9b7fc4", bgText: "#675586", motif: "rgba(198,164,98,0.53)", motifType: "stars" },
+  { label: "VILLAGE GOBELIN", tint: "rgba(63,34,20,0.36)", text: "#b56a44", bgText: "#784831", motif: "rgba(192,106,58,0.53)", motifType: "ember" },
+  { label: "LA ZONE DE FIN", tint: "rgba(96,28,38,0.36)", text: "#c07888", bgText: "#7a424e", motif: "rgba(208,100,112,0.6)", motifType: "cross" },
 ];
 function zoneOf(rt, level) {
   if (!rt) return 0;
@@ -978,7 +984,7 @@ function drawFloor(mapLay, rooms) {
       ctx.save();
       ctx.translate(lx, ly);
       ctx.scale(labelScale, labelScale);
-      drawText(z.label, 0, 0, z.text, 1, false);
+      drawText(z.label, 0, 0, z.bgText, 1, false);
       ctx.restore();
       placed.push([lx, ly, tw, th]);
       break;
@@ -992,7 +998,8 @@ function drawFloor(mapLay, rooms) {
       owner.set((r.x + dx) + "," + (r.z + dz), r);
     }
   }
-  const pathW = Math.max(8, Math.round(cell * 0.38));
+  const pathW = Math.max(1, Math.round(cell * 0.38));
+  const pathBorder = cell >= 16 ? 2 : (cell >= 8 ? 1 : 0);
   const links = [];
   const seen = new Set();
   for (const [key, a] of owner) {
@@ -1027,9 +1034,12 @@ function drawFloor(mapLay, rooms) {
     const cx = px(r.x + 0.5), cy = py(r.z + 0.5);
     pathRects.push([Math.round(cx - pathW / 2), Math.round(cy - pathW / 2), pathW, pathW]);
   }
-  // liseré sombre
-  ctx.fillStyle = "#4a3622";
-  for (const [x, y, w, h] of pathRects) ctx.fillRect(x - 2, y - 2, w + 4, h + 4);
+  // liseré sombre (épaisseur adaptée au dézoom)
+  if (pathBorder > 0) {
+    ctx.fillStyle = "#4a3622";
+    for (const [x, y, w, h] of pathRects)
+      ctx.fillRect(x - pathBorder, y - pathBorder, w + pathBorder * 2, h + pathBorder * 2);
+  }
   // chemin brun + grain pixel (motif global sans couture)
   ctx.fillStyle = "#8a6238";
   for (const [x, y, w, h] of pathRects) ctx.fillRect(x, y, w, h);
@@ -1063,10 +1073,12 @@ function drawFloor(mapLay, rooms) {
     const cx = px(e.x + 0.5), cy = py(e.z + 0.5);
     const halfW = Math.floor(pathW / 2), left = -halfW, right = pathW - halfW;
     const boundary = cell * 0.5;
-    const solidEnd = boundary + Math.max(2, cell * 0.20);
-    const frayLen = Math.max(2, cell * 0.13);
-    fillOriented(cx, cy, e.dx, e.dz, pathW / 2, solidEnd, left - 2, left, "#4a3622");
-    fillOriented(cx, cy, e.dx, e.dz, pathW / 2, solidEnd, right, right + 2, "#4a3622");
+    const solidEnd = boundary + Math.max(1, cell * 0.20);
+    const frayLen = Math.max(1, cell * 0.13);
+    if (pathBorder > 0) {
+      fillOriented(cx, cy, e.dx, e.dz, pathW / 2, solidEnd, left - pathBorder, left, "#4a3622");
+      fillOriented(cx, cy, e.dx, e.dz, pathW / 2, solidEnd, right, right + pathBorder, "#4a3622");
+    }
     fillOriented(cx, cy, e.dx, e.dz, 0, solidEnd, left, right, "#8a6238");
     if (e.dx !== 0) {
       const xa = cx, xb = cx + e.dx * solidEnd;
@@ -1105,28 +1117,31 @@ function drawFloor(mapLay, rooms) {
     const x = Math.round(px(r.x)), y = Math.round(py(r.z));
     const w = Math.round(r.w * cell), h = Math.round(r.d * cell);
     const st = FLOOR_STYLES[floorStyle(r.typeKey)];
+    const inset = cell >= 10 ? 2 : 1;
     ctx.fillStyle = "#3f2f1c";
     ctx.fillRect(x, y, w, h);
     ctx.fillStyle = st[0];
-    ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
-    ctx.fillStyle = st[1];
-    ctx.fillRect(x + 2, y + 2, w - 4, 2);
-    ctx.fillRect(x + 2, y + 2, 2, h - 4);
-    ctx.fillStyle = st[2];
-    ctx.fillRect(x + 2, y + h - 4, w - 4, 2);
-    ctx.fillRect(x + w - 4, y + 2, 2, h - 4);
-    // grain + planches
-    for (let yy = y + 4; yy < y + h - 4; yy++) {
-      for (let xx = x + 4; xx < x + w - 4; xx++) {
-        const hsh = hash2(xx * 3 + 5, yy * 3 + 11);
-        if (hsh % 19 === 0) { ctx.fillStyle = st[2]; ctx.fillRect(xx, yy, 1, 1); }
-        else if (hsh % 23 === 0) { ctx.fillStyle = st[1]; ctx.fillRect(xx, yy, 1, 1); }
-      }
-    }
-    if (floorStyle(r.typeKey) === "wood") {
+    ctx.fillRect(x + inset, y + inset, w - inset * 2, h - inset * 2);
+    if (cell >= 10) {
+      ctx.fillStyle = st[1];
+      ctx.fillRect(x + 2, y + 2, w - 4, 2);
+      ctx.fillRect(x + 2, y + 2, 2, h - 4);
       ctx.fillStyle = st[2];
-      for (let yy = y + 8; yy < y + h - 4; yy += 8) {
-        ctx.fillRect(x + 4, yy, w - 8, 1);
+      ctx.fillRect(x + 2, y + h - 4, w - 4, 2);
+      ctx.fillRect(x + w - 4, y + 2, 2, h - 4);
+      // grain + planches
+      for (let yy = y + 4; yy < y + h - 4; yy++) {
+        for (let xx = x + 4; xx < x + w - 4; xx++) {
+          const hsh = hash2(xx * 3 + 5, yy * 3 + 11);
+          if (hsh % 19 === 0) { ctx.fillStyle = st[2]; ctx.fillRect(xx, yy, 1, 1); }
+          else if (hsh % 23 === 0) { ctx.fillStyle = st[1]; ctx.fillRect(xx, yy, 1, 1); }
+        }
+      }
+      if (floorStyle(r.typeKey) === "wood") {
+        ctx.fillStyle = st[2];
+        for (let yy = y + 8; yy < y + h - 4; yy += 8) {
+          ctx.fillRect(x + 4, yy, w - 8, 1);
+        }
       }
     }
   }
@@ -1164,7 +1179,7 @@ function drawFloor(mapLay, rooms) {
     if (!playerMarker) playerMarker = makePlayerMarker();
     const pcx = mapLay.ox + (player.x - mapLay.minX + 0.5) * cell;
     const pcy = mapLay.oy + (player.z - mapLay.minZ + 0.5) * cell;
-    const markerScale = Math.max(0.6, slot / 26);
+    const markerScale = Math.max(0.28, slot / 26);
     ctx.save();
     ctx.translate(pcx, pcy);
     ctx.rotate(player.yaw);
@@ -1184,6 +1199,44 @@ function drawFloor(mapLay, rooms) {
     ctx.fillStyle = "#c6a462";
     ctx.fillRect(hx + 2, hy + 2, hw - 4, 1); ctx.fillRect(hx + 2, hy + hh - 3, hw - 4, 1);
     ctx.fillRect(hx + 2, hy + 2, 1, hh - 4); ctx.fillRect(hx + hw - 3, hy + 2, 1, hh - 4);
+  }
+
+  // étiquettes compactes de zone au premier plan, placées hors des salles
+  {
+    const blocked = rooms.map(r => [Math.round(px(r.x)) - 2, Math.round(py(r.z)) - 2,
+      Math.round(r.w * cell) + 4, Math.round(r.d * cell) + 4]);
+    const placed = [];
+    const order = ZONES.map((_, i) => i).sort((a, b) => counts[b] - counts[a]);
+    const offsets = [];
+    for (let dy = -140; dy <= 140; dy += 8)
+      for (let dx = -180; dx <= 180; dx += 8)
+        offsets.push([dx, dy, dx * dx + dy * dy]);
+    offsets.sort((a, b) => a[2] - b[2]);
+    for (const zi of order) {
+      if (!counts[zi]) continue;
+      const z = ZONES[zi];
+      const tw = textWidth(z.label), tw2 = tw + 14, th = 12;
+      const ax = Math.round(px(sumX[zi] / counts[zi]) - tw2 / 2);
+      const ay = Math.round(py(sumZ[zi] / counts[zi]) - th / 2);
+      for (const off of offsets) {
+        const lx = ax + off[0], ly = ay + off[1];
+        if (lx < VX + 3 || lx + tw2 > VX + VW - 14 || ly < VY + 3 || ly + th > VY + VH - 3) continue;
+        let hit = blocked.some(r => lx < r[0] + r[2] && lx + tw2 > r[0] && ly < r[1] + r[3] && ly + th > r[1]);
+        if (!hit) hit = placed.some(r => lx < r[0] + r[2] + 3 && lx + tw2 + 3 > r[0] && ly < r[1] + r[3] + 3 && ly + th + 3 > r[1]);
+        if (hit) continue;
+        ctx.fillStyle = z.text;
+        ctx.fillRect(lx, ly, tw2, th);
+        ctx.fillStyle = "rgba(12,9,5,0.9)";
+        ctx.fillRect(lx + 1, ly + 1, tw2 - 2, th - 2);
+        ctx.fillStyle = z.text;
+        ctx.fillRect(lx + 4, ly + 3, 6, 6);
+        ctx.fillStyle = "#f0d3a7";
+        ctx.fillRect(lx + 5, ly + 4, 4, 4);
+        drawText(z.label, lx + 12, ly + 2, "#f5ebd2", 1, false);
+        placed.push([lx, ly, tw2, th]);
+        break;
+      }
+    }
   }
 }
 
