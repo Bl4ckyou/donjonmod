@@ -6,6 +6,7 @@ import com.dungeonmod.entity.boss.BossEntity;
 import com.dungeonmod.entity.boss.BossPhase;
 import com.dungeonmod.entity.boss.BossRoom;
 import com.dungeonmod.entity.boss.capability.BossHasCombos;
+import net.minecraft.block.Blocks;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.ai.goal.Goal;
@@ -17,9 +18,13 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.particle.ParticleTypes;
+import net.minecraft.util.math.BlockPos;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.registry.RegistryKey;
+import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
@@ -28,6 +33,7 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import software.bernie.geckolib.animation.AnimatableManager;
 import software.bernie.geckolib.animation.AnimationController;
@@ -49,9 +55,12 @@ public class MinotaurEntity extends BossEntity implements BossHasCombos<Minotaur
     );
 
     public static final double DROP_HEIGHT = 13.0;
-    private static final int FALL_TICKS = 22;
+    private static final int FALL_TICKS = 16;
+    private static final int FALL_DELAY = 8;
 
     private final MinotaurCombat combat = new MinotaurCombat(this);
+    private final List<BlockPos> gateBlocks = new ArrayList<>();
+    private Vec3d gateCenter = Vec3d.ZERO;
     private boolean enraged = false;
     private boolean speedBoosted = false;
     private double groundY = 0.0;
@@ -71,6 +80,47 @@ public class MinotaurEntity extends BossEntity implements BossHasCombos<Minotaur
         this.fallStartY = y + DROP_HEIGHT;
     }
 
+    public void setGate(List<BlockPos> blocks, double cx, double cy, double cz) {
+        gateBlocks.clear();
+        if (blocks != null) gateBlocks.addAll(blocks);
+        gateCenter = new Vec3d(cx, cy, cz);
+    }
+
+    public boolean hasGate() { return !gateBlocks.isEmpty(); }
+    public Vec3d getGateCenter() { return gateCenter; }
+    public double getGroundY() { return groundY; }
+    public List<BlockPos> getGateBlocks() { return gateBlocks; }
+
+    public void closeGate() {
+        if (!(getWorld() instanceof ServerWorld sw) || gateBlocks.isEmpty()) return;
+        for (BlockPos pos : gateBlocks) {
+            sw.setBlockState(pos, Blocks.IRON_BARS.getDefaultState(), 3);
+            sw.spawnParticles(ParticleTypes.CLOUD, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
+                3, 0.35, 0.35, 0.35, 0.02);
+            sw.spawnParticles(ParticleTypes.POOF, pos.getX() + 0.5, pos.getY() + 0.4, pos.getZ() + 0.5,
+                2, 0.3, 0.2, 0.3, 0.015);
+        }
+        sw.spawnParticles(ParticleTypes.LARGE_SMOKE, gateCenter.x, gateCenter.y, gateCenter.z,
+            26, 1.6, 1.3, 1.1, 0.03);
+        sw.playSound(null, gateCenter.x, gateCenter.y, gateCenter.z,
+            SoundEvents.BLOCK_IRON_DOOR_CLOSE, SoundCategory.HOSTILE, 1.8f, 0.6f);
+        sw.playSound(null, gateCenter.x, gateCenter.y, gateCenter.z,
+            SoundEvents.BLOCK_ANVIL_LAND, SoundCategory.HOSTILE, 1.0f, 0.45f);
+    }
+
+    public void openGate() {
+        if (!(getWorld() instanceof ServerWorld sw) || gateBlocks.isEmpty()) return;
+        for (BlockPos pos : gateBlocks) {
+            sw.setBlockState(pos, Blocks.AIR.getDefaultState(), 3);
+            sw.spawnParticles(ParticleTypes.CLOUD, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
+                2, 0.3, 0.3, 0.3, 0.02);
+        }
+        sw.spawnParticles(ParticleTypes.LARGE_SMOKE, gateCenter.x, gateCenter.y, gateCenter.z,
+            22, 1.5, 1.3, 1.1, 0.03);
+        sw.playSound(null, gateCenter.x, gateCenter.y, gateCenter.z,
+            SoundEvents.BLOCK_IRON_DOOR_OPEN, SoundCategory.BLOCKS, 1.8f, 0.65f);
+    }
+
     public static ItemStack createAxeStack() {
         var custom = ModItems.get("hache_fer");
         return custom != null ? custom.createStack() : new ItemStack(Items.IRON_AXE);
@@ -88,14 +138,27 @@ public class MinotaurEntity extends BossEntity implements BossHasCombos<Minotaur
 
     @Override
     public void tick() {
-        if (!getWorld().isClient && getMainHandStack().isEmpty()) {
-            setStackInHand(Hand.MAIN_HAND, createAxeStack());
-        }
         super.tick();
     }
 
     @Override
-    protected int welcomeDurationTicks() { return MinotaurAttack.WELCOME.durationTicks(); }
+    protected void tickIdle() {
+        super.tickIdle();
+        setInvisible(true);
+        setPosition(getX(), groundY + DROP_HEIGHT, getZ());
+    }
+
+    @Override
+    protected void onWelcomeStarted(ServerPlayerEntity trigger) {
+        setInvisible(false);
+        setPosition(getX(), groundY + DROP_HEIGHT, getZ());
+        fallStartY = getY();
+        landed = false;
+        MinotaurCutscene.startIntro(this);
+    }
+
+    @Override
+    protected int welcomeDurationTicks() { return MinotaurCutscene.INTRO_DURATION; }
 
     @Override
     protected void tickWelcome() {
@@ -103,25 +166,30 @@ public class MinotaurEntity extends BossEntity implements BossHasCombos<Minotaur
         getNavigation().stop();
         setVelocity(0, getVelocity().y, 0);
         if (!landed) {
-            int t = Math.min(animTimer, FALL_TICKS);
-            double k = t / (double) FALL_TICKS;
-            double eased = k * k;
-            double y = MathHelper.lerp(eased, fallStartY, groundY);
-            setPosition(getX(), y, getZ());
-            if (animTimer >= FALL_TICKS) {
-                landed = true;
-                setPosition(getX(), groundY, getZ());
-                if (getWorld() instanceof ServerWorld sw) {
-                    sw.playSound(null, getX(), getY(), getZ(), SoundEvents.ENTITY_GENERIC_EXPLODE,
-                        SoundCategory.HOSTILE, 1.8f, 0.55f);
-                    sw.playSound(null, getX(), getY(), getZ(), SoundEvents.ENTITY_IRON_GOLEM_ATTACK,
-                        SoundCategory.HOSTILE, 2.0f, 0.5f);
-                    sw.spawnParticles(ParticleTypes.CLOUD, getX(), getY() + 0.25, getZ(),
-                        55, 3.4, 0.2, 3.4, 0.05);
-                    sw.spawnParticles(ParticleTypes.POOF, getX(), getY() + 0.3, getZ(),
-                        16, 2.2, 0.25, 2.2, 0.03);
-                    sw.spawnParticles(ParticleTypes.CRIT, getX(), getY() + 1.2, getZ(),
-                        24, 2.8, 0.8, 2.8, 0.18);
+            int fallTime = animTimer - FALL_DELAY;
+            if (fallTime <= 0) {
+                setPosition(getX(), fallStartY, getZ());
+            } else {
+                int t = Math.min(fallTime, FALL_TICKS);
+                double k = t / (double) FALL_TICKS;
+                double eased = k * k;
+                double y = MathHelper.lerp(eased, fallStartY, groundY);
+                setPosition(getX(), y, getZ());
+                if (fallTime >= FALL_TICKS) {
+                    landed = true;
+                    setPosition(getX(), groundY, getZ());
+                    if (getWorld() instanceof ServerWorld sw) {
+                        sw.playSound(null, getX(), getY(), getZ(), SoundEvents.ENTITY_GENERIC_EXPLODE,
+                            SoundCategory.HOSTILE, 1.8f, 0.55f);
+                        sw.playSound(null, getX(), getY(), getZ(), SoundEvents.ENTITY_IRON_GOLEM_ATTACK,
+                            SoundCategory.HOSTILE, 2.0f, 0.5f);
+                        sw.spawnParticles(ParticleTypes.CLOUD, getX(), getY() + 0.25, getZ(),
+                            55, 3.4, 0.2, 3.4, 0.05);
+                        sw.spawnParticles(ParticleTypes.POOF, getX(), getY() + 0.3, getZ(),
+                            16, 2.2, 0.25, 2.2, 0.03);
+                        sw.spawnParticles(ParticleTypes.CRIT, getX(), getY() + 1.2, getZ(),
+                            24, 2.8, 0.8, 2.8, 0.18);
+                    }
                 }
             }
         } else {
@@ -148,7 +216,7 @@ public class MinotaurEntity extends BossEntity implements BossHasCombos<Minotaur
         if (enraged && !speedBoosted) {
             speedBoosted = true;
             var speed = getAttributeInstance(EntityAttributes.MOVEMENT_SPEED);
-            if (speed != null) speed.setBaseValue(0.29);
+            if (speed != null) speed.setBaseValue(0.32);
         }
     }
 
@@ -213,6 +281,24 @@ public class MinotaurEntity extends BossEntity implements BossHasCombos<Minotaur
     }
 
     @Override
+    protected void onFatalHit(DamageSource source) {
+        combat.reset();
+        getNavigation().stop();
+        setVelocity(0, getVelocity().y, 0);
+        MinotaurCutscene.startDeath(this);
+    }
+
+    @Override
+    protected void tickDeath() {
+        getNavigation().stop();
+        setVelocity(0, getVelocity().y, 0);
+        setInvulnerable(true);
+        if (groundY > 0.0 && !getWorld().isClient) {
+            setPosition(getX(), groundY, getZ());
+        }
+    }
+
+    @Override
     public boolean damage(ServerWorld world, DamageSource source, float amount) {
         boolean result = super.damage(world, source, amount);
         if (!deadPermanent && getPhase() != BossPhase.DEAD && source.getAttacker() instanceof LivingEntity le && le != this) {
@@ -244,12 +330,65 @@ public class MinotaurEntity extends BossEntity implements BossHasCombos<Minotaur
     @Override
     protected void initGoals() {
         goalSelector.add(0, new AttackGoal());
-        goalSelector.add(1, new net.minecraft.entity.ai.goal.LookAroundGoal(this) {
+        goalSelector.add(1, new ChaseGoal());
+        goalSelector.add(2, new net.minecraft.entity.ai.goal.LookAroundGoal(this) {
             @Override public boolean canStart() { return getPhase() == BossPhase.COMBAT && super.canStart(); }
         });
-        goalSelector.add(2, new net.minecraft.entity.ai.goal.LookAtEntityGoal(this, PlayerEntity.class, 10.0f) {
+        goalSelector.add(3, new net.minecraft.entity.ai.goal.LookAtEntityGoal(this, PlayerEntity.class, 14.0f) {
             @Override public boolean canStart() { return getPhase() == BossPhase.COMBAT && super.canStart(); }
         });
+    }
+
+    class ChaseGoal extends Goal {
+        private LivingEntity target;
+        private int repath;
+
+        @Override
+        public boolean canStart() {
+            if (getPhase() != BossPhase.COMBAT || combat.isBusy()) return false;
+            target = pickChaseTarget();
+            return target != null;
+        }
+
+        @Override
+        public boolean shouldContinue() {
+            if (getPhase() != BossPhase.COMBAT || combat.isBusy()) return false;
+            if (target == null || !target.isAlive() || target.isSpectator()) return false;
+            return squaredDistanceTo(target) > 20.25 && squaredDistanceTo(target) <= 26.0 * 26.0;
+        }
+
+        @Override
+        public void start() {
+            repath = 0;
+            if (target != null) setTarget(target);
+        }
+
+        @Override
+        public void stop() {
+            target = null;
+            getNavigation().stop();
+        }
+
+        @Override
+        public void tick() {
+            if (target == null) return;
+            faceTowards(target.getX(), target.getZ(), 10.0f);
+            if (repath-- <= 0 || !getNavigation().isFollowingPath()) {
+                repath = 8;
+                getNavigation().startMovingTo(target, 1.05);
+            }
+        }
+
+        private LivingEntity pickChaseTarget() {
+            LivingEntity t = getTarget();
+            if (t != null && t.isAlive() && !t.isSpectator() && squaredDistanceTo(t) <= 26.0 * 26.0) return t;
+            var p = getWorld().getClosestPlayer(MinotaurEntity.this, 26.0);
+            if (p != null && p.isAlive() && !p.isSpectator()) {
+                setTarget(p);
+                return p;
+            }
+            return null;
+        }
     }
 
     class AttackGoal extends Goal {
@@ -281,6 +420,14 @@ public class MinotaurEntity extends BossEntity implements BossHasCombos<Minotaur
         super.writeCustomDataToNbt(nbt);
         nbt.putBoolean("enraged", enraged);
         nbt.putDouble("groundY", groundY);
+        if (!gateBlocks.isEmpty()) {
+            long[] packed = new long[gateBlocks.size()];
+            for (int i = 0; i < gateBlocks.size(); i++) packed[i] = gateBlocks.get(i).asLong();
+            nbt.putLongArray("gateBlocks", packed);
+            nbt.putDouble("gateX", gateCenter.x);
+            nbt.putDouble("gateY", gateCenter.y);
+            nbt.putDouble("gateZ", gateCenter.z);
+        }
     }
 
     @Override
@@ -289,6 +436,11 @@ public class MinotaurEntity extends BossEntity implements BossHasCombos<Minotaur
         if (nbt.contains("groundY")) groundY = nbt.getDouble("groundY");
         else groundY = getY();
         fallStartY = getY();
+        gateBlocks.clear();
+        if (nbt.contains("gateBlocks")) {
+            for (long packed : nbt.getLongArray("gateBlocks")) gateBlocks.add(BlockPos.fromLong(packed));
+            gateCenter = new Vec3d(nbt.getDouble("gateX"), nbt.getDouble("gateY"), nbt.getDouble("gateZ"));
+        }
         boolean was = enraged;
         enraged = nbt.contains("enraged") && nbt.getBoolean("enraged");
         if (enraged && !was) {
@@ -320,7 +472,7 @@ public class MinotaurEntity extends BossEntity implements BossHasCombos<Minotaur
             if (phase == BossPhase.IDLE) return PlayState.CONTINUE;
             if (phase == BossPhase.WELCOME && prevPhase[0] != BossPhase.WELCOME) {
                 prevPhase[0] = BossPhase.WELCOME; prevAttack[0] = 0;
-                return state.setAndContinue(MinotaurAttack.WELCOME.toRaw());
+                return state.setAndContinue(RawAnimation.begin().thenPlayAndHold(MinotaurAttack.WELCOME.getName()));
             }
             if (phase == BossPhase.WELCOME) return PlayState.CONTINUE;
 
@@ -349,7 +501,7 @@ public class MinotaurEntity extends BossEntity implements BossHasCombos<Minotaur
                 .add(EntityAttributes.MAX_HEALTH, 500.0)
                 .add(EntityAttributes.ATTACK_DAMAGE, 8.0)
                 .add(EntityAttributes.FOLLOW_RANGE, 24.0)
-                .add(EntityAttributes.MOVEMENT_SPEED, 0.24)
+                .add(EntityAttributes.MOVEMENT_SPEED, 0.27)
                 .add(EntityAttributes.KNOCKBACK_RESISTANCE, 0.65)
                 .add(EntityAttributes.ARMOR, 4.0));
     }

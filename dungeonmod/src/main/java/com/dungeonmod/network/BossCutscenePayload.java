@@ -5,9 +5,10 @@ import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.network.packet.CustomPayload;
 import net.minecraft.util.Identifier;
 
-/** Déclenche / termine la mini-cinématique de défaite du Cyclope côté client. */
+/** Déclenche / termine une cinématique de boss côté client (Cyclope, Minotaure). */
 public record BossCutscenePayload(
     boolean start,
+    int scene,
     int bossEntityId,
     double centerX, double centerY, double centerZ,
     float doorYaw,
@@ -16,24 +17,37 @@ public record BossCutscenePayload(
     int durationTicks,
     String caption
 ) implements CustomPayload {
+    public static final int SCENE_CYCLOPS = 0;
+    public static final int SCENE_MINOTAUR_INTRO = 1;
+    public static final int SCENE_MINOTAUR_DEATH = 2;
+
     public static final CustomPayload.Id<BossCutscenePayload> ID =
         new CustomPayload.Id<>(Identifier.of("dungeonmod", "boss_cutscene"));
 
     public static BossCutscenePayload start(int bossEntityId, double centerX, double centerY, double centerZ,
                                             float doorYaw, double entranceX, double entranceY, double entranceZ,
                                             float entranceYaw, int durationTicks, String caption) {
-        return new BossCutscenePayload(true, bossEntityId, centerX, centerY, centerZ, doorYaw,
+        return start(SCENE_CYCLOPS, bossEntityId, centerX, centerY, centerZ, doorYaw,
+            entranceX, entranceY, entranceZ, entranceYaw, durationTicks, caption);
+    }
+
+    public static BossCutscenePayload start(int scene, int bossEntityId,
+                                            double centerX, double centerY, double centerZ,
+                                            float doorYaw, double entranceX, double entranceY, double entranceZ,
+                                            float entranceYaw, int durationTicks, String caption) {
+        return new BossCutscenePayload(true, scene, bossEntityId, centerX, centerY, centerZ, doorYaw,
             entranceX, entranceY, entranceZ, entranceYaw, durationTicks, caption == null ? "" : caption);
     }
 
     public static BossCutscenePayload stop() {
-        return new BossCutscenePayload(false, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "");
+        return new BossCutscenePayload(false, SCENE_CYCLOPS, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "");
     }
 
     public static final PacketCodec<PacketByteBuf, BossCutscenePayload> CODEC = PacketCodec.of(
         (value, buf) -> {
             buf.writeBoolean(value.start);
             if (!value.start) return;
+            buf.writeVarInt(value.scene);
             buf.writeVarInt(value.bossEntityId);
             buf.writeDouble(value.centerX); buf.writeDouble(value.centerY); buf.writeDouble(value.centerZ);
             buf.writeFloat(value.doorYaw);
@@ -44,6 +58,7 @@ public record BossCutscenePayload(
         },
         buf -> {
             if (!buf.readBoolean()) return stop();
+            int scene = buf.readVarInt();
             int bossId = buf.readVarInt();
             double cx = buf.readDouble(), cy = buf.readDouble(), cz = buf.readDouble();
             float doorYaw = buf.readFloat();
@@ -51,7 +66,7 @@ public record BossCutscenePayload(
             float entranceYaw = buf.readFloat();
             int duration = buf.readVarInt();
             String caption = buf.readString();
-            return new BossCutscenePayload(true, bossId, cx, cy, cz, doorYaw, ex, ey, ez, entranceYaw, duration, caption);
+            return new BossCutscenePayload(true, scene, bossId, cx, cy, cz, doorYaw, ex, ey, ez, entranceYaw, duration, caption);
         }
     );
 

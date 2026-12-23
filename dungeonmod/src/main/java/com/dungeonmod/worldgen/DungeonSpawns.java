@@ -159,10 +159,20 @@ final class DungeonSpawns {
         boss.setPersistent();
         boss.setCustomName(Text.literal("§cMinotaure"));
         boss.setCustomNameVisible(false);
-        boss.setStackInHand(net.minecraft.util.Hand.MAIN_HAND, MinotaurEntity.createAxeStack());
         int[] ports = StructureLibrary.getWorldPorts(rc.typeKey, rc.rot);
         float facing = ports.length > 0 ? ports[0] * 90.0f - 90.0f : 0f;
         boss.setRoom(wx, wx + width, wz, wz + depth, facing);
+        List<BlockPos> gateBlocks = new ArrayList<>();
+        for (int gx = 13; gx <= 15; gx++) {
+            for (int gy = 1; gy <= 4; gy++) {
+                int rx = StructureLibrary.rotateX(gx, 0, rc.rot, 20, 20);
+                int rz = StructureLibrary.rotateZ(gx, 0, rc.rot, 20, 20);
+                gateBlocks.add(new BlockPos(wx + rx, oy + gy, wz + rz));
+            }
+        }
+        int gcx = StructureLibrary.rotateX(14, 0, rc.rot, 20, 20);
+        int gcz = StructureLibrary.rotateZ(14, 0, rc.rot, 20, 20);
+        boss.setGate(gateBlocks, wx + gcx + 0.5, oy + 2.5, wz + gcz + 0.5);
         world.spawnEntity(boss);
     }
 

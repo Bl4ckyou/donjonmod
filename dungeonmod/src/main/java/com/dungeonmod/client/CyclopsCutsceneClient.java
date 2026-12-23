@@ -20,6 +20,7 @@ public final class CyclopsCutsceneClient {
     private static final int BAR_FADE_TICKS = 16;
 
     private static boolean active = false;
+    private static int scene = BossCutscenePayload.SCENE_CYCLOPS;
     private static int elapsed = 0;
     private static int duration = 1;
     private static int bossEntityId = -1;
@@ -43,6 +44,7 @@ public final class CyclopsCutsceneClient {
 
     public static void start(BossCutscenePayload payload) {
         active = true;
+        scene = payload.scene();
         elapsed = 0;
         duration = Math.max(1, payload.durationTicks());
         bossEntityId = payload.bossEntityId();
@@ -77,7 +79,36 @@ public final class CyclopsCutsceneClient {
     /** Position/orientation caméra à appliquer pour ce frame (null hors cinématique). */
     public static CameraFrame sampleCamera(float tickDelta) {
         if (!active) return null;
+        return switch (scene) {
+            case BossCutscenePayload.SCENE_MINOTAUR_INTRO -> sampleMinotaurIntro(tickDelta);
+            case BossCutscenePayload.SCENE_MINOTAUR_DEATH -> sampleMinotaurDeath(tickDelta);
+            default -> sampleCyclopsCamera(tickDelta);
+        };
+    }
 
+    private static float smooth(float t) {
+        float c = MathHelper.clamp(t, 0.0f, 1.0f);
+        return c * c * (3.0f - 2.0f * c);
+    }
+
+    private static float[] blendLook(float[] from, float[] to, float t) {
+        return new float[]{
+            from[0] + MathHelper.wrapDegrees(to[0] - from[0]) * t,
+            MathHelper.lerp(t, from[1], to[1])
+        };
+    }
+
+    private static CameraFrame blendFrame(Vec3d posFrom, float[] lookFrom, Vec3d posTo, float[] lookTo, float t) {
+        float e = smooth(t);
+        float[] look = blendLook(lookFrom, lookTo, e);
+        return new CameraFrame(lerp(posFrom, posTo, e), look[0], look[1]);
+    }
+
+    private static Vec3d playerStartPos() {
+        return startPos != null ? startPos : new Vec3d(entrance.x, center.y + PLAYER_EYE_HEIGHT, entrance.z);
+    }
+
+    private static CameraFrame sampleCyclopsCamera(float tickDelta) {
         MinecraftClient client = MinecraftClient.getInstance();
         float elapsedF = elapsed + tickDelta;
         float p = MathHelper.clamp(elapsedF / (float) duration, 0.0f, 1.0f);
@@ -137,6 +168,99 @@ public final class CyclopsCutsceneClient {
             frame = new CameraFrame(entranceEye, MathHelper.wrapDegrees(entranceYaw), 0.0f);
         }
         return frame;
+    }
+
+    private static CameraFrame sampleMinotaurIntro(float tickDelta) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        float p = MathHelper.clamp((elapsed + tickDelta) / (float) duration, 0.0f, 1.0f);
+        Vec3d dir = new Vec3d(entrance.x - center.x, 0.0, entrance.z - center.z);
+        double len = dir.horizontalLength();
+        if (len < 0.01) {
+            double rad = Math.toRadians(doorYaw);
+            dir = new Vec3d(-Math.sin(rad), 0.0, Math.cos(rad));
+            len = 1.0;
+        }
+        dir = dir.multiply(1.0 / len);
+        Vec3d side = new Vec3d(-dir.z, 0.0, dir.x);
+        Vec3d start = playerStartPos();
+        float[] startLook = new float[]{startYaw, startPitch};
+
+        Entity boss = client.world != null ? client.world.getEntityById(bossEntityId) : null;
+        Vec3d bossPos = boss != null ? boss.getLerpedPos(tickDelta) : center.add(0.0, 8.0, 0.0);
+
+        double along = len * 0.55;
+        Vec3d camA = new Vec3d(
+            center.x + dir.x * along + side.x * 1.8,
+            center.y + 3.2,
+            center.z + dir.z * along + side.z * 1.8);
+        Vec3d camB = new Vec3d(
+            center.x + dir.x * 1.5 + side.x * 2.6,
+            center.y + 3.4,
+            center.z + dir.z * 1.5 + side.z * 2.6);
+        float[] lookA = lookAt(camA, bossPos.add(0.0, 1.8, 0.0));
+        float[] lookB = lookAt(camB, entrance.add(0.0, 0.3, 0.0));
+
+        if (p < 0.16f) return blendFrame(start, startLook, camA, lookA, p / 0.16f);
+        if (p < 0.40f) {
+            float t = smooth((p - 0.16f) / 0.24f);
+            Vec3d pos = lerp(camA, camA.add(dir.multiply(-0.8)).add(0.0, 0.25, 0.0), t);
+            return new CameraFrame(pos, lookA[0], lookA[1]);
+        }
+        if (p < 0.58f) return blendFrame(camA, lookA, camB, lookB, (p - 0.40f) / 0.18f);
+        if (p < 0.78f) return new CameraFrame(camB, lookB[0], lookB[1]);
+        if (p < 0.94f) return blendFrame(camB, lookB, start, startLook, (p - 0.78f) / 0.16f);
+        return new CameraFrame(start, startYaw, startPitch);
+    }
+
+    private static CameraFrame sampleMinotaurDeath(float tickDelta) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        float p = MathHelper.clamp((elapsed + tickDelta) / (float) duration, 0.0f, 1.0f);
+        Vec3d dir = new Vec3d(entrance.x - center.x, 0.0, entrance.z - center.z);
+        double len = dir.horizontalLength();
+        if (len < 0.01) {
+            double rad = Math.toRadians(doorYaw);
+            dir = new Vec3d(-Math.sin(rad), 0.0, Math.cos(rad));
+            len = 1.0;
+        }
+        dir = dir.multiply(1.0 / len);
+        Vec3d side = new Vec3d(-dir.z, 0.0, dir.x);
+        Vec3d start = playerStartPos();
+        float[] startLook = new float[]{startYaw, startPitch};
+
+        Entity boss = client.world != null ? client.world.getEntityById(bossEntityId) : null;
+        Vec3d focus = boss != null ? boss.getLerpedPos(tickDelta).add(0.0, 1.1, 0.0)
+            : new Vec3d(center.x, center.y + 1.1, center.z);
+        float orbitAngle = (float) Math.toRadians(-35.0 + 95.0 * p / 0.42f);
+        Vec3d orbitPos = new Vec3d(
+            focus.x + Math.cos(orbitAngle) * 5.4 * dir.x + Math.sin(orbitAngle) * 5.4 * side.x,
+            center.y + 2.8,
+            focus.z + Math.cos(orbitAngle) * 5.4 * dir.z + Math.sin(orbitAngle) * 5.4 * side.z);
+        float[] orbitLook = lookAt(orbitPos, focus);
+
+        Vec3d itemPos = new Vec3d(
+            center.x - dir.x * 2.2 + side.x * 3.0,
+            center.y + 3.1,
+            center.z - dir.z * 2.2 + side.z * 3.0);
+        float itemT = MathHelper.clamp((p - 0.42f) / 0.30f, 0.0f, 1.0f);
+        Vec3d highFocus = new Vec3d(center.x, center.y + MathHelper.lerp(itemT, 7.0, 2.6), center.z);
+        float[] itemLook = lookAt(itemPos, highFocus);
+
+        Vec3d gatePos = new Vec3d(
+            center.x - dir.x * 3.5 + side.x * 2.7,
+            center.y + 3.0,
+            center.z - dir.z * 3.5 + side.z * 2.7);
+        Vec3d gateFocus = new Vec3d(
+            center.x + dir.x * (len * 0.45), center.y + 1.6,
+            center.z + dir.z * (len * 0.45));
+        float[] gateLook = lookAt(gatePos, gateFocus);
+
+        if (p < 0.42f) return new CameraFrame(orbitPos, orbitLook[0], orbitLook[1]);
+        if (p < 0.58f) return blendFrame(orbitPos, orbitLook, itemPos, itemLook, (p - 0.42f) / 0.16f);
+        if (p < 0.68f) return new CameraFrame(itemPos, itemLook[0], itemLook[1]);
+        if (p < 0.80f) return blendFrame(itemPos, itemLook, gatePos, gateLook, (p - 0.68f) / 0.12f);
+        if (p < 0.90f) return new CameraFrame(gatePos, gateLook[0], gateLook[1]);
+        if (p < 0.985f) return blendFrame(gatePos, gateLook, start, startLook, (p - 0.90f) / 0.085f);
+        return new CameraFrame(start, startYaw, startPitch);
     }
 
     private static Vec3d lerp(Vec3d a, Vec3d b, float t) {

@@ -548,6 +548,7 @@ public class DungeonMod implements ModInitializer {
                 guideGoblinsHome(server);
             }
             com.dungeonmod.entity.boss.CyclopsCutscene.tick(server);
+            com.dungeonmod.entity.MinotaurCutscene.tick(server);
             com.dungeonmod.gameplay.CombatStateTracker.tick(server);
             com.dungeonmod.gameplay.DungeonZoneTracker.tick(server);
         });
@@ -581,6 +582,7 @@ public class DungeonMod implements ModInitializer {
 
     private static void clearPlayerState(UUID uuid) {
         com.dungeonmod.entity.boss.CyclopsCutscene.removePlayer(uuid);
+        com.dungeonmod.entity.MinotaurCutscene.removePlayer(uuid);
         npcShopCache.remove(uuid);
         sacBackup.remove(uuid);
     }
@@ -593,6 +595,7 @@ public class DungeonMod implements ModInitializer {
         deadGoblins.clear();
         com.dungeonmod.item.FlecheComboData.clear();
         com.dungeonmod.entity.boss.CyclopsCutscene.clear();
+        com.dungeonmod.entity.MinotaurCutscene.clear();
         lastDepartPos = null;
     }
 
@@ -610,6 +613,7 @@ public class DungeonMod implements ModInitializer {
         goblinKillCount = 0;
         com.dungeonmod.item.FlecheComboData.clear();
         com.dungeonmod.entity.boss.CyclopsCutscene.clear();
+        com.dungeonmod.entity.MinotaurCutscene.clear();
         DungeonPlacer.clearActiveDungeonState();
     }
 

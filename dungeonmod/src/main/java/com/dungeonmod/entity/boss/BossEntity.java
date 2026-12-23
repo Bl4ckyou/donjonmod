@@ -298,6 +298,7 @@ public abstract class BossEntity extends PathAwareEntity implements GeoEntity {
                             }
                             sp.playSoundToPlayer(getWelcomeSound(), SoundCategory.HOSTILE, 1.0f, 1.0f);
                         }
+                        onWelcomeStarted(sp);
                     }
                     if (sp.squaredDistanceTo(this) <= 100.0) playerVisible = true;
                 }
@@ -309,6 +310,9 @@ public abstract class BossEntity extends PathAwareEntity implements GeoEntity {
         bossBar.setColor(invuln ? BossBar.Color.WHITE : BossBar.Color.YELLOW);
         bossBar.setVisible(playerVisible);
     }
+
+    /** Appelé une fois quand la phase IDLE bascule en WELCOME. */
+    protected void onWelcomeStarted(ServerPlayerEntity trigger) {}
 
     /** IDLE : figé face au facingYaw. */
     protected void tickIdle() {
