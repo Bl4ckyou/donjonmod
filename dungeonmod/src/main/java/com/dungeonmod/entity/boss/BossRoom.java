@@ -13,8 +13,9 @@ package com.dungeonmod.entity.boss;
  */
 public record BossRoom(int minX, int maxX, int minZ, int maxZ, float facingYaw) {
 
+    /** Vrai uniquement à l'intérieur réel de la salle (pas dans les couloirs adjacents). */
     public boolean contains(int x, int z) {
-        return x >= minX - 2 && x <= maxX + 2 && z >= minZ - 2 && z <= maxZ + 2;
+        return x >= minX && x <= maxX && z >= minZ && z <= maxZ;
     }
 
     public int centerX() { return (minX + maxX) / 2; }

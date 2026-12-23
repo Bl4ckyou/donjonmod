@@ -51,6 +51,18 @@ public final class BossGate {
         return false;
     }
 
+    /** Vrai si tous les joueurs non spectateurs du monde sont DANS la salle du boss. */
+    public static boolean allInside(ServerWorld world, BossRoom room) {
+        if (room == null || !room.isDefined()) return false;
+        int count = 0;
+        for (ServerPlayerEntity p : world.getPlayers()) {
+            if (p.isSpectator()) continue;
+            count++;
+            if (!room.contains(p.getBlockX(), p.getBlockZ())) return false;
+        }
+        return count > 0;
+    }
+
     /** Vrai si tous les joueurs du monde (donc du donjon) sont rassemblés autour du point. */
     public static boolean allGathered(ServerWorld world, double x, double y, double z, double radius) {
         int count = 0;

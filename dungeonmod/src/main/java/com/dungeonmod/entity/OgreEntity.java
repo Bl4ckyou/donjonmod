@@ -147,23 +147,20 @@ public class OgreEntity extends BossEntity
         super.tick();
         if (getWorld().isClient() || !(getWorld() instanceof ServerWorld sw)) return;
         if (deadPermanent || getPhase() != BossPhase.IDLE) return;
-        if (!gateBlocks.isEmpty() && !BossGate.allGathered(
-            sw, gateCenter.x, gateCenter.y, gateCenter.z, 11.0)) return;
-        for (ServerPlayerEntity sp : sw.getPlayers()) {
-            if (sp.isSpectator()) continue;
-            boolean near = squaredDistanceTo(sp) <= 9.0 * 9.0
-                || (room.isDefined() && room.contains(sp.getBlockX(), sp.getBlockZ()));
-            if (!near) continue;
-            setPhase(BossPhase.WELCOME);
-            animTimer = 1;
-            setInvulnerable(true);
+        if (!room.isDefined() || !BossGate.allInside(sw, room)) return;
+        setPhase(BossPhase.WELCOME);
+        animTimer = 1;
+        setInvulnerable(true);
+        ServerPlayerEntity trigger = sw.getPlayers().stream()
+            .filter(p -> !p.isSpectator() && room.contains(p.getBlockX(), p.getBlockZ()))
+            .findFirst().orElse(null);
+        if (trigger != null) {
             if (!hasPlayedWelcome) {
                 hasPlayedWelcome = true;
-                sp.playSoundToPlayer(SoundEvents.ENTITY_WITHER_SPAWN, SoundCategory.HOSTILE, 1.0f, 1.0f);
+                trigger.playSoundToPlayer(SoundEvents.ENTITY_WITHER_SPAWN, SoundCategory.HOSTILE, 1.0f, 1.0f);
                 com.dungeonmod.entity.boss.CyclopsCutscene.startIntro(this);
                 closeGate();
             }
-            break;
         }
     }
 
@@ -231,20 +228,9 @@ public class OgreEntity extends BossEntity
                     int bx = (int) Math.floor(getX()), bz = (int) Math.floor(getZ());
                     setRoom(bx - 5, bx + 5, bz - 5, bz + 5, getYaw());
                 }
-                boolean inRoom = room.isDefined() && room.contains(sp.getBlockX(), sp.getBlockZ());
-                if (inRoom && !deadPermanent && getPhase() < BossPhase.DEAD) {
-                    if (getPhase() == BossPhase.IDLE) {
-                        setPhase(BossPhase.WELCOME);
-                        animTimer = 1;
-                        setInvulnerable(true);
-                        if (!hasPlayedWelcome) {
-                            hasPlayedWelcome = true;
-                            sp.playSoundToPlayer(SoundEvents.ENTITY_WITHER_SPAWN, SoundCategory.HOSTILE, 1.0f, 1.0f);
-                            com.dungeonmod.entity.boss.CyclopsCutscene.startIntro(this);
-                            closeGate();
-                        }
-                    }
-                    if (dist <= 14.0) playerVisible = true;
+                if (room.isDefined() && room.contains(sp.getBlockX(), sp.getBlockZ())
+                    && !deadPermanent && getPhase() < BossPhase.DEAD && dist <= 14.0) {
+                    playerVisible = true;
                 }
             }
         }

@@ -283,12 +283,13 @@ public abstract class BossEntity extends PathAwareEntity implements GeoEntity {
         bossBar.setPercent(getMaxHealth() > 0 ? getHealth() / getMaxHealth() : 0f);
 
         boolean playerVisible = false;
+        boolean allInside = getWorld() instanceof net.minecraft.server.world.ServerWorld world && BossGate.allInside(world, room);
         for (var p : getWorld().getPlayers()) {
             if (p instanceof ServerPlayerEntity sp) {
                 if (room.contains(sp.getBlockX(), sp.getBlockZ())
                     && !deadPermanent
                     && getPhase() < BossPhase.DEAD) {
-                    if (getPhase() == BossPhase.IDLE) {
+                    if (allInside && getPhase() == BossPhase.IDLE) {
                         setPhase(BossPhase.WELCOME);
                         animTimer = 1;
                         setInvulnerable(true);
