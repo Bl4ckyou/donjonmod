@@ -32,9 +32,16 @@ public class InGameHudMixin {
         return x + shift;
     }
 
-    @Redirect(method = "renderStatusBars", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/network/ClientPlayerEntity;getArmor()I"))
-    private int hideArmorBar(ClientPlayerEntity player) {
-        return 0;
+    /**
+     * Masque complètement la barre d'armure vanilla. En 1.21.4, renderStatusBars
+     * délègue le dessin à la méthode statique renderArmor : l'ancien @Redirect sur
+     * ClientPlayerEntity.getArmor() dans renderStatusBars ne ciblait plus rien et
+     * la barre réapparaissait (notamment après les combats de boss).
+     */
+    @Inject(method = "renderArmor", at = @At("HEAD"), cancellable = true)
+    private static void hideArmorBar(DrawContext context, net.minecraft.entity.player.PlayerEntity player,
+                                     int x, int y, int width, int height, CallbackInfo ci) {
+        ci.cancel();
     }
 
     @Inject(method = "renderHotbar", at = @At("HEAD"), cancellable = true)
