@@ -103,7 +103,8 @@ public final class DungeonMapService {
         boolean active = world != null && DungeonWorldManager.isDungeonWorld(world)
                 && DungeonPlacer.hasGeneratedDungeon();
         if (!active) {
-            return new DungeonMapPayload(false, 0, 0, 0, 0, 0, 0, 0, List.of(), List.of(), List.of());
+            return new DungeonMapPayload(false, 0, 0, 0, 0, 0, 0, 0,
+                List.of(), List.of(), List.of(), List.of());
         }
         PlayerModState state = PlayerModState.of(player);
         ensureRun(state);
@@ -179,14 +180,31 @@ public final class DungeonMapService {
             }
         }
         List<DungeonMapPayload.Edge> edges = new ArrayList<>();
+        List<DungeonMapPayload.Exit> exits = new ArrayList<>();
+        Set<String> seenExits = new java.util.HashSet<>();
         for (DungeonPlacer.AdjEdge e : DungeonPlacer.lastAdjEdges) {
             if (e.level() < 0 || e.level() > MAX_LEVEL) continue;
-            if (!discoveredCells.contains(cellKey(e.level(), e.x1(), e.z1()))) continue;
-            if (!discoveredCells.contains(cellKey(e.level(), e.x2(), e.z2()))) continue;
-            edges.add(new DungeonMapPayload.Edge(e.level(), e.x1(), e.z1(), e.x2(), e.z2()));
+            boolean d1 = discoveredCells.contains(cellKey(e.level(), e.x1(), e.z1()));
+            boolean d2 = discoveredCells.contains(cellKey(e.level(), e.x2(), e.z2()));
+            if (d1 && d2) {
+                edges.add(new DungeonMapPayload.Edge(e.level(), e.x1(), e.z1(), e.x2(), e.z2()));
+            } else if (d1 != d2) {
+                // Une seule extrémité connue : on signale juste la continuation
+                // (direction), jamais la salle inconnue elle-même.
+                int kx = d1 ? e.x1() : e.x2();
+                int kz = d1 ? e.z1() : e.z2();
+                int ux = d1 ? e.x2() : e.x1();
+                int uz = d1 ? e.z2() : e.z1();
+                int dx = Integer.signum(ux - kx), dz = Integer.signum(uz - kz);
+                String key = e.level() + "|" + kx + "|" + kz + "|" + dx + "|" + dz;
+                if (seenExits.add(key)) {
+                    exits.add(new DungeonMapPayload.Exit(e.level(), kx, kz, dx, dz));
+                }
+            }
         }
         return new DungeonMapPayload(true, px, pz, playerLevel,
-            minX, minZ, maxX, maxZ, List.copyOf(rooms), List.copyOf(wells), List.copyOf(edges));
+            minX, minZ, maxX, maxZ, List.copyOf(rooms), List.copyOf(wells),
+            List.copyOf(edges), List.copyOf(exits));
     }
 
     private static final class GroupBox {

@@ -304,32 +304,24 @@ public class DungeonMapScreen extends Screen {
             this.client.getTextureManager().registerTexture(FOG_DYN, fogTexture);
         }
         if (arrowTexture == null) {
-            String[] arrow = {
-                ".....k.....",
-                "....kWk....",
-                "....kWk....",
-                "...kWWWk...",
-                "...kWWWk...",
-                "..kWWWWWk..",
-                "..kWksWWk..",
-                ".kWWksWWWk.",
-                ".kWWksWWWk.",
-                ".kWkkkskWk.",
-                "kWWk...kWWk",
-                "kWk.....kWk",
-                "kk.......kk",
-            };
-            NativeImage img = new NativeImage(16, 16, false);
-            for (int y = 0; y < 13; y++) {
-                for (int x = 0; x < 11; x++) {
-                    char ch = arrow[y].charAt(x);
-                    int color = switch (ch) {
-                        case 'k' -> 0xFF17110A;
-                        case 's' -> 0xFFC8C0B0;
-                        case 'W' -> 0xFFF7F4EA;
-                        default -> 0;
-                    };
-                    if (color != 0) img.setColorArgb(x + 2, y + 1, color);
+            NativeImage img = new NativeImage(32, 32, false);
+            // point central + barre orientee vers le haut (pivot au centre 16,16)
+            for (int y = 0; y < 32; y++) {
+                for (int x = 0; x < 32; x++) {
+                    double dx = x - 15.5, dy = y - 15.5;
+                    double d = Math.sqrt(dx * dx + dy * dy);
+                    boolean dotOuter = d <= 8.6;
+                    boolean dotInner = d <= 7.2;
+                    boolean barOuter = x >= 12 && x <= 19 && y >= 1 && y <= 16;
+                    boolean barInner = x >= 14 && x <= 17 && y >= 3 && y <= 16;
+                    int color = 0;
+                    if (dotOuter || barOuter) color = 0xFF17110A;
+                    if (dotInner || barInner) {
+                        color = 0xFFF7F4EA;
+                        if (dotInner && (dx + dy > 5.2)) color = 0xFFC8C0B0;
+                        if (barInner && x >= 17) color = 0xFFC8C0B0;
+                    }
+                    if (color != 0) img.setColorArgb(x, y, color);
                 }
             }
             arrowTexture = new NativeImageBackedTexture(img);
@@ -482,10 +474,10 @@ public class DungeonMapScreen extends Screen {
         // légende
         drawText(context, "LEGENDE", px, y + 139, C_INK, false);
         context.fill(px, y + 149, x + PX + PW - 4, y + 150, C_SLOT_DARK);
-        String[] labels = {"Salle", "Couloir", "Puits", "Inexploré"};
-        int[] colors = {0xFFD9B77C, 0xFF8A6238, 0xFF2F7FA8, 0xFF241F17};
+        String[] labels = {"Salle", "Couloir", "Puits", "Inexploré", "Suite"};
+        int[] colors = {0xFFD9B77C, 0xFF8A6238, 0xFF2F7FA8, 0xFF241F17, 0xFFF2C84B};
         for (int i = 0; i < labels.length; i++) {
-            int ly = y + 154 + i * 12;
+            int ly = y + 154 + i * 11;
             context.fill(px, ly, px + 10, ly + 10, 0xFF3F2F1C);
             context.fill(px + 2, ly + 2, px + 8, ly + 8, colors[i]);
             drawText(context, labels[i], px + 14, ly + 1, C_INK, false);
@@ -522,7 +514,7 @@ public class DungeonMapScreen extends Screen {
         int gridH = Math.max(1, data.maxZ() - data.minZ() + 1);
         float fit = Math.min((VW - 20) / (float) gridW, (VH - 20) / (float) gridH);
         float base = Math.min(Math.max(fit, 22.0f), 28.0f);
-        float cell = Math.max(20.0f, base * (float) zoom);
+        float cell = Math.max(8.0f, base * (float) zoom);
         float contentW = gridW * cell, contentH = gridH * cell;
         float ox, oy;
         if (contentW > VW - 16) {
@@ -708,8 +700,8 @@ public class DungeonMapScreen extends Screen {
         }
 
         // 4) slots + items vanilla : taille proportionnelle au zoom (pas de saut brutal)
-        int iconPx = Math.max(10, Math.min(64, Math.round(cellSize * 0.72f)));
-        int slot = iconPx + 6;
+        int slot = Math.max(6, Math.min(70, Math.round(cellSize * 0.86f)));
+        int iconPx = slot >= 14 ? (slot - 6) : Math.max(2, slot - 4);
         float itemScale = iconPx / 16.0f;
         for (DungeonMapPayload.Room r : floorRooms) {
             RoomType rt = RoomType.byId(r.typeKey());
@@ -719,12 +711,16 @@ public class DungeonMapScreen extends Screen {
             float cy = py + (r.z() + r.d() / 2.0f) * cellSize;
             int sx = Math.round(cx - slot / 2.0f), sy = Math.round(cy - slot / 2.0f);
             context.fill(sx, sy, sx + slot, sy + slot, 0xFF1C140B);
-            context.fill(sx + 1, sy + 1, sx + slot - 1, sy + 2, C_SLOT_DARK);
-            context.fill(sx + 1, sy + 1, sx + 2, sy + slot - 1, C_SLOT_DARK);
-            context.fill(sx + 1, sy + slot - 2, sx + slot - 1, sy + slot - 1, C_HILITE);
-            context.fill(sx + slot - 2, sy + 1, sx + slot - 1, sy + slot - 1, C_HILITE);
-            context.fill(sx + 2, sy + 2, sx + slot - 2, sy + slot - 2, C_SLOT_FILL);
-            context.fill(sx + 3, sy + 4, sx + slot - 3, sy + slot - 3, 0x28000000);
+            if (slot >= 10) {
+                context.fill(sx + 1, sy + 1, sx + slot - 1, sy + 2, C_SLOT_DARK);
+                context.fill(sx + 1, sy + 1, sx + 2, sy + slot - 1, C_SLOT_DARK);
+                context.fill(sx + 1, sy + slot - 2, sx + slot - 1, sy + slot - 1, C_HILITE);
+                context.fill(sx + slot - 2, sy + 1, sx + slot - 1, sy + slot - 1, C_HILITE);
+                context.fill(sx + 2, sy + 2, sx + slot - 2, sy + slot - 2, C_SLOT_FILL);
+                context.fill(sx + 3, sy + 4, sx + slot - 3, sy + slot - 3, 0x28000000);
+            } else {
+                context.fill(sx + 1, sy + 1, sx + slot - 1, sy + slot - 1, C_SLOT_FILL);
+            }
             drawItemIcon(context, stack, sx + slot / 2.0f, sy + slot / 2.0f, itemScale);
 
             if (isWell(rt)) {
@@ -755,25 +751,38 @@ public class DungeonMapScreen extends Screen {
             context.fill(hx + hw - 3, hy + 2, hx + hw - 2, hy + hh - 2, C_GOLD);
         }
 
-        // 6) marqueur joueur : flèche blanche orientée selon le yaw
+        // 6) continuations : losange dore au bord d'une cellule connue qui mene ailleurs
+        Set<Long> drawnExits = new HashSet<>();
+        int exitR = Math.max(2, Math.min(6, Math.round(cellSize * 0.16f)));
+        for (DungeonMapPayload.Exit e : data.exits()) {
+            if (e.level() != floor) continue;
+            if (!drawnExits.add(packCell(e.x() * 2 + e.dx(), e.z() * 2 + e.dz()))) continue;
+            float bx = px + (e.x() + 0.5f + e.dx() * 0.5f) * cellSize;
+            float by = py + (e.z() + 0.5f + e.dz() * 0.5f) * cellSize;
+            int mx = Math.round(bx + e.dx() * (exitR + 1.5f));
+            int my = Math.round(by + e.dz() * (exitR + 1.5f));
+            drawDiamond(context, mx, my, exitR);
+        }
+
+        // 7) marqueur joueur : gros point + barre indiquant la direction du regard
         if (data.playerLevel() == floor && arrowTexture != null) {
             float pcx = px + (data.playerX() + 0.5f) * cellSize;
             float pcy = py + (data.playerZ() + 0.5f) * cellSize;
             float yaw = this.client != null && this.client.player != null
                     ? this.client.player.getYaw() : 180.0f;
             float angle = (float) Math.toRadians(yaw + 180.0f);
-            float arrowScale = Math.max(0.75f, slot / 24.0f);
-            float ar = 16.0f * arrowScale;
+            float markerScale = Math.max(0.6f, slot / 26.0f);
+            int dotShadow = Math.round(13 * markerScale);
             MatrixStack ms = context.getMatrices();
             ms.push();
-            context.fill(Math.round(pcx - ar / 2.0f + 1), Math.round(pcy - ar / 2.0f + 2),
-                    Math.round(pcx + ar / 2.0f + 1), Math.round(pcy + ar / 2.0f + 2), 0x44000000);
-            // z eleve : la fleche passe au-dessus des items rendus par drawItem
+            context.fill(Math.round(pcx - dotShadow / 2.0f + 1), Math.round(pcy - dotShadow / 2.0f + 2),
+                    Math.round(pcx + dotShadow / 2.0f + 1), Math.round(pcy + dotShadow / 2.0f + 2), 0x44000000);
+            // z eleve : le marqueur passe au-dessus des items rendus par drawItem
             ms.translate(pcx, pcy, 300.0);
             ms.multiply(new org.joml.Quaternionf().rotationZ(angle));
-            ms.scale(arrowScale, arrowScale, 1.0f);
-            context.drawTexture(RenderLayer::getGuiTextured, ARROW_DYN, -8, -8,
-                    0, 0, 16, 16, 16, 16);
+            ms.scale(markerScale, markerScale, 1.0f);
+            context.drawTexture(RenderLayer::getGuiTextured, ARROW_DYN, -16, -16,
+                    0, 0, 32, 32, 32, 32);
             ms.pop();
         }
 
@@ -781,6 +790,18 @@ public class DungeonMapScreen extends Screen {
         context.fill(vx, vy, vx + VW, vy + 2, 0x880C0905);
         context.fill(vx, vy, vx + 2, vy + VH, 0x880C0905);
         context.disableScissor();
+    }
+
+    private static void drawDiamond(DrawContext context, int cx, int cy, int r) {
+        for (int dy = -r - 1; dy <= r + 1; dy++) {
+            int w = (r + 1) - Math.abs(dy);
+            if (w >= 0) context.fill(cx - w, cy + dy, cx + w + 1, cy + dy + 1, 0xFF1C140B);
+        }
+        for (int dy = -r; dy <= r; dy++) {
+            int w = r - Math.abs(dy);
+            if (w >= 0) context.fill(cx - w, cy + dy, cx + w + 1, cy + dy + 1, 0xFFF2C84B);
+        }
+        if (r >= 3) context.fill(cx - 1, cy - 1, cx + 1, cy + 1, 0xFFFFF2B0);
     }
 
     // ------------------------------------------------------------------
@@ -878,7 +899,7 @@ public class DungeonMapScreen extends Screen {
         double gx = (mouseX - before.ox()) / before.cell();
         double gz = (mouseY - before.oy()) / before.cell();
         double factor = verticalAmount > 0 ? 1.15 : 1.0 / 1.15;
-        zoom = Math.max(0.5, Math.min(4.0, zoom * factor));
+        zoom = Math.max(0.2, Math.min(4.0, zoom * factor));
         MapLayout after = layout(x, y);
         panX += mouseX - (after.ox() + gx * after.cell());
         panY += mouseY - (after.oy() + gz * after.cell());

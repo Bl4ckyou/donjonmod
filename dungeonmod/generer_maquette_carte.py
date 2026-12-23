@@ -563,6 +563,12 @@ ROOM_NAMES = {
     "ArmG": "ARMURERIE GOBELINE", "Ogre": "REPAIRE DU CYCLOPE", "Orc": "REPAIRE ORC",
 }
 
+EXITS = [
+    {"level": 0, "x": 3, "z": 7, "dx": 0, "dz": 1},
+    {"level": 1, "x": 4, "z": 3, "dx": 0, "dz": 1},
+    {"level": 1, "x": 10, "z": 5, "dx": 1, "dz": 0},
+]
+
 WELLS = [
     {"id": 0, "x": 10, "z": 5, "w": 1, "d": 1, "level": 0, "typeKey": "puit"},
     {"id": 1, "x": 3, "z": 3, "w": 1, "d": 1, "level": 1, "typeKey": "puit"},
@@ -645,6 +651,7 @@ TEMPLATE = r"""<!DOCTYPE html>
 const ICONS = __ICONS__;
 const ROOMS = __ROOMS__;
 const WELLS = __WELLS__;
+const EXITS = __EXITS__;
 const NAMES = __NAMES__;
 const FONT = __FONT__;
 
@@ -780,7 +787,7 @@ function layout() {
   const gridW = b.maxX - b.minX + 1, gridH = b.maxZ - b.minZ + 1;
   const fit = Math.min((VW - 24) / gridW, (VH - 24) / gridH);
   const base = Math.max(16, Math.min(30, fit));
-  const cell = Math.max(20, Math.round(base * zoom * 4) / 4);
+  const cell = Math.max(8, Math.round(base * zoom * 4) / 4);
   const contentW = gridW * cell, contentH = gridH * cell;
   let ox, oy;
   if (contentW > VW - 16) {
@@ -843,33 +850,27 @@ function makePanelPattern() {
   return ctx.createPattern(t, "repeat");
 }
 
-// ---------- flèche joueur (sprite pixel rendu 1 fois) ----------
-let playerArrow = null;
-function makePlayerArrow() {
-  const arrow = [
-    ".....k.....",
-    "....kWk....",
-    "....kWk....",
-    "...kWWWk...",
-    "...kWWWk...",
-    "..kWWWWWk..",
-    "..kWksWWk..",
-    ".kWWksWWWk.",
-    ".kWWksWWWk.",
-    ".kWkkkskWk.",
-    "kWWk...kWWk",
-    "kWk.....kWk",
-    "kk.......kk",
-  ];
+// ---------- marqueur joueur : gros point + barre de direction ----------
+let playerMarker = null;
+function makePlayerMarker() {
   const t = document.createElement("canvas");
-  t.width = 11; t.height = 13;
+  t.width = 32; t.height = 32;
   const c = t.getContext("2d");
-  for (let yy = 0; yy < arrow.length; yy++) {
-    for (let xx = 0; xx < arrow[yy].length; xx++) {
-      const ch = arrow[yy][xx];
-      if (ch === ".") continue;
-      c.fillStyle = ch === "k" ? "#17110a" : (ch === "s" ? "#c8c0b0" : "#f7f4ea");
-      c.fillRect(xx, yy, 1, 1);
+  for (let y = 0; y < 32; y++) {
+    for (let x = 0; x < 32; x++) {
+      const dx = x - 15.5, dy = y - 15.5;
+      const d = Math.hypot(dx, dy);
+      const dotOuter = d <= 8.6, dotInner = d <= 7.2;
+      const barOuter = x >= 12 && x <= 19 && y >= 1 && y <= 16;
+      const barInner = x >= 14 && x <= 17 && y >= 3 && y <= 16;
+      let col = null;
+      if (dotOuter || barOuter) col = "#17110A";
+      if (dotInner || barInner) {
+        col = "#F7F4EA";
+        if (dotInner && (dx + dy > 5.2)) col = "#C8C0B0";
+        if (barInner && x >= 17) col = "#C8C0B0";
+      }
+      if (col) { c.fillStyle = col; c.fillRect(x, y, 1, 1); }
     }
   }
   return t;
@@ -980,8 +981,8 @@ function drawFloor(mapLay, rooms) {
   }
 
   // 3) emplacements + icônes : taille proportionnelle au zoom (fluide, sans saut)
-  const iconPx = Math.max(10, Math.min(64, Math.round(cell * 0.72)));
-  const slot = iconPx + 6;
+  const slot = Math.max(6, Math.min(70, Math.round(cell * 0.86)));
+  const iconPx = slot >= 14 ? (slot - 6) : Math.max(2, slot - 4);
   for (const r of rooms) {
     const key = iconKey(r.typeKey);
     if (!key || !IMG[key]) continue;
@@ -989,33 +990,59 @@ function drawFloor(mapLay, rooms) {
     const sx = Math.round(cx - slot / 2), sy = Math.round(cy - slot / 2);
     ctx.fillStyle = "#1c140b";
     ctx.fillRect(sx, sy, slot, slot);
-    ctx.fillStyle = "#8f7045";
-    ctx.fillRect(sx + 1, sy + 1, slot - 2, 2);
-    ctx.fillRect(sx + 1, sy + 1, 2, slot - 2);
-    ctx.fillStyle = "#f0d3a7";
-    ctx.fillRect(sx + 1, sy + slot - 3, slot - 2, 2);
-    ctx.fillRect(sx + slot - 3, sy + 1, 2, slot - 2);
-    ctx.fillStyle = "#c9a56e";
-    ctx.fillRect(sx + 3, sy + 3, slot - 6, slot - 6);
-    ctx.fillStyle = "rgba(30,22,12,0.28)";
-    ctx.fillRect(sx + 4, sy + 5, slot - 8, slot - 9);
-    ctx.drawImage(IMG[key], sx + 3, sy + 3, iconPx, iconPx);
+    if (slot >= 10) {
+      ctx.fillStyle = "#8f7045";
+      ctx.fillRect(sx + 1, sy + 1, slot - 2, 2);
+      ctx.fillRect(sx + 1, sy + 1, 2, slot - 2);
+      ctx.fillStyle = "#f0d3a7";
+      ctx.fillRect(sx + 1, sy + slot - 3, slot - 2, 2);
+      ctx.fillRect(sx + slot - 3, sy + 1, 2, slot - 2);
+      ctx.fillStyle = "#c9a56e";
+      ctx.fillRect(sx + 3, sy + 3, slot - 6, slot - 6);
+      ctx.fillStyle = "rgba(30,22,12,0.28)";
+      ctx.fillRect(sx + 4, sy + 5, slot - 8, slot - 9);
+    } else {
+      ctx.fillStyle = "#c9a56e";
+      ctx.fillRect(sx + 1, sy + 1, slot - 2, slot - 2);
+    }
+    ctx.drawImage(IMG[key], Math.round(cx - iconPx / 2), Math.round(cy - iconPx / 2), iconPx, iconPx);
   }
 
-  // 4) marqueur joueur : flèche blanche cerclée de noir, orientée selon le yaw
+  // 4) continuations : losange dore au bord d'une cellule qui mene vers l'inconnu
+  const exitR = Math.max(2, Math.min(6, Math.round(cell * 0.16)));
+  for (const e of EXITS) {
+    if (e.level !== floor) continue;
+    const bx = mapLay.ox + (e.x + 0.5 + e.dx * 0.5 - mapLay.minX) * cell;
+    const by = mapLay.oy + (e.z + 0.5 + e.dz * 0.5 - mapLay.minZ) * cell;
+    const mx = Math.round(bx + e.dx * (exitR + 1.5));
+    const my = Math.round(by + e.dz * (exitR + 1.5));
+    for (let dy = -exitR - 1; dy <= exitR + 1; dy++) {
+      const w = (exitR + 1) - Math.abs(dy);
+      if (w < 0) continue;
+      ctx.fillStyle = "#1c140b";
+      ctx.fillRect(mx - w, my + dy, w * 2 + 1, 1);
+    }
+    for (let dy = -exitR; dy <= exitR; dy++) {
+      const w = exitR - Math.abs(dy);
+      if (w < 0) continue;
+      ctx.fillStyle = "#f2c84b";
+      ctx.fillRect(mx - w, my + dy, w * 2 + 1, 1);
+    }
+    if (exitR >= 3) { ctx.fillStyle = "#fff2b0"; ctx.fillRect(mx - 1, my - 1, 2, 2); }
+  }
+
+  // 5) marqueur joueur : point + barre orientee selon le yaw
   if (player.level === floor) {
-    const pcx = px(player.x + 0.5), pcy = py(player.z + 0.5);
-    if (!playerArrow) playerArrow = makePlayerArrow();
-    const arrowScale = Math.max(0.75, slot / 24);
-    const arw = Math.round(12 * arrowScale), arh = Math.round(16 * arrowScale);
-    // ombre portée fixe
-    ctx.fillStyle = "rgba(0,0,0,0.35)";
-    ctx.fillRect(Math.round(pcx - arw / 2 + 1), Math.round(pcy - arh / 2 + 2), arw, arw);
+    if (!playerMarker) playerMarker = makePlayerMarker();
+    const pcx = mapLay.ox + (player.x - mapLay.minX + 0.5) * cell;
+    const pcy = mapLay.oy + (player.z - mapLay.minZ + 0.5) * cell;
+    const markerScale = Math.max(0.6, slot / 26);
     ctx.save();
-    ctx.translate(pcx + 0.5, pcy + 0.5);
+    ctx.translate(pcx, pcy);
     ctx.rotate(player.yaw);
+    ctx.scale(markerScale, markerScale);
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(playerArrow, -arw / 2, -arh / 2, arw, arh);
+    ctx.drawImage(playerMarker, -16, -16, 32, 32);
     ctx.restore();
   }
 
@@ -1113,9 +1140,10 @@ function drawPanel() {
     ["#8a6238", "COULOIR"],
     ["#2f7fa8", "PUITS"],
     ["#241f17", "INEXPLORE"],
+    ["#f2c84b", "SUITE"],
   ];
   legend.forEach((row, i) => {
-    const ly = 178 + i * 16;
+    const ly = 176 + i * 14;
     ctx.fillStyle = "#3f2f1c";
     ctx.fillRect(PX, ly, 12, 12);
     ctx.fillStyle = row[0];
@@ -1124,16 +1152,16 @@ function drawPanel() {
   });
 
   // commandes
-  drawText("COMMANDES", PX, 250, "#3f2f1c", 1, false);
+  drawText("COMMANDES", PX, 252, "#3f2f1c", 1, false);
   ctx.fillStyle = "#8f7045";
-  ctx.fillRect(PX, 261, PW - 4, 1);
+  ctx.fillRect(PX, 263, PW - 4, 1);
   const cmds = [
     "Q / E : TOURNER",
     "MOLETTE : ZOOM",
     "GLISSER : DEPLACER",
     "DOUBLE-CLIC : CENTRER",
   ];
-  cmds.forEach((line, i) => drawText(line, PX, 270 + i * 14, "#5c4026", 1, false));
+  cmds.forEach((line, i) => drawText(line, PX, 272 + i * 13, "#5c4026", 1, false));
 
   // encart position
   const bx = PX, by = 336, bw = PW - 4, bh = 46;
@@ -1326,7 +1354,7 @@ canvas.addEventListener("wheel", (ev) => {
   const gx = (p.x - before.ox) / before.cell;
   const gz = (p.y - before.oy) / before.cell;
   const factor = ev.deltaY < 0 ? 1.15 : 1 / 1.15;
-  zoom = Math.max(0.5, Math.min(4.0, zoom * factor));
+  zoom = Math.max(0.2, Math.min(4.0, zoom * factor));
   const after = layout();
   panX += p.x - (after.ox + gx * after.cell);
   panY += p.y - (after.oy + gz * after.cell);
@@ -1376,6 +1404,7 @@ def main():
             .replace("__PALETTE__", json.dumps(PALETTE))
             .replace("__ROOMS__", json.dumps(ROOMS))
             .replace("__WELLS__", json.dumps(WELLS))
+            .replace("__EXITS__", json.dumps(EXITS))
             .replace("__NAMES__", json.dumps(ROOM_NAMES, ensure_ascii=False))
             .replace("__FONT__", json.dumps(FONT)))
     with open(OUT, "w", encoding="utf-8") as f:
