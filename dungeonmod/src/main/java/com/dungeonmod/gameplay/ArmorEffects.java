@@ -321,12 +321,16 @@ public final class ArmorEffects {
         boolean hasLegs = hasVoyageurLeggings(player);
         var attr = player.getAttributeInstance(EntityAttributes.MOVEMENT_SPEED);
 
-        if (hasLegs && lowHealth) {
-            if (!state.voyageurSpeed && attr != null) {
+        boolean active = hasLegs && lowHealth;
+        if (active) {
+            if (attr != null) {
+                if (attr.getModifier(VOYAGEUR_SPEED_ID) == null) {
+                    attr.addPersistentModifier(new EntityAttributeModifier(VOYAGEUR_SPEED_ID, 0.5,
+                        EntityAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+                }
                 state.voyageurSpeed = true;
-                attr.addPersistentModifier(new EntityAttributeModifier(VOYAGEUR_SPEED_ID, 0.5, EntityAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
             }
-        } else if (state.voyageurSpeed) {
+        } else if (state.voyageurSpeed || (attr != null && attr.getModifier(VOYAGEUR_SPEED_ID) != null)) {
             state.voyageurSpeed = false;
             if (attr != null) attr.removeModifier(VOYAGEUR_SPEED_ID);
         }
