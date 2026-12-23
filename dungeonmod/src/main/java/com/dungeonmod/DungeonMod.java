@@ -304,50 +304,106 @@ public class DungeonMod implements ModInitializer {
                 ServerWorld oldWorld = oldPlayer.getServerWorld();
                 boolean diedInDungeon = oldWorld != null
                     && com.dungeonmod.worldgen.DungeonWorldManager.isDungeonWorld(oldWorld);
-                // Groupe = tous les joueurs encore dans l'ancien donjon + le joueur mort.
-                // Il servira à repeupler le nouveau donjon sans toucher aux autres joueurs du serveur.
-                final java.util.LinkedHashSet<UUID> dungeonGroup = new java.util.LinkedHashSet<>();
                 if (diedInDungeon) {
+                    // Règle multi : la run continue tant qu'au moins un coéquipier est
+                    // encore vivant dans le donjon. En solo, le joueur est forcément
+                    // le dernier vivant -> fin de run.
+                    // TODO(multi): permettre à un coéquipier de réanimer un joueur
+                    // mort (interaction/item) au lieu de le laisser respawner seul
+                    // dans le donjon. La run ne se termine que quand tout le monde
+                    // est mort.
+                    boolean anyTeammateAlive = false;
+                    if (oldWorld != null) {
+                        for (ServerPlayerEntity p : oldWorld.getPlayers()) {
+                            if (p == oldPlayer || p == newPlayer) continue;
+                            if (p.isAlive() && !p.isDead() && !p.isSpectator()) {
+                                anyTeammateAlive = true;
+                                break;
+                            }
+                        }
+                    }
+                    final java.util.LinkedHashSet<UUID> dungeonGroup = new java.util.LinkedHashSet<>();
                     if (oldWorld != null) {
                         for (ServerPlayerEntity p : oldWorld.getPlayers()) dungeonGroup.add(p.getUuid());
                     }
                     dungeonGroup.add(newPlayer.getUuid());
-                    com.dungeonmod.worldgen.DungeonWorldManager.endRun(newPlayer.getServer());
-                    newState.anchorSpawn = null;
-                    // Rendre ses PV max normaux (et les cœurs bonus) après une mort dans le donjon.
-                    var restoredMax = newPlayer.getAttributeInstance(EntityAttributes.MAX_HEALTH);
-                    if (restoredMax != null) {
-                        double restored = oldState.dungeonSavedMaxHealth != null ? oldState.dungeonSavedMaxHealth : 20.0;
-                        restoredMax.setBaseValue(restored);
-                        newPlayer.setHealth((float) Math.min(restored, Math.max(1.0, newPlayer.getHealth())));
-                    }
-                    newState.dungeonSavedMaxHealth = null;
-                    newState.tetralameSavedHealth = null;
-                    newState.inDungeon = false;
-                    // Retour au lobby/spawn de l'overworld
-                    ServerWorld overworld = newPlayer.getServer().getOverworld();
-                    BlockPos spawn = overworld.getSpawnPos();
-                    float angle = overworld.getSpawnAngle();
-                    newPlayer.setSpawnPoint(net.minecraft.registry.RegistryKey.of(
-                        net.minecraft.registry.RegistryKeys.WORLD, overworld.getRegistryKey().getValue()),
-                        spawn, angle, true, false);
-                    newPlayer.getServer().execute(() -> {
-                        newPlayer.teleport(overworld, spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5,
-                            java.util.Set.of(), angle, 0, true);
-                        newPlayer.sendMessage(Text.literal(""), true);
-                        newPlayer.sendMessage(Text.literal(
-                            "§cVous êtes mort dans le donjon. L'ancien donjon s'effondre..."), false);
-                        // L'ancienne dimension vient d'être supprimée : on crée un
-                        // nouveau donjon et on y regroupe le groupe (multi inclus).
-                        boolean ok = com.dungeonmod.worldgen.DungeonWorldManager
-                            .startNewDungeonForPlayers(newPlayer.getServer(), dungeonGroup, 40);
-                        if (!ok) {
-                            newPlayer.sendMessage(Text.literal(
-                                "§cImpossible de générer un nouveau donjon. Retour au lobby."), false);
+
+                    if (!anyTeammateAlive) {
+                        // Tout le monde est mort (ou solo) : l'ancienne instance part,
+                        // un nouveau donjon est généré et les joueurs restent au lobby.
+                        com.dungeonmod.worldgen.DungeonWorldManager.endRun(newPlayer.getServer());
+                        newState.anchorSpawn = null;
+                        // Rendre ses PV max normaux (et les cœurs bonus) après une mort dans le donjon.
+                        var restoredMax = newPlayer.getAttributeInstance(EntityAttributes.MAX_HEALTH);
+                        if (restoredMax != null) {
+                            double restored = oldState.dungeonSavedMaxHealth != null ? oldState.dungeonSavedMaxHealth : 20.0;
+                            restoredMax.setBaseValue(restored);
+                            newPlayer.setHealth((float) Math.min(restored, Math.max(1.0, newPlayer.getHealth())));
                         }
-                    });
+                        newState.dungeonSavedMaxHealth = null;
+                        newState.tetralameSavedHealth = null;
+                        newState.inDungeon = false;
+                        // Retour au lobby/spawn de l'overworld
+                        ServerWorld overworld = newPlayer.getServer().getOverworld();
+                        BlockPos spawn = overworld.getSpawnPos();
+                        float angle = overworld.getSpawnAngle();
+                        newPlayer.setSpawnPoint(net.minecraft.registry.RegistryKey.of(
+                            net.minecraft.registry.RegistryKeys.WORLD, overworld.getRegistryKey().getValue()),
+                            spawn, angle, true, false);
+                        newPlayer.getServer().execute(() -> {
+                            newPlayer.teleport(overworld, spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5,
+                                java.util.Set.of(), angle, 0, true);
+                            newPlayer.sendMessage(Text.literal(""), true);
+                            newPlayer.sendMessage(Text.literal(
+                                "§cTout le monde est mort dans le donjon. L'ancien donjon s'effondre..."), false);
+                            boolean ok = com.dungeonmod.worldgen.DungeonWorldManager
+                                .createFreshDungeonForNextRun(newPlayer.getServer(), 40);
+                            if (ok) {
+                                for (UUID id : dungeonGroup) {
+                                    ServerPlayerEntity p = newPlayer.getServer().getPlayerManager().getPlayer(id);
+                                    if (p != null) {
+                                        p.sendMessage(Text.literal(
+                                            "§7Un nouveau donjon a été généré. Retour au lobby."), false);
+                                    }
+                                }
+                            } else {
+                                newPlayer.sendMessage(Text.literal(
+                                    "§cImpossible de générer un nouveau donjon. Retour au lobby."), false);
+                            }
+                        });
+                    } else {
+                        // Un coéquipier est encore en vie : le donjon reste ouvert et
+                        // le joueur mort respawn dans le donjon (état préservé).
+                        newState.anchorSpawn = oldState.anchorSpawn;
+                        newState.dungeonSavedMaxHealth = oldState.dungeonSavedMaxHealth;
+                        newState.inDungeon = true;
+                        var dungeonMax = newPlayer.getAttributeInstance(EntityAttributes.MAX_HEALTH);
+                        if (dungeonMax != null) dungeonMax.setBaseValue(10.0);
+                        newPlayer.setHealth(10.0f);
+                        newPlayer.getServer().execute(() -> {
+                            ServerWorld dungeonWorld = com.dungeonmod.worldgen.DungeonWorldManager
+                                .getCurrentDungeonWorld(newPlayer.getServer());
+                            if (dungeonWorld == null) {
+                                com.dungeonmod.worldgen.DungeonWorldManager.teleportPlayerToLobby(newPlayer);
+                                return;
+                            }
+                            if (!com.dungeonmod.worldgen.DungeonWorldManager.isDungeonWorld(newPlayer.getServerWorld())) {
+                                com.dungeonmod.worldgen.DungeonWorldManager.teleportToDeparture(newPlayer, dungeonWorld);
+                            }
+                            newPlayer.sendMessage(Text.literal(
+                                "§cVous êtes mort dans le donjon. Vos coéquipiers continuent l'expédition."), false);
+                        });
+                    }
                 } else {
                     newState.anchorSpawn = oldState.anchorSpawn;
+                    // Joueur mort dans le donjon mais respawn après la suppression de
+                    // l'instance (autre joueur a déclenché la fin de run) : restaurer ses PV max.
+                    if (oldState.dungeonSavedMaxHealth != null) {
+                        var attr = newPlayer.getAttributeInstance(EntityAttributes.MAX_HEALTH);
+                        if (attr != null) attr.setBaseValue(oldState.dungeonSavedMaxHealth);
+                        newState.dungeonSavedMaxHealth = null;
+                        newState.inDungeon = false;
+                    }
                 }
                 // Restaurer le Sac dans l'inventaire après la mort
                 List<ItemStack> savedSacs = sacBackup.remove(u);

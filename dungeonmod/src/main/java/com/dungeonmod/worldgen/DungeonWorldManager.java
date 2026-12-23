@@ -232,23 +232,13 @@ public final class DungeonWorldManager {
     }
 
     /**
-     * Fin de run (ex. mort dans le donjon) : supprime l'ancienne instance,
-     * génère un nouveau donjon et y téléporte uniquement les joueurs du groupe
-     * (les autres joueurs du serveur restent où ils sont).
+     * Fin de run (ex. tout le monde est mort dans le donjon) : supprime
+     * l'ancienne instance et génère un nouveau donjon (nouvelle graine).
+     * Les joueurs restent au lobby (ils n'y sont pas téléportés).
      */
-    public static boolean startNewDungeonForPlayers(MinecraftServer server,
-                                                    Collection<UUID> playerIds, int maxRooms) {
+    public static boolean createFreshDungeonForNextRun(MinecraftServer server, int maxRooms) {
         resetForNewGeneration(server);
-        ServerWorld world = createFreshDungeon(server, maxRooms);
-        if (world == null) return false;
-        for (UUID id : playerIds) {
-            ServerPlayerEntity player = server.getPlayerManager().getPlayer(id);
-            if (player == null || player.isSpectator() || player.isDead()) continue;
-            resetPlayerForDungeon(player);
-            teleportToDeparture(player, world);
-            player.sendMessage(Text.literal("§7Un nouveau donjon s'ouvre devant vous..."), false);
-        }
-        return true;
+        return createFreshDungeon(server, maxRooms) != null;
     }
 
     public static void close(MinecraftServer server) {

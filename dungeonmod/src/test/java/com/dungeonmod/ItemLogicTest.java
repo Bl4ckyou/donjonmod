@@ -127,6 +127,18 @@ class ItemLogicTest {
     }
 
     @Test
+    void immortaliteTotemUsesVanillaTotemBase() {
+        // Le totem custom doit rester un vrai TOTEM_OF_UNDYING pour que la
+        // protection vanilla s'active avant toute mort (et n'entraîne pas de fin de run).
+        CustomItem totem = ModItems.get("totem_immortalite");
+        assertNotNull(totem);
+        assertEquals(net.minecraft.item.Items.TOTEM_OF_UNDYING, totem.vanillaItem);
+        ItemStack stack = totem.createStack();
+        assertTrue(stack.isOf(net.minecraft.item.Items.TOTEM_OF_UNDYING));
+        assertTrue(CustomItemName.is(stack, "totem_immortalite"));
+    }
+
+    @Test
     void armorAttackBonusesMatchTheirArmorIds() {
         // Chaque pièce d'armure avec un bonus d'attaque doit exister et être portable.
         for (String id : List.of("casque_chasseur", "plastron_chasseur", "crane_squelette", "casque_lourd",
