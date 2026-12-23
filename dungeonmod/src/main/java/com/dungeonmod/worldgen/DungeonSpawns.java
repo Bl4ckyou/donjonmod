@@ -154,10 +154,12 @@ final class DungeonSpawns {
         int cz = wz + depth / 2;
         int sy = findBossSpawnY(world, cx, oy, cz);
         var boss = new MinotaurEntity(MinotaurEntity.TYPE, world);
-        boss.setPosition(cx + 0.5, sy, cz + 0.5);
+        boss.setGroundY(sy);
+        boss.setPosition(cx + 0.5, sy + MinotaurEntity.DROP_HEIGHT, cz + 0.5);
         boss.setPersistent();
         boss.setCustomName(Text.literal("§cMinotaure"));
         boss.setCustomNameVisible(false);
+        boss.setStackInHand(net.minecraft.util.Hand.MAIN_HAND, MinotaurEntity.createAxeStack());
         int[] ports = StructureLibrary.getWorldPorts(rc.typeKey, rc.rot);
         float facing = ports.length > 0 ? ports[0] * 90.0f - 90.0f : 0f;
         boss.setRoom(wx, wx + width, wz, wz + depth, facing);

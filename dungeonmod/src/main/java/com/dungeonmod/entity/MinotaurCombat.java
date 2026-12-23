@@ -107,10 +107,10 @@ final class MinotaurCombat {
         LivingEntity threat = currentThreat();
 
         boolean canTurn = switch (attack) {
-            case 1 -> timer <= 8;   // GORE : verrouille au départ de la ruée
-            case 2 -> timer <= 14;  // CLEAVE : verrouille au début du coup
-            case 3 -> timer <= 10;  // STOMP : verrouille avant l'impact
-            case 4 -> timer <= 10;  // BELLOW : verrouille au cri
+            case 1 -> timer <= 9;   // GORE : verrouille au départ de la ruée
+            case 2 -> timer <= 15;  // CLEAVE : verrouille au début du coup
+            case 3 -> timer <= 11;  // STOMP : verrouille avant l'impact
+            case 4 -> timer <= 11;  // BELLOW : verrouille au cri
             default -> false;
         };
         if (canTurn && threat != null) {
@@ -122,11 +122,11 @@ final class MinotaurCombat {
 
     private void tickAttack(int attack, int timer, LivingEntity threat) {
         if (attack == 1) { // GORE
-            if (timer == 8) {
+            if (timer == 10) {
                 goreYaw = threat != null ? minotaur.yawTowards(threat.getX(), threat.getZ()) : minotaur.getYaw();
                 goreHit = false;
             }
-            if (timer >= 8 && timer <= 20) {
+            if (timer >= 10 && timer <= 19) {
                 minotaur.setOrientation(goreYaw);
                 float rad = goreYaw * (float) Math.PI / 180.0f;
                 double speed = 0.40;
@@ -140,20 +140,20 @@ final class MinotaurCombat {
                         }
                     }
                 }
-                if (timer == 10 && minotaur.getWorld() instanceof ServerWorld sw) {
+                if (timer == 11 && minotaur.getWorld() instanceof ServerWorld sw) {
                     sw.playSound(null, minotaur.getX(), minotaur.getY(), minotaur.getZ(),
                         SoundEvents.ENTITY_RAVAGER_ATTACK, SoundCategory.HOSTILE, 1.5f, 0.8f);
                 }
             }
             if (timer >= MinotaurAttack.GORE.durationTicks()) endAttack();
         } else if (attack == 2) { // CLEAVE
-            if (timer == 16) cleave();
+            if (timer == 17) cleave();
             if (timer >= MinotaurAttack.CLEAVE.durationTicks()) endAttack();
         } else if (attack == 3) { // STOMP
-            if (timer == 12) stomp();
+            if (timer == 13) stomp();
             if (timer >= MinotaurAttack.STOMP.durationTicks()) endAttack();
         } else if (attack == 4) { // BELLOW
-            if (timer == 10) bellow();
+            if (timer == 12) bellow();
             if (timer >= MinotaurAttack.BELLOW.durationTicks()) endAttack();
         }
     }

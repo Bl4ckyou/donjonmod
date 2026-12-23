@@ -6,12 +6,12 @@ import com.dungeonmod.entity.boss.BossAnimation;
 public enum MinotaurAttack implements BossAnimation {
     IDLE   ("idle",    AnimType.LOOP, 0),
     WALK   ("walk",    AnimType.LOOP, 0),
-    WELCOME("welcome", AnimType.PLAY, 0),
-    DEAD   ("dead",    AnimType.PLAY, 0),
-    GORE   ("gore",    AnimType.PLAY, 24),
-    CLEAVE ("cleave",  AnimType.PLAY, 28),
-    STOMP  ("stomp",   AnimType.PLAY, 24),
-    BELLOW ("bellow",  AnimType.PLAY, 34);
+    WELCOME("intro",   AnimType.PLAY, 80),
+    DEAD   ("dead",    AnimType.PLAY, 44),
+    GORE   ("gore",    AnimType.PLAY, 26),
+    CLEAVE ("cleave",  AnimType.PLAY, 30),
+    STOMP  ("stomp",   AnimType.PLAY, 28),
+    BELLOW ("bellow",  AnimType.PLAY, 38);
 
     private final String name;
     private final AnimType type;

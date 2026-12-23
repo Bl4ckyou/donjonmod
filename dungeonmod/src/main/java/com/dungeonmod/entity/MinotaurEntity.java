@@ -1,5 +1,6 @@
 package com.dungeonmod.entity;
 
+import com.dungeonmod.ModItems;
 import com.dungeonmod.entity.boss.BossAnimation;
 import com.dungeonmod.entity.boss.BossEntity;
 import com.dungeonmod.entity.boss.BossPhase;
@@ -13,13 +14,18 @@ import net.minecraft.entity.boss.BossBar;
 import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.mob.PathAwareEntity;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.particle.ParticleTypes;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.registry.RegistryKey;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
+import net.minecraft.util.Hand;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.World;
@@ -42,9 +48,15 @@ public class MinotaurEntity extends BossEntity implements BossHasCombos<Minotaur
             .build(RegistryKey.of(Registries.ENTITY_TYPE.getKey(), Identifier.of("dungeonmod", "minotaure")))
     );
 
+    public static final double DROP_HEIGHT = 13.0;
+    private static final int FALL_TICKS = 22;
+
     private final MinotaurCombat combat = new MinotaurCombat(this);
     private boolean enraged = false;
     private boolean speedBoosted = false;
+    private double groundY = 0.0;
+    private double fallStartY = 0.0;
+    private boolean landed = false;
 
     public MinotaurEntity(EntityType<? extends PathAwareEntity> type, World world) {
         super(type, world);
@@ -52,6 +64,76 @@ public class MinotaurEntity extends BossEntity implements BossHasCombos<Minotaur
 
     public void setRoom(int minX, int maxX, int minZ, int maxZ, float facing) {
         this.room = new BossRoom(minX, maxX, minZ, maxZ, facing);
+    }
+
+    public void setGroundY(double y) {
+        this.groundY = y;
+        this.fallStartY = y + DROP_HEIGHT;
+    }
+
+    public static ItemStack createAxeStack() {
+        var custom = ModItems.get("hache_fer");
+        return custom != null ? custom.createStack() : new ItemStack(Items.IRON_AXE);
+    }
+
+    @Override
+    public void setPhase(int v) {
+        if (v == BossPhase.WELCOME && getPhase() == BossPhase.IDLE) {
+            fallStartY = getY();
+            if (groundY <= 0.0) groundY = getY();
+            landed = false;
+        }
+        super.setPhase(v);
+    }
+
+    @Override
+    public void tick() {
+        if (!getWorld().isClient && getMainHandStack().isEmpty()) {
+            setStackInHand(Hand.MAIN_HAND, createAxeStack());
+        }
+        super.tick();
+    }
+
+    @Override
+    protected int welcomeDurationTicks() { return MinotaurAttack.WELCOME.durationTicks(); }
+
+    @Override
+    protected void tickWelcome() {
+        animTimer++;
+        getNavigation().stop();
+        setVelocity(0, getVelocity().y, 0);
+        if (!landed) {
+            int t = Math.min(animTimer, FALL_TICKS);
+            double k = t / (double) FALL_TICKS;
+            double eased = k * k;
+            double y = MathHelper.lerp(eased, fallStartY, groundY);
+            setPosition(getX(), y, getZ());
+            if (animTimer >= FALL_TICKS) {
+                landed = true;
+                setPosition(getX(), groundY, getZ());
+                if (getWorld() instanceof ServerWorld sw) {
+                    sw.playSound(null, getX(), getY(), getZ(), SoundEvents.ENTITY_GENERIC_EXPLODE,
+                        SoundCategory.HOSTILE, 1.8f, 0.55f);
+                    sw.playSound(null, getX(), getY(), getZ(), SoundEvents.ENTITY_IRON_GOLEM_ATTACK,
+                        SoundCategory.HOSTILE, 2.0f, 0.5f);
+                    sw.spawnParticles(ParticleTypes.CLOUD, getX(), getY() + 0.25, getZ(),
+                        55, 3.4, 0.2, 3.4, 0.05);
+                    sw.spawnParticles(ParticleTypes.POOF, getX(), getY() + 0.3, getZ(),
+                        16, 2.2, 0.25, 2.2, 0.03);
+                    sw.spawnParticles(ParticleTypes.CRIT, getX(), getY() + 1.2, getZ(),
+                        24, 2.8, 0.8, 2.8, 0.18);
+                }
+            }
+        } else {
+            setPosition(getX(), groundY, getZ());
+        }
+        if (animTimer >= welcomeDurationTicks()) {
+            setPosition(getX(), groundY, getZ());
+            setPhase(BossPhase.COMBAT);
+            animTimer = 0;
+            setInvulnerable(false);
+            nextAttackTime = age + 20;
+        }
     }
 
     public boolean isEnraged() { return enraged; }
@@ -102,7 +184,6 @@ public class MinotaurEntity extends BossEntity implements BossHasCombos<Minotaur
     @Override protected Text getWelcomeMessage() { return Text.literal("§6⚔ L'Antre du Minotaure ⚔"); }
     @Override protected BossAnimation getIdleAnimation() { return MinotaurAttack.IDLE; }
     @Override protected BossAnimation getWalkAnimation() { return MinotaurAttack.WALK; }
-    @Override protected int welcomeDurationTicks() { return 30; }
     @Override protected int postAttackCooldownTicks() {
         return enraged ? 14 + random.nextInt(16) : 28 + random.nextInt(28);
     }
@@ -199,11 +280,15 @@ public class MinotaurEntity extends BossEntity implements BossHasCombos<Minotaur
     public void writeCustomDataToNbt(net.minecraft.nbt.NbtCompound nbt) {
         super.writeCustomDataToNbt(nbt);
         nbt.putBoolean("enraged", enraged);
+        nbt.putDouble("groundY", groundY);
     }
 
     @Override
     public void readCustomDataFromNbt(net.minecraft.nbt.NbtCompound nbt) {
         super.readCustomDataFromNbt(nbt);
+        if (nbt.contains("groundY")) groundY = nbt.getDouble("groundY");
+        else groundY = getY();
+        fallStartY = getY();
         boolean was = enraged;
         enraged = nbt.contains("enraged") && nbt.getBoolean("enraged");
         if (enraged && !was) {
