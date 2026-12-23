@@ -111,6 +111,7 @@ public class DungeonMod implements ModInitializer {
                 .add(net.minecraft.entity.attribute.EntityAttributes.MOVEMENT_SPEED, 0.0));
         com.dungeonmod.entity.OgreEntity.registerAttributes();
         com.dungeonmod.entity.GoblinMinibossEntity.registerAttributes();
+        com.dungeonmod.entity.MinotaurEntity.registerAttributes();
         BOUT_TISSU = net.minecraft.registry.Registry.register(
             net.minecraft.registry.Registries.ITEM,
             net.minecraft.util.Identifier.of("dungeonmod", "bout_tissu"),

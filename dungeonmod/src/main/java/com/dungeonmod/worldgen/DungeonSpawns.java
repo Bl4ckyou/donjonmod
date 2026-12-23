@@ -2,6 +2,7 @@ package com.dungeonmod.worldgen;
 
 import com.dungeonmod.DungeonMod;
 import com.dungeonmod.entity.GoblinMinibossEntity;
+import com.dungeonmod.entity.MinotaurEntity;
 import com.dungeonmod.entity.OgreEntity;
 import com.dungeonmod.entity.StoneThrowerGoblinEntity;
 import com.dungeonmod.loot.RoomRewardManager;
@@ -73,6 +74,8 @@ final class DungeonSpawns {
                 spawnMiniboss(world, rc, wx, wz, wy, roomCorner, isP2);
             } else if ("Ogre".equals(rc.typeKey)) {
                 spawnOgre(world, rc, wx, wz, wy);
+            } else if ("Centrale".equals(rc.typeKey) && rc.level == 0) {
+                spawnMinotaur(world, rc, wx, wz, wy);
             } else if ("M3".equals(rc.typeKey) || "M4".equals(rc.typeKey)) {
                 int normals = 2 + (isP2 ? ("M3".equals(rc.typeKey) ? 2 : 1) : 0);
                 int throwers = 2 + (isP2 ? 1 : 0);
@@ -141,6 +144,37 @@ final class DungeonSpawns {
         float facing = ports.length > 0 ? ports[0] * 90.0f - 90.0f : 0f;
         ogre.setRoom(wx, wx + CELL, wz, wz + CELL, facing);
         world.spawnEntity(ogre);
+    }
+
+    private static void spawnMinotaur(ServerWorld world, RoomCell rc, int wx, int wz, int oy) {
+        RoomType rt = RoomType.byId(rc.typeKey);
+        int width = rt != null ? DungeonRoomPlacement.rotatedWidth(rt.size, rc.rot) * CELL : 2 * CELL;
+        int depth = rt != null ? DungeonRoomPlacement.rotatedDepth(rt.size, rc.rot) * CELL : 2 * CELL;
+        int cx = wx + width / 2;
+        int cz = wz + depth / 2;
+        int sy = findBossSpawnY(world, cx, oy, cz);
+        var boss = new MinotaurEntity(MinotaurEntity.TYPE, world);
+        boss.setPosition(cx + 0.5, sy, cz + 0.5);
+        boss.setPersistent();
+        boss.setCustomName(Text.literal("§cMinotaure"));
+        boss.setCustomNameVisible(false);
+        int[] ports = StructureLibrary.getWorldPorts(rc.typeKey, rc.rot);
+        float facing = ports.length > 0 ? ports[0] * 90.0f - 90.0f : 0f;
+        boss.setRoom(wx, wx + width, wz, wz + depth, facing);
+        world.spawnEntity(boss);
+    }
+
+    /** Cherche une colonne d'air de 3 blocs au-dessus d'un sol solide dans la salle. */
+    private static int findBossSpawnY(ServerWorld world, int cx, int oy, int cz) {
+        for (int y = oy + 1; y <= oy + 8; y++) {
+            if (!world.getBlockState(new BlockPos(cx, y - 1, cz)).isSolid()) continue;
+            boolean clear = true;
+            for (int dy = 0; dy < 3; dy++) {
+                if (world.getBlockState(new BlockPos(cx, y + dy, cz)).isSolid()) { clear = false; break; }
+            }
+            if (clear) return y;
+        }
+        return oy + 1;
     }
 
     /** Spot aléatoire : bloc d'air à oy+yLevel avec un bloc solide en dessous. */

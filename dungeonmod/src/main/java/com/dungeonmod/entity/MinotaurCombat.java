@@ -1,0 +1,257 @@
+package com.dungeonmod.entity;
+
+import com.dungeonmod.entity.boss.BossPhase;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.particle.ParticleTypes;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.sound.SoundEvents;
+import net.minecraft.text.Text;
+import net.minecraft.util.math.Vec3d;
+
+/**
+ * Logique de combat du Minotaure : combos d'attaques télégraphiées par
+ * l'animation (coup de cornes GORE, taille de hache CLEAVE, frappe au sol STOMP)
+ * et rugissement BELLOW qui déclenche la phase de fureur à 50 % de vie.
+ */
+final class MinotaurCombat {
+
+    private static final MinotaurAttack[] COMBO_FAR   = {MinotaurAttack.GORE, MinotaurAttack.CLEAVE};
+    private static final MinotaurAttack[] COMBO_MID   = {MinotaurAttack.CLEAVE, MinotaurAttack.STOMP};
+    private static final MinotaurAttack[] COMBO_CLOSE = {MinotaurAttack.STOMP, MinotaurAttack.CLEAVE};
+    private static final MinotaurAttack[] COMBO_RAGE  = {MinotaurAttack.GORE, MinotaurAttack.CLEAVE, MinotaurAttack.STOMP};
+    private static final MinotaurAttack[] COMBO_BELLOW = {MinotaurAttack.BELLOW};
+
+    private final MinotaurEntity minotaur;
+    private MinotaurAttack[] combo;
+    private int step;
+    private int betweenTimer;
+    private LivingEntity target;
+    private float goreYaw;
+    private boolean goreHit;
+    private boolean stompHit;
+
+    MinotaurCombat(MinotaurEntity minotaur) {
+        this.minotaur = minotaur;
+    }
+
+    boolean canStartAttack() {
+        return minotaur.getAttackState() == 0
+                && combo == null
+                && betweenTimer == 0
+                && minotaur.age >= minotaur.getNextAttackTimeInternal();
+    }
+
+    boolean canStartBellow() {
+        return minotaur.getAttackState() == 0 && combo == null && betweenTimer == 0;
+    }
+
+    void startAttack(LivingEntity t) {
+        attackTarget = t;
+        startCombo(selectCombo(minotaur.squaredDistanceTo(t)));
+    }
+
+    void startBellow(LivingEntity t) {
+        attackTarget = t;
+        startCombo(COMBO_BELLOW);
+    }
+
+    private LivingEntity attackTarget;
+
+    private MinotaurAttack[] selectCombo(double distSq) {
+        if (minotaur.isEnraged()) {
+            if (distSq > 36.0) return new MinotaurAttack[]{MinotaurAttack.GORE, MinotaurAttack.STOMP};
+            return COMBO_RAGE;
+        }
+        if (distSq > 36.0) return COMBO_FAR;
+        if (distSq > 10.0) return COMBO_MID;
+        return COMBO_CLOSE;
+    }
+
+    private void startCombo(MinotaurAttack[] c) {
+        combo = c;
+        step = 0;
+        betweenTimer = 0;
+        startComboStep();
+    }
+
+    private void startComboStep() {
+        if (combo == null || step >= combo.length) return;
+        MinotaurAttack atk = combo[step];
+        minotaur.setAttackState(atk.code());
+        minotaur.setAnimTimerInternal(1);
+        minotaur.getNavigation().stop();
+        goreHit = false;
+        stompHit = false;
+    }
+
+    void tick() {
+        if (minotaur.getAnimTimerInternal() == 0 && betweenTimer > 0) {
+            betweenTimer--;
+            if (betweenTimer == 0) startComboStep();
+        }
+        if (minotaur.getAnimTimerInternal() == 0) {
+            LivingEntity threat = currentThreat();
+            if (threat != null) {
+                minotaur.getNavigation().stop();
+                minotaur.faceTowards(threat.getX(), threat.getZ(), 12.0f);
+            }
+        }
+        int timer = minotaur.getAnimTimerInternal();
+        if (timer <= 0) return;
+        minotaur.setAnimTimerInternal(timer + 1);
+        timer++;
+        minotaur.getNavigation().stop();
+        int attack = minotaur.getAttackState();
+        LivingEntity threat = currentThreat();
+
+        boolean canTurn = switch (attack) {
+            case 1 -> timer <= 8;   // GORE : verrouille au départ de la ruée
+            case 2 -> timer <= 14;  // CLEAVE : verrouille au début du coup
+            case 3 -> timer <= 10;  // STOMP : verrouille avant l'impact
+            case 4 -> timer <= 10;  // BELLOW : verrouille au cri
+            default -> false;
+        };
+        if (canTurn && threat != null) {
+            minotaur.faceTowards(threat.getX(), threat.getZ(), attack == 1 ? 22.0f : 14.0f);
+        }
+        minotaur.setVelocity(0, minotaur.getVelocity().y, 0);
+        tickAttack(attack, timer, threat);
+    }
+
+    private void tickAttack(int attack, int timer, LivingEntity threat) {
+        if (attack == 1) { // GORE
+            if (timer == 8) {
+                goreYaw = threat != null ? minotaur.yawTowards(threat.getX(), threat.getZ()) : minotaur.getYaw();
+                goreHit = false;
+            }
+            if (timer >= 8 && timer <= 20) {
+                minotaur.setOrientation(goreYaw);
+                float rad = goreYaw * (float) Math.PI / 180.0f;
+                double speed = 0.40;
+                minotaur.setVelocity(-Math.sin(rad) * speed, minotaur.getVelocity().y, Math.cos(rad) * speed);
+                if (!goreHit && minotaur.getWorld() instanceof ServerWorld sw) {
+                    var box = minotaur.getBoundingBox().expand(1.5, 0.6, 1.5);
+                    for (var e : minotaur.getWorld().getOtherEntities(minotaur, box)) {
+                        if (e instanceof PlayerEntity p && !p.isDead() && minotaur.squaredDistanceTo(p) <= 12.0) {
+                            goreHit = true;
+                            knockbackAndDamage(sw, p, 8.0f, 1.0, 0.38);
+                        }
+                    }
+                }
+                if (timer == 10 && minotaur.getWorld() instanceof ServerWorld sw) {
+                    sw.playSound(null, minotaur.getX(), minotaur.getY(), minotaur.getZ(),
+                        SoundEvents.ENTITY_RAVAGER_ATTACK, SoundCategory.HOSTILE, 1.5f, 0.8f);
+                }
+            }
+            if (timer >= MinotaurAttack.GORE.durationTicks()) endAttack();
+        } else if (attack == 2) { // CLEAVE
+            if (timer == 16) cleave();
+            if (timer >= MinotaurAttack.CLEAVE.durationTicks()) endAttack();
+        } else if (attack == 3) { // STOMP
+            if (timer == 12) stomp();
+            if (timer >= MinotaurAttack.STOMP.durationTicks()) endAttack();
+        } else if (attack == 4) { // BELLOW
+            if (timer == 10) bellow();
+            if (timer >= MinotaurAttack.BELLOW.durationTicks()) endAttack();
+        }
+    }
+
+    private void cleave() {
+        if (!(minotaur.getWorld() instanceof ServerWorld sw)) return;
+        Vec3d look = minotaur.getRotationVec(1.0f);
+        double lx = look.x, lz = look.z;
+        double len = Math.hypot(lx, lz);
+        if (len > 0.001) { lx /= len; lz /= len; }
+        for (var e : minotaur.getWorld().getOtherEntities(minotaur, minotaur.getBoundingBox().expand(4.8, 1.5, 4.8))) {
+            if (!(e instanceof PlayerEntity p) || p.isDead()) continue;
+            double dx = p.getX() - minotaur.getX(), dz = p.getZ() - minotaur.getZ();
+            double d = Math.sqrt(dx * dx + dz * dz);
+            if (d > 5.0) continue;
+            double dot = d < 0.01 ? 1.0 : (dx * lx + dz * lz) / d;
+            if (dot < -0.25) continue;
+            knockbackAndDamage(sw, p, 9.0f, 1.1, 0.35);
+            p.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(
+                net.minecraft.entity.effect.StatusEffects.SLOWNESS, 40, 0, false, true, true));
+        }
+        sw.playSound(null, minotaur.getX(), minotaur.getY(), minotaur.getZ(),
+            SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, SoundCategory.HOSTILE, 1.8f, 0.6f);
+        sw.playSound(null, minotaur.getX(), minotaur.getY(), minotaur.getZ(),
+            SoundEvents.ENTITY_RAVAGER_ATTACK, SoundCategory.HOSTILE, 1.4f, 0.7f);
+        double cx = minotaur.getX() + lx * 2.8, cz = minotaur.getZ() + lz * 2.8;
+        sw.spawnParticles(ParticleTypes.SWEEP_ATTACK, cx, minotaur.getY() + 1.4, cz, 4, 1.2, 0.4, 1.2, 0.02);
+        sw.spawnParticles(ParticleTypes.CRIT, cx, minotaur.getY() + 1.5, cz, 30, 1.5, 0.8, 1.5, 0.18);
+    }
+
+    private void stomp() {
+        if (stompHit || !(minotaur.getWorld() instanceof ServerWorld sw)) return;
+        stompHit = true;
+        for (var e : minotaur.getWorld().getOtherEntities(minotaur, minotaur.getBoundingBox().expand(5.0, 2.0, 5.0))) {
+            if (e instanceof PlayerEntity p && !p.isDead() && minotaur.squaredDistanceTo(p) <= 28.0) {
+                knockbackAndDamage(sw, p, 7.0f, 1.2, 0.55);
+            }
+        }
+        sw.playSound(null, minotaur.getX(), minotaur.getY(), minotaur.getZ(),
+            SoundEvents.ENTITY_IRON_GOLEM_ATTACK, SoundCategory.HOSTILE, 2.0f, 0.55f);
+        sw.playSound(null, minotaur.getX(), minotaur.getY(), minotaur.getZ(),
+            SoundEvents.ENTITY_GENERIC_EXPLODE, SoundCategory.HOSTILE, 1.2f, 0.6f);
+        sw.spawnParticles(ParticleTypes.CLOUD, minotaur.getX(), minotaur.getY() + 0.2, minotaur.getZ(),
+            55, 3.4, 0.15, 3.4, 0.04);
+        sw.spawnParticles(ParticleTypes.POOF, minotaur.getX(), minotaur.getY() + 0.3, minotaur.getZ(),
+            18, 2.4, 0.2, 2.4, 0.02);
+    }
+
+    private void bellow() {
+        if (!(minotaur.getWorld() instanceof ServerWorld sw)) return;
+        minotaur.setEnraged(true);
+        for (var e : minotaur.getWorld().getOtherEntities(minotaur, minotaur.getBoundingBox().expand(9.0, 3.0, 9.0))) {
+            if (e instanceof PlayerEntity p && !p.isDead() && minotaur.squaredDistanceTo(p) <= 81.0) {
+                knockbackAndDamage(sw, p, 2.0f, 1.7, 0.45);
+            }
+        }
+        sw.playSound(null, minotaur.getX(), minotaur.getY(), minotaur.getZ(),
+            SoundEvents.ENTITY_RAVAGER_ROAR, SoundCategory.HOSTILE, 2.0f, 0.75f);
+        sw.spawnParticles(ParticleTypes.ANGRY_VILLAGER, minotaur.getX(), minotaur.getY() + 2.4, minotaur.getZ(),
+            24, 1.4, 1.2, 1.4, 0.05);
+        for (PlayerEntity p : sw.getPlayers()) {
+            if (p.squaredDistanceTo(minotaur) <= 20.0 * 20.0) {
+                p.sendMessage(Text.literal("§cLe Minotaure entre en fureur !"), true);
+            }
+        }
+    }
+
+    private void endAttack() {
+        minotaur.setAttackState(0);
+        minotaur.setAnimTimerInternal(0);
+        minotaur.setVelocity(0, minotaur.getVelocity().y, 0);
+        step++;
+        if (combo != null && step < combo.length) {
+            betweenTimer = 8;
+        } else {
+            combo = null;
+            step = 0;
+            betweenTimer = 0;
+            minotaur.setNextAttackTimeInternal(minotaur.age + minotaur.postAttackDelayInternal());
+            attackTarget = null;
+        }
+    }
+
+    private void knockbackAndDamage(ServerWorld sw, PlayerEntity player, float damage, double strength, double vertical) {
+        double kx = player.getX() - minotaur.getX();
+        double kz = player.getZ() - minotaur.getZ();
+        if (kx * kx + kz * kz > 0.01) {
+            double len = Math.sqrt(kx * kx + kz * kz);
+            player.setVelocity(player.getVelocity().add(kx / len * strength, vertical, kz / len * strength));
+            player.velocityModified = true;
+        }
+        player.damage(sw, minotaur.getDamageSources().mobAttack(minotaur), damage);
+    }
+
+    private LivingEntity currentThreat() {
+        if (attackTarget != null && attackTarget.isAlive()) return attackTarget;
+        var p = minotaur.getWorld().getClosestPlayer(minotaur, 24.0);
+        if (p != null && p.isAlive() && !p.isSpectator()) return p;
+        return null;
+    }
+}

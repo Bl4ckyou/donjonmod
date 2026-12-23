@@ -1,0 +1,271 @@
+package com.dungeonmod.entity;
+
+import com.dungeonmod.entity.boss.BossAnimation;
+import com.dungeonmod.entity.boss.BossEntity;
+import com.dungeonmod.entity.boss.BossPhase;
+import com.dungeonmod.entity.boss.BossRoom;
+import com.dungeonmod.entity.boss.capability.BossHasCombos;
+import net.minecraft.entity.EntityType;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.ai.goal.Goal;
+import net.minecraft.entity.attribute.EntityAttributes;
+import net.minecraft.entity.boss.BossBar;
+import net.minecraft.entity.damage.DamageSource;
+import net.minecraft.entity.mob.PathAwareEntity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.registry.Registries;
+import net.minecraft.registry.Registry;
+import net.minecraft.registry.RegistryKey;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.sound.SoundEvent;
+import net.minecraft.sound.SoundEvents;
+import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.world.World;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.animation.AnimationController;
+import software.bernie.geckolib.animation.PlayState;
+import software.bernie.geckolib.animation.RawAnimation;
+
+/**
+ * Boss Minotaure de la Centrale : 3 blocs de haut, armé d'une hache, enchaîne
+ * des combos de GORE (charge cornue), CLEAVE (taille de hache), STOMP (frappe
+ * au sol) et BELLOW (rugissement qui déclenche la fureur à 50 % de vie).
+ */
+public class MinotaurEntity extends BossEntity implements BossHasCombos<MinotaurAttack> {
+
+    public static final EntityType<MinotaurEntity> TYPE = Registry.register(
+        Registries.ENTITY_TYPE, Identifier.of("dungeonmod", "minotaure"),
+        EntityType.Builder.<MinotaurEntity>create(MinotaurEntity::new, net.minecraft.entity.SpawnGroup.MONSTER)
+            .dimensions(1.9f, 3.0f).maxTrackingRange(10).trackingTickInterval(1)
+            .build(RegistryKey.of(Registries.ENTITY_TYPE.getKey(), Identifier.of("dungeonmod", "minotaure")))
+    );
+
+    private final MinotaurCombat combat = new MinotaurCombat(this);
+    private boolean enraged = false;
+    private boolean speedBoosted = false;
+
+    public MinotaurEntity(EntityType<? extends PathAwareEntity> type, World world) {
+        super(type, world);
+    }
+
+    public void setRoom(int minX, int maxX, int minZ, int maxZ, float facing) {
+        this.room = new BossRoom(minX, maxX, minZ, maxZ, facing);
+    }
+
+    public boolean isEnraged() { return enraged; }
+
+    public void setEnraged(boolean value) {
+        if (enraged == value) return;
+        enraged = value;
+        if (bossBar != null) {
+            bossBar.setStyle(enraged ? BossBar.Style.NOTCHED_6 : BossBar.Style.PROGRESS);
+            bossBar.setColor(enraged ? BossBar.Color.RED : BossBar.Color.YELLOW);
+        }
+        if (enraged && !speedBoosted) {
+            speedBoosted = true;
+            var speed = getAttributeInstance(EntityAttributes.MOVEMENT_SPEED);
+            if (speed != null) speed.setBaseValue(0.29);
+        }
+    }
+
+    // ---------- Accès package-privé pour MinotaurCombat ----------
+
+    int getAnimTimerInternal() { return animTimer; }
+    void setAnimTimerInternal(int value) { animTimer = value; }
+    long getNextAttackTimeInternal() { return nextAttackTime; }
+    void setNextAttackTimeInternal(long value) { nextAttackTime = value; }
+    int postAttackDelayInternal() { return postAttackCooldownTicks(); }
+
+    float yawTowards(double tx, double tz) {
+        return MathHelper.wrapDegrees((float) (Math.atan2(tz - getZ(), tx - getX()) * 180.0 / Math.PI) - 90.0f);
+    }
+
+    void setOrientation(float yaw) {
+        setYaw(yaw); setBodyYaw(yaw); setHeadYaw(yaw);
+        prevYaw = yaw; prevBodyYaw = yaw; prevHeadYaw = yaw;
+    }
+
+    void faceTowards(double tx, double tz, float maxStepDeg) {
+        double dx = tx - getX(), dz = tz - getZ();
+        if (dx * dx + dz * dz < 0.0001) return;
+        float target = yawTowards(tx, tz);
+        float current = getYaw();
+        setOrientation(current + MathHelper.clamp(MathHelper.wrapDegrees(target - current), -maxStepDeg, maxStepDeg));
+    }
+
+    // ---------- Hooks BossEntity ----------
+
+    @Override protected Text getBossBarName() { return Text.literal("§cMinotaure"); }
+    @Override protected SoundEvent getWelcomeSound() { return SoundEvents.ENTITY_RAVAGER_ROAR; }
+    @Override protected Text getWelcomeMessage() { return Text.literal("§6⚔ L'Antre du Minotaure ⚔"); }
+    @Override protected BossAnimation getIdleAnimation() { return MinotaurAttack.IDLE; }
+    @Override protected BossAnimation getWalkAnimation() { return MinotaurAttack.WALK; }
+    @Override protected int welcomeDurationTicks() { return 30; }
+    @Override protected int postAttackCooldownTicks() {
+        return enraged ? 14 + random.nextInt(16) : 28 + random.nextInt(28);
+    }
+
+    @Override
+    protected RawAnimation phaseAnimation(int phase) {
+        return switch (phase) {
+            case BossPhase.WELCOME -> MinotaurAttack.WELCOME.toRaw();
+            case BossPhase.DEAD -> MinotaurAttack.DEAD.toRaw();
+            default -> null;
+        };
+    }
+
+    @Override
+    protected RawAnimation attackAnimation(int attackState) {
+        MinotaurAttack atk = MinotaurAttack.fromCode(attackState);
+        return atk == null ? null : atk.toRaw();
+    }
+
+    @Override
+    protected void tickCombat() {
+        if (!enraged && !deadPermanent && getHealth() <= getMaxHealth() * 0.5f && combat.canStartBellow()) {
+            var p = getWorld().getClosestPlayer(this, 24.0);
+            if (p != null) combat.startBellow(p);
+        }
+        combat.tick();
+    }
+
+    @Override
+    public boolean damage(ServerWorld world, DamageSource source, float amount) {
+        boolean result = super.damage(world, source, amount);
+        if (!deadPermanent && getPhase() != BossPhase.DEAD && source.getAttacker() instanceof LivingEntity le && le != this) {
+            setTarget(le);
+        }
+        return result;
+    }
+
+    @Override
+    public MinotaurAttack[] pickCombo(LivingEntity target, double distSq) {
+        return new MinotaurAttack[]{MinotaurAttack.GORE, MinotaurAttack.CLEAVE};
+    }
+
+    @Override
+    public void tickCombos() { }
+
+    @Override
+    public boolean isPushable() {
+        return getPhase() != BossPhase.DEAD && !deadPermanent && super.isPushable();
+    }
+
+    @Override
+    public void pushAwayFrom(net.minecraft.entity.Entity entity) {
+        if (getPhase() != BossPhase.DEAD && !deadPermanent) super.pushAwayFrom(entity);
+    }
+
+    // ---------- IA ----------
+
+    @Override
+    protected void initGoals() {
+        goalSelector.add(0, new AttackGoal());
+        goalSelector.add(1, new net.minecraft.entity.ai.goal.LookAroundGoal(this) {
+            @Override public boolean canStart() { return getPhase() == BossPhase.COMBAT && super.canStart(); }
+        });
+        goalSelector.add(2, new net.minecraft.entity.ai.goal.LookAtEntityGoal(this, PlayerEntity.class, 10.0f) {
+            @Override public boolean canStart() { return getPhase() == BossPhase.COMBAT && super.canStart(); }
+        });
+    }
+
+    class AttackGoal extends Goal {
+        @Override
+        public boolean canStart() {
+            if (getPhase() != BossPhase.COMBAT) return false;
+            if (!combat.canStartAttack()) return false;
+            LivingEntity t = getTarget();
+            if (t == null || !t.isAlive()) {
+                t = getWorld().getClosestPlayer(MinotaurEntity.this, 20.0);
+                if (t != null) setTarget(t);
+            }
+            return t != null && t.isAlive() && !t.isSpectator() && squaredDistanceTo(t) <= 484.0;
+        }
+
+        @Override
+        public void start() {
+            LivingEntity t = getTarget();
+            if (t != null) combat.startAttack(t);
+        }
+
+        @Override public boolean shouldContinue() { return false; }
+    }
+
+    // ---------- NBT ----------
+
+    @Override
+    public void writeCustomDataToNbt(net.minecraft.nbt.NbtCompound nbt) {
+        super.writeCustomDataToNbt(nbt);
+        nbt.putBoolean("enraged", enraged);
+    }
+
+    @Override
+    public void readCustomDataFromNbt(net.minecraft.nbt.NbtCompound nbt) {
+        super.readCustomDataFromNbt(nbt);
+        boolean was = enraged;
+        enraged = nbt.contains("enraged") && nbt.getBoolean("enraged");
+        if (enraged && !was) {
+            enraged = false;
+            setEnraged(true);
+        }
+    }
+
+    // ---------- GeckoLib ----------
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar registrar) {
+        final int[] prevAttack = {0};
+        final int[] prevPhase = {-1};
+        final boolean[] wasMoving = {false};
+        registrar.add(new AnimationController<>(this, "main", 2, state -> {
+            int phase = getPhase();
+            int attack = getAttackState();
+
+            if (phase == BossPhase.DEAD && prevPhase[0] != BossPhase.DEAD) {
+                prevPhase[0] = BossPhase.DEAD; prevAttack[0] = 0;
+                return state.setAndContinue(RawAnimation.begin().thenPlayAndHold(MinotaurAttack.DEAD.getName()));
+            }
+            if (phase == BossPhase.DEAD) return PlayState.CONTINUE;
+            if (phase == BossPhase.IDLE && prevPhase[0] != BossPhase.IDLE) {
+                prevPhase[0] = BossPhase.IDLE; prevAttack[0] = 0;
+                return state.setAndContinue(MinotaurAttack.IDLE.toRaw());
+            }
+            if (phase == BossPhase.IDLE) return PlayState.CONTINUE;
+            if (phase == BossPhase.WELCOME && prevPhase[0] != BossPhase.WELCOME) {
+                prevPhase[0] = BossPhase.WELCOME; prevAttack[0] = 0;
+                return state.setAndContinue(MinotaurAttack.WELCOME.toRaw());
+            }
+            if (phase == BossPhase.WELCOME) return PlayState.CONTINUE;
+
+            if (attack != 0 && attack != prevAttack[0]) {
+                prevAttack[0] = attack; prevPhase[0] = BossPhase.COMBAT;
+                MinotaurAttack atk = MinotaurAttack.fromCode(attack);
+                return state.setAndContinue(atk == null ? MinotaurAttack.WALK.toRaw() : atk.toRaw());
+            }
+            if (attack == 0) {
+                prevAttack[0] = 0; prevPhase[0] = BossPhase.COMBAT;
+                boolean moving = this.getVelocity().horizontalLengthSquared() > 0.0001 || state.isMoving();
+                if (moving) {
+                    wasMoving[0] = true;
+                    return state.setAndContinue(MinotaurAttack.WALK.toRaw());
+                }
+                if (wasMoving[0]) { wasMoving[0] = false; return PlayState.STOP; }
+                return PlayState.STOP;
+            }
+            return PlayState.CONTINUE;
+        }).setAnimationSpeed(1.0f));
+    }
+
+    public static void registerAttributes() {
+        net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry.register(TYPE,
+            PathAwareEntity.createMobAttributes()
+                .add(EntityAttributes.MAX_HEALTH, 500.0)
+                .add(EntityAttributes.ATTACK_DAMAGE, 8.0)
+                .add(EntityAttributes.FOLLOW_RANGE, 24.0)
+                .add(EntityAttributes.MOVEMENT_SPEED, 0.24)
+                .add(EntityAttributes.KNOCKBACK_RESISTANCE, 0.65)
+                .add(EntityAttributes.ARMOR, 4.0));
+    }
+}
