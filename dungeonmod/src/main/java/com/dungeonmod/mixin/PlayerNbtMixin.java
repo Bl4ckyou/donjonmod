@@ -40,6 +40,15 @@ public class PlayerNbtMixin {
             nbt.putDouble("dungeonmod_tetralame_health", state.tetralameSavedHealth);
         }
         nbt.putBoolean("dungeonmod_dague_parry", state.dagueParry);
+
+        // Persistance de la Carte du donjon : salles découvertes + clé du run courant.
+        if (state.mapRunKey != 0L || !state.mapDiscovered.isEmpty()) {
+            nbt.putLong("dungeonmod_map_run_key", state.mapRunKey);
+            long[] discovered = new long[state.mapDiscovered.size()];
+            int idx = 0;
+            for (long key : state.mapDiscovered) discovered[idx++] = key;
+            nbt.putLongArray("dungeonmod_map_discovered", discovered);
+        }
     }
 
     @Inject(method = "readCustomDataFromNbt", at = @At("TAIL"))
@@ -73,6 +82,15 @@ public class PlayerNbtMixin {
         }
         if (nbt.contains("dungeonmod_dague_parry")) {
             state.dagueParry = nbt.getBoolean("dungeonmod_dague_parry");
+        }
+        if (nbt.contains("dungeonmod_map_run_key")) {
+            state.mapRunKey = nbt.getLong("dungeonmod_map_run_key");
+        }
+        if (nbt.contains("dungeonmod_map_discovered")) {
+            state.mapDiscovered.clear();
+            for (long key : nbt.getLongArray("dungeonmod_map_discovered")) {
+                state.mapDiscovered.add(key);
+            }
         }
     }
 }
