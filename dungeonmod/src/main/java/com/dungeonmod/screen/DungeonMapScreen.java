@@ -22,6 +22,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -64,7 +65,7 @@ public class DungeonMapScreen extends Screen {
     private static final int TAB_Y = 39, TAB_H = 17, TAB_W = 46;
     private static final int WELL_Y = 75, WELL_H = 18, WELL_STEP = 20, MAX_WELL_ROWS = 3;
 
-    private record MapLayout(float cell, float ox, float oy) {}
+    private record MapLayout(float cell, float ox, float oy, float maxCell) {}
     private record Rect(int x, int y, int w, int h) {}
     private record FloorStyle(int base, int light, int dark) {}
 
@@ -285,7 +286,7 @@ public class DungeonMapScreen extends Screen {
     private void ensureTextures() {
         if (this.client == null) return;
         if (fogTexture == null) {
-            NativeImage img = new NativeImage(48, 48, false);
+            NativeImage img = new NativeImage(48, 48, true);
             int[] cols = {0xFF2C261C, 0xFF1D1811, 0xFF352D21, 0xFF332B20};
             for (int y = 0; y < 48; y++) {
                 for (int x = 0; x < 48; x++) {
@@ -304,7 +305,7 @@ public class DungeonMapScreen extends Screen {
             this.client.getTextureManager().registerTexture(FOG_DYN, fogTexture);
         }
         if (arrowTexture == null) {
-            NativeImage img = new NativeImage(32, 32, false);
+            NativeImage img = new NativeImage(32, 32, true);
             // point central + barre orientee vers le haut (pivot au centre 16,16)
             for (int y = 0; y < 32; y++) {
                 for (int x = 0; x < 32; x++) {
@@ -529,7 +530,7 @@ public class DungeonMapScreen extends Screen {
         } else {
             oy = vy + VH / 2.0f - contentH / 2.0f + (float) panY;
         }
-        return new MapLayout(cell, ox, oy);
+        return new MapLayout(cell, ox, oy, Math.max(8.0f, base * 4.0f));
     }
 
     private static long packCell(int x, int z) {
@@ -866,6 +867,41 @@ public class DungeonMapScreen extends Screen {
         context.fill(vx, vy, vx + VW, vy + 2, 0x880C0905);
         context.fill(vx, vy, vx + 2, vy + VH, 0x880C0905);
         context.disableScissor();
+
+        drawZoomOverlay(context, vx, vy, cellSize, lay.maxCell());
+    }
+
+    /** Indicateur de zoom (px/cellule) + barre verticale avec curseur perpendiculaire. */
+    private void drawZoomOverlay(DrawContext context, int vx, int vy, float cell, float maxCell) {
+        MatrixStack ms = context.getMatrices();
+        ms.push();
+        ms.translate(0.0f, 0.0f, 260.0f);
+        String label = String.format(Locale.ROOT, "ZOOM %.1f PX/CASE", cell);
+        int tw = this.textRenderer.getWidth(label);
+        int lx = vx + 5, ly = vy + VH - 15;
+        context.fill(lx, ly, lx + tw + 6, ly + 12, 0xAA0C0905);
+        context.drawText(this.textRenderer, label, lx + 3, ly + 2, C_HILITE, false);
+
+        // barre verticale sur le bord droit de la carte
+        int cx = vx + VW - 11;
+        int y0 = vy + 10, y1 = vy + VH - 12;
+        int trackW = 4;
+        context.fill(cx - trackW / 2 - 2, y0 - 2, cx + trackW / 2 + 2 + (trackW % 2), y1 + 2, 0xFF1C140B);
+        context.fill(cx - trackW / 2, y0, cx + trackW - trackW / 2, y1, 0xFF241F17);
+        context.fill(cx - trackW / 2, y0, cx - trackW / 2 + 1, y1, 0xFF8F7045);
+        // petits repères haut / bas
+        context.fill(cx - 5, y0 - 2, cx + 6, y0, C_SLOT_DARK);
+        context.fill(cx - 5, y1, cx + 6, y1 + 2, C_SLOT_DARK);
+
+        float t = (maxCell > 8.0f) ? (cell - 8.0f) / (maxCell - 8.0f) : 0.0f;
+        t = Math.max(0.0f, Math.min(1.0f, t));
+        int cy = Math.round(y0 + (1.0f - t) * (y1 - y0));
+        // curseur perpendiculaire (barre horizontale)
+        context.fill(cx - 7, cy - 4, cx + 8, cy + 4, 0xFF1C140B);
+        context.fill(cx - 6, cy - 3, cx + 7, cy + 3, 0xFFC6A462);
+        context.fill(cx - 6, cy - 3, cx + 7, cy - 1, 0xFFF0D3A7);
+        context.fill(cx - 6, cy + 2, cx + 7, cy + 3, 0xFF8F7045);
+        ms.pop();
     }
 
     // ------------------------------------------------------------------
