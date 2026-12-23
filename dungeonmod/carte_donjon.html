@@ -146,17 +146,17 @@ function floorStyle(rt) {
 // ---------- zones thématiques (fond coloré + filigrane) ----------
 const ZONES = [
   { label: "LES GROTTES", tint: "rgba(58,74,48,0.30)", text: "#7d9a68", motif: "rgba(111,143,78,0.44)", motifType: "dots" },
-  { label: "LE REFUGE", tint: "rgba(90,62,30,0.36)", text: "#b08a54", motif: "rgba(154,108,58,0.53)", motifType: "planks" },
   { label: "LE DONJON", tint: "rgba(48,64,102,0.30)", text: "#7f93bd", motif: "rgba(126,143,176,0.44)", motifType: "bricks" },
-  { label: "VILLAGE GOBELIN", tint: "rgba(63,34,20,0.36)", text: "#b56a44", motif: "rgba(192,106,58,0.53)", motifType: "ember" },
   { label: "LE SANCTUAIRE", tint: "rgba(58,42,96,0.32)", text: "#9b7fc4", motif: "rgba(198,164,98,0.53)", motifType: "stars" },
+  { label: "VILLAGE GOBELIN", tint: "rgba(63,34,20,0.36)", text: "#b56a44", motif: "rgba(192,106,58,0.53)", motifType: "ember" },
+  { label: "LA ZONE DE FIN", tint: "rgba(96,28,38,0.36)", text: "#c07888", motif: "rgba(208,100,112,0.6)", motifType: "cross" },
 ];
-function zoneOf(rt) {
+function zoneOf(rt, level) {
   if (!rt) return 0;
   if (/^(PorteGob|CG1|GI[234]|CDG|PuitG|MarchG|ArmG|MG[123]|TresorG|TroneG[12])$/.test(rt)) return 3;
-  if (/^(T[1-4]|Ca[1-4]|CC[1-4]|Int[1-3]|Shop|Bib[12])$/.test(rt)) return 1;
-  if (/^(Temple|Arbre|Jardin|Fin[12]|Centrale)$/.test(rt)) return 4;
-  if (/^(PuitDJ|Prison|PrisonC[1-4]|Chapelle[12]|Crypte[12]|Statue|MarchandNoir|Porte3|MJ[1-5]|Lootdj[123]|CJ[123]|IJ[234]|culDJ)$/.test(rt)) return 2;
+  if (/^(Fin[12])$/.test(rt)) return 4;
+  if (level === 1) return 2;
+  if (/^(PuitDJ|Prison|PrisonC[1-4]|Chapelle[12]|Crypte[12]|Statue|MarchandNoir|Porte3|MJ[1-5]|Lootdj[123]|CJ[123]|IJ[234]|culDJ|Centrale|Temple|Arbre|Jardin|Shop|Bib[12]|Seuil)$/.test(rt)) return 1;
   return 0;
 }
 
@@ -284,7 +284,7 @@ function drawFloor(mapLay, rooms) {
   const zdist = new Map();
   const sumX = [0, 0, 0, 0, 0], sumZ = [0, 0, 0, 0, 0], counts = [0, 0, 0, 0, 0];
   for (const r of rooms) {
-    const zi = zoneOf(r.typeKey);
+    const zi = zoneOf(r.typeKey, r.level);
     for (let dz = 0; dz < r.d; dz++) for (let dx = 0; dx < r.w; dx++) {
       const gx = r.x + dx, gz = r.z + dz, key = gx + "," + gz;
       zoneCells.set(key, zi);
@@ -322,19 +322,38 @@ function drawFloor(mapLay, rooms) {
       else if (z.motifType === "planks") { ctx.fillRect(mx, my, Math.min(cw - 2, 7), 1); ctx.fillRect(mx + 3, my - 3, 1, 3); }
       else if (z.motifType === "bricks") { ctx.fillRect(mx, my, 3, 1); ctx.fillRect(mx + 2, my, 1, 3); }
       else if (z.motifType === "ember") { ctx.fillRect(mx, my, 2, 2); ctx.fillRect(mx + 3, my + 2, 2, 1); }
-      else { ctx.fillRect(mx - 1, my, 3, 1); ctx.fillRect(mx, my - 1, 1, 3); }
+      else if (z.motifType === "stars") { ctx.fillRect(mx - 1, my, 3, 1); ctx.fillRect(mx, my - 1, 1, 3); }
+      else { ctx.fillRect(mx - 2, my, 5, 1); ctx.fillRect(mx, my - 2, 1, 5); }
     }
   }
-  for (let zi = 0; zi < ZONES.length; zi++) {
+  const order = ZONES.map((_, i) => i).sort((a, b) => counts[b] - counts[a]);
+  const labelScale = cell >= 20 ? 2 : 1;
+  const placed = [];
+  for (const zi of order) {
     if (!counts[zi]) continue;
     const z = ZONES[zi];
-    const zx = px((sumX[zi] / counts[zi]) - 0.5 + 0.5);
-    const zy = py((sumZ[zi] / counts[zi]) - 0.5 + 0.5);
-    ctx.save();
-    ctx.translate(zx, zy);
-    ctx.scale(2, 2);
-    drawText(z.label, -textWidth(z.label) / 2, -4, z.text, 1, false);
-    ctx.restore();
+    const zx = px(sumX[zi] / counts[zi]);
+    const zy = py(sumZ[zi] / counts[zi]);
+    if (zx < VX - 100 || zx > VX + VW + 100 || zy < VY - 30 || zy > VY + VH + 30) continue;
+    const tw = textWidth(z.label) * labelScale, th = 7 * labelScale;
+    const bx = Math.round(zx - tw / 2), by = Math.round(zy - th / 2);
+    const offsets = [[0, 0], [0, -(th + 5)], [0, th + 5], [0, -(2 * th + 10)], [0, 2 * th + 10]];
+    for (const off of offsets) {
+      const lx = Math.max(VX + 4, Math.min(VX + VW - 4 - tw, bx + off[0]));
+      const ly = Math.max(VY + 4, Math.min(VY + VH - 4 - th, by + off[1]));
+      let overlap = false;
+      for (const r of placed) {
+        if (lx < r[0] + r[2] + 4 && lx + tw + 4 > r[0] && ly < r[1] + r[3] + 4 && ly + th + 4 > r[1]) { overlap = true; break; }
+      }
+      if (overlap) continue;
+      ctx.save();
+      ctx.translate(lx, ly);
+      ctx.scale(labelScale, labelScale);
+      drawText(z.label, 0, 0, z.text, 1, false);
+      ctx.restore();
+      placed.push([lx, ly, tw, th]);
+      break;
+    }
   }
 
   // 1) owner map cellule par cellule (modèle DonjonViz)

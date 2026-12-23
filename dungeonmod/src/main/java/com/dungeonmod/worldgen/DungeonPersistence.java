@@ -61,6 +61,7 @@ final class DungeonPersistence {
                 t.putInt("level", room.level);
                 t.putInt("rot", room.rot);
                 t.putString("type", room.typeKey);
+                t.putString("zone", room.zone);
                 if (room.deepCave) t.putBoolean("deepCave", true);
                 allRooms.add(t);
             }
@@ -182,10 +183,13 @@ final class DungeonPersistence {
                 NbtList allRooms = root.getList("allRooms", 10);
                 for (int i = 0; i < allRooms.size(); i++) {
                     NbtCompound t = allRooms.getCompound(i);
+                    int lvl = t.getInt("level");
+                    String zone = t.contains("zone") ? t.getString("zone")
+                            : (lvl != 0 ? "SANCTUARY" : "CAVE");
                     DungeonPlacer.lastRooms.add(new DungeonPlacer.RoomEntry(
                         t.getInt("x"), t.getInt("y"), t.getInt("z"),
-                        t.getInt("level"), t.getString("type"), t.contains("rot") ? t.getInt("rot") : 0,
-                        t.contains("deepCave") && t.getBoolean("deepCave")));
+                        lvl, t.getString("type"), t.contains("rot") ? t.getInt("rot") : 0,
+                        t.contains("deepCave") && t.getBoolean("deepCave"), zone));
                 }
             } else {
                 // Compatibilité : ancienne sauvegarde avec les seules salles spéciales.

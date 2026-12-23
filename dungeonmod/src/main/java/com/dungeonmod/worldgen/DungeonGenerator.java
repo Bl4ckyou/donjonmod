@@ -119,6 +119,8 @@ public class DungeonGenerator {
         public Map<Point, Integer> roomRotations = new HashMap<>();
         /** Passages P5 transformables (salle fermee -> intersection ouverte par quete). */
         public List<FinWallEntry> finWalls = new ArrayList<>();
+        /** Zone cartographique reelle de chaque cellule (phase du generateur). */
+        public Map<Point, String> zoneByCell = new HashMap<>();
 
         /** Adjacence d'une seule couche : arêtes dont les DEUX extrémités sont sur la couche. */
         public Map<Point, Set<Point>> adjAt(int level) {
@@ -347,6 +349,15 @@ public class DungeonGenerator {
 
     static void fail(String stage) { FAIL_STAGES.merge(stage, 1, Integer::sum); }
 
+    private static boolean isGoblinRoom(RoomType t) {
+        if (t == null) return false;
+        if (t.theme == Theme.GOBLIN) return true;
+        return t == RoomType.GOBLIN_DOOR || t == RoomType.GOBLIN_WELL || t == RoomType.GOBLIN_MARCH
+                || t == RoomType.GOBLIN_ARMORY || t == RoomType.GOBLIN_TREASURE
+                || t == RoomType.GOBLIN_THRONE_1 || t == RoomType.GOBLIN_THRONE_2
+                || t.isGoblinHouse();
+    }
+
     public static DungeonResult generateDungeon(long seed) {
         int maxAttempts = seed != 0 ? 20 : 100;
         lastTopLabels = null;
@@ -470,6 +481,7 @@ public class DungeonGenerator {
                 if (nb != null && !nb.isEmpty()) labels.put(e, DungeonLabels.labelForNeighbors(nb, Theme.P12, rng));
             }
             for (var e : camp.campNodes.entrySet()) labels.put(e.getValue(), e.getKey());
+            Set<Point> preP3Keys = new HashSet<>(labels.keySet());
 
             TreeResult sp3 = generatePart3Tree(camp.campExit, new HashSet<>(sp1.adj.keySet()), rng);
             if (sp3.adj.size() < 10) { fail("P3:tooSmall"); continue; }
@@ -487,6 +499,9 @@ public class DungeonGenerator {
             addPhase("P3label", __p3);
             if (p3Labels == null) { fail("P3:analyzeNull"); continue; }
             labels = p3Labels;
+            Set<Point> p3Cells = new HashSet<>();
+            for (Point k : labels.keySet()) if (!preP3Keys.contains(k)) p3Cells.add(k);
+            if (labels.containsKey(camp.campExit)) p3Cells.add(camp.campExit);
 
             boolean p4Ok = false;
             Map<Point, RoomType> currentTopLabels = null;
@@ -550,8 +565,9 @@ public class DungeonGenerator {
                     }
                 }
             }
+            Set<Point> finCells = new HashSet<>();
             if (!FinalPhase.placeFinSecret(sp1.adj, labels, p4Adj, currentTopLabels,
-                    p5Blocked0, p5Blocked1, rng, roomRotations, finWalls)) {
+                    p5Blocked0, p5Blocked1, rng, roomRotations, finWalls, finCells)) {
                 fail("P5:finNull");
                 continue;
             }
@@ -597,6 +613,24 @@ public class DungeonGenerator {
             }
             dr.roomRotations = validRotations;
             dr.finWalls = finWalls;
+            for (var e : dr.labels.entrySet()) {
+                Point p = e.getKey();
+                String zone;
+                if (finCells.contains(p)) zone = "FIN";
+                else if (p3Cells.contains(p)) zone = "DUNGEON";
+                else zone = "CAVE";
+                dr.zoneByCell.put(p, zone);
+            }
+            if (dr.topLabels != null) {
+                for (var e : dr.topLabels.entrySet()) {
+                    Point p = e.getKey();
+                    String zone;
+                    if (finCells.contains(p)) zone = "FIN";
+                    else if (isGoblinRoom(e.getValue())) zone = "GOBLIN";
+                    else zone = "SANCTUARY";
+                    dr.zoneByCell.put(p, zone);
+                }
+            }
 
             // --- Graphe 3D unifie : toutes les couches + aretes verticales du hub ---
             dr.unifiedAdj = new HashMap<>();

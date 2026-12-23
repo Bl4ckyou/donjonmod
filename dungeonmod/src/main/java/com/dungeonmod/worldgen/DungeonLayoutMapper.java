@@ -51,7 +51,8 @@ final class DungeonLayoutMapper {
 
             int x = p.x(), y = p.y();
             int corrIdx = typeKey.startsWith("C") ? rng.nextInt(3) : Math.floorMod(x * 31 + y * 17, 3);
-            cells.add(new RoomCell(x - g.startX, y - g.startY, typeKey, rot, corrIdx));
+            cells.add(new RoomCell(x - g.startX, y - g.startY, typeKey, rot, corrIdx, 0, null, -1,
+                    zoneFor(g, p)));
         }
 
         if (g.topLabels != null && g.p4Adj != null) {
@@ -79,10 +80,19 @@ final class DungeonLayoutMapper {
 
                 int x = p.x(), y = p.y();
                 int corrIdx = typeKey.startsWith("CJ") || typeKey.startsWith("CG") ? rng.nextInt(3) : 0;
-                cells.add(new RoomCell(x - g.startX, y - g.startY, typeKey, rot, corrIdx, p.level()));
+                cells.add(new RoomCell(x - g.startX, y - g.startY, typeKey, rot, corrIdx, p.level(),
+                        null, -1, zoneFor(g, p)));
             }
         }
         return cells;
+    }
+
+    private static String zoneFor(DungeonResult g, Point p) {
+        if (g.zoneByCell != null) {
+            String z = g.zoneByCell.get(p);
+            if (z != null) return z;
+        }
+        return p.level() != 0 ? "SANCTUARY" : "CAVE";
     }
 
     private static DungeonGenerator.FinWallEntry finEntryAt(DungeonResult g, Point p) {
@@ -109,7 +119,7 @@ final class DungeonLayoutMapper {
         int x = p.x(), y = p.y();
         int corrIdx = preTypeKey.startsWith("C") ? 0 : Math.floorMod(x * 31 + y * 17, 3);
         return new RoomCell(x - g.startX, y - g.startY, preTypeKey, preRot, corrIdx, p.level(),
-                postTypeKey, postRot);
+                postTypeKey, postRot, zoneFor(g, p));
     }
 
     private static Set<Point> withoutNeighbor(Set<Point> neighbors, Point excluded) {

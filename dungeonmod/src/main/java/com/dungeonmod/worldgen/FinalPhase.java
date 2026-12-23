@@ -30,7 +30,8 @@ final class FinalPhase {
                                   Map<Point, Set<Point>> adj1, Map<Point, RoomType> labels1,
                                   Set<Point> blocked0, Set<Point> blocked1, Random rng,
                                   Map<Point, Integer> rotationsOut,
-                                  List<FinWallEntry> finWallsOut) {
+                                  List<FinWallEntry> finWallsOut,
+                                  Set<Point> finZoneCellsOut) {
         List<Point> candidates = new ArrayList<>();
         for (var e : labels0.entrySet()) {
             if (isCaveAttach(e.getValue())) candidates.add(e.getKey());
@@ -59,7 +60,7 @@ final class FinalPhase {
             for (int ai : validDirs) {
                 for (int attempt = 0; attempt < 8; attempt++) {
                     if (tryBuildZone(p, ai, baseAdj, labels, blocked, rng,
-                            rotationsOut, finWallsOut)) {
+                            rotationsOut, finWallsOut, finZoneCellsOut)) {
                         return true;
                     }
                 }
@@ -76,7 +77,8 @@ final class FinalPhase {
     private static boolean tryBuildZone(Point p, int ai, Map<Point, Set<Point>> baseAdj,
                                         Map<Point, RoomType> labels, Set<Point> planarBlocked,
                                         Random rng, Map<Point, Integer> rotationsOut,
-                                        List<FinWallEntry> finWallsOut) {
+                                        List<FinWallEntry> finWallsOut,
+                                        Set<Point> finZoneCellsOut) {
         int level = p.level();
         int[][] dirs = DungeonGenerator.DIR_OFFSET;
         Point s1 = p.move(dirs[ai][0], dirs[ai][1]);
@@ -156,6 +158,11 @@ final class FinalPhase {
         rotationsOut.put(finOrient.anchor(), finOrient.rotation());
         rotationsOut.put(anchor2, finOrient.rotation());
         finWallsOut.add(new FinWallEntry(p.x(), p.y(), ai, level, preType.id));
+        if (finZoneCellsOut != null) {
+            finZoneCellsOut.addAll(treeCells);
+            finZoneCellsOut.add(finOrient.anchor());
+            finZoneCellsOut.add(anchor2);
+        }
         return true;
     }
 

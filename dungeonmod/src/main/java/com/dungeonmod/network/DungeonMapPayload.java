@@ -20,7 +20,8 @@ public record DungeonMapPayload(boolean active,
     public static final CustomPayload.Id<DungeonMapPayload> ID =
         new CustomPayload.Id<>(Identifier.of("dungeonmod", "dungeon_map"));
 
-    public record Room(int x, int z, int w, int d, int level, String typeKey, boolean discovered) {}
+    public record Room(int x, int z, int w, int d, int level, String typeKey,
+                       boolean discovered, String zone) {}
 
     public record Well(int id, int x, int z, int w, int d, int level, String typeKey, boolean discovered) {}
 
@@ -48,6 +49,7 @@ public record DungeonMapPayload(boolean active,
                 b.writeVarInt(r.level());
                 b.writeString(r.typeKey());
                 b.writeBoolean(r.discovered());
+                b.writeString(r.zone() != null ? r.zone() : "CAVE");
             });
             buf.writeCollection(value.wells(), (b, w) -> {
                 b.writeVarInt(w.id());
@@ -85,7 +87,7 @@ public record DungeonMapPayload(boolean active,
             int maxZ = buf.readInt();
             List<Room> rooms = buf.readCollection(ArrayList::new, b -> new Room(
                 b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(),
-                b.readString(), b.readBoolean()));
+                b.readString(), b.readBoolean(), b.readString()));
             List<Well> wells = buf.readCollection(ArrayList::new, b -> new Well(
                 b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(),
                 b.readVarInt(), b.readString(), b.readBoolean()));

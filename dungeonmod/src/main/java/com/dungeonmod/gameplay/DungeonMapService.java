@@ -146,7 +146,7 @@ public final class DungeonMapService {
                 }
                 GroupBox box = grouped.get(gkey);
                 if (box == null) {
-                    box = new GroupBox(lvl, boxType, rx, rz);
+                    box = new GroupBox(lvl, boxType, rx, rz, room.zone);
                     grouped.put(gkey, box);
                 }
                 box.include(rx, rz, w, d);
@@ -160,7 +160,7 @@ public final class DungeonMapService {
         for (GroupBox box : grouped.values()) {
             int bw = box.maxX - box.minX + 1;
             int bd = box.maxZ - box.minZ + 1;
-            rooms.add(new DungeonMapPayload.Room(box.minX, box.minZ, bw, bd, box.level, box.typeKey, true));
+            rooms.add(new DungeonMapPayload.Room(box.minX, box.minZ, bw, bd, box.level, box.typeKey, true, box.zone));
             minX = Math.min(minX, box.minX);
             minZ = Math.min(minZ, box.minZ);
             maxX = Math.max(maxX, box.maxX);
@@ -210,10 +210,12 @@ public final class DungeonMapService {
     private static final class GroupBox {
         final int level;
         final String typeKey;
+        final String zone;
         int minX, minZ, maxX, maxZ;
-        GroupBox(int level, String typeKey, int x, int z) {
+        GroupBox(int level, String typeKey, int x, int z, String zone) {
             this.level = level;
             this.typeKey = typeKey;
+            this.zone = zone;
             this.minX = x; this.minZ = z;
             this.maxX = x; this.maxZ = z;
         }

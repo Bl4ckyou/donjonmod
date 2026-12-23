@@ -95,16 +95,23 @@ public class DungeonPlacer {
         public final String typeKey;
         /** Cellule du chemin secret P5 (musique sombre meme rattachee au niveau 0). */
         public final boolean deepCave;
+        /** Zone cartographique réelle (phase du générateur). */
+        public final String zone;
         public RoomEntry(int worldX, int worldY, int worldZ, int level, String typeKey) {
-            this(worldX, worldY, worldZ, level, typeKey, 0, false);
+            this(worldX, worldY, worldZ, level, typeKey, 0, false, level != 0 ? "SANCTUARY" : "CAVE");
         }
         public RoomEntry(int worldX, int worldY, int worldZ, int level, String typeKey, int rot) {
-            this(worldX, worldY, worldZ, level, typeKey, rot, false);
+            this(worldX, worldY, worldZ, level, typeKey, rot, false, level != 0 ? "SANCTUARY" : "CAVE");
         }
         public RoomEntry(int worldX, int worldY, int worldZ, int level, String typeKey, int rot, boolean deepCave) {
+            this(worldX, worldY, worldZ, level, typeKey, rot, deepCave, level != 0 ? "SANCTUARY" : "CAVE");
+        }
+        public RoomEntry(int worldX, int worldY, int worldZ, int level, String typeKey, int rot,
+                         boolean deepCave, String zone) {
             this.worldX = worldX; this.worldY = worldY; this.worldZ = worldZ;
             this.level = level; this.typeKey = typeKey; this.rot = rot;
             this.deepCave = deepCave;
+            this.zone = zone != null ? zone : (level != 0 ? "SANCTUARY" : "CAVE");
         }
     }
 
@@ -296,7 +303,7 @@ public class DungeonPlacer {
 
             Point roomPoint = new Point(rc.cx + result.startX, rc.cz + result.startY, rc.level);
             lastRooms.add(new RoomEntry(wx, wy, wz, rc.level, rc.typeKey, rc.rot,
-                    p5PathCells.contains(roomPoint)));
+                    p5PathCells.contains(roomPoint), rc.zone));
             if ("D".equals(rc.typeKey)) { lastDepartX = wx + CELL / 2; lastDepartZ = wz + CELL / 2; }
 
             if (!isCorridorOrIntersection(rc.typeKey)) {

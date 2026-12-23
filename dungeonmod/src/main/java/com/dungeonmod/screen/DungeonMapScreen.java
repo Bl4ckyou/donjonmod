@@ -2,7 +2,6 @@ package com.dungeonmod.screen;
 
 import com.dungeonmod.network.DungeonMapPayload;
 import com.dungeonmod.network.MapTeleportPayload;
-import com.dungeonmod.worldgen.DungeonGenerator;
 import com.dungeonmod.worldgen.DungeonVisualizer;
 import com.dungeonmod.worldgen.RoomType;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -68,13 +67,13 @@ public class DungeonMapScreen extends Screen {
     private static final int WELL_Y = 75, WELL_H = 18, WELL_STEP = 20, MAX_WELL_ROWS = 3;
     private static final float MIN_CELL = 4.0f, MAX_CELL = 60.0f;
 
-    /** Zones thématiques de la carte (couleur de fond, texte et motif propres). */
+    /** Zones cartographiques réelles = phases du générateur (pas le type de salle). */
     private enum MapZone {
         CAVE("LES GROTTES", 0x4C3A4A30, 0xFF7D9A68, 0x706F8F4E),
-        REFUGE("LE REFUGE", 0x5C5A3E1E, 0xFFB08A54, 0x889A6C3A),
         DUNGEON("LE DONJON", 0x4C304066, 0xFF7F93BD, 0x707E8FB0),
+        SANCTUARY("LE SANCTUAIRE", 0x523A2A60, 0xFF9B7FC4, 0x88C6A462),
         GOBLIN("VILLAGE GOBELIN", 0x5C3F2214, 0xFFB56A44, 0x88C06A3A),
-        SANCTUARY("LE SANCTUAIRE", 0x523A2A60, 0xFF9B7FC4, 0x88C6A462);
+        FIN("LA ZONE DE FIN", 0x5C3A1826, 0xFFC07888, 0x99D06470);
 
         final String label;
         final int tint;
@@ -227,27 +226,15 @@ public class DungeonMapScreen extends Screen {
         return null;
     }
 
-    private static MapZone zoneOf(RoomType rt) {
-        if (rt == null) return MapZone.CAVE;
-        if (rt.theme == DungeonGenerator.Theme.GOBLIN) return MapZone.GOBLIN;
-        if (rt.theme == DungeonGenerator.Theme.DJ) return MapZone.DUNGEON;
-        if (rt.theme == DungeonGenerator.Theme.P12) return MapZone.CAVE;
-        if (rt == RoomType.GOBLIN_DOOR || rt == RoomType.GOBLIN_WELL || rt == RoomType.GOBLIN_MARCH
-                || rt == RoomType.GOBLIN_ARMORY || rt == RoomType.GOBLIN_TREASURE
-                || rt == RoomType.GOBLIN_THRONE_1 || rt == RoomType.GOBLIN_THRONE_2
-                || rt.isGoblinHouse()) return MapZone.GOBLIN;
-        if (rt.isTavern() || rt.isCamp() || rt.isCampCentral() || rt.isIntendant()
-                || rt == RoomType.SHOP || rt == RoomType.BIB_1 || rt == RoomType.BIB_2) return MapZone.REFUGE;
-        if (rt == RoomType.TEMPLE || rt == RoomType.TREE || rt == RoomType.GARDEN
-                || rt == RoomType.FIN_1 || rt == RoomType.FIN_2 || rt == RoomType.CENTRALE) return MapZone.SANCTUARY;
-        if (rt == RoomType.WELL_DJ || rt == RoomType.PRISON || rt.isPrisonCentral()
-                || rt == RoomType.CHAPEL_1 || rt == RoomType.CHAPEL_2
-                || rt == RoomType.CRYPT_1 || rt == RoomType.CRYPT_2
-                || rt == RoomType.STATUE || rt == RoomType.BLACK_MARKET
-                || rt == RoomType.DOOR_3 || rt == RoomType.MONSTER_DJ_1 || rt == RoomType.MONSTER_DJ_2
-                || rt == RoomType.MONSTER_DJ_3 || rt == RoomType.MONSTER_DJ_4 || rt == RoomType.MONSTER_DJ_5
-                || rt.isDjLoot()) return MapZone.DUNGEON;
-        return MapZone.CAVE;
+    private static MapZone zoneOf(String zone) {
+        if (zone == null) return MapZone.CAVE;
+        return switch (zone) {
+            case "DUNGEON" -> MapZone.DUNGEON;
+            case "SANCTUARY" -> MapZone.SANCTUARY;
+            case "GOBLIN" -> MapZone.GOBLIN;
+            case "FIN" -> MapZone.FIN;
+            default -> MapZone.CAVE;
+        };
     }
 
     private FloorStyle floorStyle(RoomType rt) {
@@ -726,7 +713,7 @@ public class DungeonMapScreen extends Screen {
         double[] sumZ = new double[MapZone.values().length];
         int[] counts = new int[MapZone.values().length];
         for (DungeonMapPayload.Room r : rooms) {
-            MapZone z = zoneOf(RoomType.byId(r.typeKey()));
+            MapZone z = zoneOf(r.zone());
             for (int dz = 0; dz < r.d(); dz++) {
                 for (int dx = 0; dx < r.w(); dx++) {
                     int gx = r.x() + dx, gz = r.z() + dz;
@@ -766,20 +753,50 @@ public class DungeonMapScreen extends Screen {
             int cw = x1 - x0, ch = y1 - y0;
             if (cw >= 10 && ch >= 10) drawZoneMotif(context, x0, y0, cw, ch, z, gx, gz);
         }
-        // noms de zones en grand, en filigrane derriere les salles
+        // noms de zones en filigrane : taille adaptee au zoom + anti-chevauchement
         MatrixStack ms = context.getMatrices();
-        for (MapZone z : MapZone.values()) {
-            int i = z.ordinal();
+        MapZone[] order = MapZone.values();
+        Integer[] indices = new Integer[order.length];
+        for (int i = 0; i < order.length; i++) indices[i] = i;
+        java.util.Arrays.sort(indices, (a, b) -> Integer.compare(counts[b], counts[a]));
+        int labelScale = cell >= 20 ? 2 : 1;
+        List<int[]> placed = new ArrayList<>();
+        for (int i : indices) {
             if (counts[i] == 0) continue;
+            MapZone z = order[i];
             float zx = px + (float) (sumX[i] / counts[i]) * cell;
             float zy = py + (float) (sumZ[i] / counts[i]) * cell;
-            if (zx < vx - 80 || zx > vx + VW + 80 || zy < vy - 20 || zy > vy + VH + 20) continue;
-            int tw = this.textRenderer.getWidth(z.label);
-            ms.push();
-            ms.translate(zx, zy, 0.0f);
-            ms.scale(2.0f, 2.0f, 1.0f);
-            context.drawText(this.textRenderer, z.label, -tw / 2, -4, z.textColor, false);
-            ms.pop();
+            if (zx < vx - 100 || zx > vx + VW + 100 || zy < vy - 30 || zy > vy + VH + 30) continue;
+            int tw = this.textRenderer.getWidth(z.label) * labelScale;
+            int th = 7 * labelScale;
+            int baseX = Math.round(zx - tw / 2.0f);
+            int baseY = Math.round(zy - th / 2.0f);
+            int[][] offsets = {{0, 0}, {0, -(th + 5)}, {0, th + 5},
+                    {0, -(2 * th + 10)}, {0, 2 * th + 10}};
+            boolean done = false;
+            for (int[] off : offsets) {
+                int lx = Math.max(vx + 4, Math.min(vx + VW - 4 - tw, baseX + off[0]));
+                int ly = Math.max(vy + 4, Math.min(vy + VH - 4 - th, baseY + off[1]));
+                boolean overlap = false;
+                for (int[] r : placed) {
+                    if (lx < r[0] + r[2] + 4 && lx + tw + 4 > r[0]
+                            && ly < r[1] + r[3] + 4 && ly + th + 4 > r[1]) {
+                        overlap = true;
+                        break;
+                    }
+                }
+                if (overlap) continue;
+                int textTw = this.textRenderer.getWidth(z.label);
+                ms.push();
+                ms.translate(lx, ly, 0.0f);
+                ms.scale(labelScale, labelScale, 1.0f);
+                context.drawText(this.textRenderer, z.label, 0, 0, z.textColor, false);
+                ms.pop();
+                placed.add(new int[]{lx, ly, tw, th});
+                done = true;
+                break;
+            }
+            if (!done) continue;
         }
     }
 
@@ -793,10 +810,6 @@ public class DungeonMapScreen extends Screen {
                 context.fill(mx, my, mx + 2, my + 1, z.motif);
                 context.fill(mx + 4, my + 4, mx + 5, my + 6, z.motif);
             }
-            case REFUGE -> {
-                context.fill(mx, my, Math.min(x + w - 2, mx + 7), my + 1, z.motif);
-                context.fill(mx + 3, my - 3, mx + 4, my, z.motif);
-            }
             case DUNGEON -> {
                 context.fill(mx, my, mx + 3, my + 1, z.motif);
                 context.fill(mx + 2, my, mx + 3, my + 3, z.motif);
@@ -808,6 +821,10 @@ public class DungeonMapScreen extends Screen {
             case SANCTUARY -> {
                 context.fill(mx - 1, my, mx + 2, my + 1, z.motif);
                 context.fill(mx, my - 1, mx + 1, my + 2, z.motif);
+            }
+            case FIN -> {
+                context.fill(mx - 2, my, mx + 3, my + 1, z.motif);
+                context.fill(mx, my - 2, mx + 1, my + 3, z.motif);
             }
         }
     }
