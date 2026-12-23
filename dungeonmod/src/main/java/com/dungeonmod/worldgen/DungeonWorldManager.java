@@ -5,6 +5,7 @@ import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentTarget;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.registry.RegistryKey;
 import net.minecraft.registry.RegistryKeys;
@@ -17,6 +18,9 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.GameRules;
+
+import java.util.Collection;
+import java.util.UUID;
 import xyz.nucleoid.fantasy.Fantasy;
 import xyz.nucleoid.fantasy.RuntimeWorldConfig;
 import xyz.nucleoid.fantasy.RuntimeWorldHandle;
@@ -165,6 +169,86 @@ public final class DungeonWorldManager {
         DungeonMod.clearDungeonRuntimeState();
         DungeonPlacer.clearActiveDungeonState();
         DungeonPlacer.saveToDisk(server);
+    }
+
+    /** Applique les règles de jeu du donjon (monde déjà créé). */
+    public static void applyDungeonRules(ServerWorld world) {
+        GameRules rules = world.getGameRules();
+        rules.get(GameRules.DO_MOB_SPAWNING).set(false, null);
+        rules.get(GameRules.DO_MOB_LOOT).set(false, null);
+        rules.get(GameRules.DO_TILE_DROPS).set(false, null);
+        rules.get(GameRules.DO_ENTITY_DROPS).set(false, null);
+        rules.get(GameRules.DO_DAYLIGHT_CYCLE).set(false, null);
+        rules.get(GameRules.DO_WEATHER_CYCLE).set(false, null);
+        rules.get(GameRules.DO_INSOMNIA).set(false, null);
+        rules.get(GameRules.DO_MOB_GRIEFING).set(false, null);
+        rules.get(GameRules.DO_FIRE_TICK).set(false, null);
+        rules.get(GameRules.DO_VINES_SPREAD).set(false, null);
+        rules.get(GameRules.DROWNING_DAMAGE).set(false, null);
+        rules.get(GameRules.FALL_DAMAGE).set(true, null);
+        rules.get(GameRules.FIRE_DAMAGE).set(true, null);
+        rules.get(GameRules.FREEZE_DAMAGE).set(false, null);
+        rules.get(GameRules.KEEP_INVENTORY).set(false, null);
+        rules.get(GameRules.NATURAL_REGENERATION).set(false, null);
+        rules.get(GameRules.DISABLE_RAIDS).set(true, null);
+        rules.get(GameRules.DO_PATROL_SPAWNING).set(false, null);
+        rules.get(GameRules.DO_TRADER_SPAWNING).set(false, null);
+        rules.get(GameRules.DO_WARDEN_SPAWNING).set(false, null);
+        world.setTimeOfDay(18000);
+        world.setWeather(0, 0, false, false);
+    }
+
+    /** Prépare un joueur qui entre dans un donjon (PV max 10, vie pleine, PV normaux mémorisés). */
+    public static void resetPlayerForDungeon(ServerPlayerEntity player) {
+        var state = com.dungeonmod.gameplay.PlayerModState.of(player);
+        var maxHealth = player.getAttributeInstance(EntityAttributes.MAX_HEALTH);
+        if (maxHealth != null) {
+            if (state.dungeonSavedMaxHealth == null) state.dungeonSavedMaxHealth = maxHealth.getBaseValue();
+            maxHealth.setBaseValue(10.0);
+        }
+        player.setHealth(10.0f);
+    }
+
+    /** Téléporte un joueur au point de départ du donjon courant. */
+    public static void teleportToDeparture(ServerPlayerEntity player, ServerWorld world) {
+        double x = DungeonPlacer.getLastDepartX() + 0.5;
+        double z = DungeonPlacer.getLastDepartZ() + 0.5;
+        player.teleportTo(new TeleportTarget(world,
+            new Vec3d(x, DungeonPlacer.getLastOriginY() + 4.0, z),
+            Vec3d.ZERO, 0.0f, 0.0f, TeleportTarget.NO_OP));
+    }
+
+    /**
+     * Crée une nouvelle instance et y génère un donjon neuf (graine aléatoire).
+     * L'appelant doit avoir supprimé l'ancienne instance (ou utiliser
+     * {@link #startNewDungeonForPlayers} qui s'en occupe).
+     */
+    public static ServerWorld createFreshDungeon(MinecraftServer server, int maxRooms) {
+        ServerWorld world = getOrCreateDungeonWorld(server, 0);
+        BlockPos origin = defaultOrigin();
+        if (!DungeonPlacer.generateRandomCave(world, origin, maxRooms, 0)) return null;
+        applyDungeonRules(world);
+        return world;
+    }
+
+    /**
+     * Fin de run (ex. mort dans le donjon) : supprime l'ancienne instance,
+     * génère un nouveau donjon et y téléporte uniquement les joueurs du groupe
+     * (les autres joueurs du serveur restent où ils sont).
+     */
+    public static boolean startNewDungeonForPlayers(MinecraftServer server,
+                                                    Collection<UUID> playerIds, int maxRooms) {
+        resetForNewGeneration(server);
+        ServerWorld world = createFreshDungeon(server, maxRooms);
+        if (world == null) return false;
+        for (UUID id : playerIds) {
+            ServerPlayerEntity player = server.getPlayerManager().getPlayer(id);
+            if (player == null || player.isSpectator() || player.isDead()) continue;
+            resetPlayerForDungeon(player);
+            teleportToDeparture(player, world);
+            player.sendMessage(Text.literal("§7Un nouveau donjon s'ouvre devant vous..."), false);
+        }
+        return true;
     }
 
     public static void close(MinecraftServer server) {

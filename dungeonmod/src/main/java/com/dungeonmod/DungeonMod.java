@@ -301,9 +301,17 @@ public class DungeonMod implements ModInitializer {
                 newState.tetralameSavedHealth = oldState.tetralameSavedHealth;
                 com.dungeonmod.gameplay.ArmorEffects.clearPlayerLights(oldPlayer);
                 com.dungeonmod.gameplay.CombatStateTracker.resetFor(newPlayer);
-                boolean diedInDungeon = oldPlayer.getServerWorld() != null
-                    && com.dungeonmod.worldgen.DungeonWorldManager.isDungeonWorld(oldPlayer.getServerWorld());
+                ServerWorld oldWorld = oldPlayer.getServerWorld();
+                boolean diedInDungeon = oldWorld != null
+                    && com.dungeonmod.worldgen.DungeonWorldManager.isDungeonWorld(oldWorld);
+                // Groupe = tous les joueurs encore dans l'ancien donjon + le joueur mort.
+                // Il servira à repeupler le nouveau donjon sans toucher aux autres joueurs du serveur.
+                final java.util.LinkedHashSet<UUID> dungeonGroup = new java.util.LinkedHashSet<>();
                 if (diedInDungeon) {
+                    if (oldWorld != null) {
+                        for (ServerPlayerEntity p : oldWorld.getPlayers()) dungeonGroup.add(p.getUuid());
+                    }
+                    dungeonGroup.add(newPlayer.getUuid());
                     com.dungeonmod.worldgen.DungeonWorldManager.endRun(newPlayer.getServer());
                     newState.anchorSpawn = null;
                     // Rendre ses PV max normaux (et les cœurs bonus) après une mort dans le donjon.
@@ -327,7 +335,16 @@ public class DungeonMod implements ModInitializer {
                         newPlayer.teleport(overworld, spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5,
                             java.util.Set.of(), angle, 0, true);
                         newPlayer.sendMessage(Text.literal(""), true);
-                        newPlayer.sendMessage(Text.literal("§cVous êtes mort dans le donjon. Retour au lobby."), false);
+                        newPlayer.sendMessage(Text.literal(
+                            "§cVous êtes mort dans le donjon. L'ancien donjon s'effondre..."), false);
+                        // L'ancienne dimension vient d'être supprimée : on crée un
+                        // nouveau donjon et on y regroupe le groupe (multi inclus).
+                        boolean ok = com.dungeonmod.worldgen.DungeonWorldManager
+                            .startNewDungeonForPlayers(newPlayer.getServer(), dungeonGroup, 40);
+                        if (!ok) {
+                            newPlayer.sendMessage(Text.literal(
+                                "§cImpossible de générer un nouveau donjon. Retour au lobby."), false);
+                        }
                     });
                 } else {
                     newState.anchorSpawn = oldState.anchorSpawn;

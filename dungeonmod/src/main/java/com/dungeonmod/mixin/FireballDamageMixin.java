@@ -19,7 +19,7 @@ public class FireballDamageMixin {
         // de feu du joueur doit infliger 0,5 cœur (et pas les 5 dégâts vanilla).
         if (fireball.getWorld() instanceof net.minecraft.server.world.ServerWorld sw) {
             target.damage(sw, fireball.getDamageSources().fireball(fireball, fireball.getOwner()), 1.0f);
-            if (!target.isOnFire()) target.setOnFireFor(2.5f);
+            target.setOnFireFor(2.5f);
         }
         ci.cancel();
     }

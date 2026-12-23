@@ -187,11 +187,11 @@ public final class DungeonCommand {
                 source.sendError(Text.literal("§cAucun donjon valide généré. Réessaie."));
                 return false;
             }
-            applyDungeonRules(world);
+            DungeonWorldManager.applyDungeonRules(world);
             ServerPlayerEntity player = source.getPlayer();
             if (player != null) {
-                resetPlayerForDungeon(player);
-                teleportToDeparture(player, world, origin.getY());
+                DungeonWorldManager.resetPlayerForDungeon(player);
+                DungeonWorldManager.teleportToDeparture(player, world);
             }
             return true;
         } catch (Exception e) {
@@ -220,49 +220,6 @@ public final class DungeonCommand {
                 }
             }
         }
-    }
-
-    private static void applyDungeonRules(ServerWorld world) {
-        GameRules rules = world.getGameRules();
-        rules.get(GameRules.DO_MOB_SPAWNING).set(false, null);
-        rules.get(GameRules.DO_MOB_LOOT).set(false, null);
-        rules.get(GameRules.DO_TILE_DROPS).set(false, null);
-        rules.get(GameRules.DO_ENTITY_DROPS).set(false, null);
-        rules.get(GameRules.DO_DAYLIGHT_CYCLE).set(false, null);
-        rules.get(GameRules.DO_WEATHER_CYCLE).set(false, null);
-        rules.get(GameRules.DO_INSOMNIA).set(false, null);
-        rules.get(GameRules.DO_MOB_GRIEFING).set(false, null);
-        rules.get(GameRules.DO_FIRE_TICK).set(false, null);
-        rules.get(GameRules.DO_VINES_SPREAD).set(false, null);
-        rules.get(GameRules.DROWNING_DAMAGE).set(false, null);
-        rules.get(GameRules.FALL_DAMAGE).set(true, null);
-        rules.get(GameRules.FIRE_DAMAGE).set(true, null);
-        rules.get(GameRules.FREEZE_DAMAGE).set(false, null);
-        rules.get(GameRules.KEEP_INVENTORY).set(false, null);
-        rules.get(GameRules.NATURAL_REGENERATION).set(false, null);
-        rules.get(GameRules.DISABLE_RAIDS).set(true, null);
-        rules.get(GameRules.DO_PATROL_SPAWNING).set(false, null);
-        rules.get(GameRules.DO_TRADER_SPAWNING).set(false, null);
-        rules.get(GameRules.DO_WARDEN_SPAWNING).set(false, null);
-        world.setTimeOfDay(18000);
-        world.setWeather(0, 0, false, false);
-    }
-
-    private static void resetPlayerForDungeon(ServerPlayerEntity player) {
-        var state = com.dungeonmod.gameplay.PlayerModState.of(player);
-        var maxHealth = player.getAttributeInstance(EntityAttributes.MAX_HEALTH);
-        if (maxHealth != null) {
-            if (state.dungeonSavedMaxHealth == null) state.dungeonSavedMaxHealth = maxHealth.getBaseValue();
-            maxHealth.setBaseValue(10.0);
-        }
-        player.setHealth(10.0f);
-    }
-
-    private static void teleportToDeparture(ServerPlayerEntity player, ServerWorld world, int originY) {
-        double x = DungeonPlacer.getLastDepartX() + 0.5;
-        double z = DungeonPlacer.getLastDepartZ() + 0.5;
-        player.teleportTo(new TeleportTarget(world, new Vec3d(x, originY + 4.0, z),
-            Vec3d.ZERO, 0.0f, 0.0f, TeleportTarget.NO_OP));
     }
 
     // ===================== Téléportation dans une salle =====================
