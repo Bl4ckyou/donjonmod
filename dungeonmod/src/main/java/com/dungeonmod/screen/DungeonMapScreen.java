@@ -474,10 +474,10 @@ public class DungeonMapScreen extends Screen {
         // légende
         drawText(context, "LEGENDE", px, y + 139, C_INK, false);
         context.fill(px, y + 149, x + PX + PW - 4, y + 150, C_SLOT_DARK);
-        String[] labels = {"Salle", "Couloir", "Puits", "Inexploré", "Suite"};
-        int[] colors = {0xFFD9B77C, 0xFF8A6238, 0xFF2F7FA8, 0xFF241F17, 0xFFF2C84B};
+        String[] labels = {"Salle", "Couloir", "Puits", "Inexploré"};
+        int[] colors = {0xFFD9B77C, 0xFF8A6238, 0xFF2F7FA8, 0xFF241F17};
         for (int i = 0; i < labels.length; i++) {
-            int ly = y + 154 + i * 11;
+            int ly = y + 154 + i * 12;
             context.fill(px, ly, px + 10, ly + 10, 0xFF3F2F1C);
             context.fill(px + 2, ly + 2, px + 8, ly + 8, colors[i]);
             drawText(context, labels[i], px + 14, ly + 1, C_INK, false);
@@ -548,6 +548,26 @@ public class DungeonMapScreen extends Screen {
             int ry = Math.round(cy1 - pathW / 2.0f);
             int rw = Math.round(Math.abs(cx2 - cx1) + pathW);
             out.add(new Rect(rx, ry, rw, pathW));
+        }
+    }
+
+    /** Tronçon de chemin qui prolonge une cellule connue dans la case inconnue voisine. */
+    private static void addStubRect(List<Rect> out, float px, float py, float cell, int pathW,
+                                    int x, int z, int dx, int dz, int stubLen) {
+        float cx = px + (x + 0.5f) * cell, cy = py + (z + 0.5f) * cell;
+        float endDist = cell * 0.5f + stubLen;
+        if (dx != 0) {
+            float ex = cx + dx * endDist;
+            int rx = Math.round(Math.min(cx, ex) - pathW / 2.0f);
+            int ry = Math.round(cy - pathW / 2.0f);
+            int rw = Math.round(Math.abs(ex - cx) + pathW);
+            out.add(new Rect(rx, ry, rw, pathW));
+        } else {
+            float ey = cy + dz * endDist;
+            int rx = Math.round(cx - pathW / 2.0f);
+            int ry = Math.round(Math.min(cy, ey) - pathW / 2.0f);
+            int rh = Math.round(Math.abs(ey - cy) + pathW);
+            out.add(new Rect(rx, ry, pathW, rh));
         }
     }
 
@@ -658,6 +678,16 @@ public class DungeonMapScreen extends Screen {
                 }
             }
         }
+        // prolongement des chemins vers les zones inconnues : petit tronçon qui
+        // dépasse de la cellule découverte dans la case voisine (brume).
+        int stubLen = Math.max(3, Math.round(cellSize * 0.20f));
+        Set<String> seenStubs = new HashSet<>();
+        for (DungeonMapPayload.Exit e : data.exits()) {
+            if (e.level() != floor) continue;
+            if (!seenStubs.add(e.x() + "," + e.z() + "|" + e.dx() + "," + e.dz())) continue;
+            addStubRect(pathRects, px, py, cellSize, pathW, e.x(), e.z(), e.dx(), e.dz(), stubLen);
+        }
+
         // liseré sombre puis chemin brun texturé
         for (Rect rc : pathRects) context.fill(rc.x - 2, rc.y - 2, rc.x + rc.w + 2, rc.y + rc.h + 2, 0xFF4A3622);
         for (Rect rc : pathRects) context.fill(rc.x, rc.y, rc.x + rc.w, rc.y + rc.h, 0xFF8A6238);
@@ -751,20 +781,7 @@ public class DungeonMapScreen extends Screen {
             context.fill(hx + hw - 3, hy + 2, hx + hw - 2, hy + hh - 2, C_GOLD);
         }
 
-        // 6) continuations : losange dore au bord d'une cellule connue qui mene ailleurs
-        Set<Long> drawnExits = new HashSet<>();
-        int exitR = Math.max(2, Math.min(6, Math.round(cellSize * 0.16f)));
-        for (DungeonMapPayload.Exit e : data.exits()) {
-            if (e.level() != floor) continue;
-            if (!drawnExits.add(packCell(e.x() * 2 + e.dx(), e.z() * 2 + e.dz()))) continue;
-            float bx = px + (e.x() + 0.5f + e.dx() * 0.5f) * cellSize;
-            float by = py + (e.z() + 0.5f + e.dz() * 0.5f) * cellSize;
-            int mx = Math.round(bx + e.dx() * (exitR + 1.5f));
-            int my = Math.round(by + e.dz() * (exitR + 1.5f));
-            drawDiamond(context, mx, my, exitR);
-        }
-
-        // 7) marqueur joueur : gros point + barre indiquant la direction du regard
+        // 6) marqueur joueur : gros point + barre indiquant la direction du regard
         if (data.playerLevel() == floor && arrowTexture != null) {
             float pcx = px + (data.playerX() + 0.5f) * cellSize;
             float pcy = py + (data.playerZ() + 0.5f) * cellSize;
@@ -790,18 +807,6 @@ public class DungeonMapScreen extends Screen {
         context.fill(vx, vy, vx + VW, vy + 2, 0x880C0905);
         context.fill(vx, vy, vx + 2, vy + VH, 0x880C0905);
         context.disableScissor();
-    }
-
-    private static void drawDiamond(DrawContext context, int cx, int cy, int r) {
-        for (int dy = -r - 1; dy <= r + 1; dy++) {
-            int w = (r + 1) - Math.abs(dy);
-            if (w >= 0) context.fill(cx - w, cy + dy, cx + w + 1, cy + dy + 1, 0xFF1C140B);
-        }
-        for (int dy = -r; dy <= r; dy++) {
-            int w = r - Math.abs(dy);
-            if (w >= 0) context.fill(cx - w, cy + dy, cx + w + 1, cy + dy + 1, 0xFFF2C84B);
-        }
-        if (r >= 3) context.fill(cx - 1, cy - 1, cx + 1, cy + 1, 0xFFFFF2B0);
     }
 
     // ------------------------------------------------------------------

@@ -84,7 +84,7 @@ L'item **`carte_du_donjon`** (« Carte du donjon », clic droit) ouvre une carte
 - **marqueur joueur** : **gros point blanc cerclé de noir avec une barre** indiquant la direction du regard, **orienté selon le yaw réel du joueur** (`player.getYaw()`), qui grossit avec le zoom et passe au-dessus des icônes d'items ;
 - **brume pixel sombre** : les salles non découvertes ne sont pas dessinées et ne sont même pas envoyées au client ; **seule la salle où se trouve réellement le joueur est révélée** (pas les voisines, pas de diagonale) ;
 - **zoom / dézoom étendu à la molette** (centré sur le curseur, dézoom jusqu'à la vue d'ensemble du donjon) et **déplacement par glisser-déposer** ; cadrage initial sur le joueur puis pan libre ;
-- **indicateur de continuation** : un losange doré apparaît au bord d'une salle ou d'un couloir découvert lorsqu'une arête réelle mène vers une zone non découverte (sans révéler la salle inconnue). L'absence de losange indique qu'un chemin est terminé / entièrement exploré ;
+- **indicateur de continuation** : lorsqu'une arête réelle mène d'une cellule découverte vers une zone non découverte, un **petit tronçon de chemin** (même style brun et liseré sombre) **dépasse de la case dans la case inconnue voisine**, sans révéler la salle. L'absence de tronçon indique qu'un chemin est terminé / entièrement exploré ;
 - le **niveau II n'apparaît** (onglet) que lorsqu'une salle de l'étage a réellement été découverte ; un panneau latéral liste les **puits découverts** (cliquables, avec coordonnées), une légende et les onglets d'étage ;
 - les **puits découverts** (`puit`, `PuitDJ`, `PuitG`) sont cliquables sur la carte ou dans le panneau latéral et permettent de **voyager** directement dessus (validation côté serveur).
 

@@ -932,6 +932,23 @@ function drawFloor(mapLay, rooms) {
     const cx = px(r.x + 0.5), cy = py(r.z + 0.5);
     pathRects.push([Math.round(cx - pathW / 2), Math.round(cy - pathW / 2), pathW, pathW]);
   }
+  // prolongements vers l'inconnu : petit tronçon de chemin qui dépasse dans la case voisine
+  const stubLen = Math.max(3, Math.round(cell * 0.20));
+  for (const e of EXITS) {
+    if (e.level !== floor) continue;
+    const cx = px(e.x + 0.5), cy = py(e.z + 0.5);
+    const endDist = cell * 0.5 + stubLen;
+    const half = pathW / 2;
+    if (e.dx !== 0) {
+      const ex = cx + e.dx * endDist;
+      pathRects.push([Math.round(Math.min(cx, ex) - half), Math.round(cy - half),
+                      Math.round(Math.abs(ex - cx) + pathW), pathW]);
+    } else {
+      const ey = cy + e.dz * endDist;
+      pathRects.push([Math.round(cx - half), Math.round(Math.min(cy, ey) - half),
+                      pathW, Math.round(Math.abs(ey - cy) + pathW)]);
+    }
+  }
   // liseré sombre
   ctx.fillStyle = "#4a3622";
   for (const [x, y, w, h] of pathRects) ctx.fillRect(x - 2, y - 2, w + 4, h + 4);
@@ -1008,30 +1025,7 @@ function drawFloor(mapLay, rooms) {
     ctx.drawImage(IMG[key], Math.round(cx - iconPx / 2), Math.round(cy - iconPx / 2), iconPx, iconPx);
   }
 
-  // 4) continuations : losange dore au bord d'une cellule qui mene vers l'inconnu
-  const exitR = Math.max(2, Math.min(6, Math.round(cell * 0.16)));
-  for (const e of EXITS) {
-    if (e.level !== floor) continue;
-    const bx = mapLay.ox + (e.x + 0.5 + e.dx * 0.5 - mapLay.minX) * cell;
-    const by = mapLay.oy + (e.z + 0.5 + e.dz * 0.5 - mapLay.minZ) * cell;
-    const mx = Math.round(bx + e.dx * (exitR + 1.5));
-    const my = Math.round(by + e.dz * (exitR + 1.5));
-    for (let dy = -exitR - 1; dy <= exitR + 1; dy++) {
-      const w = (exitR + 1) - Math.abs(dy);
-      if (w < 0) continue;
-      ctx.fillStyle = "#1c140b";
-      ctx.fillRect(mx - w, my + dy, w * 2 + 1, 1);
-    }
-    for (let dy = -exitR; dy <= exitR; dy++) {
-      const w = exitR - Math.abs(dy);
-      if (w < 0) continue;
-      ctx.fillStyle = "#f2c84b";
-      ctx.fillRect(mx - w, my + dy, w * 2 + 1, 1);
-    }
-    if (exitR >= 3) { ctx.fillStyle = "#fff2b0"; ctx.fillRect(mx - 1, my - 1, 2, 2); }
-  }
-
-  // 5) marqueur joueur : point + barre orientee selon le yaw
+  // 4) marqueur joueur : point + barre orientee selon le yaw
   if (player.level === floor) {
     if (!playerMarker) playerMarker = makePlayerMarker();
     const pcx = mapLay.ox + (player.x - mapLay.minX + 0.5) * cell;
@@ -1140,7 +1134,6 @@ function drawPanel() {
     ["#8a6238", "COULOIR"],
     ["#2f7fa8", "PUITS"],
     ["#241f17", "INEXPLORE"],
-    ["#f2c84b", "SUITE"],
   ];
   legend.forEach((row, i) => {
     const ly = 176 + i * 14;
