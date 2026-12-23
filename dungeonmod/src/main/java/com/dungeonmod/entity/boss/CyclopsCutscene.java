@@ -13,28 +13,33 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Mini-cinématique de défaite du Cyclope (serveur) :
- * le boss marche au centre, s'assoit et regarde la porte ; les joueurs suivent
- * la scène avec une caméra dédiée puis sont téléportés à l'entrée de la salle.
+ * Cinématiques serveur du Cyclope : arrivée (rugissement d'accueil) et défaite
+ * (il marche au centre, s'assoit en tailleur face à la porte puis devient marchand).
  */
 public final class CyclopsCutscene {
     private CyclopsCutscene() {}
 
-    /** Durées partagées entre le serveur (téléport/caméra) et le mouvement du boss. */
+    public static final int INTRO_TICKS = 52;
     public static final int WALK_TICKS = 40;
     public static final int SIT_TICKS = 60;
     public static final int HOLD_TICKS = 30;
     public static final int DURATION_TICKS = WALK_TICKS + SIT_TICKS + HOLD_TICKS;
 
-    /** Distance du centre de la salle vers la porte où le joueur est déposé. */
     private static final double ENTRANCE_INSET = 3.2;
 
-    private record Pending(ServerPlayerEntity player, ServerWorld world, Vec3d entrance, float entranceYaw) {}
-
-    private static final List<Pending> PENDING = new ArrayList<>();
+    private static final List<ServerPlayerEntity> PENDING = new ArrayList<>();
     private static int elapsed = 0;
+    private static int duration = 1;
+
+    public static void startIntro(OgreEntity ogre) {
+        begin(ogre, BossCutscenePayload.SCENE_CYCLOPS_INTRO, INTRO_TICKS);
+    }
 
     public static void start(OgreEntity ogre) {
+        begin(ogre, BossCutscenePayload.SCENE_CYCLOPS, DURATION_TICKS);
+    }
+
+    private static void begin(OgreEntity ogre, int scene, int ticks) {
         if (!(ogre.getWorld() instanceof ServerWorld world)) return;
         BossRoom room = ogre.getRoom();
         if (room == null || !room.isDefined()) return;
@@ -53,22 +58,21 @@ public final class CyclopsCutscene {
 
         PENDING.clear();
         elapsed = 0;
+        duration = Math.max(1, ticks);
         for (ServerPlayerEntity player : world.getPlayers()) {
             if (player.squaredDistanceTo(ogre) > 40.0 * 40.0) continue;
-            PENDING.add(new Pending(player, world, entrance, entranceYaw));
+            PENDING.add(player);
             ServerPlayNetworking.send(player, BossCutscenePayload.start(
-                ogre.getId(), center.x, center.y, center.z, doorYaw,
-                entrance.x, entrance.y, entrance.z, entranceYaw, DURATION_TICKS,
-                ""));
+                scene, ogre.getId(), center.x, center.y, center.z, doorYaw,
+                entrance.x, entrance.y, entrance.z, entranceYaw, duration, ""));
         }
     }
 
     public static void tick(MinecraftServer server) {
         if (PENDING.isEmpty()) return;
         elapsed++;
-        if (elapsed < DURATION_TICKS) {
-            for (Pending pending : PENDING) {
-                ServerPlayerEntity player = pending.player();
+        if (elapsed < duration) {
+            for (ServerPlayerEntity player : PENDING) {
                 if (player.isRemoved()) continue;
                 player.setVelocity(Vec3d.ZERO);
                 player.velocityModified = true;
@@ -76,17 +80,15 @@ public final class CyclopsCutscene {
             }
             return;
         }
-        for (Pending pending : PENDING) {
-            ServerPlayerEntity player = pending.player();
-            if (player.isRemoved()) continue;
-            ServerPlayNetworking.send(player, BossCutscenePayload.stop());
+        for (ServerPlayerEntity player : PENDING) {
+            if (!player.isRemoved()) ServerPlayNetworking.send(player, BossCutscenePayload.stop());
         }
         PENDING.clear();
         elapsed = 0;
     }
 
     public static void removePlayer(UUID playerId) {
-        PENDING.removeIf(pending -> pending.player().getUuid().equals(playerId));
+        PENDING.removeIf(p -> p.getUuid().equals(playerId));
         if (PENDING.isEmpty()) elapsed = 0;
     }
 

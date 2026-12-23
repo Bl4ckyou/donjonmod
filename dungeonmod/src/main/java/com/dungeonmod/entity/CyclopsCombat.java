@@ -146,16 +146,11 @@ final class CyclopsCombat {
             }
         }
 
-        if (ogre.getAnimTimer() == 0) {
-            // Tourne vers la cible seulement à l'arrêt ou pendant un combo préparé,
-            // pour ne pas glisser de travers en marchant.
+        if (ogre.getAnimTimer() == 0 && comboTimer > 0) {
             LivingEntity threat = currentThreat();
-            boolean stationary = ogre.getVelocity().horizontalLengthSquared() < 0.0004;
             if (threat != null) {
                 ogre.getNavigation().stop();
-                if (stationary || comboTimer > 0 || attackTarget != null) {
-                    ogre.faceTowards(threat.getX(), threat.getZ(), comboTimer > 0 ? 18.0f : 10.0f);
-                }
+                ogre.faceTowards(threat.getX(), threat.getZ(), 18.0f);
             }
         }
 
@@ -172,7 +167,7 @@ final class CyclopsCombat {
         boolean canTurn = switch (attack) {
             case 1 -> timer <= 18; // lancer : verrouille au lâcher
             case 2 -> timer <= 20; // clap : verrouille avant l'impact
-            case 3 -> timer <= 15; // coup de tête : verrouille à l'impact
+            case 3 -> timer <= 18; // coup de tête : verrouille avant l'impact au sol
             case 4 -> timer <= 32; // œil caché : suit pendant la garde
             case 5 -> timer < 10;  // charge : visée pendant la préparation
             default -> false;
@@ -200,9 +195,9 @@ final class CyclopsCombat {
         } else if (attack == 2) { // Clap
             if (timer == 22) clap();
             else if (timer >= 44) endAttack();
-        } else if (attack == 3) { // Coup de tête
-            if (timer == 17) headbutt();
-            else if (timer >= 36) endAttack();
+        } else if (attack == 3) { // Coup de tête au sol
+            if (timer == 23) headbutt();
+            else if (timer >= 44) endAttack();
         } else if (attack == 4) { // Œil caché
             if (timer >= 40) endAttack();
         } else if (attack == 5) {
@@ -214,14 +209,14 @@ final class CyclopsCombat {
         if (target == null || !target.isAlive() || stoneThrown) return;
         stoneThrown = true;
         var look = ogre.getRotationVec(1.0f);
-        var spawnPos = ogre.getPos().add(look.x * 1.9, 2.35, look.z * 1.9);
+        var spawnPos = ogre.getPos().add(look.x * 2.0, 3.0, look.z * 2.0);
         var stone = new StoneEntity.CyclopsStoneEntity(StoneEntity.CYCLOPS_STONE_TYPE, ogre.getWorld());
         stone.setPosition(spawnPos.x, spawnPos.y, spawnPos.z);
         Vec3d targetPos = target.getPos().add(0, target.getHeight() * 0.3, 0);
         double dx = targetPos.x - spawnPos.x, dy = targetPos.y - spawnPos.y, dz = targetPos.z - spawnPos.z;
         double horizDist = Math.sqrt(dx * dx + dz * dz);
         if (horizDist > 0.01) {
-            double speed = Math.min(3.2, 1.0 + horizDist * 0.16);
+            double speed = Math.min(2.2, 1.2 + horizDist * 0.12);
             double time = horizDist / speed;
             double vy = dy / time + 0.5 * 0.03 * time;
             stone.setVelocity(dx / time, vy, dz / time);
@@ -313,20 +308,25 @@ final class CyclopsCombat {
 
     private void headbutt() {
         if (!(ogre.getWorld() instanceof ServerWorld sw)) return;
-        var box = ogre.getBoundingBox().expand(5.0);
+        Vec3d look = ogre.getRotationVec(1.0f);
+        double ix = ogre.getX() + look.x * 1.4, iz = ogre.getZ() + look.z * 1.4;
+        var box = ogre.getBoundingBox().expand(4.8);
         for (var e : ogre.getWorld().getOtherEntities(ogre, box)) {
-            if (e instanceof PlayerEntity p && !p.isDead() && ogre.squaredDistanceTo(p) <= 25.0) {
-                knockbackAndDamage(sw, p, 4.0f, 2.0, 0.5);
-                p.addStatusEffect(new StatusEffectInstance(StatusEffects.NAUSEA, 30, 0, false, true, true));
-                p.addStatusEffect(new StatusEffectInstance(StatusEffects.BLINDNESS, 10, 0, false, true, true));
+            if (e instanceof PlayerEntity p && !p.isDead() && ogre.squaredDistanceTo(p) <= 23.0) {
+                knockbackAndDamage(sw, p, 5.0f, 2.4, 0.65);
+                p.addStatusEffect(new StatusEffectInstance(StatusEffects.NAUSEA, 35, 0, false, true, true));
+                p.addStatusEffect(new StatusEffectInstance(StatusEffects.BLINDNESS, 12, 0, false, true, true));
             }
         }
-        sw.playSound(null, ogre.getX(), ogre.getY(), ogre.getZ(), SoundEvents.ENTITY_GENERIC_EXPLODE,
-            SoundCategory.HOSTILE, 2.0f, 0.5f);
-        sw.spawnParticles(ParticleTypes.EXPLOSION_EMITTER, ogre.getX(), ogre.getY() + 1.5, ogre.getZ(),
-            1, 0.5, 0.5, 0.5, 0);
-        sw.spawnParticles(ParticleTypes.SNOWFLAKE, ogre.getX(), ogre.getY() + 1.5, ogre.getZ(),
-            80, 3.0, 2.0, 3.0, 0.3);
+        sw.playSound(null, ix, ogre.getY() + 0.15, iz, SoundEvents.BLOCK_ANVIL_LAND,
+            SoundCategory.HOSTILE, 2.0f, 0.45f);
+        sw.playSound(null, ix, ogre.getY() + 0.15, iz, SoundEvents.ENTITY_GENERIC_EXPLODE,
+            SoundCategory.HOSTILE, 1.5f, 0.55f);
+        sw.spawnParticles(ParticleTypes.EXPLOSION_EMITTER, ix, ogre.getY() + 0.2, iz, 1, 0.2, 0.1, 0.2, 0);
+        sw.spawnParticles(ParticleTypes.CLOUD, ix, ogre.getY() + 0.25, iz, 40, 2.4, 0.2, 2.4, 0.05);
+        sw.spawnParticles(ParticleTypes.POOF, ix, ogre.getY() + 0.2, iz, 30, 2.0, 0.25, 2.0, 0.04);
+        sw.spawnParticles(ParticleTypes.CRIT, ix, ogre.getY() + 0.6, iz, 45, 2.8, 0.6, 2.8, 0.18);
+        sw.spawnParticles(ParticleTypes.SMOKE, ix, ogre.getY() + 0.3, iz, 30, 1.8, 0.25, 1.8, 0.03);
     }
 
     private void knockbackAndDamage(ServerWorld sw, PlayerEntity player, float damage, double strength, double vertical) {

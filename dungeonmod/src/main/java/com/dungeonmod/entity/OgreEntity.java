@@ -48,7 +48,7 @@ public class OgreEntity extends BossEntity
     public static final EntityType<OgreEntity> TYPE = Registry.register(
         Registries.ENTITY_TYPE, Identifier.of("dungeonmod", "ogre"),
         EntityType.Builder.<OgreEntity>create(OgreEntity::new, net.minecraft.entity.SpawnGroup.MONSTER)
-            .dimensions(2.0f, 3.0f).maxTrackingRange(10).trackingTickInterval(1)
+            .dimensions(2.2f, 4.0f).maxTrackingRange(10).trackingTickInterval(1)
             .build(RegistryKey.of(Registries.ENTITY_TYPE.getKey(), Identifier.of("dungeonmod", "ogre")))
     );
 
@@ -120,7 +120,7 @@ public class OgreEntity extends BossEntity
     @Override protected Text getWelcomeMessage()       { return Text.empty(); }
     @Override protected BossAnimation getIdleAnimation() { return CyclopsAttack.IDLE; }
     @Override protected BossAnimation getWalkAnimation() { return CyclopsAttack.WALK; }
-    @Override protected int welcomeDurationTicks()       { return 40; }
+    @Override protected int welcomeDurationTicks()       { return com.dungeonmod.entity.boss.CyclopsCutscene.INTRO_TICKS; }
     @Override protected int postAttackCooldownTicks()    { return 20 + random.nextInt(41); }
 
     @Override
@@ -142,15 +142,15 @@ public class OgreEntity extends BossEntity
 
     @Override
     protected void updateBossBar() {
-        if (bossBar == null) return;
-        bossBar.setPercent(getHealth() / getMaxHealth());
         boolean playerVisible = false;
-
         for (var p : getWorld().getPlayers()) {
             if (p instanceof ServerPlayerEntity sp) {
                 double dist = distanceTo(sp);
+                if (!room.isDefined() && dist <= 12.0) {
+                    int bx = (int) Math.floor(getX()), bz = (int) Math.floor(getZ());
+                    setRoom(bx - 5, bx + 5, bz - 5, bz + 5, getYaw());
+                }
                 boolean inRoom = room.isDefined() && room.contains(sp.getBlockX(), sp.getBlockZ());
-
                 if (inRoom && !deadPermanent && getPhase() < BossPhase.DEAD) {
                     if (getPhase() == BossPhase.IDLE) {
                         setPhase(BossPhase.WELCOME);
@@ -159,12 +159,15 @@ public class OgreEntity extends BossEntity
                         if (!hasPlayedWelcome) {
                             hasPlayedWelcome = true;
                             sp.playSoundToPlayer(SoundEvents.ENTITY_WITHER_SPAWN, SoundCategory.HOSTILE, 1.0f, 1.0f);
+                            com.dungeonmod.entity.boss.CyclopsCutscene.startIntro(this);
                         }
                     }
-                    if (dist <= 10.0) playerVisible = true;
+                    if (dist <= 14.0) playerVisible = true;
                 }
             }
         }
+        if (bossBar == null) return;
+        bossBar.setPercent(getHealth() / getMaxHealth());
         boolean invuln = getPhase() == BossPhase.WELCOME || getPhase() == BossPhase.DEAD || deadPermanent;
         bossBar.setColor(invuln ? BossBar.Color.WHITE : BossBar.Color.YELLOW);
         bossBar.setStyle(getAttackState() == 4 ? BossBar.Style.NOTCHED_6 : BossBar.Style.PROGRESS);
@@ -271,6 +274,11 @@ public class OgreEntity extends BossEntity
 
     @Override
     protected void tickCombat() {
+        LivingEntity t = getTarget();
+        if (t == null || !t.isAlive() || t.isSpectator()) {
+            var p = getWorld().getClosestPlayer(this, 20.0);
+            if (p != null && p.isAlive() && !p.isSpectator()) setTarget(p);
+        }
         combat.tick();
     }
 
@@ -381,7 +389,7 @@ public class OgreEntity extends BossEntity
         public boolean canStart() {
             if (getPhase() != BossPhase.COMBAT || combat.isBusy()) return false;
             target = pickChaseTarget();
-            return target != null;
+            return target != null && squaredDistanceTo(target) > 20.25;
         }
 
         @Override
@@ -586,10 +594,10 @@ public class OgreEntity extends BossEntity
             if (!combat.canStartAttack()) return false;
             LivingEntity t = OgreEntity.this.getTarget();
             if (t == null || !t.isAlive()) {
-                t = getWorld().getClosestPlayer(OgreEntity.this, 12.0);
+                t = getWorld().getClosestPlayer(OgreEntity.this, 16.0);
                 if (t != null) setTarget(t);
             }
-            return t != null && t.isAlive() && squaredDistanceTo(t) <= 144.0 && canSee(t);
+            return t != null && t.isAlive() && !t.isSpectator() && squaredDistanceTo(t) <= 256.0;
         }
 
         @Override

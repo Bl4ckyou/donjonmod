@@ -22,20 +22,20 @@ public class OgreEyeMixin {
         Entity attacker = source.getAttacker();
         if (!(attacker instanceof PlayerEntity)) return;
 
-        double headY = ogre.getY() + 2.65;
+        double headY = ogre.getY() + 3.55;
 
         // Melee : joueur à hauteur de tête et à moins de 3 blocs
         PlayerEntity player = (PlayerEntity) attacker;
         double dist = ogre.distanceTo(player);
         double playerY = player.getY() + 1.0;
-        if (Math.abs(playerY - headY) < 1.8 && dist < 3.2) {
+        if (Math.abs(playerY - headY) < 1.9 && dist < 3.4) {
             ogre.onEyeHit(true);
             return;
         }
 
         // Projectile : l'entité source (flèche, trident, bâton, etc.) est à hauteur de tête
         Entity sourceEntity = source.getSource();
-        if (sourceEntity != null && Math.abs(sourceEntity.getY() - headY) < 1.8) {
+        if (sourceEntity != null && Math.abs(sourceEntity.getY() - headY) < 1.9) {
             ogre.onEyeHit(true);
         }
     }

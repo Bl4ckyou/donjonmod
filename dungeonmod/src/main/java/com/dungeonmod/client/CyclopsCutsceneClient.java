@@ -89,12 +89,13 @@ public final class CyclopsCutsceneClient {
         CameraFrame frame = switch (scene) {
             case BossCutscenePayload.SCENE_MINOTAUR_INTRO -> sampleMinotaurIntro(tickDelta);
             case BossCutscenePayload.SCENE_MINOTAUR_DEATH -> sampleMinotaurDeath(tickDelta);
+            case BossCutscenePayload.SCENE_CYCLOPS_INTRO -> sampleCyclopsIntro(tickDelta);
             default -> sampleCyclopsCamera(tickDelta);
         };
         MinecraftClient client = MinecraftClient.getInstance();
         renderPlayerBody = frame != null && client.player != null
             && (scene == BossCutscenePayload.SCENE_MINOTAUR_INTRO || scene == BossCutscenePayload.SCENE_MINOTAUR_DEATH
-                || scene == BossCutscenePayload.SCENE_CYCLOPS)
+                || scene == BossCutscenePayload.SCENE_CYCLOPS || scene == BossCutscenePayload.SCENE_CYCLOPS_INTRO)
             && frame.pos().squaredDistanceTo(client.player.getEyePos()) > 0.8 * 0.8;
         return frame;
     }
@@ -121,6 +122,45 @@ public final class CyclopsCutsceneClient {
         return startPos != null ? startPos : new Vec3d(entrance.x, center.y + PLAYER_EYE_HEIGHT, entrance.z);
     }
 
+    private static CameraFrame sampleCyclopsIntro(float tickDelta) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        float p = MathHelper.clamp((elapsed + tickDelta) / (float) duration, 0.0f, 1.0f);
+        Vec3d dir = new Vec3d(entrance.x - center.x, 0.0, entrance.z - center.z);
+        double len = dir.horizontalLength();
+        if (len < 0.01) {
+            double rad = Math.toRadians(doorYaw);
+            dir = new Vec3d(-Math.sin(rad), 0.0, Math.cos(rad));
+            len = 1.0;
+        }
+        dir = dir.multiply(1.0 / len);
+        Vec3d side = new Vec3d(-dir.z, 0.0, dir.x);
+        Vec3d start = playerStartPos();
+        float[] startLook = new float[]{startYaw, startPitch};
+        Entity boss = client.world != null ? client.world.getEntityById(bossEntityId) : null;
+        Vec3d bossPos = boss != null ? boss.getLerpedPos(tickDelta) : center;
+        Vec3d focus = bossPos.add(0.0, 2.0, 0.0);
+
+        float tourP = MathHelper.clamp((p - 0.18f) / 0.58f, 0.0f, 1.0f);
+        float tourEased = tourP * tourP * (3.0f - 2.0f * tourP);
+        double angle = Math.toRadians(35.0 + 95.0 * tourEased);
+        double radius = 2.35;
+        Vec3d tourPos = new Vec3d(
+            center.x + dir.x * Math.cos(angle) * radius + side.x * Math.sin(angle) * radius,
+            center.y + 2.75 + 0.25 * Math.sin(Math.PI * tourEased),
+            center.z + dir.z * Math.cos(angle) * radius + side.z * Math.sin(angle) * radius);
+        float[] tourLook = lookAt(tourPos, focus);
+        Vec3d orbitStart = new Vec3d(
+            center.x + dir.x * Math.cos(Math.toRadians(35.0)) * radius + side.x * Math.sin(Math.toRadians(35.0)) * radius,
+            center.y + 2.75,
+            center.z + dir.z * Math.cos(Math.toRadians(35.0)) * radius + side.z * Math.sin(Math.toRadians(35.0)) * radius);
+        float[] orbitStartLook = lookAt(orbitStart, focus);
+
+        if (p < 0.18f) return blendFrame(start, startLook, orbitStart, orbitStartLook, p / 0.18f);
+        if (p < 0.76f) return new CameraFrame(tourPos, tourLook[0], tourLook[1]);
+        if (p < 0.985f) return blendFrame(tourPos, tourLook, start, startLook, (p - 0.76f) / 0.225f);
+        return new CameraFrame(start, startYaw, startPitch);
+    }
+
     private static CameraFrame sampleCyclopsCamera(float tickDelta) {
         MinecraftClient client = MinecraftClient.getInstance();
         float elapsedF = elapsed + tickDelta;
@@ -134,7 +174,7 @@ public final class CyclopsCutsceneClient {
 
         Entity boss = client.world != null ? client.world.getEntityById(bossEntityId) : null;
         Vec3d bossPos = boss != null ? boss.getLerpedPos(tickDelta) : center;
-        Vec3d focus = bossPos.add(0.0, 1.55, 0.0);
+        Vec3d focus = bossPos.add(0.0, 1.9, 0.0);
 
         Vec3d entranceEye = new Vec3d(entrance.x, entrance.y + PLAYER_EYE_HEIGHT, entrance.z);
 
@@ -142,10 +182,10 @@ public final class CyclopsCutsceneClient {
         float tourP = MathHelper.clamp((p - BLEND_IN_FRACTION) / (BLEND_OUT_FRACTION - BLEND_IN_FRACTION), 0.0f, 1.0f);
         float tourEased = tourP * tourP * (3.0f - 2.0f * tourP);
         double angle = Math.toRadians(205.0 - 150.0 * tourEased);
-        double radius = 2.7;
+        double radius = 2.6;
         double along = Math.cos(angle) * radius;
         double lateral = Math.sin(angle) * radius;
-        double tourHeight = center.y + 2.4 + 0.35 * Math.sin(Math.PI * tourEased);
+        double tourHeight = center.y + 3.0 + 0.35 * Math.sin(Math.PI * tourEased);
         Vec3d tourPos = new Vec3d(
             center.x + dirX * along + sideX * lateral,
             tourHeight,
