@@ -848,6 +848,217 @@ def king_animations():
         "cape_tip": B(rot=[(0, [-3, 0, 0]), (0.25, [-18, 0, 6]), (0.52, [8, 0, 0]),
                             (0.78, [-6, 0, 0]), (1.0, [-8, 0, 0])]),
     })
+    # ---------- thrône : assis, levée et appel des serviteurs ----------
+    sit_hl, sit_kl, sit_hf = 80, -80, 0
+    sit_body = gy(sit_hl, sit_kl, sit_hl, sit_kl)
+    sit_chest = -4
+    sit_arm_l, sit_rz_l, sit_fore_l = 25, -20, 55
+    sit_arm_r, sit_rz_r, sit_fore_r = 25, 18, 50
+    sit_weapon_x = w_rx(0, sit_chest + sit_arm_r + sit_fore_r)
+    anims["throne_sit"] = A(3.6, True, {
+        "body": B(pos=[(t, sit_body) for t in [0, 0.9, 1.8, 2.7, 3.6]]),
+        "chest": B(rot=[(0, [-4, 0, 0]), (0.9, [-2.5, 0, 0.7]), (1.8, [-4.5, 0, 0]),
+                        (2.7, [-2.5, 0, -0.7]), (3.6, [-4, 0, 0])],
+                   scale=[(0, [1, 1, 1]), (0.9, [1.03, 1.025, 1.03]), (1.8, [1, 1, 1]),
+                          (2.7, [1.03, 1.025, 1.03]), (3.6, [1, 1, 1])]),
+        "head": B(rot=[(0, [8, 0, 0]), (0.9, [6, 10, -2]), (1.8, [9, 0, 0]),
+                        (2.7, [6, -10, 2]), (3.6, [8, 0, 0])]),
+        "jaw": B(rot=[(0, [-2, 0, 0]), (0.9, [-4, 0, 0]), (1.8, [-2, 0, 0]),
+                       (2.7, [-4, 0, 0]), (3.6, [-2, 0, 0])]),
+        "eye_l": B(scale=sorted(blink(0) + blink(1.7) + blink(3.25))),
+        "eye_r": B(scale=sorted(blink(0) + blink(1.7) + blink(3.25))),
+        "ear_l": B(rot=[(0, [0, 0, -6]), (1.05, [0, 0, -6]), (1.17, [0, -8, -14]),
+                         (1.29, [0, 0, -6]), (2.6, [0, 0, -6]), (2.7, [0, 6, -2]),
+                         (2.8, [0, 0, -6]), (3.6, [0, 0, -6])]),
+        "ear_r": B(rot=[(0, [0, 0, 6]), (0.45, [0, 0, 6]), (0.57, [0, 8, 14]),
+                         (0.69, [0, 0, 6]), (2.1, [0, 0, 6]), (2.2, [0, -6, 2]),
+                         (2.3, [0, 0, 6]), (3.6, [0, 0, 6])]),
+        "crown": B(rot=[(0, [0, 0, 0]), (0.9, [0.6, 0, 0.5]), (1.8, [-0.4, 0, 0]),
+                         (2.7, [0.6, 0, -0.5]), (3.6, [0, 0, 0])]),
+        "arm_l": B(rot=[(0, [sit_arm_l, 0, sit_rz_l]), (0.9, [sit_arm_l + 1.5, 0, sit_rz_l]),
+                         (1.8, [sit_arm_l - 1, 0, sit_rz_l - 1]), (2.7, [sit_arm_l + 1.5, 0, sit_rz_l]),
+                         (3.6, [sit_arm_l, 0, sit_rz_l])]),
+        "forearm_l": B(rot=[(0, [sit_fore_l, 0, 0]), (0.9, [sit_fore_l + 2, 0, 0]),
+                             (1.8, [sit_fore_l - 1, 0, 0]), (2.7, [sit_fore_l + 2, 0, 0]),
+                             (3.6, [sit_fore_l, 0, 0])]),
+        "hand_l": B(rot=[(0, [-8, 0, 0]), (1.8, [-4, 0, 0]), (3.6, [-8, 0, 0])]),
+        "arm_r": B(rot=[(0, [sit_arm_r, 0, sit_rz_r]), (0.9, [sit_arm_r + 1.5, 0, sit_rz_r]),
+                         (1.8, [sit_arm_r - 1, 0, sit_rz_r + 1]), (2.7, [sit_arm_r + 1.5, 0, sit_rz_r]),
+                         (3.6, [sit_arm_r, 0, sit_rz_r])]),
+        "forearm_r": B(rot=[(0, [sit_fore_r, 0, 0]), (0.9, [sit_fore_r + 2, 0, 0]),
+                             (1.8, [sit_fore_r - 1, 0, 0]), (2.7, [sit_fore_r + 2, 0, 0]),
+                             (3.6, [sit_fore_r, 0, 0])]),
+        "hand_r": B(rot=[(0, [0, 0, 0]), (3.6, [0, 0, 0])]),
+        "weapon": B(rot=[(0, [sit_weapon_x, 0, -sit_rz_r]),
+                          (0.9, [w_rx(1, -2.5 + sit_arm_r + 1.5 + sit_fore_r + 2), 0, -sit_rz_r]),
+                          (1.8, [w_rx(-1, -4.5 + sit_arm_r - 1 + sit_fore_r - 1), 0, -sit_rz_r - 1]),
+                          (2.7, [w_rx(1, -2.5 + sit_arm_r + 1.5 + sit_fore_r + 2), 0, -sit_rz_r]),
+                          (3.6, [sit_weapon_x, 0, -sit_rz_r])]),
+        "pauldron_l": B(rot=[(0, [0.5, 0, 0.4]), (0.9, [-0.5, 0, 0.8]),
+                              (1.8, [0.5, 0, -0.4]), (2.7, [-0.5, 0, -0.8]),
+                              (3.6, [0.5, 0, 0.4])]),
+        "pauldron_r": B(rot=[(0, [0.5, 0, -0.4]), (0.9, [-0.5, 0, -0.8]),
+                              (1.8, [0.5, 0, 0.4]), (2.7, [-0.5, 0, 0.8]),
+                              (3.6, [0.5, 0, -0.4])]),
+        "leg_l": B(rot=[(0, [sit_hl, 0, -10]), (3.6, [sit_hl, 0, -10])]),
+        "shin_l": B(rot=[(0, [sit_kl, 0, 0]), (3.6, [sit_kl, 0, 0])]),
+        "foot_l": B(rot=[(0, [sit_hf, 0, 0]), (3.6, [sit_hf, 0, 0])]),
+        "leg_r": B(rot=[(0, [sit_hl, 0, 10]), (3.6, [sit_hl, 0, 10])]),
+        "shin_r": B(rot=[(0, [sit_kl, 0, 0]), (3.6, [sit_kl, 0, 0])]),
+        "foot_r": B(rot=[(0, [sit_hf, 0, 0]), (3.6, [sit_hf, 0, 0])]),
+        "cloth_front": B(rot=[(0, [2, 0, 0]), (0.9, [4, 0, 1]), (1.8, [1, 0, 0]),
+                               (2.7, [4, 0, -1]), (3.6, [2, 0, 0])]),
+        "cloth_back": B(rot=[(0, [-4, 0, 0]), (0.9, [-6, 0, -2]), (1.8, [-3, 0, 0]),
+                              (2.7, [-6, 0, 2]), (3.6, [-4, 0, 0])]),
+        "cape_tip": B(rot=[(0, [-3, 0, 0]), (1.1, [-5, 0, -2]), (2.0, [-2, 0, 0]),
+                            (2.9, [-5, 0, 2]), (3.6, [-3, 0, 0])]),
+    })
+
+    # throne_rise : 60 ticks (0 -> assis, 48 -> impact/appel, 60 -> debout idle)
+    r_times = [0.0, 0.35, 0.60, 0.95, 1.35, 1.90, 2.40, 2.65, 3.00]
+    r_legs = [
+        (80, -80, 80, -80, 0, 0),      # assis
+        (80, -80, 80, -80, 0, 0),      # penché en avant
+        (55, -65, 55, -65, 10, 10),    # se soulève
+        (20, -35, 20, -35, 15, 15),    # presque debout
+        (6, -16, 6, -16, 10, 10),      # debout
+        (6, -14, 6, -14, 8, 8),        # appel : jambes ancrées
+        (18, -34, 18, -34, 16, 16),    # impact de l'appel
+        (16, -30, 16, -30, 14, 14),
+        (6, -16, 6, -16, 10, 10),      # retour pose idle
+    ]
+    r_ch_rx = [-4, -20, -25, -15, -2, 10, -22, -16, -5]
+    r_ch_ry = [0, 0, 0, 0, 0, 0, 8, 5, 0]
+    r_head = [8, 2, 4, 6, 8, 18, 10, 8, 9]
+    r_jaw = [-2, -4, -6, -8, -10, -26, -32, -18, -2]
+    r_arm_l = [25, 35, 38, 42, 30, 20, -22, -14, 12]
+    r_arm_l_rz = [-20, -22, -22, -18, -14, -62, -46, -36, -10]
+    r_fore_l = [55, 45, 42, 35, 28, 22, 26, 30, 28]
+    r_arm_r = [25, 35, 55, 95, 145, 170, 72, 78, 18]
+    r_arm_r_rz = [18, 18, 16, 14, 12, 12, 8, 8, 10]
+    r_fore_r = [50, 45, 40, 32, 26, 26, 12, 14, 32]
+    r_hand_r = [0, 0, 0, 2, 4, 4, 5, 5, 0]
+    r_world = [0, 0, 10, 20, 25, 15, -100, -88, 0]
+    anims["throne_rise"] = A(3.0, False, {
+        "body": B(pos=[(t, gy(r_legs[i][0], r_legs[i][1], r_legs[i][2], r_legs[i][3]))
+                       for i, t in enumerate(r_times)]),
+        "chest": B(rot=[(t, [r_ch_rx[i], r_ch_ry[i], 0]) for i, t in enumerate(r_times)],
+                   scale=[(0, [1, 1, 1]), (0.35, [0.98, 0.96, 0.98]), (0.95, [1.02, 1.02, 1.02]),
+                          (1.35, [1.04, 1.03, 1.04]), (1.90, [1.07, 1.08, 1.07]),
+                          (2.40, [0.97, 0.95, 0.97]), (2.65, [0.99, 0.97, 0.99]), (3.0, [1, 1, 1])]),
+        "head": B(rot=[(t, [r_head[i], 0, 0]) for i, t in enumerate(r_times)]),
+        "jaw": B(rot=[(t, [r_jaw[i], 0, 0]) for i, t in enumerate(r_times)]),
+        "eye_l": B(scale=[(0, [1, 1, 1]), (1.35, [1, 1, 1]), (1.55, [1, 0.1, 1]),
+                           (1.7, [1, 1, 1]), (1.90, [1.14, 1.16, 1]), (2.4, [1.2, 1.14, 1]),
+                           (2.75, [1, 1, 1]), (3.0, [1, 1, 1])]),
+        "eye_r": B(scale=[(0, [1, 1, 1]), (1.35, [1, 1, 1]), (1.55, [1, 0.1, 1]),
+                           (1.7, [1, 1, 1]), (1.90, [1.14, 1.16, 1]), (2.4, [1.2, 1.14, 1]),
+                           (2.75, [1, 1, 1]), (3.0, [1, 1, 1])]),
+        "ear_l": B(rot=[(0, [0, 0, -6]), (0.35, [0, 0, 2]), (1.35, [0, 0, -8]),
+                         (1.90, [0, 0, -18]), (2.40, [0, 0, 8]), (2.65, [0, 0, -10]),
+                         (3.0, [0, 0, -6])]),
+        "ear_r": B(rot=[(0, [0, 0, 6]), (0.35, [0, 0, -2]), (1.35, [0, 0, 8]),
+                         (1.90, [0, 0, 18]), (2.40, [0, 0, -8]), (2.65, [0, 0, 10]),
+                         (3.0, [0, 0, 6])]),
+        "crown": B(rot=[(0, [0, 0, 0]), (0.35, [-3, 0, 0]), (1.35, [0, 0, 0]),
+                         (1.90, [-4, 0, 0]), (2.40, [5, 0, 0]), (2.65, [3, 0, 0]),
+                         (3.0, [0, 0, 0])]),
+        "arm_l": B(rot=[(t, [r_arm_l[i], 0, r_arm_l_rz[i]]) for i, t in enumerate(r_times)]),
+        "forearm_l": B(rot=[(t, [r_fore_l[i], 0, 0]) for i, t in enumerate(r_times)]),
+        "hand_l": B(rot=[(0, [-8, 0, 0]), (0.95, [-4, 0, 0]), (1.90, [-16, 0, 0]),
+                          (2.40, [12, 0, 0]), (2.65, [6, 0, 0]), (3.0, [0, 0, 0])]),
+        "arm_r": B(rot=[(t, [r_arm_r[i], 0, r_arm_r_rz[i]]) for i, t in enumerate(r_times)]),
+        "forearm_r": B(rot=[(t, [r_fore_r[i], 0, 0]) for i, t in enumerate(r_times)]),
+        "hand_r": B(rot=[(t, [r_hand_r[i], 0, 0]) for i, t in enumerate(r_times)]),
+        "weapon": B(rot=[(t, [w_rx(r_world[i], r_ch_rx[i] + r_arm_r[i] + r_fore_r[i] + r_hand_r[i]),
+                                   0, -r_arm_r_rz[i]]) for i, t in enumerate(r_times)]),
+        "pauldron_l": B(rot=[(0, [0.5, 0, 0.4]), (0.35, [-4, 0, 4]), (1.90, [-8, 0, -4]),
+                              (2.40, [10, 0, 6]), (2.65, [6, 0, 4]), (3.0, [0.5, 0, 0.4])]),
+        "pauldron_r": B(rot=[(0, [0.5, 0, -0.4]), (0.35, [-4, 0, -4]), (1.90, [-8, 0, 4]),
+                              (2.40, [10, 0, -6]), (2.65, [6, 0, -4]), (3.0, [0.5, 0, -0.4])]),
+        "leg_l": B(rot=[(t, [r_legs[i][0], 0, -10 if i < 5 else -5]) for i, t in enumerate(r_times)]),
+        "shin_l": B(rot=[(t, [r_legs[i][1], 0, 0]) for i, t in enumerate(r_times)]),
+        "foot_l": B(rot=[(t, [r_legs[i][4], 0, 0]) for i, t in enumerate(r_times)]),
+        "leg_r": B(rot=[(t, [r_legs[i][2], 0, 10 if i < 5 else 5]) for i, t in enumerate(r_times)]),
+        "shin_r": B(rot=[(t, [r_legs[i][3], 0, 0]) for i, t in enumerate(r_times)]),
+        "foot_r": B(rot=[(t, [r_legs[i][5], 0, 0]) for i, t in enumerate(r_times)]),
+        "cloth_front": B(rot=[(0, [2, 0, 0]), (0.35, [8, 0, 0]), (1.35, [4, 0, 0]),
+                               (1.90, [-4, 0, 0]), (2.40, [-14, 0, 0]), (2.65, [-8, 0, 0]),
+                               (3.0, [1, 0, 0])]),
+        "cloth_back": B(rot=[(0, [-4, 0, 0]), (0.35, [6, 0, 0]), (1.35, [2, 0, 0]),
+                              (1.90, [8, 0, 0]), (2.40, [-24, 0, 0]), (2.65, [-12, 0, 0]),
+                              (3.0, [-4, 0, 0])]),
+        "cape_tip": B(rot=[(0, [-3, 0, 0]), (0.5, [8, 0, 0]), (1.5, [-4, 0, 0]),
+                            (2.0, [12, 0, 0]), (2.55, [-28, 0, 0]), (2.8, [-8, 0, 0]),
+                            (3.0, [-3, 0, 0])]),
+    })
+
+    # summon : 28 ticks (0.7 s = impact, appel de la 2e vague de serviteurs)
+    su_times = [0.0, 0.22, 0.50, 0.70, 0.95, 1.40]
+    su_legs = [
+        (BHL, BKL, BHR, BKR, BFL, BFR),
+        (12, -24, 12, -24, 12, 12),
+        (6, -14, 6, -14, 8, 8),
+        (18, -34, 18, -34, 16, 16),
+        (16, -30, 16, -30, 14, 14),
+        (BHL, BKL, BHR, BKR, BFL, BFR),
+    ]
+    su_ch = [-5, -8, 10, -24, -18, -5]
+    su_head = [9, 6, 18, 12, 10, 9]
+    su_jaw = [-2, -6, -22, -32, -20, -2]
+    su_arm_r = [18, 95, 170, 75, 82, 18]
+    su_arm_r_rz = [10, 16, 14, 8, 8, 10]
+    su_fore_r = [32, 34, 28, 12, 14, 32]
+    su_arm_l = [12, 34, 20, -22, -16, 12]
+    su_arm_l_rz = [-10, -26, -60, -44, -36, -10]
+    su_fore_l = [28, 36, 22, 26, 28, 28]
+    su_world = [0, 15, 15, -100, -88, 0]
+    anims["summon"] = A(1.4, False, {
+        "body": B(pos=[(t, gy(su_legs[i][0], su_legs[i][1], su_legs[i][2], su_legs[i][3]))
+                       for i, t in enumerate(su_times)]),
+        "chest": B(rot=[(t, [su_ch[i], 0, 0]) for i, t in enumerate(su_times)],
+                   scale=[(0, [1, 1, 1]), (0.22, [0.98, 0.96, 0.98]), (0.50, [1.05, 1.05, 1.05]),
+                          (0.70, [0.97, 0.95, 0.97]), (0.95, [0.99, 0.97, 0.99]), (1.4, [1, 1, 1])]),
+        "head": B(rot=[(t, [su_head[i], 0, 0]) for i, t in enumerate(su_times)]),
+        "jaw": B(rot=[(t, [su_jaw[i], 0, 0]) for i, t in enumerate(su_times)]),
+        "eye_l": B(scale=[(0, [1, 1, 1]), (0.50, [1.12, 1.14, 1]), (0.70, [1.18, 1.12, 1]),
+                           (1.0, [1, 1, 1]), (1.4, [1, 1, 1])]),
+        "eye_r": B(scale=[(0, [1, 1, 1]), (0.50, [1.12, 1.14, 1]), (0.70, [1.18, 1.12, 1]),
+                           (1.0, [1, 1, 1]), (1.4, [1, 1, 1])]),
+        "ear_l": B(rot=[(0, [0, 0, -6]), (0.22, [0, 0, 2]), (0.50, [0, 0, -18]),
+                         (0.70, [0, 0, 8]), (0.95, [0, 0, -10]), (1.4, [0, 0, -6])]),
+        "ear_r": B(rot=[(0, [0, 0, 6]), (0.22, [0, 0, -2]), (0.50, [0, 0, 18]),
+                         (0.70, [0, 0, -8]), (0.95, [0, 0, 10]), (1.4, [0, 0, 6])]),
+        "crown": B(rot=[(0, [0, 0, 0]), (0.22, [-2, 0, 0]), (0.50, [-4, 0, 0]),
+                         (0.70, [5, 0, 0]), (0.95, [3, 0, 0]), (1.4, [0, 0, 0])]),
+        "arm_r": B(rot=[(t, [su_arm_r[i], 0, su_arm_r_rz[i]]) for i, t in enumerate(su_times)]),
+        "forearm_r": B(rot=[(t, [su_fore_r[i], 0, 0]) for i, t in enumerate(su_times)]),
+        "hand_r": B(rot=[(0, [0, 0, 0]), (0.50, [4, 0, 0]), (0.70, [5, 0, 0]),
+                          (0.95, [5, 0, 0]), (1.4, [0, 0, 0])]),
+        "weapon": B(rot=[(t, [w_rx(su_world[i], su_ch[i] + su_arm_r[i] + su_fore_r[i]), 0,
+                                   -su_arm_r_rz[i]]) for i, t in enumerate(su_times)]),
+        "arm_l": B(rot=[(t, [su_arm_l[i], 0, su_arm_l_rz[i]]) for i, t in enumerate(su_times)]),
+        "forearm_l": B(rot=[(t, [su_fore_l[i], 0, 0]) for i, t in enumerate(su_times)]),
+        "hand_l": B(rot=[(0, [0, 0, 0]), (0.50, [-16, 0, 0]), (0.70, [12, 0, 0]),
+                          (0.95, [6, 0, 0]), (1.4, [0, 0, 0])]),
+        "pauldron_l": B(rot=[(0, [0.5, 0, 0.4]), (0.50, [-6, 0, -4]), (0.70, [10, 0, 6]),
+                              (0.95, [6, 0, 4]), (1.4, [0.5, 0, 0.4])]),
+        "pauldron_r": B(rot=[(0, [0.5, 0, -0.4]), (0.50, [-6, 0, 4]), (0.70, [10, 0, -6]),
+                              (0.95, [6, 0, -4]), (1.4, [0.5, 0, -0.4])]),
+        "leg_l": B(rot=[(t, [su_legs[i][0], 0, -5]) for i, t in enumerate(su_times)]),
+        "shin_l": B(rot=[(t, [su_legs[i][1], 0, 0]) for i, t in enumerate(su_times)]),
+        "foot_l": B(rot=[(t, [su_legs[i][4], 0, 0]) for i, t in enumerate(su_times)]),
+        "leg_r": B(rot=[(t, [su_legs[i][2], 0, 5]) for i, t in enumerate(su_times)]),
+        "shin_r": B(rot=[(t, [su_legs[i][3], 0, 0]) for i, t in enumerate(su_times)]),
+        "foot_r": B(rot=[(t, [su_legs[i][5], 0, 0]) for i, t in enumerate(su_times)]),
+        "cloth_front": B(rot=[(0, [1, 0, 0]), (0.50, [-4, 0, 0]), (0.70, [-14, 0, 0]),
+                               (0.95, [-8, 0, 0]), (1.4, [1, 0, 0])]),
+        "cloth_back": B(rot=[(0, [-4, 0, 0]), (0.50, [8, 0, 0]), (0.70, [-24, 0, 0]),
+                              (0.95, [-12, 0, 0]), (1.4, [-4, 0, 0])]),
+        "cape_tip": B(rot=[(0, [-3, 0, 0]), (0.55, [10, 0, 0]), (0.80, [-28, 0, 0]),
+                            (1.05, [-10, 0, 0]), (1.4, [-3, 0, 0])]),
+    })
+
     return anims
 
 
@@ -856,7 +1067,10 @@ def big_goblin_animations():
     from gobelins_models import big_spec
     bones = {b["name"] for b in big_spec()["bones"]}
     out = {}
+    keep = ("idle", "walk", "roar", "smash", "slam", "stomp", "death")
     for name, a in king_animations().items():
+        if name not in keep:
+            continue
         out[name] = {
             "length": a["length"],
             "loop": a["loop"],

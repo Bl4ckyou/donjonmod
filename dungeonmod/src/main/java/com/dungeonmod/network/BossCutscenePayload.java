@@ -21,6 +21,8 @@ public record BossCutscenePayload(
     public static final int SCENE_MINOTAUR_INTRO = 1;
     public static final int SCENE_MINOTAUR_DEATH = 2;
     public static final int SCENE_CYCLOPS_INTRO = 3;
+    public static final int SCENE_GOBLIN_KING_INTRO = 4;
+    public static final int SCENE_GOBLIN_KING_DEATH = 5;
 
     public static final CustomPayload.Id<BossCutscenePayload> ID =
         new CustomPayload.Id<>(Identifier.of("dungeonmod", "boss_cutscene"));

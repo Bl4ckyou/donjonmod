@@ -2,11 +2,19 @@ package com.dungeonmod.entity;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.SpawnGroup;
+import net.minecraft.entity.ai.goal.ActiveTargetGoal;
+import net.minecraft.entity.ai.goal.Goal;
+import net.minecraft.entity.ai.goal.LookAroundGoal;
+import net.minecraft.entity.ai.goal.LookAtEntityGoal;
+import net.minecraft.entity.ai.goal.RevengeGoal;
+import net.minecraft.entity.ai.goal.WanderAroundFarGoal;
 import net.minecraft.entity.data.DataTracker;
 import net.minecraft.entity.data.TrackedData;
 import net.minecraft.entity.data.TrackedDataHandlerRegistry;
 import net.minecraft.entity.mob.ZombieEntity;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.registry.RegistryKey;
@@ -43,6 +51,9 @@ public class GoblinEntity extends ZombieEntity implements GeoEntity {
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private int attackAnimTicks = 0;
+    private LivingEntity pendingHitTarget;
+    private int pendingHitTicks = 0;
+    private int meleeCooldown = 0;
 
     public GoblinEntity(EntityType<? extends GoblinEntity> type, World world) {
         super(type, world);
@@ -61,27 +72,130 @@ public class GoblinEntity extends ZombieEntity implements GeoEntity {
     }
 
     @Override
+    protected void initCustomGoals() {
+        // Remplace le ZombieAttackGoal vanilla : le gobelin télégraphie sa dague
+        // (animation 0,65 s), puis inflige les dégâts au tick d'impact (~0,3 s).
+        goalSelector.add(2, new GoblinMeleeGoal());
+        goalSelector.add(6, new WanderAroundFarGoal(this, 1.0));
+        goalSelector.add(8, new LookAtEntityGoal(this, PlayerEntity.class, 8.0f));
+        goalSelector.add(8, new LookAroundGoal(this));
+        targetSelector.add(1, new RevengeGoal(this));
+        targetSelector.add(2, new ActiveTargetGoal<>(this, PlayerEntity.class, true));
+    }
+
+    @Override
+    public void setTarget(LivingEntity target) {
+        if (target instanceof PlayerEntity p && com.dungeonmod.gameplay.GoblinCrown.isWornBy(p)) target = null;
+        super.setTarget(target);
+    }
+
+    @Override
     public void swingHand(Hand hand) {
         super.swingHand(hand);
         triggerAttackAnim();
     }
 
     @Override
-    public boolean tryAttack(ServerWorld world, Entity target) {
-        boolean ok = super.tryAttack(world, target);
-        if (ok) triggerAttackAnim();
-        return ok;
-    }
-
-    @Override
     public void tick() {
         super.tick();
-        if (!getWorld().isClient && attackAnimTicks > 0) {
+        if (getWorld().isClient) return;
+        if (getTarget() instanceof PlayerEntity p && com.dungeonmod.gameplay.GoblinCrown.isWornBy(p)) {
+            setTarget(null);
+        }
+        if (meleeCooldown > 0) meleeCooldown--;
+        if (pendingHitTicks > 0) {
+            pendingHitTicks--;
+            if (pendingHitTicks == 0) resolvePendingHit();
+        }
+        if (attackAnimTicks > 0) {
             attackAnimTicks--;
             if (attackAnimTicks <= 0) {
                 attackAnimTicks = 0;
                 dataTracker.set(ATTACK_ANIM, 0);
             }
+        }
+    }
+
+    private void resolvePendingHit() {
+        LivingEntity target = pendingHitTarget;
+        pendingHitTarget = null;
+        if (target == null || !target.isAlive() || getWorld().isClient) return;
+        if (squaredDistanceTo(target) > 9.0) return;
+        if (target instanceof PlayerEntity p && com.dungeonmod.gameplay.GoblinCrown.isWornBy(p)) return;
+        tryAttack((ServerWorld) getWorld(), target);
+    }
+
+    private class GoblinMeleeGoal extends Goal {
+        private int repath = 0;
+        private int windup = 0;
+        private int cooldown = 0;
+        private LivingEntity target;
+
+        GoblinMeleeGoal() {
+            setControls(java.util.EnumSet.of(Goal.Control.MOVE, Goal.Control.LOOK));
+        }
+
+        @Override
+        public boolean canStart() {
+            LivingEntity t = getTarget();
+            return t != null && t.isAlive();
+        }
+
+        @Override
+        public boolean shouldContinue() {
+            LivingEntity t = getTarget();
+            return t != null && t.isAlive();
+        }
+
+        @Override
+        public void stop() {
+            getNavigation().stop();
+            windup = 0;
+            pendingHitTarget = null;
+            pendingHitTicks = 0;
+        }
+
+        @Override
+        public void tick() {
+            target = getTarget();
+            if (target == null || !target.isAlive()) return;
+            if (target instanceof PlayerEntity p && com.dungeonmod.gameplay.GoblinCrown.isWornBy(p)) {
+                setTarget(null);
+                return;
+            }
+            getLookControl().lookAt(target, 30.0f, 30.0f);
+
+            if (windup > 0) {
+                getNavigation().stop();
+                windup--;
+                if (windup == 0) {
+                    meleeCooldown = 20;
+                    resolvePendingHit();
+                }
+                return;
+            }
+            if (cooldown > 0) cooldown--;
+            if (meleeCooldown > 0) {
+                getNavigation().stop();
+                return;
+            }
+
+            double distSq = squaredDistanceTo(target);
+            if (distSq > 4.0) {
+                if (repath-- <= 0 || !getNavigation().isFollowingPath()) {
+                    repath = 8;
+                    getNavigation().startMovingTo(target, 1.0);
+                }
+                return;
+            }
+            getNavigation().stop();
+            if (cooldown > 0) return;
+            // Anticipation : la dague se lève puis frappe ; l'impact arrive 6 ticks plus tard.
+            windup = 6;
+            cooldown = 18;
+            pendingHitTarget = target;
+            pendingHitTicks = 6;
+            swingHand(Hand.MAIN_HAND);
         }
     }
 

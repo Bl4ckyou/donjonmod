@@ -80,18 +80,19 @@ public class GoblinMinibossEntity extends PathAwareEntity implements GeoEntity {
     private static final double CHASE_FOLLOW_RANGE = 16.0;
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
-    private ServerBossBar bossBar;
-    private int attackCooldown = 0;
-    private long attackStartAge = -1;
-    private boolean damageApplied = false;
-    private LivingEntity attackTarget;
-    private boolean introRoarPlayed = false;
-    private boolean roarKnockback = false;
-    private boolean enraged = false;
-    private BlockPos roomAnchor = null;
-    private boolean bossBarTriggered = false;
-    private boolean bossBarVisible = false;
-    private int lastAttackCode = 0;
+    protected ServerBossBar bossBar;
+    protected int attackCooldown = 0;
+    protected long attackStartAge = -1;
+    protected boolean damageApplied = false;
+    protected LivingEntity attackTarget;
+    protected boolean introRoarPlayed = false;
+    protected boolean roarKnockback = false;
+    protected boolean enraged = false;
+    protected BlockPos roomAnchor = null;
+    protected boolean bossBarTriggered = false;
+    protected boolean bossBarVisible = false;
+    protected int lastAttackCode = 0;
+    protected boolean summonedAdd = false;
 
     public GoblinMinibossEntity(EntityType<? extends PathAwareEntity> type, World world) {
         super(type, world);
@@ -116,7 +117,34 @@ public class GoblinMinibossEntity extends PathAwareEntity implements GeoEntity {
 
     protected boolean canEnrage() { return false; }
     protected boolean isEnraged() { return enraged; }
+    protected void setEnraged(boolean value) { enraged = value; }
     protected double chaseSpeed() { return isEnraged() ? 1.25 : 1.0; }
+
+    /** Autorise l'IA d'attaque (le Roi est inactif sur son trône et pendant l'intro/mort). */
+    protected boolean canFight() { return true; }
+    protected boolean useAutoIntroRoar() { return !summonedAdd; }
+    protected boolean useAnchorReturn() { return !summonedAdd; }
+    protected double chaseMaxFromAnchor() { return CHASE_MAX_FROM_ROOM; }
+    protected boolean isPacifiedByCrown(PlayerEntity p) {
+        return com.dungeonmod.gameplay.GoblinCrown.isWornBy(p);
+    }
+    protected RawAnimation idleAnimation() { return GoblinBruteAttack.IDLE.raw(); }
+    protected RawAnimation walkAnimation() { return GoblinBruteAttack.WALK.raw(); }
+
+    /** Marque le Grand Gobelin comme sbire invoqué par le Roi (pas de bossbar). */
+    public void setSummonedAdd(boolean value) {
+        summonedAdd = value;
+        if (value && bossBar != null) {
+            bossBar.setVisible(false);
+            bossBar.clearPlayers();
+        }
+    }
+
+    @Override
+    public void setTarget(LivingEntity target) {
+        if (target instanceof PlayerEntity p && isPacifiedByCrown(p)) target = null;
+        super.setTarget(target);
+    }
 
     // ---------- Cycle de vie ----------
 
@@ -127,6 +155,7 @@ public class GoblinMinibossEntity extends PathAwareEntity implements GeoEntity {
     @Override
     public void onStartedTrackingBy(ServerPlayerEntity player) {
         super.onStartedTrackingBy(player);
+        if (summonedAdd) return;
         if (bossBar == null) {
             bossBar = new ServerBossBar(getBossBarName(), BossBar.Color.RED, BossBar.Style.PROGRESS);
             bossBar.setDarkenSky(false);
@@ -161,8 +190,8 @@ public class GoblinMinibossEntity extends PathAwareEntity implements GeoEntity {
         super.onDeath(source);
     }
 
-    private void updateBossBar() {
-        if (bossBar == null) return;
+    protected void updateBossBar() {
+        if (summonedAdd || bossBar == null) return;
         bossBar.setPercent(getMaxHealth() > 0 ? getHealth() / getMaxHealth() : 0f);
         if (roomAnchor != null) {
             double ax = roomAnchor.getX() + 0.5;
@@ -227,7 +256,7 @@ public class GoblinMinibossEntity extends PathAwareEntity implements GeoEntity {
             }
             prevAttack[0] = 0;
             boolean moving = getVelocity().horizontalLengthSquared() > 0.0001 || state.isMoving();
-            return state.setAndContinue(moving ? GoblinBruteAttack.WALK.raw() : GoblinBruteAttack.IDLE.raw());
+            return state.setAndContinue(moving ? walkAnimation() : idleAnimation());
         }).setAnimationSpeed(1.0f));
     }
 
@@ -236,7 +265,7 @@ public class GoblinMinibossEntity extends PathAwareEntity implements GeoEntity {
 
     public int getAttackType() { return dataTracker.get(ATTACK_TYPE); }
 
-    private void startAttack(GoblinBruteAttack type, LivingEntity target) {
+    protected void startAttack(GoblinBruteAttack type, LivingEntity target) {
         dataTracker.set(ATTACK_TYPE, type.code());
         attackStartAge = age;
         attackTarget = target;
@@ -249,10 +278,27 @@ public class GoblinMinibossEntity extends PathAwareEntity implements GeoEntity {
         }
     }
 
-    private void startRoar(boolean knockback, boolean enragedRoar) {
+    protected void startRoar(boolean knockback, boolean enragedRoar) {
         roarKnockback = knockback;
         if (enragedRoar) enraged = true;
         startAttack(GoblinBruteAttack.ROAR, attackTarget);
+    }
+
+    protected void clearAttack() {
+        dataTracker.set(ATTACK_TYPE, 0);
+        attackStartAge = -1;
+        attackTarget = null;
+        damageApplied = false;
+    }
+
+    protected void setDyingFlag(boolean value) {
+        if (!getWorld().isClient) dataTracker.set(DYING, value);
+    }
+
+    protected void triggerEnrage() {
+        setEnraged(true);
+        startRoar(true, true);
+        playSound(SoundEvents.ENTITY_RAVAGER_ROAR, 1.6f, 0.65f);
     }
 
     protected void faceTowards(double tx, double tz, float maxStepDeg) {
@@ -272,39 +318,45 @@ public class GoblinMinibossEntity extends PathAwareEntity implements GeoEntity {
 
         if (attackCooldown > 0) attackCooldown--;
 
+        if (getTarget() instanceof PlayerEntity crownTarget && isPacifiedByCrown(crownTarget)) {
+            setTarget(null);
+        }
+
         if (roomAnchor != null) {
             updateBossBar();
             double anchorX = roomAnchor.getX() + 0.5;
             double anchorY = roomAnchor.getY() + 1.0;
             double anchorZ = roomAnchor.getZ() + 0.5;
             LivingEntity target = getTarget();
+            double maxFromRoom = chaseMaxFromAnchor();
             if (target != null
-                    && target.squaredDistanceTo(anchorX, anchorY, anchorZ) > CHASE_MAX_FROM_ROOM * CHASE_MAX_FROM_ROOM) {
+                    && target.squaredDistanceTo(anchorX, anchorY, anchorZ) > maxFromRoom * maxFromRoom) {
                 setTarget(null);
             }
-            var followAttr = getAttributeInstance(EntityAttributes.FOLLOW_RANGE);
-            if (getTarget() != null) {
-                if (followAttr != null) followAttr.setBaseValue(CHASE_FOLLOW_RANGE);
-            } else {
-                if (followAttr != null) followAttr.setBaseValue(IDLE_FOLLOW_RANGE);
-                if (squaredDistanceTo(anchorX, anchorY, anchorZ) > ROOM_RETURN_DIST * ROOM_RETURN_DIST) {
-                    getNavigation().startMovingTo(anchorX, anchorY, anchorZ, 1.0);
+            if (useAnchorReturn()) {
+                var followAttr = getAttributeInstance(EntityAttributes.FOLLOW_RANGE);
+                if (getTarget() != null) {
+                    if (followAttr != null) followAttr.setBaseValue(CHASE_FOLLOW_RANGE);
+                } else {
+                    if (followAttr != null) followAttr.setBaseValue(IDLE_FOLLOW_RANGE);
+                    if (squaredDistanceTo(anchorX, anchorY, anchorZ) > ROOM_RETURN_DIST * ROOM_RETURN_DIST) {
+                        getNavigation().startMovingTo(anchorX, anchorY, anchorZ, 1.0);
+                    }
                 }
             }
         }
 
         // Rugissement d'accueil : se déclenche à l'approche d'un joueur, sans cinématique.
-        if (!introRoarPlayed && getAttackType() == 0 && bossBarTriggered) {
+        if (useAutoIntroRoar() && !introRoarPlayed && getAttackType() == 0 && bossBarTriggered) {
             introRoarPlayed = true;
             startRoar(false, false);
             playSound(SoundEvents.ENTITY_RAVAGER_ROAR, 1.2f, 0.8f);
         }
 
-        // Fureur à 50 % pour le Roi Gobelin.
-        if (canEnrage() && !enraged && getAttackType() == 0
+        // Fureur à 50 % (le Roi y appelle sa deuxième vague de serviteurs).
+        if (canFight() && canEnrage() && !enraged && getAttackType() == 0
                 && getHealth() <= getMaxHealth() * 0.5f) {
-            startRoar(true, true);
-            playSound(SoundEvents.ENTITY_RAVAGER_ROAR, 1.6f, 0.65f);
+            triggerEnrage();
         }
 
         int atkCode = getAttackType();
@@ -341,7 +393,7 @@ public class GoblinMinibossEntity extends PathAwareEntity implements GeoEntity {
         return base + random.nextInt(8);
     }
 
-    private void applyImpact(GoblinBruteAttack atk) {
+    protected void applyImpact(GoblinBruteAttack atk) {
         if (!(getWorld() instanceof ServerWorld sw)) return;
         Vec3d look = getRotationVec(1.0f);
         Vec3d flatLook = new Vec3d(look.x, 0, look.z);
@@ -455,6 +507,7 @@ public class GoblinMinibossEntity extends PathAwareEntity implements GeoEntity {
         }
         nbt.putBoolean("IntroRoarPlayed", introRoarPlayed);
         nbt.putBoolean("Enraged", enraged);
+        nbt.putBoolean("SummonedAdd", summonedAdd);
     }
 
     @Override
@@ -465,6 +518,7 @@ public class GoblinMinibossEntity extends PathAwareEntity implements GeoEntity {
         }
         if (nbt.contains("IntroRoarPlayed")) introRoarPlayed = nbt.getBoolean("IntroRoarPlayed");
         if (nbt.contains("Enraged")) enraged = nbt.getBoolean("Enraged");
+        if (nbt.contains("SummonedAdd")) summonedAdd = nbt.getBoolean("SummonedAdd");
     }
 
     private class BruteAttackGoal extends Goal {
@@ -479,18 +533,21 @@ public class GoblinMinibossEntity extends PathAwareEntity implements GeoEntity {
 
         @Override
         public boolean canStart() {
+            if (!canFight()) return false;
             LivingEntity target = getTarget();
             return target != null && target.isAlive();
         }
 
         @Override
         public boolean shouldContinue() {
+            if (!canFight()) return false;
             LivingEntity target = getTarget();
             return target != null && target.isAlive();
         }
 
         @Override
         public void tick() {
+            if (!canFight()) { getNavigation().stop(); return; }
             LivingEntity target = getTarget();
             if (target == null || !target.isAlive()) { getNavigation().stop(); return; }
             if (getAttackType() != 0) return;

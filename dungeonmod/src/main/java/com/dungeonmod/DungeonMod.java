@@ -691,6 +691,7 @@ public class DungeonMod implements ModInitializer {
             }
             com.dungeonmod.entity.boss.CyclopsCutscene.tick(server);
             com.dungeonmod.entity.MinotaurCutscene.tick(server);
+            com.dungeonmod.entity.GoblinKingCutscene.tick(server);
             com.dungeonmod.gameplay.CombatStateTracker.tick(server);
             com.dungeonmod.gameplay.DungeonZoneTracker.tick(server);
         });
@@ -725,6 +726,7 @@ public class DungeonMod implements ModInitializer {
     private static void clearPlayerState(UUID uuid) {
         com.dungeonmod.entity.boss.CyclopsCutscene.removePlayer(uuid);
         com.dungeonmod.entity.MinotaurCutscene.removePlayer(uuid);
+        com.dungeonmod.entity.GoblinKingCutscene.removePlayer(uuid);
         npcShopCache.remove(uuid);
         // Ne pas supprimer sacBackup ici : il est restauré au respawn ou à la reconnexion.
     }
@@ -738,6 +740,7 @@ public class DungeonMod implements ModInitializer {
         com.dungeonmod.item.FlecheComboData.clear();
         com.dungeonmod.entity.boss.CyclopsCutscene.clear();
         com.dungeonmod.entity.MinotaurCutscene.clear();
+        com.dungeonmod.entity.GoblinKingCutscene.clear();
         lastDepartPos = null;
     }
 
@@ -756,6 +759,7 @@ public class DungeonMod implements ModInitializer {
         com.dungeonmod.item.FlecheComboData.clear();
         com.dungeonmod.entity.boss.CyclopsCutscene.clear();
         com.dungeonmod.entity.MinotaurCutscene.clear();
+        com.dungeonmod.entity.GoblinKingCutscene.clear();
         DungeonPlacer.clearActiveDungeonState();
     }
 

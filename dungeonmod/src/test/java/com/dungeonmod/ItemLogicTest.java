@@ -150,4 +150,15 @@ class ItemLogicTest {
         ItemStack cape = ModItems.get("cape_du_voyageur").createStack();
         assertNotNull(cape.get(DataComponentTypes.EQUIPPABLE), "la cape doit être équipable");
     }
+
+    @Test
+    void goblinCrownIsEquippableAndHasDenierEffect() {
+        CustomItem crown = ModItems.get("couronne_gobeline");
+        assertNotNull(crown, "la Couronne gobeline doit exister");
+        ItemStack stack = crown.createStack();
+        assertNotNull(stack.get(DataComponentTypes.EQUIPPABLE), "la couronne doit être équipable sur la tête");
+        assertTrue(com.dungeonmod.gameplay.GoblinCrown.DENIER_DROP_CHANCE > 0.0
+            && com.dungeonmod.gameplay.GoblinCrown.DENIER_DROP_CHANCE < 1.0);
+    }
+
 }

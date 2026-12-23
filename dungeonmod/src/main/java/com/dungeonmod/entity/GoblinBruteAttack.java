@@ -14,6 +14,8 @@ public enum GoblinBruteAttack {
     SMASH("smash", false, 28, 14),
     SLAM("slam", false, 36, 17),
     STOMP("stomp", false, 21, 10),
+    SUMMON("summon", false, 28, 14),
+    THRONE_RISE("throne_rise", false, 60, 48),
     DEATH("death", false, 20, 20);
 
     private final String anim;
@@ -43,6 +45,8 @@ public enum GoblinBruteAttack {
             case SMASH -> 2;
             case SLAM -> 3;
             case STOMP -> 4;
+            case SUMMON -> 5;
+            case THRONE_RISE -> 6;
             default -> 0;
         };
     }
@@ -53,6 +57,8 @@ public enum GoblinBruteAttack {
             case 2 -> SMASH;
             case 3 -> SLAM;
             case 4 -> STOMP;
+            case 5 -> SUMMON;
+            case 6 -> THRONE_RISE;
             default -> null;
         };
     }

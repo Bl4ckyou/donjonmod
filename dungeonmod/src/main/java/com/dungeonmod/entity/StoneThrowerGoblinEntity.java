@@ -125,6 +125,12 @@ public class StoneThrowerGoblinEntity extends ZombieEntity implements GeoEntity 
     }
 
     @Override
+    public void setTarget(LivingEntity target) {
+        if (target instanceof PlayerEntity p && com.dungeonmod.gameplay.GoblinCrown.isWornBy(p)) target = null;
+        super.setTarget(target);
+    }
+
+    @Override
     public void writeCustomDataToNbt(NbtCompound nbt) {
         super.writeCustomDataToNbt(nbt);
         if (platformPos != null) {
@@ -146,6 +152,10 @@ public class StoneThrowerGoblinEntity extends ZombieEntity implements GeoEntity 
     public void tick() {
         super.tick();
         if (getWorld().isClient()) return;
+
+        if (getTarget() instanceof PlayerEntity p && com.dungeonmod.gameplay.GoblinCrown.isWornBy(p)) {
+            setTarget(null);
+        }
 
         if (throwAnimTicks > 0) {
             throwAnimTicks--;
@@ -216,6 +226,7 @@ public class StoneThrowerGoblinEntity extends ZombieEntity implements GeoEntity 
     private void releaseStone() {
         LivingEntity target = throwTarget;
         if (target == null || !target.isAlive()) return;
+        if (target instanceof PlayerEntity p && com.dungeonmod.gameplay.GoblinCrown.isWornBy(p)) return;
         Vec3d dir = target.getPos().add(0, target.getStandingEyeHeight() * 0.5, 0)
             .subtract(this.getPos().add(0, this.getStandingEyeHeight(), 0)).normalize();
         StoneEntity stone = new StoneEntity(StoneEntity.STONE_TYPE, this.getWorld());

@@ -386,6 +386,9 @@ public class DungeonGenerator {
             }
             addPhase("P1", __p1);
             if (sp1 == null) { fail("P1:null"); continue; }
+            // Instantané des cellules P1 avant l'ajout de la taverne / P2 : sert à
+            // classer correctement un M5 posé plus tard sur le chemin de P1.
+            Set<Point> p1RegionCells = new HashSet<>(labels.keySet());
 
             Set<Point> p1MonsterCells = new HashSet<>();
             Point p1PrisonAdjacent = null;
@@ -537,20 +540,25 @@ public class DungeonGenerator {
 
             int m5 = placeMonster5OnDoorPaths(labels, sp1.adj, sp1.startPoint);
             if (m5 < 1) { fail("P4:noM5"); continue; }
-            // M5 peut avoir été placé sur une cellule P2 déjà analysée : recalculer
-            // les ensembles P2 pour que spawn/loot/extras restent cohérents.
+            // M5 vient d'être placé (souvent sur un couloir P1 avant la Porte 1) :
+            // on reclasse P1/P2 d'après l'instantané P1 pour éviter qu'un M5 de P1
+            // soit compté comme P2 (et spawn 5 gobelins en trop) et pour le loot.
+            p1MonsterCells.clear();
             p2MonsterCells.clear();
             p2M5Cells.clear();
             for (var e : labels.entrySet()) {
                 RoomType v = e.getValue();
                 if (v == null) continue;
-                if (!p1MonsterCells.contains(e.getKey())
-                        && (v == RoomType.MONSTER_1 || v == RoomType.MONSTER_2
+                boolean monster = v == RoomType.MONSTER_1 || v == RoomType.MONSTER_2
                         || v == RoomType.MONSTER_3 || v == RoomType.MONSTER_4
-                        || v == RoomType.MONSTER_5)) {
+                        || v == RoomType.MONSTER_5;
+                if (!monster) continue;
+                if (p1RegionCells.contains(e.getKey())) {
+                    p1MonsterCells.add(e.getKey());
+                } else {
                     p2MonsterCells.add(e.getKey());
+                    if (v == RoomType.MONSTER_5) p2M5Cells.add(e.getKey());
                 }
-                if (v == RoomType.MONSTER_5) p2M5Cells.add(e.getKey());
             }
 
             List<FinWallEntry> finWalls = new ArrayList<>();

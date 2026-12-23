@@ -174,6 +174,21 @@ final class ArmorItems extends ItemRegistrar {
                     .build()),
             "§7Des bottes légères.", "§7Permettent d'effectuer un double saut.", "§7Annule les dégâts de chute.", "§7Protection: 9%, Attaque: +40%");
         registerAttackBonus("bottes_apollon", 0.40f);
+        // Couronne gobeline : récompense du Roi Gobelin (Trône gobelin)
+        registerModeled("couronne_gobeline", "§6Couronne gobeline", Items.GOLDEN_HELMET,
+            stack -> {
+                stack.set(DataComponentTypes.ATTRIBUTE_MODIFIERS,
+                    new AttrBuilder().armor("couronne_gobeline_armor", 8.0, AttributeModifierSlot.HEAD).build());
+                stack.set(DataComponentTypes.EQUIPPABLE, EquippableComponent.builder(EquipmentSlot.HEAD)
+                    .model(net.minecraft.item.equipment.EquipmentAssetKeys.GOLD)
+                    .equipSound(SoundEvents.ITEM_ARMOR_EQUIP_GOLD)
+                    .swappable(true)
+                    .build());
+            },
+            "§7La couronne en or du Roi Gobelin.",
+            "§7Les gobelins vous reconnaissent et ne vous attaquent plus.",
+            "§7Les ennemis vaincus ont 25% de chance de lâcher un denier.",
+            "§7Protection: 8%");
     }
 
     private static void registerAttackBonus(String id, float bonus) {

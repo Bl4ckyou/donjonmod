@@ -19,9 +19,17 @@ public class ZombieGoblinLootMixin {
     @Inject(method = "onDeath(Lnet/minecraft/entity/damage/DamageSource;)V", at = @At("HEAD"))
     private void onDeathDropGoblinLoot(DamageSource source, CallbackInfo ci) {
         LivingEntity entity = (LivingEntity)(Object)this;
+        if (entity.getWorld().isClient()) return;
+
+        // Couronne gobeline : tous les ennemis vaincus par son porteur peuvent lâcher
+        // un denier (les gobelins comptent aussi, en plus de leur butin habituel).
+        if (entity.getWorld() instanceof net.minecraft.server.world.ServerWorld sw) {
+            com.dungeonmod.gameplay.GoblinCrown.tryDropDenier(sw, entity, source);
+        }
+
         if (!(entity instanceof ZombieEntity zombie)) return;
         boolean isCustom = DungeonMod.customZombies.contains(zombie.getUuid());
-        if (!zombie.getWorld().isClient() && isCustom) {
+        if (isCustom) {
             // Compteur global de kills (5 requis pour le buff d'ancre)
             DungeonMod.goblinKillCount++;
             // Track la position de mort pour le respawn (true = lanceur)

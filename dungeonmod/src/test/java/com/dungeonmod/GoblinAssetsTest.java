@@ -32,7 +32,8 @@ class GoblinAssetsTest {
             new String[]{"idle", "walk", "roar", "smash", "slam", "stomp", "death"}),
         new Model("geo/goblin_king.geo.json", "animations/goblin_king.animation.json",
             "textures/entity/goblin_king.png", "textures/entity/goblin_king_glowmask.png",
-            new String[]{"idle", "walk", "roar", "smash", "slam", "stomp", "death"}),
+            new String[]{"idle", "walk", "roar", "smash", "slam", "stomp", "death",
+                "throne_sit", "throne_rise", "summon"}),
     };
 
     private static JsonObject parse(Path p) throws IOException {
@@ -107,5 +108,29 @@ class GoblinAssetsTest {
         assertTrue(com.dungeonmod.entity.GoblinMinibossEntity.GRAND_SMASH_DAMAGE <= 2.0f);
         assertTrue(com.dungeonmod.entity.GoblinMinibossEntity.GRAND_SLAM_DAMAGE <= 2.0f);
         assertTrue(com.dungeonmod.entity.GoblinMinibossEntity.GRAND_STOMP_DAMAGE <= 2.0f);
+    }
+
+    @Test
+    void m5CellsAreClassifiedIntoOnlyOnePart() {
+        long[] seeds = {224237267600147L, 827324799543570426L, 519199442500868570L};
+        for (long seed : seeds) {
+            var res = com.dungeonmod.worldgen.DungeonGenerator.generateDungeon(seed);
+            assertNotNull(res, "génération impossible pour seed " + seed);
+            int m5 = 0;
+            for (var e : res.labels.entrySet()) {
+                if (e.getValue() != com.dungeonmod.worldgen.RoomType.MONSTER_5) continue;
+                m5++;
+                boolean inP1 = res.p1MonsterCells.contains(e.getKey());
+                boolean inP2 = res.p2MonsterCells.contains(e.getKey());
+                boolean inP2M5 = res.p2Monster5Cells.contains(e.getKey());
+                assertNotEquals(inP1, inP2, "M5 doit être P1 ou P2, pas les deux (seed " + seed + ")");
+                if (inP2) {
+                    assertTrue(inP2M5, "M5 P2 doit être dans p2Monster5Cells (seed " + seed + ")");
+                } else {
+                    assertFalse(inP2M5, "M5 P1 ne doit pas être dans p2Monster5Cells (seed " + seed + ")");
+                }
+            }
+            assertTrue(m5 >= 1, "au moins un M5 attendu (seed " + seed + ")");
+        }
     }
 }

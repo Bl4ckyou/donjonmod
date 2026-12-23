@@ -7,6 +7,7 @@ import com.dungeonmod.entity.GoblinMinibossEntity;
 import com.dungeonmod.entity.MinotaurEntity;
 import com.dungeonmod.entity.OgreEntity;
 import com.dungeonmod.entity.StoneThrowerGoblinEntity;
+import com.dungeonmod.entity.boss.BossRoom;
 import com.dungeonmod.loot.RoomRewardManager;
 import com.dungeonmod.worldgen.DungeonGenerator.Point;
 import net.minecraft.block.BlockState;
@@ -19,6 +20,7 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -40,6 +42,8 @@ final class DungeonSpawns {
                              Set<Point> p1MonsterCells, Set<Point> p2MonsterCells,
                              Point p1PrisonAdjacent) {
         Map<BlockPos, String> p2KeyRooms = pickP2KeyRooms(world, cells, ox, oy, oz, startX, startY, p2MonsterCells);
+        Map<String, RoomCell> cellByKey = new HashMap<>();
+        for (RoomCell c : cells) cellByKey.put(c.cx + "," + c.cz + "," + c.level, c);
 
         for (RoomCell rc : cells) {
             int wx = ox + rc.cx * CELL;
@@ -75,7 +79,8 @@ final class DungeonSpawns {
             } else if ("M5".equals(rc.typeKey)) {
                 spawnBigGoblin(world, rc, wx, wz, wy, roomCorner, isP2);
             } else if ("TroneG2".equals(rc.typeKey)) {
-                spawnGoblinKing(world, rc, wx, wz, wy);
+                RoomCell trone1 = findAdjacentCell(cellByKey, rc, "TroneG1");
+                if (trone1 != null) spawnGoblinKing(world, rc, trone1, ox, oy, oz);
             } else if ("Ogre".equals(rc.typeKey)) {
                 spawnOgre(world, rc, wx, wz, wy);
             } else if ("Centrale".equals(rc.typeKey) && rc.level == 0) {
@@ -85,6 +90,26 @@ final class DungeonSpawns {
                 int throwers = 2 + (isP2 ? 1 : 0);
                 for (int i = 0; i < normals; i++) spawnNormalAt(world, wx, wz, wy, roomCorner);
                 for (int i = 0; i < throwers; i++) spawnThrowerOnPlatform(world, wx, wz, wy, roomCorner);
+            } else if (rc.typeKey.equals("MG1") || rc.typeKey.equals("MG2") || rc.typeKey.equals("MG3")) {
+                // Maisons gobelines = salles monstres du royaume : 3 ou 4 gobelins.
+                int count = 3 + world.random.nextInt(2);
+                for (int i = 0; i < count; i++) {
+                    spawnVillageGoblinAt(world, wx, wz, wy, world.random.nextFloat() < 0.25f);
+                }
+            } else if (rc.typeKey.equals("CG1") || rc.typeKey.equals("GI2")
+                    || rc.typeKey.equals("GI3") || rc.typeKey.equals("GI4") || rc.typeKey.equals("CDG")) {
+                // Couloirs / intersections gobelins : 30 % de chance d'1 ou 2 gobelins.
+                if (world.random.nextFloat() < 0.30f) {
+                    int count = 1 + world.random.nextInt(2);
+                    for (int i = 0; i < count; i++) {
+                        spawnVillageGoblinAt(world, wx, wz, wy, world.random.nextFloat() < 0.25f);
+                    }
+                }
+            } else if ("TresorG".equals(rc.typeKey)) {
+                // Trésor gobelin gardé par quelques gobelins.
+                spawnVillageGoblinAt(world, wx, wz, wy, false);
+                spawnVillageGoblinAt(world, wx, wz, wy, false);
+                spawnVillageGoblinAt(world, wx, wz, wy, true);
             }
         }
     }
@@ -136,17 +161,114 @@ final class DungeonSpawns {
         }
     }
 
-    /** Seconde salle du Trône gobelin : le Roi Gobelin (miniboss, 5 blocs). */
-    private static void spawnGoblinKing(ServerWorld world, RoomCell rc, int wx, int wz, int oy) {
-        int rx = StructureLibrary.rotateX(5, 5, rc.rot);
-        int rz = StructureLibrary.rotateZ(5, 5, rc.rot);
-        double bx = wx + rx + 0.5, bz = wz + rz + 0.5;
+    private static RoomCell findAdjacentCell(Map<String, RoomCell> byKey, RoomCell rc, String type) {
+        int[][] dirs = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        for (int[] d : dirs) {
+            RoomCell n = byKey.get((rc.cx + d[0]) + "," + (rc.cz + d[1]) + "," + rc.level);
+            if (n != null && type.equals(n.typeKey)) return n;
+        }
+        return null;
+    }
+
+    private static BlockPos localPos(int wx, int wz, int oy, RoomCell rc, int lx, int ly, int lz) {
+        return new BlockPos(
+            wx + StructureLibrary.rotateX(lx, lz, rc.rot, CELL, CELL),
+            oy + ly,
+            wz + StructureLibrary.rotateZ(lx, lz, rc.rot, CELL, CELL));
+    }
+
+    /** Construit un trône gobelin dans la salle Trône 2 (autour de la place du roi). */
+    private static void buildGoblinThrone(ServerWorld world, RoomCell rc, int wx, int wz, int oy) {
+        var planks = Blocks.DARK_OAK_PLANKS.getDefaultState();
+        var log = Blocks.DARK_OAK_LOG.getDefaultState();
+        var red = Blocks.RED_WOOL.getDefaultState();
+        var gold = Blocks.GOLD_BLOCK.getDefaultState();
+        // Dossier : z=1, x=3..7, y=1..5
+        for (int x = 3; x <= 7; x++) {
+            world.setBlockState(localPos(wx, wz, oy, rc, x, 1, 1), planks, 3);
+            if (x == 3 || x == 7) {
+                for (int y = 2; y <= 4; y++) world.setBlockState(localPos(wx, wz, oy, rc, x, y, 1), log, 3);
+                world.setBlockState(localPos(wx, wz, oy, rc, x, 5, 1), gold, 3);
+            } else {
+                for (int y = 2; y <= 4; y++) world.setBlockState(localPos(wx, wz, oy, rc, x, y, 1), red, 3);
+                world.setBlockState(localPos(wx, wz, oy, rc, x, 5, 1), x == 5 ? gold : planks, 3);
+            }
+        }
+        // Assise et accoudoirs : z=2..3
+        world.setBlockState(localPos(wx, wz, oy, rc, 4, 1, 2), planks, 3);
+        world.setBlockState(localPos(wx, wz, oy, rc, 5, 1, 2), red, 3);
+        world.setBlockState(localPos(wx, wz, oy, rc, 6, 1, 2), planks, 3);
+        for (int z = 2; z <= 3; z++) {
+            for (int y = 1; y <= 2; y++) {
+                world.setBlockState(localPos(wx, wz, oy, rc, 3, y, z), log, 3);
+                world.setBlockState(localPos(wx, wz, oy, rc, 7, y, z), log, 3);
+            }
+        }
+        world.setBlockState(localPos(wx, wz, oy, rc, 3, 3, 2), gold, 3);
+        world.setBlockState(localPos(wx, wz, oy, rc, 7, 3, 2), gold, 3);
+    }
+
+    /** Grand Trône gobelin : Roi Gobelin + porte de la salle 1 + configuration de la cinématique. */
+    private static void spawnGoblinKing(ServerWorld world, RoomCell rc2, RoomCell rc1, int ox, int oy, int oz) {
+        int wx1 = ox + rc1.cx * CELL, wz1 = oz + rc1.cz * CELL;
+        int wy1 = oy + rc1.level * DungeonGenerator.LEVEL_HEIGHT;
+        int wx2 = ox + rc2.cx * CELL, wz2 = oz + rc2.cz * CELL;
+        int wy2 = oy + rc2.level * DungeonGenerator.LEVEL_HEIGHT;
+
+        buildGoblinThrone(world, rc2, wx2, wz2, wy2);
+
+        int[] ports2 = StructureLibrary.getWorldPorts("TroneG2", rc2.rot);
+        float yaw = ports2.length > 0 ? ports2[0] * 90.0f - 90.0f : 0.0f;
+
+        BlockPos seatBlock = localPos(wx2, wz2, wy2, rc2, 5, 2, 2);
+        BlockPos standBlock = localPos(wx2, wz2, wy2, rc2, 5, 4, 4);
+        Vec3d seatPos = new Vec3d(seatBlock.getX() + 0.5, wy2 + 1.0, seatBlock.getZ() + 0.5);
+        Vec3d standPos = new Vec3d(standBlock.getX() + 0.5, wy2 + 1.0, standBlock.getZ() + 0.5);
+
+        // Détermine le côté de Trône 1 relié à Trône 2 ; la porte est l'autre ouverture.
+        int dx = rc2.cx - rc1.cx, dz = rc2.cz - rc1.cz;
+        int cxL = StructureLibrary.rotateX(4, 4, rc1.rot, CELL, CELL);
+        int czL = StructureLibrary.rotateZ(4, 4, rc1.rot, CELL, CELL);
+        int nxL = StructureLibrary.rotateX(4, 0, rc1.rot, CELL, CELL);
+        int nzL = StructureLibrary.rotateZ(4, 0, rc1.rot, CELL, CELL);
+        int sxL = StructureLibrary.rotateX(4, 9, rc1.rot, CELL, CELL);
+        int szL = StructureLibrary.rotateZ(4, 9, rc1.rot, CELL, CELL);
+        boolean northIsT2 = ((nxL - cxL) * dx + (nzL - czL) * dz)
+            > ((sxL - cxL) * dx + (szL - czL) * dz);
+
+        List<BlockPos> gateCandidates = new ArrayList<>();
+        if (northIsT2) {
+            // Reliée à Trône 2 au nord -> porte au sud (ouverture étroite x=4..5, y=1..3).
+            for (int lx = 4; lx <= 5; lx++)
+                for (int ly = 1; ly <= 3; ly++)
+                    gateCandidates.add(localPos(wx1, wz1, wy1, rc1, lx, ly, 9));
+        } else {
+            // Reliée à Trône 2 au sud -> porte au nord (ouverture large x=2..7, y=1..4).
+            for (int lx = 2; lx <= 7; lx++)
+                for (int ly = 1; ly <= 4; ly++)
+                    gateCandidates.add(localPos(wx1, wz1, wy1, rc1, lx, ly, 0));
+        }
+        // Ne remplace que les blocs d'air réels de l'ouverture (les murs/encadrements
+        // déjà solides restent en place et sont préservés à la réouverture).
+        List<BlockPos> gateBlocks = new ArrayList<>();
+        for (BlockPos gp : gateCandidates) {
+            if (world.getBlockState(gp).isAir()) gateBlocks.add(gp);
+        }
+        if (gateBlocks.isEmpty()) gateBlocks.addAll(gateCandidates);
+        Vec3d gateCenter = Vec3d.ZERO;
+        for (BlockPos gp : gateBlocks) gateCenter = gateCenter.add(gp.getX() + 0.5, gp.getY() + 0.5, gp.getZ() + 0.5);
+        if (!gateBlocks.isEmpty()) gateCenter = gateCenter.multiply(1.0 / gateBlocks.size());
+
+        BossRoom hall = new BossRoom(
+            Math.min(wx1, wx2), Math.max(wx1, wx2) + CELL,
+            Math.min(wz1, wz2), Math.max(wz1, wz2) + CELL, yaw);
+        BossRoom ante = new BossRoom(wx1, wx1 + CELL, wz1, wz1 + CELL, yaw);
+
         var king = new GoblinKingEntity(GoblinKingEntity.TYPE, world);
-        king.setPosition(bx, oy + 1.0, bz);
         king.setPersistent();
         king.setCustomName(Text.literal("§cRoi Gobelin"));
         king.setCustomNameVisible(false);
-        king.setRoomAnchor(wx + rx, oy, wz + rz);
+        king.configureThrone(hall, ante, seatPos, standPos, yaw, gateBlocks, gateCenter);
         world.spawnEntity(king);
     }
 
@@ -326,6 +448,10 @@ final class DungeonSpawns {
     }
 
     private static UUID spawnStoneThrower(ServerWorld world, double x, double y, double z) {
+        return spawnStoneThrower(world, x, y, z, true);
+    }
+
+    private static UUID spawnStoneThrower(ServerWorld world, double x, double y, double z, boolean onPlatform) {
         var goblin = new StoneThrowerGoblinEntity(StoneThrowerGoblinEntity.THROWER_TYPE, world);
         goblin.setPosition(x, y, z);
         goblin.setPersistent();
@@ -340,12 +466,21 @@ final class DungeonSpawns {
         var dmgAttr = goblin.getAttributeInstance(EntityAttributes.ATTACK_DAMAGE);
         if (dmgAttr != null) dmgAttr.setBaseValue(dmgAttr.getBaseValue() * buff);
 
-        goblin.setPlatformPos(new BlockPos((int) x, (int) y, (int) z));
+        if (onPlatform) goblin.setPlatformPos(new BlockPos((int) x, (int) y, (int) z));
 
         registerGoblin(goblin, x, y, z, DungeonMod.TEXTURE_GOBELIN_2);
         goblin.addCommandTag("dg_" + (int) x + "_" + (int) y + "_" + (int) z);
         world.spawnEntity(goblin);
         return goblin.getUuid();
+    }
+
+    /** Gobelin du royaume gobelin : pas de coffre de salle, respawn d'ancre normal. */
+    private static void spawnVillageGoblinAt(ServerWorld world, int wx, int wz, int oy, boolean thrower) {
+        BlockPos spot = findRandomSpawnSpot(world, wx, wz, oy, 1);
+        if (spot == null) return;
+        double x = spot.getX() + 0.5, y = spot.getY(), z = spot.getZ() + 0.5;
+        if (thrower) spawnStoneThrower(world, x, y, z, false);
+        else spawnNormalGoblin(world, x, y, z);
     }
 
     private static void registerGoblin(net.minecraft.entity.mob.ZombieEntity zombie,

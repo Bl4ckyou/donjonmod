@@ -130,6 +130,10 @@ public final class CombatTimers {
             zombie.setTarget(null);
             target = null;
         }
+        if (target instanceof PlayerEntity p && GoblinCrown.isWornBy(p)) {
+            zombie.setTarget(null);
+            target = null;
+        }
 
         boolean skull = target instanceof ServerPlayerEntity sp && hasSkull(sp);
         double idleRange = skull ? 5.0 : 9.0;
@@ -137,6 +141,10 @@ public final class CombatTimers {
         double sx = spawn.getX() + 0.5, sy = spawn.getY(), sz = spawn.getZ() + 0.5;
         double homeDist = Math.hypot(zombie.getX() - sx, zombie.getZ() - sz);
         boolean thrower = zombie instanceof com.dungeonmod.entity.StoneThrowerGoblinEntity;
+        // Un lanceur sur sa plateforme reste sur place (PlatformWanderGoal) ; un
+        // lanceur du village sans plateforme suit la même laisse qu'un gobelin normal.
+        boolean platformThrower = thrower
+            && ((com.dungeonmod.entity.StoneThrowerGoblinEntity) zombie).isOnPlatform();
 
         // Un gobelin ne poursuit jamais au-delà de ~2 salles autour de sa salle,
         // et abandonne si le joueur s'éloigne trop ou change d'étage.
@@ -160,7 +168,7 @@ public final class CombatTimers {
         // Sans cible : mode passif, on reste dans sa salle. Le lanceur garde sa
         // plateforme (PlatformWanderGoal) ; un gobelin trop loin revient au bercail
         // avec une portée de détection nulle pour ne pas ré-accrocher en chemin.
-        if (thrower) {
+        if (platformThrower) {
             setFollowRange(zombie, idleRange);
             return;
         }
