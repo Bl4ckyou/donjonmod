@@ -66,7 +66,8 @@ public class DagueDualMixin {
     private static void toggleParry(ServerPlayerEntity player, boolean active) {
         DagueParryData.setActive(player, active);
         Identifier model = active ? Identifier.of("dungeonmod", "dague_blocking") : Identifier.of("dungeonmod", "dague");
-        player.getOffHandStack().set(DataComponentTypes.ITEM_MODEL, model);
+        if (isDague(player.getOffHandStack())) player.getOffHandStack().set(DataComponentTypes.ITEM_MODEL, model);
+        if (isDague(player.getMainHandStack())) player.getMainHandStack().set(DataComponentTypes.ITEM_MODEL, model);
     }
 
     @Unique

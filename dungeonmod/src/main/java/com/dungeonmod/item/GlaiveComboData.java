@@ -74,7 +74,7 @@ public class GlaiveComboData {
         // rapide occupe les slots 36..44 (31 + selectedSlot tombait sur l'inventaire).
         if (player instanceof net.minecraft.server.network.ServerPlayerEntity sp) {
             sp.networkHandler.sendPacket(new net.minecraft.network.packet.s2c.play.ScreenHandlerSlotUpdateS2CPacket(
-                0, 0, 36 + player.getInventory().selectedSlot, stack.copy()));
+                0, sp.playerScreenHandler.getRevision(), 36 + player.getInventory().selectedSlot, stack.copy()));
         }
 
     }

@@ -37,7 +37,7 @@ public class SnowballDamageMixin {
             target.damage(sw, owner.getDamageSources().thrown(snowball, owner), 2.0f);
         } else if (CustomItemName.is(stack, "os")) {
             target.damage(sw, owner.getDamageSources().thrown(snowball, owner), 5.0f);
-            target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 40, 255, false, true, true));
+            target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 40, 6, false, true, true));
             com.dungeonmod.gameplay.EntityEffects.setStunned(target);
         } else if (CustomItemName.is(stack, "torche")) {
             float mult = 1.0f;

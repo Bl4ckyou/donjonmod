@@ -15,10 +15,11 @@ public class FireballDamageMixin {
     private void onFireballHit(EntityHitResult result, CallbackInfo ci) {
         if (!(result.getEntity() instanceof LivingEntity target)) return;
         var fireball = (SmallFireballEntity) (Object) this;
-        if (target.isOnFire()) return;
+        // Toujours annuler l'impact vanilla : même si la cible brûle déjà, la boule
+        // de feu du joueur doit infliger 0,5 cœur (et pas les 5 dégâts vanilla).
         if (fireball.getWorld() instanceof net.minecraft.server.world.ServerWorld sw) {
             target.damage(sw, fireball.getDamageSources().fireball(fireball, fireball.getOwner()), 1.0f);
-            target.setOnFireFor(2); // 2.5 secondes de feu ≈ 2.5 cœurs au total
+            if (!target.isOnFire()) target.setOnFireFor(2.5f);
         }
         ci.cancel();
     }
