@@ -50,7 +50,8 @@ for (const [key, url] of Object.entries(ICONS)) {
 let floor = 0;
 let player = { x: 2, z: 5, level: 0, yaw: 0 };
 let zoom = 1, panX = 0, panY = 0;
-let dragging = false, dragX = 0, dragY = 0;
+let dragging = false, dragX = 0, dragY = 0, draggingZoom = false;
+const MIN_CELL = 4, MAX_CELL = 60;
 let mouse = { x: -1, y: -1 };
 let hitRooms = [], hitWells = [], hitTabs = [];
 let hoverRoom = null, hoverWell = null;
@@ -142,6 +143,23 @@ function floorStyle(rt) {
   return "sand";
 }
 
+// ---------- zones thématiques (fond coloré + filigrane) ----------
+const ZONES = [
+  { label: "LES GROTTES", tint: "rgba(58,74,48,0.30)", text: "#7d9a68", motif: "rgba(111,143,78,0.44)", motifType: "dots" },
+  { label: "LE REFUGE", tint: "rgba(90,62,30,0.36)", text: "#b08a54", motif: "rgba(154,108,58,0.53)", motifType: "planks" },
+  { label: "LE DONJON", tint: "rgba(48,64,102,0.30)", text: "#7f93bd", motif: "rgba(126,143,176,0.44)", motifType: "bricks" },
+  { label: "VILLAGE GOBELIN", tint: "rgba(63,34,20,0.36)", text: "#b56a44", motif: "rgba(192,106,58,0.53)", motifType: "ember" },
+  { label: "LE SANCTUAIRE", tint: "rgba(58,42,96,0.32)", text: "#9b7fc4", motif: "rgba(198,164,98,0.53)", motifType: "stars" },
+];
+function zoneOf(rt) {
+  if (!rt) return 0;
+  if (/^(PorteGob|CG1|GI[234]|CDG|PuitG|MarchG|ArmG|MG[123]|TresorG|TroneG[12])$/.test(rt)) return 3;
+  if (/^(T[1-4]|Ca[1-4]|CC[1-4]|Int[1-3]|Shop|Bib[12])$/.test(rt)) return 1;
+  if (/^(Temple|Arbre|Jardin|Fin[12]|Centrale)$/.test(rt)) return 4;
+  if (/^(PuitDJ|Prison|PrisonC[1-4]|Chapelle[12]|Crypte[12]|Statue|MarchandNoir|Porte3|MJ[1-5]|Lootdj[123]|CJ[123]|IJ[234]|culDJ)$/.test(rt)) return 2;
+  return 0;
+}
+
 // ---------- cadrage ----------
 function bounds(rooms) {
   let minX = Infinity, minZ = Infinity, maxX = -Infinity, maxZ = -Infinity;
@@ -158,7 +176,7 @@ function layout() {
   const gridW = b.maxX - b.minX + 1, gridH = b.maxZ - b.minZ + 1;
   const fit = Math.min((VW - 24) / gridW, (VH - 24) / gridH);
   const base = Math.max(16, Math.min(40, fit));
-  const cell = Math.max(8, Math.round(base * zoom * 4) / 4);
+  const cell = Math.max(MIN_CELL, Math.min(MAX_CELL, Math.round(base * zoom * 4) / 4));
   const contentW = gridW * cell, contentH = gridH * cell;
   let ox, oy;
   if (contentW > VW - 16) {
@@ -171,7 +189,7 @@ function layout() {
   } else {
     oy = VY + VH / 2 - contentH / 2 + panY;
   }
-  return { ...b, gridW, gridH, cell, ox, oy, maxCell: Math.max(8, base * 4) };
+  return { ...b, gridW, gridH, cell, ox, oy, base };
 }
 
 // ---------- textures procédurales ----------
@@ -259,6 +277,64 @@ function drawFloor(mapLay, rooms) {
     const x = px(r.x), y = py(r.z), w = r.w * cell, h = r.d * cell;
     if (mouse.x >= x && mouse.x < x + w && mouse.y >= y && mouse.y < y + h) hoverRoom = r;
     if (iconKey(r.typeKey) || r.w > 1 || r.d > 1) hitRooms.push({ x, y, w, h, room: r });
+  }
+
+  // fonds de zones colorees + noms en filigrane
+  const zoneCells = new Map();
+  const zdist = new Map();
+  const sumX = [0, 0, 0, 0, 0], sumZ = [0, 0, 0, 0, 0], counts = [0, 0, 0, 0, 0];
+  for (const r of rooms) {
+    const zi = zoneOf(r.typeKey);
+    for (let dz = 0; dz < r.d; dz++) for (let dx = 0; dx < r.w; dx++) {
+      const gx = r.x + dx, gz = r.z + dz, key = gx + "," + gz;
+      zoneCells.set(key, zi);
+      zdist.set(key, 0);
+      sumX[zi] += gx + 0.5; sumZ[zi] += gz + 0.5; counts[zi]++;
+    }
+  }
+  const zq = Array.from(zoneCells.keys());
+  for (let qi = 0; qi < zq.length; qi++) {
+    const key = zq[qi], d = zdist.get(key);
+    if (d >= 3) continue;
+    const [gx, gz] = key.split(",").map(Number);
+    const zi = zoneCells.get(key);
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nk = (gx + dx) + "," + (gz + dz);
+      if (zdist.has(nk)) continue;
+      zdist.set(nk, d + 1); zoneCells.set(nk, zi); zq.push(nk);
+    }
+  }
+  for (const [key, zi] of zoneCells) {
+    const [gx, gz] = key.split(",").map(Number);
+    const x0 = Math.round(px(gx)), y0 = Math.round(py(gz));
+    const x1 = Math.round(px(gx + 1)), y1 = Math.round(py(gz + 1));
+    if (x1 <= VX || x0 >= VX + VW || y1 <= VY || y0 >= VY + VH) continue;
+    const z = ZONES[zi];
+    ctx.fillStyle = z.tint;
+    ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+    const cw = x1 - x0, ch = y1 - y0;
+    if (cw >= 10 && ch >= 10) {
+      const hsh = hash2(gx * 17 + 3, gz * 29 + 7);
+      const mx = x0 + 3 + (hsh % Math.max(1, cw - 6));
+      const my = y0 + 3 + ((hsh >> 8) % Math.max(1, ch - 6));
+      ctx.fillStyle = z.motif;
+      if (z.motifType === "dots") { ctx.fillRect(mx, my, 2, 1); ctx.fillRect(mx + 4, my + 4, 1, 2); }
+      else if (z.motifType === "planks") { ctx.fillRect(mx, my, Math.min(cw - 2, 7), 1); ctx.fillRect(mx + 3, my - 3, 1, 3); }
+      else if (z.motifType === "bricks") { ctx.fillRect(mx, my, 3, 1); ctx.fillRect(mx + 2, my, 1, 3); }
+      else if (z.motifType === "ember") { ctx.fillRect(mx, my, 2, 2); ctx.fillRect(mx + 3, my + 2, 2, 1); }
+      else { ctx.fillRect(mx - 1, my, 3, 1); ctx.fillRect(mx, my - 1, 1, 3); }
+    }
+  }
+  for (let zi = 0; zi < ZONES.length; zi++) {
+    if (!counts[zi]) continue;
+    const z = ZONES[zi];
+    const zx = px((sumX[zi] / counts[zi]) - 0.5 + 0.5);
+    const zy = py((sumZ[zi] / counts[zi]) - 0.5 + 0.5);
+    ctx.save();
+    ctx.translate(zx, zy);
+    ctx.scale(2, 2);
+    drawText(z.label, -textWidth(z.label) / 2, -4, z.text, 1, false);
+    ctx.restore();
   }
 
   // 1) owner map cellule par cellule (modèle DonjonViz)
@@ -684,26 +760,26 @@ function render() {
   ctx.fillRect(VX, VY, 2, VH);
   ctx.restore();
 
-  // indicateur de zoom (px/case) + barre verticale avec curseur perpendiculaire
+  // barre de zoom verticale : curseur perpendiculaire + valeur "x px"
   {
-    const label = "ZOOM " + mapLay.cell.toFixed(1) + " PX/CASE";
-    const lw = textWidth(label) + 6;
-    const lx = VX + 5, ly = VY + VH - 25;
-    ctx.fillStyle = "rgba(12,9,5,0.67)";
-    ctx.fillRect(lx, ly, lw, 12);
-    drawText(label, lx + 3, ly + 2, "#f0d3a7", 1, false);
-    const cx = VX + VW - 11, y0 = VY + 10, y1 = VY + VH - 22;
+    const cx = VX + VW - 11, y0 = VY + 10, y1 = VY + VH - 12;
     ctx.fillStyle = "#1c140b";
     ctx.fillRect(cx - 4, y0 - 2, 8, y1 - y0 + 4);
     ctx.fillStyle = "#241f17";
     ctx.fillRect(cx - 2, y0, 4, y1 - y0);
     ctx.fillStyle = "#8f7045";
     ctx.fillRect(cx - 2, y0, 1, y1 - y0);
-    ctx.fillStyle = "#8f7045";
     ctx.fillRect(cx - 5, y0 - 2, 12, 2);
     ctx.fillRect(cx - 5, y1, 12, 2);
-    const t = mapLay.maxCell > 8 ? Math.max(0, Math.min(1, (mapLay.cell - 8) / (mapLay.maxCell - 8))) : 0;
+    const t = Math.max(0, Math.min(1, (mapLay.cell - MIN_CELL) / (MAX_CELL - MIN_CELL)));
     const cy = Math.round(y0 + (1 - t) * (y1 - y0));
+    const label = Math.round(mapLay.cell) + " px";
+    const tw = textWidth(label);
+    const lx = cx - 11 - tw - 4;
+    const ly = Math.max(VY + 1, Math.min(VY + VH - 13, cy - 6));
+    ctx.fillStyle = "rgba(12,9,5,0.67)";
+    ctx.fillRect(lx, ly, tw + 6, 12);
+    drawText(label, lx + 3, ly + 2, "#f0d3a7", 1, false);
     ctx.fillStyle = "#1c140b";
     ctx.fillRect(cx - 7, cy - 4, 15, 8);
     ctx.fillStyle = "#c6a462";
@@ -743,6 +819,9 @@ function logical(ev) {
 
 canvas.addEventListener("mousemove", (ev) => {
   const p = logical(ev);
+  if (draggingZoom) {
+    applySlider(p.y); mouse = p; render(); return;
+  }
   if (dragging) {
     panX += p.x - dragX;
     panY += p.y - dragY;
@@ -759,7 +838,7 @@ canvas.addEventListener("mousedown", (ev) => {
   mouse = p;
   for (const t of hitTabs) {
     if (p.x >= t.x && p.x < t.x + t.w && p.y >= t.y && p.y < t.y + t.h) {
-      floor = t.floor; panX = 0; panY = 0; render(); return;
+      floor = t.floor; zoom = 1; panX = 0; panY = 0; render(); return;
     }
   }
   for (const h of hitWells) {
@@ -768,6 +847,9 @@ canvas.addEventListener("mousedown", (ev) => {
     }
   }
   if (hoverWell) { travel(hoverWell); return; }
+  if (p.x >= VX + VW - 22 && p.x <= VX + VW - 2 && p.y >= VY + 4 && p.y <= VY + VH - 6) {
+    draggingZoom = true; applySlider(p.y); render(); return;
+  }
   if (p.x >= VX && p.x < VX + VW && p.y >= VY && p.y < VY + VH) {
     dragging = true;
     dragX = p.x; dragY = p.y;
@@ -776,8 +858,16 @@ canvas.addEventListener("mousedown", (ev) => {
 });
 
 window.addEventListener("mouseup", () => {
-  if (dragging) { dragging = false; render(); }
+  if (dragging || draggingZoom) { dragging = false; draggingZoom = false; render(); }
 });
+
+function applySlider(my) {
+  const y0 = VY + 10, y1 = VY + VH - 12;
+  const t = Math.max(0, Math.min(1, 1 - (my - y0) / (y1 - y0)));
+  const targetCell = MIN_CELL + t * (MAX_CELL - MIN_CELL);
+  const base = layout().base;
+  zoom = targetCell / base;
+}
 
 canvas.addEventListener("wheel", (ev) => {
   const p = logical(ev);
@@ -787,7 +877,8 @@ canvas.addEventListener("wheel", (ev) => {
   const gx = (p.x - before.ox) / before.cell;
   const gz = (p.y - before.oy) / before.cell;
   const factor = ev.deltaY < 0 ? 1.15 : 1 / 1.15;
-  zoom = Math.max(0.2, Math.min(4.0, zoom * factor));
+  const minZoom = MIN_CELL / before.base, maxZoom = MAX_CELL / before.base;
+  zoom = Math.max(minZoom, Math.min(maxZoom, zoom * factor));
   const after = layout();
   panX += p.x - (after.ox + gx * after.cell);
   panY += p.y - (after.oy + gz * after.cell);
@@ -819,7 +910,7 @@ window.addEventListener("keydown", (ev) => {
 function travel(w) {
   player = { x: w.x, z: w.z, level: w.level };
   floor = w.level;
-  panX = 0; panY = 0;
+  zoom = 1; panX = 0; panY = 0;
   render();
 }
 

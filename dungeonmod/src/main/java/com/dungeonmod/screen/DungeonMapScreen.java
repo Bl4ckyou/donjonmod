@@ -2,6 +2,7 @@ package com.dungeonmod.screen;
 
 import com.dungeonmod.network.DungeonMapPayload;
 import com.dungeonmod.network.MapTeleportPayload;
+import com.dungeonmod.worldgen.DungeonGenerator;
 import com.dungeonmod.worldgen.DungeonVisualizer;
 import com.dungeonmod.worldgen.RoomType;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -17,6 +18,7 @@ import net.minecraft.item.Items;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -64,8 +66,30 @@ public class DungeonMapScreen extends Screen {
 
     private static final int TAB_Y = 39, TAB_H = 17, TAB_W = 46;
     private static final int WELL_Y = 75, WELL_H = 18, WELL_STEP = 20, MAX_WELL_ROWS = 3;
+    private static final float MIN_CELL = 4.0f, MAX_CELL = 60.0f;
 
-    private record MapLayout(float cell, float ox, float oy, float maxCell) {}
+    /** Zones thématiques de la carte (couleur de fond, texte et motif propres). */
+    private enum MapZone {
+        CAVE("LES GROTTES", 0x4C3A4A30, 0xFF7D9A68, 0x706F8F4E),
+        REFUGE("LE REFUGE", 0x5C5A3E1E, 0xFFB08A54, 0x889A6C3A),
+        DUNGEON("LE DONJON", 0x4C304066, 0xFF7F93BD, 0x707E8FB0),
+        GOBLIN("VILLAGE GOBELIN", 0x5C3F2214, 0xFFB56A44, 0x88C06A3A),
+        SANCTUARY("LE SANCTUAIRE", 0x523A2A60, 0xFF9B7FC4, 0x88C6A462);
+
+        final String label;
+        final int tint;
+        final int textColor;
+        final int motif;
+
+        MapZone(String label, int tint, int textColor, int motif) {
+            this.label = label;
+            this.tint = tint;
+            this.textColor = textColor;
+            this.motif = motif;
+        }
+    }
+
+    private record MapLayout(float cell, float ox, float oy, float base, int minX, int minZ) {}
     private record Rect(int x, int y, int w, int h) {}
     private record FloorStyle(int base, int light, int dark) {}
 
@@ -86,6 +110,7 @@ public class DungeonMapScreen extends Screen {
     private double zoom = 1.0;
     private double panX = 0.0, panY = 0.0;
     private boolean dragging = false;
+    private boolean draggingZoom = false;
 
     private NativeImageBackedTexture fogTexture;
     private NativeImageBackedTexture arrowTexture;
@@ -200,6 +225,29 @@ public class DungeonMapScreen extends Screen {
         if (rt == RoomType.OGRE) return "Repaire du Cyclope";
         if (rt == RoomType.ORC) return "Repaire orc";
         return null;
+    }
+
+    private static MapZone zoneOf(RoomType rt) {
+        if (rt == null) return MapZone.CAVE;
+        if (rt.theme == DungeonGenerator.Theme.GOBLIN) return MapZone.GOBLIN;
+        if (rt.theme == DungeonGenerator.Theme.DJ) return MapZone.DUNGEON;
+        if (rt.theme == DungeonGenerator.Theme.P12) return MapZone.CAVE;
+        if (rt == RoomType.GOBLIN_DOOR || rt == RoomType.GOBLIN_WELL || rt == RoomType.GOBLIN_MARCH
+                || rt == RoomType.GOBLIN_ARMORY || rt == RoomType.GOBLIN_TREASURE
+                || rt == RoomType.GOBLIN_THRONE_1 || rt == RoomType.GOBLIN_THRONE_2
+                || rt.isGoblinHouse()) return MapZone.GOBLIN;
+        if (rt.isTavern() || rt.isCamp() || rt.isCampCentral() || rt.isIntendant()
+                || rt == RoomType.SHOP || rt == RoomType.BIB_1 || rt == RoomType.BIB_2) return MapZone.REFUGE;
+        if (rt == RoomType.TEMPLE || rt == RoomType.TREE || rt == RoomType.GARDEN
+                || rt == RoomType.FIN_1 || rt == RoomType.FIN_2 || rt == RoomType.CENTRALE) return MapZone.SANCTUARY;
+        if (rt == RoomType.WELL_DJ || rt == RoomType.PRISON || rt.isPrisonCentral()
+                || rt == RoomType.CHAPEL_1 || rt == RoomType.CHAPEL_2
+                || rt == RoomType.CRYPT_1 || rt == RoomType.CRYPT_2
+                || rt == RoomType.STATUE || rt == RoomType.BLACK_MARKET
+                || rt == RoomType.DOOR_3 || rt == RoomType.MONSTER_DJ_1 || rt == RoomType.MONSTER_DJ_2
+                || rt == RoomType.MONSTER_DJ_3 || rt == RoomType.MONSTER_DJ_4 || rt == RoomType.MONSTER_DJ_5
+                || rt.isDjLoot()) return MapZone.DUNGEON;
+        return MapZone.CAVE;
     }
 
     private FloorStyle floorStyle(RoomType rt) {
@@ -511,26 +559,57 @@ public class DungeonMapScreen extends Screen {
 
     private MapLayout layout(int x, int y) {
         int vx = x + VX, vy = y + VY;
-        int gridW = Math.max(1, data.maxX() - data.minX() + 1);
-        int gridH = Math.max(1, data.maxZ() - data.minZ() + 1);
+        List<DungeonMapPayload.Room> rooms = roomsOnFloor(floor);
+        int minX = data.minX(), minZ = data.minZ(), maxX = data.maxX(), maxZ = data.maxZ();
+        if (!rooms.isEmpty()) {
+            minX = Integer.MAX_VALUE; minZ = Integer.MAX_VALUE;
+            maxX = Integer.MIN_VALUE; maxZ = Integer.MIN_VALUE;
+            for (DungeonMapPayload.Room r : rooms) {
+                minX = Math.min(minX, r.x()); minZ = Math.min(minZ, r.z());
+                maxX = Math.max(maxX, r.x() + r.w() - 1);
+                maxZ = Math.max(maxZ, r.z() + r.d() - 1);
+            }
+        }
+        int gridW = Math.max(1, maxX - minX + 1);
+        int gridH = Math.max(1, maxZ - minZ + 1);
         float fit = Math.min((VW - 20) / (float) gridW, (VH - 20) / (float) gridH);
         // Au debut (peu explore) : cadrage plus serre ; plus on decouvre, plus
         // la carte se dezoome d'elle-meme jusqu'a la limite 16 px/cellule.
         float base = Math.min(Math.max(fit, 16.0f), 40.0f);
-        float cell = Math.max(8.0f, base * (float) zoom);
+        float cell = Math.max(MIN_CELL, Math.min(MAX_CELL, base * (float) zoom));
         float contentW = gridW * cell, contentH = gridH * cell;
         float ox, oy;
         if (contentW > VW - 16) {
-            ox = vx + VW / 2.0f - (data.playerX() - data.minX() + 0.5f) * cell + (float) panX;
+            ox = vx + VW / 2.0f - (data.playerX() - minX + 0.5f) * cell + (float) panX;
         } else {
             ox = vx + VW / 2.0f - contentW / 2.0f + (float) panX;
         }
         if (contentH > VH - 16) {
-            oy = vy + VH / 2.0f - (data.playerZ() - data.minZ() + 0.5f) * cell + (float) panY;
+            oy = vy + VH / 2.0f - (data.playerZ() - minZ + 0.5f) * cell + (float) panY;
         } else {
             oy = vy + VH / 2.0f - contentH / 2.0f + (float) panY;
         }
-        return new MapLayout(cell, ox, oy, Math.max(8.0f, base * 4.0f));
+        return new MapLayout(cell, ox, oy, base, minX, minZ);
+    }
+
+    private static int zoomBarX(int vx) { return vx + VW - 11; }
+    private static int zoomBarTop(int vy) { return vy + 10; }
+    private static int zoomBarBottom(int vy) { return vy + VH - 12; }
+
+    private static boolean zoomBarHit(double mx, double my, int x, int y) {
+        int vx = x + VX, vy = y + VY;
+        int cx = zoomBarX(vx), y0 = zoomBarTop(vy), y1 = zoomBarBottom(vy);
+        return mx >= cx - 8 && mx <= cx + 9 && my >= y0 - 6 && my <= y1 + 6;
+    }
+
+    private void applyZoomFromSlider(double mouseY, int x, int y) {
+        int vy = y + VY;
+        int y0 = zoomBarTop(vy), y1 = zoomBarBottom(vy);
+        double t = 1.0 - (mouseY - y0) / (double) Math.max(1, y1 - y0);
+        t = Math.max(0.0, Math.min(1.0, t));
+        float targetCell = (float) (MIN_CELL + t * (MAX_CELL - MIN_CELL));
+        float base = layout(x, y).base();
+        zoom = targetCell / base;
     }
 
     private static long packCell(int x, int z) {
@@ -639,11 +718,107 @@ public class DungeonMapScreen extends Screen {
         }
     }
 
+    private void drawZoneBackground(DrawContext context, List<DungeonMapPayload.Room> rooms,
+                                    float px, float py, float cell, int vx, int vy) {
+        Map<Long, MapZone> zoneCells = new HashMap<>();
+        Map<Long, Integer> dist = new HashMap<>();
+        double[] sumX = new double[MapZone.values().length];
+        double[] sumZ = new double[MapZone.values().length];
+        int[] counts = new int[MapZone.values().length];
+        for (DungeonMapPayload.Room r : rooms) {
+            MapZone z = zoneOf(RoomType.byId(r.typeKey()));
+            for (int dz = 0; dz < r.d(); dz++) {
+                for (int dx = 0; dx < r.w(); dx++) {
+                    int gx = r.x() + dx, gz = r.z() + dz;
+                    long key = packCell(gx, gz);
+                    zoneCells.put(key, z);
+                    dist.put(key, 0);
+                    sumX[z.ordinal()] += gx + 0.5;
+                    sumZ[z.ordinal()] += gz + 0.5;
+                    counts[z.ordinal()]++;
+                }
+            }
+        }
+        // expansion de 3 cellules autour des zones connues (halo colore dans la brume)
+        ArrayDeque<Long> queue = new ArrayDeque<>(zoneCells.keySet());
+        int[][] dirs = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        while (!queue.isEmpty()) {
+            long key = queue.poll();
+            int d = dist.get(key);
+            if (d >= 3) continue;
+            int gx = (int) (key >> 32), gz = (int) (long) key;
+            MapZone z = zoneCells.get(key);
+            for (int[] dir : dirs) {
+                long nk = packCell(gx + dir[0], gz + dir[1]);
+                if (dist.containsKey(nk)) continue;
+                dist.put(nk, d + 1);
+                zoneCells.put(nk, z);
+                queue.add(nk);
+            }
+        }
+        for (Map.Entry<Long, MapZone> e : zoneCells.entrySet()) {
+            int gx = (int) (long) (e.getKey() >> 32), gz = (int) (long) e.getKey();
+            int x0 = Math.round(px + gx * cell), x1 = Math.round(px + (gx + 1) * cell);
+            int y0 = Math.round(py + gz * cell), y1 = Math.round(py + (gz + 1) * cell);
+            if (x1 <= vx || x0 >= vx + VW || y1 <= vy || y0 >= vy + VH) continue;
+            MapZone z = e.getValue();
+            context.fill(x0, y0, x1, y1, z.tint);
+            int cw = x1 - x0, ch = y1 - y0;
+            if (cw >= 10 && ch >= 10) drawZoneMotif(context, x0, y0, cw, ch, z, gx, gz);
+        }
+        // noms de zones en grand, en filigrane derriere les salles
+        MatrixStack ms = context.getMatrices();
+        for (MapZone z : MapZone.values()) {
+            int i = z.ordinal();
+            if (counts[i] == 0) continue;
+            float zx = px + (float) (sumX[i] / counts[i]) * cell;
+            float zy = py + (float) (sumZ[i] / counts[i]) * cell;
+            if (zx < vx - 80 || zx > vx + VW + 80 || zy < vy - 20 || zy > vy + VH + 20) continue;
+            int tw = this.textRenderer.getWidth(z.label);
+            ms.push();
+            ms.translate(zx, zy, 0.0f);
+            ms.scale(2.0f, 2.0f, 1.0f);
+            context.drawText(this.textRenderer, z.label, -tw / 2, -4, z.textColor, false);
+            ms.pop();
+        }
+    }
+
+    private static void drawZoneMotif(DrawContext context, int x, int y, int w, int h,
+                                      MapZone z, int gx, int gz) {
+        long hsh = hash2(gx * 17 + 3, gz * 29 + 7);
+        int mx = x + 3 + (int) (hsh % Math.max(1, w - 6));
+        int my = y + 3 + (int) ((hsh >> 8) % Math.max(1, h - 6));
+        switch (z) {
+            case CAVE -> {
+                context.fill(mx, my, mx + 2, my + 1, z.motif);
+                context.fill(mx + 4, my + 4, mx + 5, my + 6, z.motif);
+            }
+            case REFUGE -> {
+                context.fill(mx, my, Math.min(x + w - 2, mx + 7), my + 1, z.motif);
+                context.fill(mx + 3, my - 3, mx + 4, my, z.motif);
+            }
+            case DUNGEON -> {
+                context.fill(mx, my, mx + 3, my + 1, z.motif);
+                context.fill(mx + 2, my, mx + 3, my + 3, z.motif);
+            }
+            case GOBLIN -> {
+                context.fill(mx, my, mx + 2, my + 2, z.motif);
+                context.fill(mx + 3, my + 2, mx + 5, my + 3, z.motif);
+            }
+            case SANCTUARY -> {
+                context.fill(mx - 1, my, mx + 2, my + 1, z.motif);
+                context.fill(mx, my - 1, mx + 1, my + 2, z.motif);
+            }
+        }
+    }
+
     private void drawMap(DrawContext context, int x, int y, int mouseX, int mouseY) {
         int vx = x + VX, vy = y + VY;
         MapLayout lay = layout(x, y);
         float cellSize = lay.cell();
         float ox = lay.ox(), oy = lay.oy();
+        float mapPx = ox - lay.minX() * cellSize;
+        float mapPy = oy - lay.minZ() * cellSize;
         List<DungeonMapPayload.Room> floorRooms = roomsOnFloor(floor);
 
         // cadre creusé autour de la carte
@@ -677,18 +852,21 @@ public class DungeonMapScreen extends Screen {
             return;
         }
 
+        // 1bis) fonds de zones colorees + noms en filigrane (derriere la carte)
+        drawZoneBackground(context, floorRooms, mapPx, mapPy, cellSize, vx, vy);
+
         // survol d'une salle
         hoverRoom = null;
         for (DungeonMapPayload.Room r : floorRooms) {
-            int rx = Math.round(ox + (r.x() - data.minX()) * cellSize);
-            int ry = Math.round(oy + (r.z() - data.minZ()) * cellSize);
+            int rx = Math.round(mapPx + r.x() * cellSize);
+            int ry = Math.round(mapPy + r.z() * cellSize);
             int rw = Math.round(r.w() * cellSize), rh = Math.round(r.d() * cellSize);
             if (inside(mouseX, mouseY, rx, ry, rw, rh)) hoverRoom = r;
         }
 
         // 2) chemins : vraies arêtes d'adjacence du graphe (pas le simple contact géométrique)
-        float px = ox - data.minX() * cellSize;
-        float py = oy - data.minZ() * cellSize;
+        float px = mapPx;
+        float py = mapPy;
         int pathW = Math.max(6, Math.round(cellSize * 0.38f));
         List<Rect> pathRects = new ArrayList<>();
         if (!data.edges().isEmpty()) {
@@ -790,7 +968,7 @@ public class DungeonMapScreen extends Screen {
         }
 
         // 4) slots + items vanilla : taille proportionnelle au zoom (pas de saut brutal)
-        int slot = Math.max(6, Math.min(70, Math.round(cellSize * 0.86f)));
+        int slot = Math.max(3, Math.min(52, Math.round(cellSize * 0.86f)));
         int iconPx = slot >= 14 ? (slot - 6) : Math.max(2, slot - 4);
         float itemScale = iconPx / 16.0f;
         for (DungeonMapPayload.Room r : floorRooms) {
@@ -868,35 +1046,35 @@ public class DungeonMapScreen extends Screen {
         context.fill(vx, vy, vx + 2, vy + VH, 0x880C0905);
         context.disableScissor();
 
-        drawZoomOverlay(context, vx, vy, cellSize, lay.maxCell());
+        drawZoomOverlay(context, vx, vy, cellSize);
     }
 
-    /** Indicateur de zoom (px/cellule) + barre verticale avec curseur perpendiculaire. */
-    private void drawZoomOverlay(DrawContext context, int vx, int vy, float cell, float maxCell) {
+    /** Barre de zoom verticale avec curseur perpendiculaire et valeur en px. */
+    private void drawZoomOverlay(DrawContext context, int vx, int vy, float cell) {
         MatrixStack ms = context.getMatrices();
         ms.push();
         ms.translate(0.0f, 0.0f, 260.0f);
-        String label = String.format(Locale.ROOT, "ZOOM %.1f PX/CASE", cell);
-        int tw = this.textRenderer.getWidth(label);
-        int lx = vx + 5, ly = vy + VH - 15;
-        context.fill(lx, ly, lx + tw + 6, ly + 12, 0xAA0C0905);
-        context.drawText(this.textRenderer, label, lx + 3, ly + 2, C_HILITE, false);
 
-        // barre verticale sur le bord droit de la carte
-        int cx = vx + VW - 11;
-        int y0 = vy + 10, y1 = vy + VH - 12;
+        int cx = zoomBarX(vx);
+        int y0 = zoomBarTop(vy), y1 = zoomBarBottom(vy);
         int trackW = 4;
         context.fill(cx - trackW / 2 - 2, y0 - 2, cx + trackW / 2 + 2 + (trackW % 2), y1 + 2, 0xFF1C140B);
         context.fill(cx - trackW / 2, y0, cx + trackW - trackW / 2, y1, 0xFF241F17);
         context.fill(cx - trackW / 2, y0, cx - trackW / 2 + 1, y1, 0xFF8F7045);
-        // petits repères haut / bas
         context.fill(cx - 5, y0 - 2, cx + 6, y0, C_SLOT_DARK);
         context.fill(cx - 5, y1, cx + 6, y1 + 2, C_SLOT_DARK);
 
-        float t = (maxCell > 8.0f) ? (cell - 8.0f) / (maxCell - 8.0f) : 0.0f;
+        float t = (cell - MIN_CELL) / (MAX_CELL - MIN_CELL);
         t = Math.max(0.0f, Math.min(1.0f, t));
         int cy = Math.round(y0 + (1.0f - t) * (y1 - y0));
-        // curseur perpendiculaire (barre horizontale)
+        // valeur a cote du curseur : juste "x px"
+        String label = Math.round(cell) + " px";
+        int tw = this.textRenderer.getWidth(label);
+        int lx = cx - 11 - tw - 4;
+        int ly = Math.max(vy + 1, Math.min(vy + VH - 13, cy - 6));
+        context.fill(lx, ly, lx + tw + 6, ly + 12, 0xAA0C0905);
+        context.drawText(this.textRenderer, label, lx + 3, ly + 2, C_HILITE, false);
+        // curseur perpendiculaire
         context.fill(cx - 7, cy - 4, cx + 8, cy + 4, 0xFF1C140B);
         context.fill(cx - 6, cy - 3, cx + 7, cy + 3, 0xFFC6A462);
         context.fill(cx - 6, cy - 3, cx + 7, cy - 1, 0xFFF0D3A7);
@@ -946,7 +1124,7 @@ public class DungeonMapScreen extends Screen {
                 int ty = y + TAB_Y;
                 tabSlot++;
                 if (inside(mouseX, mouseY, tx, ty, TAB_W, TAB_H)) {
-                    if (floor != i) { floor = i; panX = 0; panY = 0; }
+                    if (floor != i) { floor = i; zoom = 1.0; panX = 0; panY = 0; }
                     return true;
                 }
             }
@@ -958,6 +1136,11 @@ public class DungeonMapScreen extends Screen {
                 }
             }
             int vx = x + VX, vy = y + VY;
+            if (zoomBarHit(mouseX, mouseY, x, y)) {
+                draggingZoom = true;
+                applyZoomFromSlider(mouseY, x, y);
+                return true;
+            }
             if (inside(mouseX, mouseY, vx, vy, VW, VH)) {
                 dragging = true;
                 return true;
@@ -968,6 +1151,12 @@ public class DungeonMapScreen extends Screen {
 
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
+        if (draggingZoom && button == 0) {
+            int x = (this.width - BG_W) / 2;
+            int y = (this.height - BG_H) / 2;
+            applyZoomFromSlider(mouseY, x, y);
+            return true;
+        }
         if (dragging && button == 0) {
             panX += deltaX;
             panY += deltaY;
@@ -980,7 +1169,7 @@ public class DungeonMapScreen extends Screen {
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
-        if (button == 0) dragging = false;
+        if (button == 0) { dragging = false; draggingZoom = false; }
         return super.mouseReleased(mouseX, mouseY, button);
     }
 
@@ -999,7 +1188,9 @@ public class DungeonMapScreen extends Screen {
         double gx = (mouseX - before.ox()) / before.cell();
         double gz = (mouseY - before.oy()) / before.cell();
         double factor = verticalAmount > 0 ? 1.15 : 1.0 / 1.15;
-        zoom = Math.max(0.2, Math.min(4.0, zoom * factor));
+        double minZoom = MIN_CELL / before.base();
+        double maxZoom = MAX_CELL / before.base();
+        zoom = Math.max(minZoom, Math.min(maxZoom, zoom * factor));
         MapLayout after = layout(x, y);
         panX += mouseX - (after.ox() + gx * after.cell());
         panY += mouseY - (after.oy() + gz * after.cell());
