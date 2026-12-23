@@ -151,12 +151,14 @@ public class OgreEntity extends BossEntity
         super.tick();
         if (getWorld().isClient() || !(getWorld() instanceof ServerWorld sw)) return;
         if (deadPermanent || getPhase() != BossPhase.IDLE) return;
-        if (!room.isDefined() || !BossGate.allInside(sw, room)) return;
+        double groundY = roomGroundY();
+        double roomHeight = roomInteriorHeight();
+        if (!room.isDefined() || !BossGate.allInside(sw, room, groundY, roomHeight)) return;
         setPhase(BossPhase.WELCOME);
         animTimer = 1;
         setInvulnerable(true);
         ServerPlayerEntity trigger = sw.getPlayers().stream()
-            .filter(p -> !p.isSpectator() && room.contains(p.getBlockX(), p.getBlockZ()))
+            .filter(p -> !p.isSpectator() && BossGate.inRoom(p, room, groundY, roomHeight))
             .findFirst().orElse(null);
         if (trigger != null) {
             if (!hasPlayedWelcome) {
@@ -234,7 +236,7 @@ public class OgreEntity extends BossEntity
                     int bx = (int) Math.floor(getX()), bz = (int) Math.floor(getZ());
                     setRoom(bx - 5, bx + 5, bz - 5, bz + 5, getYaw());
                 }
-                if (room.isDefined() && room.contains(sp.getBlockX(), sp.getBlockZ())
+                if (room.isDefined() && BossGate.inRoom(sp, room, roomGroundY(), roomInteriorHeight())
                     && !deadPermanent && getPhase() < BossPhase.DEAD && dist <= 14.0) {
                     playerVisible = true;
                 }

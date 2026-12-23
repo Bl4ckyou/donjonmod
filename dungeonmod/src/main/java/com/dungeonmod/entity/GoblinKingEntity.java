@@ -1,5 +1,6 @@
 package com.dungeonmod.entity;
 
+import com.dungeonmod.entity.boss.BossGate;
 import com.dungeonmod.entity.boss.BossRoom;
 import com.dungeonmod.worldgen.GoblinThroneEncounter;
 import net.minecraft.entity.EntityType;
@@ -161,7 +162,7 @@ public class GoblinKingEntity extends GoblinMinibossEntity {
         if (state != STATE_THRONE && throneHall.isDefined()) {
             for (var p : getWorld().getPlayers()) {
                 if (p instanceof ServerPlayerEntity sp && !sp.isSpectator()
-                        && throneHall.contains(sp.getBlockX(), sp.getBlockZ())) {
+                        && BossGate.inRoom(sp, throneHall, standPos.y, 6.0)) {
                     visible = true;
                     break;
                 }
@@ -253,9 +254,9 @@ public class GoblinKingEntity extends GoblinMinibossEntity {
         boolean anyInAnte = !antechamber.isDefined();
         for (ServerPlayerEntity p : sw.getPlayers()) {
             if (p.isSpectator()) continue;
-            if (!throneHall.contains(p.getBlockX(), p.getBlockZ())) return false;
+            if (!BossGate.inRoom(p, throneHall, standPos.y, 6.0)) return false;
             count++;
-            if (antechamber.contains(p.getBlockX(), p.getBlockZ())) anyInAnte = true;
+            if (BossGate.inRoom(p, antechamber, standPos.y, 6.0)) anyInAnte = true;
         }
         return count > 0 && anyInAnte;
     }

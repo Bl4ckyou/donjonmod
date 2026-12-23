@@ -1,6 +1,7 @@
 package com.dungeonmod.entity;
 
 import com.dungeonmod.ModItems;
+import com.dungeonmod.entity.boss.BossGate;
 import com.dungeonmod.entity.boss.BossRoom;
 import com.dungeonmod.network.BossCutscenePayload;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -78,9 +79,10 @@ public final class GoblinKingCutscene {
 
     private static void collectPlayers(ServerWorld sw, GoblinKingEntity king) {
         players.clear();
-        double cx = king.getX(), cz = king.getZ();
+        double groundY = king.getStandPos().y;
         for (ServerPlayerEntity p : new ArrayList<>(sw.getPlayers())) {
-            if (!p.isRemoved() && !p.isSpectator() && p.squaredDistanceTo(cx, king.getY(), cz) <= 48.0 * 48.0) {
+            if (!p.isRemoved() && !p.isSpectator()
+                    && BossGate.inRoom(p, king.getThroneHall(), groundY, 6.0)) {
                 players.add(p);
             }
         }
@@ -120,35 +122,59 @@ public final class GoblinKingCutscene {
             len = 1.0;
         }
         dir = dir.multiply(1.0 / len);
-        Vec3d side = new Vec3d(-dir.z, 0, dir.x);
-        // Un peu à l'intérieur de la salle 1, face au trône.
-        Vec3d base = findInsideSpot(sw, gate, dir, stand, king.getStandPos().y);
-        float yaw = (float) (Math.toDegrees(Math.atan2(stand.z - base.z, stand.x - base.x)) - 90.0);
-        int n = players.size();
-        for (int i = 0; i < n; i++) {
+        List<Vec3d> spots = findInsideSpots(sw, gate, dir, stand, stand.y, players.size());
+        for (int i = 0; i < players.size(); i++) {
             ServerPlayerEntity p = players.get(i);
-            double off = (i - (n - 1) * 0.5) * 0.85;
-            Vec3d spot = base.add(side.multiply(off));
+            Vec3d spot = spots.get(i % spots.size());
+            float yaw = (float) (Math.toDegrees(Math.atan2(stand.z - spot.z, stand.x - spot.x)) - 90.0);
             p.teleportTo(new TeleportTarget(sw, spot, Vec3d.ZERO, yaw, 0.0f, TeleportTarget.NO_OP));
         }
     }
 
-    private static Vec3d findInsideSpot(ServerWorld sw, Vec3d gate, Vec3d dir, Vec3d stand, double groundY) {
+    /**
+     * Cherche des places libres (sol solide, deux blocs d'air, pas de tapis ni
+     * décoration) côté porte, au plus près de la position d'entrée idéale.
+     */
+    private static List<Vec3d> findInsideSpots(ServerWorld sw, Vec3d gate, Vec3d dir, Vec3d stand,
+                                               double groundY, int count) {
         int baseY = (int) Math.floor(groundY);
-        for (double d = 2.6; d <= 6.5; d += 0.4) {
-            double px = gate.x + dir.x * d;
-            double pz = gate.z + dir.z * d;
-            int bx = (int) Math.floor(px), bz = (int) Math.floor(pz);
-            if (hall.isDefined() && !hall.contains(bx, bz)) continue;
-            BlockPos floor = new BlockPos(bx, baseY - 1, bz);
-            var fs = sw.getBlockState(floor);
-            if (fs.isAir() || !fs.isSideSolidFullSquare(sw, floor, net.minecraft.util.math.Direction.UP)) continue;
-            if (!sw.getBlockState(new BlockPos(bx, baseY, bz)).isAir()) continue;
-            if (!sw.getBlockState(new BlockPos(bx, baseY + 1, bz)).isAir()) continue;
-            return new Vec3d(bx + 0.5, baseY, bz + 0.5);
+        Vec3d preferred = gate.add(dir.multiply(4.0));
+        List<Vec3d> candidates = new ArrayList<>();
+        // Ne jamais borner à 0 : les coordonnées du donjon sont souvent négatives.
+        int minX = hall.minX() + 1, maxX = hall.maxX() - 1;
+        int minZ = hall.minZ() + 1, maxZ = hall.maxZ() - 1;
+        for (int x = minX; x <= maxX; x++) {
+            for (int z = minZ; z <= maxZ; z++) {
+                if (!hall.contains(x, z)) continue;
+                double px = x + 0.5, pz = z + 0.5;
+                double along = (px - gate.x) * dir.x + (pz - gate.z) * dir.z;
+                if (along < 2.0 || along > 10.0) continue;
+                BlockPos floor = new BlockPos(x, baseY - 1, z);
+                var fs = sw.getBlockState(floor);
+                if (fs.isAir() || !fs.isSideSolidFullSquare(sw, floor, net.minecraft.util.math.Direction.UP)) continue;
+                if (!sw.getBlockState(new BlockPos(x, baseY, z)).isAir()) continue;
+                if (!sw.getBlockState(new BlockPos(x, baseY + 1, z)).isAir()) continue;
+                candidates.add(new Vec3d(px, baseY, pz));
+            }
         }
-        Vec3d mid = gate.add(dir.multiply(4.0));
-        return new Vec3d(mid.x, groundY, mid.z);
+        candidates.sort((a, b) -> Double.compare(a.squaredDistanceTo(preferred), b.squaredDistanceTo(preferred)));
+        List<Vec3d> chosen = new ArrayList<>();
+        for (Vec3d c : candidates) {
+            boolean close = false;
+            for (Vec3d o : chosen) {
+                if (o.squaredDistanceTo(c) < 0.75 * 0.75) { close = true; break; }
+            }
+            if (close) continue;
+            chosen.add(c);
+            if (chosen.size() >= count) break;
+        }
+        // Filet de sécurité : garde au moins un point valide, même si la salle est très meublée.
+        while (chosen.size() < Math.max(1, count)) {
+            double off = chosen.isEmpty() ? 0.0 : (chosen.size() % 2 == 0 ? 0.8 : -0.8) * ((chosen.size() + 1) / 2);
+            Vec3d fallback = preferred.add(-dir.z * off, 0.0, dir.x * off);
+            chosen.add(new Vec3d(fallback.x, groundY, fallback.z));
+        }
+        return chosen;
     }
 
     public static void startDeath(GoblinKingEntity king) {

@@ -81,6 +81,12 @@ public class MinotaurEntity extends BossEntity implements BossHasCombos<Minotaur
         this.room = new BossRoom(minX, maxX, minZ, maxZ, facing);
     }
 
+    @Override
+    protected double roomGroundY() { return groundY; }
+
+    @Override
+    protected double roomInteriorHeight() { return 16.0; }
+
     public void setGroundY(double y) {
         this.groundY = y;
         this.fallStartY = y + DROP_HEIGHT;

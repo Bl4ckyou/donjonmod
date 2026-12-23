@@ -283,10 +283,13 @@ public abstract class BossEntity extends PathAwareEntity implements GeoEntity {
         bossBar.setPercent(getMaxHealth() > 0 ? getHealth() / getMaxHealth() : 0f);
 
         boolean playerVisible = false;
-        boolean allInside = getWorld() instanceof net.minecraft.server.world.ServerWorld world && BossGate.allInside(world, room);
+        double groundY = roomGroundY();
+        double roomHeight = roomInteriorHeight();
+        boolean allInside = getWorld() instanceof net.minecraft.server.world.ServerWorld world
+            && BossGate.allInside(world, room, groundY, roomHeight);
         for (var p : getWorld().getPlayers()) {
             if (p instanceof ServerPlayerEntity sp) {
-                if (room.contains(sp.getBlockX(), sp.getBlockZ())
+                if (BossGate.inRoom(sp, room, groundY, roomHeight)
                     && !deadPermanent
                     && getPhase() < BossPhase.DEAD) {
                     if (allInside && getPhase() == BossPhase.IDLE) {
@@ -313,6 +316,11 @@ public abstract class BossEntity extends PathAwareEntity implements GeoEntity {
         bossBar.setColor(invuln ? BossBar.Color.WHITE : BossBar.Color.YELLOW);
         bossBar.setVisible(playerVisible);
     }
+
+    /** Sol de référence de la salle (surchargé par les boss qui flottent au-dessus). */
+    protected double roomGroundY() { return getY(); }
+    /** Hauteur d'air utile au-dessus du sol, pour ignorer les joueurs sur le toit. */
+    protected double roomInteriorHeight() { return 6.0; }
 
     /** Appelé une fois quand la phase IDLE bascule en WELCOME. */
     protected void onWelcomeStarted(ServerPlayerEntity trigger) {}

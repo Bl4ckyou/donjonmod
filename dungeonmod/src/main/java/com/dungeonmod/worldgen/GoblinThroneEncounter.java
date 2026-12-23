@@ -10,12 +10,11 @@ import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.MathHelper;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -40,11 +39,12 @@ public final class GoblinThroneEncounter {
         if (wave >= 2) kinds.add(Kind.BIG);
 
         List<double[]> spots = findSpots(world, hall, groundY, total, kingX, kingZ);
+        if (spots.isEmpty()) spots = fallbackSpots(hall, groundY, total, kingX, kingZ);
         Collections.shuffle(spots, new java.util.Random(world.random.nextLong()));
         List<SummonSpec> out = new ArrayList<>();
         for (int i = 0; i < total; i++) {
             Kind k = kinds.get(i);
-            double[] s = spots.get(i % Math.max(1, spots.size()));
+            double[] s = spots.get(i % spots.size());
             // décale légèrement si moins de spots que de serviteurs
             double jitterX = (i >= spots.size()) ? ((i % 2 == 0) ? 0.45 : -0.45) : 0.0;
             out.add(new SummonSpec(k, s[0] + jitterX, s[1], s[2]));
@@ -54,13 +54,18 @@ public final class GoblinThroneEncounter {
 
     private static List<double[]> findSpots(ServerWorld world, BossRoom hall, int groundY,
                                             int need, double kingX, double kingZ) {
-        List<double[]> candidates = new ArrayList<>();
-        int minX = Math.max(hall.minX() + 1, 0), maxX = hall.maxX() - 1;
-        int minZ = Math.max(hall.minZ() + 1, 0), maxZ = hall.maxZ() - 1;
+        // Priorité aux places proches du trône (les serviteurs apparaissent autour
+        // du roi, visibles dans la caméra d'intro) ; le reste de la salle en secours.
+        List<double[]> near = new ArrayList<>();
+        List<double[]> far = new ArrayList<>();
+        // Les coordonnées du donjon peuvent être négatives : ne jamais borner à 0.
+        int minX = hall.minX() + 1, maxX = hall.maxX() - 1;
+        int minZ = hall.minZ() + 1, maxZ = hall.maxZ() - 1;
         for (int x = minX; x <= maxX; x++) {
             for (int z = minZ; z <= maxZ; z++) {
                 double dxK = (x + 0.5) - kingX, dzK = (z + 0.5) - kingZ;
-                if (dxK * dxK + dzK * dzK < 3.0 * 3.0) continue;
+                double kingDistSq = dxK * dxK + dzK * dzK;
+                if (kingDistSq < 3.0 * 3.0) continue;
                 BlockPos floor = new BlockPos(x, groundY - 1, z);
                 BlockState below = world.getBlockState(floor);
                 if (below.isAir() || !below.isSideSolidFullSquare(world, floor, net.minecraft.util.math.Direction.UP)) continue;
@@ -73,12 +78,13 @@ public final class GoblinThroneEncounter {
                     d2p = Math.min(d2p, dx * dx + dz * dz);
                 }
                 if (d2p < 2.0 * 2.0) continue;
-                candidates.add(new double[]{x + 0.5, groundY, z + 0.5});
+                (kingDistSq <= 9.5 * 9.5 ? near : far).add(new double[]{x + 0.5, groundY, z + 0.5});
             }
         }
         List<double[]> chosen = new ArrayList<>();
-        while (!candidates.isEmpty() && chosen.size() < need) {
-            double[] c = candidates.remove(world.random.nextInt(candidates.size()));
+        while ((!near.isEmpty() || !far.isEmpty()) && chosen.size() < need) {
+            List<double[]> pool = !near.isEmpty() ? near : far;
+            double[] c = pool.remove(world.random.nextInt(pool.size()));
             boolean tooClose = false;
             for (double[] o : chosen) {
                 double dx = o[0] - c[0], dz = o[2] - c[2];
@@ -92,8 +98,8 @@ public final class GoblinThroneEncounter {
         while (chosen.size() < need) {
             double[] best = null;
             double bestScore = -1.0;
-            for (int x = Math.max(hall.minX() + 1, 0); x <= hall.maxX() - 1; x++) {
-                for (int z = Math.max(hall.minZ() + 1, 0); z <= hall.maxZ() - 1; z++) {
+            for (int x = hall.minX() + 1; x <= hall.maxX() - 1; x++) {
+                for (int z = hall.minZ() + 1; z <= hall.maxZ() - 1; z++) {
                     double px = x + 0.5, pz = z + 0.5;
                     double dxK = px - kingX, dzK = pz - kingZ;
                     if (dxK * dxK + dzK * dzK < 2.4 * 2.4) continue;
@@ -123,6 +129,28 @@ public final class GoblinThroneEncounter {
             chosen.add(best);
         }
         return chosen;
+    }
+
+    /** Dernier recours si aucune colonne libre n'est trouvée : anneau autour du roi, borné à la salle. */
+    private static List<double[]> fallbackSpots(BossRoom hall, int groundY, int need,
+                                                double kingX, double kingZ) {
+        List<double[]> out = new ArrayList<>();
+        int minBx = hall.minX() + 2, maxBx = hall.maxX() - 2;
+        int minBz = hall.minZ() + 2, maxBz = hall.maxZ() - 2;
+        double cx = (minBx + maxBx) * 0.5, cz = (minBz + maxBz) * 0.5;
+        double baseR = Math.min(4.0, Math.max(2.5, Math.min(maxBx - minBx, maxBz - minBz) * 0.28));
+        for (int i = 0; i < need; i++) {
+            double ang = i * (Math.PI * 2.0 / Math.max(1, need)) + 0.35;
+            double r = baseR + (i % 2 == 0 ? 0.0 : 0.85);
+            double x = Math.floor(MathHelper.clamp(kingX + Math.cos(ang) * r, minBx + 0.5, maxBx + 0.5)) + 0.5;
+            double z = Math.floor(MathHelper.clamp(kingZ + Math.sin(ang) * r, minBz + 0.5, maxBz + 0.5)) + 0.5;
+            if (Math.abs(x - kingX) < 1.8 && Math.abs(z - kingZ) < 1.8) {
+                x = MathHelper.clamp(cx + Math.cos(ang) * baseR, minBx + 0.5, maxBx + 0.5);
+                z = MathHelper.clamp(cz + Math.sin(ang) * baseR, minBz + 0.5, maxBz + 0.5);
+            }
+            out.add(new double[]{x, groundY, z});
+        }
+        return out;
     }
 
     /** Fait apparaître un serviteur ; retourne son UUID. */

@@ -51,25 +51,39 @@ public final class BossGate {
         return false;
     }
 
-    /** Vrai si tous les joueurs non spectateurs du monde sont DANS la salle du boss. */
-    public static boolean allInside(ServerWorld world, BossRoom room) {
+    /**
+     * Vrai si le joueur est à l'intérieur de la salle, y compris verticalement :
+     * on refuse les joueurs postés sur le toit ou à l'étage au-dessus.
+     * {@code interiorHeight} est la hauteur d'air utile au-dessus du sol.
+     */
+    public static boolean atRoomLevel(ServerPlayerEntity p, double groundY, double interiorHeight) {
+        return p.getY() >= groundY - 1.0 && p.getY() < groundY + interiorHeight + 0.5;
+    }
+
+    public static boolean inRoom(ServerPlayerEntity p, BossRoom room, double groundY, double interiorHeight) {
+        return room.contains(p.getBlockX(), p.getBlockZ()) && atRoomLevel(p, groundY, interiorHeight);
+    }
+
+    /** Vrai si tous les joueurs non spectateurs du monde sont DANS la salle du boss (XZ + Y). */
+    public static boolean allInside(ServerWorld world, BossRoom room, double groundY, double interiorHeight) {
         if (room == null || !room.isDefined()) return false;
         int count = 0;
         for (ServerPlayerEntity p : world.getPlayers()) {
             if (p.isSpectator()) continue;
             count++;
-            if (!room.contains(p.getBlockX(), p.getBlockZ())) return false;
+            if (!inRoom(p, room, groundY, interiorHeight)) return false;
         }
         return count > 0;
     }
 
-    /** Vrai si tous les joueurs du monde (donc du donjon) sont rassemblés autour du point. */
+    /** Vrai si tous les joueurs du monde (donc du donjon) sont rassemblés autour du point, au même niveau. */
     public static boolean allGathered(ServerWorld world, double x, double y, double z, double radius) {
         int count = 0;
         double r2 = radius * radius;
         for (ServerPlayerEntity p : world.getPlayers()) {
             if (p.isSpectator()) continue;
             count++;
+            if (Math.abs(p.getY() - y) > 4.5) return false;
             if (p.squaredDistanceTo(x, y, z) > r2) return false;
         }
         return count > 0;
