@@ -16,7 +16,14 @@ import dev.kosmx.playerAnim.api.layered.ModifierLayer;
 import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationAccess;
 import com.dungeonmod.client.SyrinxHandler;
 import com.dungeonmod.entity.StoneEntity;
+import com.dungeonmod.entity.GoblinEntity;
+import com.dungeonmod.entity.GoblinKingEntity;
+import com.dungeonmod.entity.GoblinMinibossEntity;
 import com.dungeonmod.entity.StoneThrowerGoblinEntity;
+import com.dungeonmod.client.render.GoblinBruteModel;
+import com.dungeonmod.client.render.GoblinBruteRenderer;
+import com.dungeonmod.client.render.GoblinModel;
+import com.dungeonmod.client.render.GoblinRenderer;
 import com.dungeonmod.network.SubtitlePayload;
 import com.dungeonmod.network.TradesPayload;
 import com.dungeonmod.screen.ShopScreen;
@@ -42,9 +49,21 @@ public class DungeonModClient implements ClientModInitializer {
         EntityRendererRegistry.register(BoomerangEntity.BOOMERANG_TYPE, BoomerangEntityRenderer::new);
         EntityRendererRegistry.register(StoneEntity.STONE_TYPE, ctx -> new net.minecraft.client.render.entity.FlyingItemEntityRenderer<>(ctx, 0.7f, false));
         EntityRendererRegistry.register(StoneEntity.CYCLOPS_STONE_TYPE, ctx -> new net.minecraft.client.render.entity.FlyingItemEntityRenderer<>(ctx, 1.0f, true));
-        EntityRendererRegistry.register(StoneThrowerGoblinEntity.THROWER_TYPE, net.minecraft.client.render.entity.ZombieEntityRenderer::new);
+        // Gobelins : modèles Blockbench (16 unités = 1 bloc). Les échelles donnent
+        // 1,5 bloc aux gobelins de base, 3 blocs au Grand Gobelin et 5 au Roi.
+        EntityRendererRegistry.register(GoblinEntity.TYPE, ctx -> new GoblinRenderer<>(ctx,
+            new GoblinModel<>("geo/goblin.geo.json", "textures/entity/goblin_1.png",
+                "animations/goblin.animation.json"), 24f / 31f, 0.35f, false));
+        EntityRendererRegistry.register(StoneThrowerGoblinEntity.THROWER_TYPE, ctx -> new GoblinRenderer<>(ctx,
+            new GoblinModel<>("geo/goblin_thrower.geo.json", "textures/entity/goblin_2.png",
+                "animations/goblin_thrower.animation.json"), 24f / 36f, 0.35f, false));
+        EntityRendererRegistry.register(GoblinMinibossEntity.TYPE, ctx -> new GoblinBruteRenderer<>(ctx,
+            new GoblinBruteModel<>("geo/goblin_big.geo.json", "textures/entity/goblin_big.png",
+                "animations/goblin_big.animation.json"), 48f / 57f, 1.0f));
+        EntityRendererRegistry.register(GoblinKingEntity.TYPE, ctx -> new GoblinBruteRenderer<>(ctx,
+            new GoblinBruteModel<>("geo/goblin_king.geo.json", "textures/entity/goblin_king.png",
+                "animations/goblin_king.animation.json"), 80f / 57f, 1.7f));
         EntityRendererRegistry.register(com.dungeonmod.entity.OgreEntity.TYPE, com.dungeonmod.client.render.OgreRenderer::new);
-        EntityRendererRegistry.register(com.dungeonmod.entity.GoblinMinibossEntity.TYPE, com.dungeonmod.client.render.GoblinMinibossRenderer::new);
         EntityRendererRegistry.register(com.dungeonmod.entity.MinotaurEntity.TYPE, com.dungeonmod.client.render.MinotaurRenderer::new);
         EntityRendererRegistry.register(com.dungeonmod.entity.BarmanEntity.TYPE, com.dungeonmod.client.render.BarmanRenderer::new);
         EntityRendererRegistry.register(com.dungeonmod.entity.GaspardEntity.TYPE, com.dungeonmod.client.render.GaspardRenderer::new);

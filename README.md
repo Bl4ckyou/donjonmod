@@ -50,7 +50,7 @@ Toutes les commandes sont réservées aux opérateurs (niveau 2).
 
 ### Tests automatiques
 
-- `./gradlew test --offline` lance les tests JUnit (`fabric-loader-junit`, quelques secondes) : `BossLogicTest` (salles des boss, mapping des attaques, ralentissement ×1,25 du Cyclope), `ItemLogicTest` (tous les items custom, matching par composant/ancien nom, transformation des baguettes, offres de troc), `ResourceIntegrityTest` (JSON valides, modèles/textures/sons référencés présents).
+- `./gradlew test --offline` lance les tests JUnit (`fabric-loader-junit`, quelques secondes) : `BossLogicTest` (salles des boss, mapping des attaques, ralentissement ×1,25 du Cyclope), `ItemLogicTest` (tous les items custom, matching par composant/ancien nom, transformation des baguettes, offres de troc), `ResourceIntegrityTest` (JSON valides, modèles/textures/sons référencés présents), `StructureNbtTest` (marqueurs PNJ uniques des tavernes) et `GoblinAssetsTest` (cohérence modèles/animations/textures des gobelins et timings d'impact).
 - `./gradlew runServer --offline` démarre un vrai serveur dédié headless (arrêt propre avec `stop` sur l'entrée standard) ; `./gradlew build --offline` compile le jar et relance les tests.
 - `java -cp build/classes/java/main:src/main/resources com.dungeonmod.worldgen.SeedHarness -n 100` valide 100 générations « joueur » (topologie, P5, Temple, etc.).
 
@@ -76,6 +76,11 @@ Toutes les commandes sont réservées aux opérateurs (niveau 2).
 - **Armure custom** : dégâts × (1 − armure / 100), 1 point d'armure = 1 % de réduction.
 - **Items** : items vanilla configurés par composants, définis dans `item/` (`CustomItem`, `ItemRegistrar`, modules par thème) et identifiés par le composant `dungeonmod:custom_item_id` (fallback par nom pour les anciennes sauvegardes) ; le sac et le bout de tissu sont de vrais items enregistrés. Les définitions de modèles/équipement sont dans `assets/dungeonmod/`.
 - **PNJ** : Mira (taverne), Gaspard (troc de bières contre des conseils), Elias (fiole), Cyclope après sa mort. Mira, Gaspard et Elias sont placés sur des **marqueurs en terracotta vitrifiée** des plans de taverne (blanche en T3 pour Mira, gris clair en T1 pour Gaspard, grise en T2 pour Elias) : **un seul exemplaire de chacun par donjon**.
+- **Gobelins** (quatre créatures, même DA Blockbench sombre que les boss) :
+  - **Gobelin** (1,5 bloc) : petit gobelin vert mousse, grandes oreilles pointues, nez crochu, pagne de cuir et dague rouillée ; combat **au corps à corps** (modèle `geo/goblin.geo.json`, animations `idle`/`walk`/`attack`). Il remplace le zombie à skin gobelin dans les salles M1/M2/M3/M4, le village, Fin et les œufs ; le butin, le compteur de kills et le respawn d'ancre restent identiques.
+  - **Gobelin lanceur de pierres** (1,5 bloc) : peau vert-bleu, capuche et écharpe, besace de cailloux dans le dos ; il reste à distance et **lance des pierres** (modèle `geo/goblin_thrower.geo.json`, animations `idle`/`walk`/`throw`, projectile relâché à 0,54 s au cœur de l'animation). Il garde sa plateforme, sa lenteur dessus et son comportement d'origine.
+  - **Grand Gobelin** (3 blocs) : miniboss des salles **M5 (P1 et P2)**, brute massive sans couronne ni cape, peau olive sombre, peintures de guerre blanches, épaulière et massue de fer ; attaques lisibles **SMASH** (frappe horizontale en arc), **SLAM** (écrasement au sol en zone + ralentissement), **STOMP** (coup de pied avec fort recul) et **ROAR** d'accueil, sans cinématique (modèle `geo/goblin_big.geo.json`, animations `idle`/`walk`/`roar`/`smash`/`slam`/`stomp`/`death`, yeux émissifs `goblin_big_glowmask.png`). C'est l'ancien miniboss de M5, entièrement refait sous Blockbench.
+  - **Roi Gobelin** (5 blocs) : miniboss de la **seconde salle du Trône gobelin** (`TroneG2`, la paire Trône 1 → Trône 2 formant la grande salle du trône), couronne d'or à pointes, cape pourpre déchirée à physique secondaire, épaulière à pointes, masse d'armes royale et gemmes émissives (`goblin_king_glowmask.png`) ; même kit d'attaques que le Grand Gobelin en plus puissant, et **fureur à 50 % de vie** (vitesse et cadence accrues, bossbar violette, rugissement qui repousse), sans cinématique (modèle `geo/goblin_king.geo.json`, animations `idle`/`walk`/`roar`/`smash`/`slam`/`stomp`/`death`). Clignements d'yeux, oreilles, mâchoire, cape et épaulières sont animés.
 - **Boss Cyclope** : refonte complète du modèle/texture façon « géant humain » **de 4 blocs** (26 os, 61 cubes, peau nue peinte de tatouages de clan, pagne de lin déchiré, longue barbe, oreilles pointues et œil unique ambré émissif avec `ogre_glowmask.png`), dans la même DA sombre que le Minotaure. Animations Blockbench poussées avec clignements d'œil : idle, marche, accueil, lancer de rocher (rocher visible en main), clap, **coup de tête fracassant le sol**, **œil caché par les mains/avant-bras croisés et paupières**, charge, et **assise en tailleur méditative** (mains réunies dans le giron) pour la mort. Poursuite mobile, combos contextuels, œil vulnérable recalibré, **cinématique d'entrée** à caméra détachée autour du Cyclope puis retour au joueur (le Cyclope est 1,25× plus lent : animations à 0,8×, timings d'attaque, charge et déplacement ralentis d'autant), **projectile rocher** visible et percutant (8 dégâts + projection + ralentissement), cinématique de défaite retravaillée (il marche au centre, s'assoit en tailleur face à la porte, caméra qui revient sur le joueur) puis marchand. En multijoueur, une grille de salle bloque l'entrée tant que tous les joueurs du donjon ne sont pas rassemblés devant la salle, et la rencontre/cinématique ne démarre que lorsque **tous les joueurs sont réellement à l'intérieur de la salle** (en solo : dès l'entrée dans la salle) ; la cinématique d'accueil regroupe tout le monde à l'intérieur, et la fin place les joueurs devant le Cyclope (sans rendre le corps du joueur local).
 - **Boss Minotaure** (Centrale) : 3 blocs de haut, modèle GeckoLib conçu sous Blockbench (cornes, anneau d'or, armure, pagne, **27 os animables** ; cubes anti-z-fighting décalés de ~0,1 unité ; épaulières sur os séparés avec retard/contre-mouvement physique), **hache de guerre modélisée directement dans le modèle** (cubes sur l'os `weapon`, plus d'item rendu en main ; bras droit plié au coude et hache tenue devant lui, avec rotation 3D réelle de l'arme dans toutes les animations : frappes verticales→horizontales balayant devant/derrière et de droite à gauche, hache brandie au rugissement, tourbillon horizontal ; au repos/en marche la hache est sanglée dans le dos (os `weapon_back` + masquage par scale), le bras droit vide est alors relâché le long du corps (plus de pose de maintien), et à l'intro le bras va réellement saisir le manche dans son dos avant que la hache ne passe en main ; en combat il la garde en main pour toutes les attaques, avec animations dédiées **DRAW** (décrochage réelle dans le dos avant de frapper) et **SHEATH** (rangement de la hache dans le dos après le combo avant de reprendre marche/idle)), **yeux rouges émissifs** (texture dédiée `minotaure_glowmask.png` + couche `AutoGlowingGeoLayer`), combos contextuels **GORE** (ruée cornue) → **CLEAVE** (taille de hache) → **STOMP** (frappe au sol), **BELLOW** à 50 % de vie qui déclenche la fureur (vitesse+, combos plus longs et plus rapides, nouvelle attaque **WHIRL** : aspiration puis triple tourbillon de hache avec onde de feu et projection), poursuite mobile du joueur en phase 1, et **cinématique d'arrivée** à l'entrée dans la Centrale : caméra façon Zelda qui se détache du joueur, le Minotaure tombe du plafond et atterrit avec impact + poussière, la grille derrière le joueur se referme avec fumée, puis retour caméra. La chute d'arrivée part du haut du volume d'air de la Centrale (hauteur 10 blocs, sous le plafond) et le boss est invulnérable pendant toute l'intro. Les caméras des cinématiques sont placées sur des points d'air vérifiés dans la salle réelle (centre vrai 10,10 ; vue chute, vue grille et orbite compacte sans traversée de mur) pour les 4 rotations. À l'entrée, les joueurs sont avancés à l'intérieur de la chambre avant la fermeture de la grille (barreaux connectés aux blocs voisins comme à la génération), le corps du joueur reste rendu pendant toute la caméra détachée (il est visible dans la salle, notamment quand la caméra regarde la grille), puis la caméra revient tranquillement dans son corps en vue première personne. À sa mort, **cinématique de défaite** : effondrement, **animation de décomposition** Blockbench jouée sur le boss (qui disparaît ensuite), un coffre apparaît au centre avec pour **unique objet le Glaive du Minotaure placé au slot central**, puis la grille et **tous les barreaux de base de la Centrale** sont retirés pour continuer. En multijoueur, la grille de la Centrale reste fermée tant que tous les joueurs du donjon ne sont pas rassemblés devant elle, et le combat/cinématique ne démarre que lorsque tous les joueurs sont dans la Centrale (en solo : dès l'entrée) ; puis les cinématiques incluent tout le groupe (corps des joueurs rendus) et les joueurs sont enfermés ensemble. Aucun texte/action bar n'est affiché pendant les animations du Minotaure.
 - **Boutiques** : écran custom `ShopScreen` / `ShopScreenHandler` (onglet troc isolé dans `ShopSellTab`), échanges validés côté serveur.
@@ -147,6 +152,26 @@ Fichiers convertis en OGG Vorbis et intégrés dans `assets/dungeonmod/sounds/mu
 - *Ambient Sound Loops* par **SpritePilot** (spritepilot.com, CC0) : extraits de vent, forêt, grotte et feu de camp.
 Fichiers convertis en OGG Vorbis dans `assets/dungeonmod/sounds/ambient/`.
 
+## Outils Blockbench
+
+Les modèles et animations GeckoLib du mod sont produits via le **serveur MCP Blockbench** (plugin MCP actif dans Blockbench, écoute HTTP sur `127.0.0.1:3000`). Tout l'outillage réutilisable est versionné dans `dungeonmod/art/blockbench/tools/` :
+
+| Fichier | Rôle |
+|---|---|
+| `bb_mcp.py` | Client JSON-RPC minimal vers le MCP Blockbench (`risky_eval`, `export_model`, `create_texture`…) ; utilisable en CLI comme en import Python. |
+| `bb_pipeline.py` | Pipeline générique : création du projet, miroir X automatique de Blockbench, empaquetage Box-UV, application de la texture, installation des animations (coordonnées exportées → interne Blockbench), export `.geo.json` / `.animation.json` / `.bbmodel`. |
+| `gen_gobelins.py` | Générateur complet des 4 gobelins (specs, textures, animations, exports) ; sert d'exemple de référence pour un nouveau modèle. |
+| `gobelins_models.py` | Squelettes et cubes Blockbench des gobelins (16 unités = 1 bloc). |
+| `gobelins_textures.py` | Peinture procédurale des textures 256×256 et glowmasks à partir du layout UV réel. |
+| `gobelins_animations.py` | Keyframes des animations (`idle`, `walk`, `attack`/`throw`, `roar`, `smash`, `slam`, `stomp`, `death`). |
+
+Commandes (depuis `dungeonmod/`, Blockbench ouvert avec le plugin MCP) :
+```bash
+python3 art/blockbench/tools/gen_gobelins.py                # régénère les 4 gobelins
+python3 art/blockbench/tools/gen_gobelins.py gobelin_king   # un seul modèle (goblin, gobelin_thrower, gobelin_king, gobelin_big)
+```
+Le générateur réécrit les sources Blockbench dans `art/blockbench/` (`gobelin.bbmodel`, `gobelin_lanceur.bbmodel`, `grand_gobelin.bbmodel`, `roi_gobelin.bbmodel`), les `.geo.json` / `.animation.json` dans `src/main/resources/assets/dungeonmod/` et les textures dans `textures/entity/`. Pour un futur modèle : copier `gen_gobelins.py` + les modules `gobelins_*` comme base, garder le même pipeline et vérifier les hauteurs via l'échelle du renderer (les géométries sont modélisées en unités Blockbench, `16 = 1 bloc`). Les timings d'impact côté Java (`GoblinBruteAttack`) doivent correspondre aux durées d'animations exportées.
+
 ## Organisation du dépôt
 
 ```
@@ -154,11 +179,12 @@ Fichiers convertis en OGG Vorbis dans `assets/dungeonmod/sounds/ambient/`.
 ├── README.md
 ├── docs/                              # game design (ODT)
 └── dungeonmod/
+    ├── art/blockbench/            # sources Blockbench (hors jar) + tools/ (pipeline MCP, générateurs)
     ├── build.gradle · gradle.properties · scripts Python
     └── src/main/
         ├── java/com/dungeonmod/
         │   ├── DungeonMod · ModItems · DungeonCommand · DungeonModClient
-        │   ├── worldgen/              # algorithme + placement du donjon (.nbt)
+        │   ├── worldgen/              # algorithme + placement du donjon (.nbt) et spawns (gobelins, boss)
         │   ├── entity/ + entity/boss/ # mobs, PNJ, boss et leurs capacités
         │   ├── item/                  # items custom, registre + logique armes/armures
         │   ├── gameplay/              # effets par tick + états attachés (PlayerModState, EntityEffects, ArmorEffects, CombatTimers…)
@@ -167,7 +193,6 @@ Fichiers convertis en OGG Vorbis dans `assets/dungeonmod/sounds/ambient/`.
         │   ├── client/                # HUD, caméra, dialogues, rendu (client/render)
         │   ├── mixin/                 # hooks gameplay, HUD, items, caméra
         │   └── network/ · screen/ · util/ · accessor/
-        ├── art/blockbench/            # sources Blockbench (hors jar)
         └── resources/
             ├── assets/dungeonmod/
             │   ├── geo/ · animations/          # modèles/anims GeckoLib

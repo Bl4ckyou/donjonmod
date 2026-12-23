@@ -1,6 +1,8 @@
 package com.dungeonmod.worldgen;
 
 import com.dungeonmod.DungeonMod;
+import com.dungeonmod.entity.GoblinEntity;
+import com.dungeonmod.entity.GoblinKingEntity;
 import com.dungeonmod.entity.GoblinMinibossEntity;
 import com.dungeonmod.entity.MinotaurEntity;
 import com.dungeonmod.entity.OgreEntity;
@@ -10,7 +12,6 @@ import com.dungeonmod.worldgen.DungeonGenerator.Point;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.SlabBlock;
-import net.minecraft.entity.EntityType;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.mob.ZombieEntity;
 import net.minecraft.registry.tag.BlockTags;
@@ -72,7 +73,9 @@ final class DungeonSpawns {
                 int normals = 3 + (isP2 ? 2 : 0);
                 for (int i = 0; i < normals; i++) spawnNormalAt(world, wx, wz, wy, roomCorner);
             } else if ("M5".equals(rc.typeKey)) {
-                spawnMiniboss(world, rc, wx, wz, wy, roomCorner, isP2);
+                spawnBigGoblin(world, rc, wx, wz, wy, roomCorner, isP2);
+            } else if ("TroneG2".equals(rc.typeKey)) {
+                spawnGoblinKing(world, rc, wx, wz, wy);
             } else if ("Ogre".equals(rc.typeKey)) {
                 spawnOgre(world, rc, wx, wz, wy);
             } else if ("Centrale".equals(rc.typeKey) && rc.level == 0) {
@@ -113,15 +116,16 @@ final class DungeonSpawns {
         return keyRooms;
     }
 
-    private static void spawnMiniboss(ServerWorld world, RoomCell rc, int wx, int wz, int oy,
-                                      BlockPos roomCorner, boolean isP2) {
+    /** Salle M5 (P1 et P2) : Grand Gobelin, le miniboss gobelin « classique ». */
+    private static void spawnBigGoblin(ServerWorld world, RoomCell rc, int wx, int wz, int oy,
+                                       BlockPos roomCorner, boolean isP2) {
         int rx = StructureLibrary.rotateX(4, 4, rc.rot);
         int rz = StructureLibrary.rotateZ(4, 4, rc.rot);
         double bx = wx + rx + 0.5, bz = wz + rz + 0.5;
         var boss = new GoblinMinibossEntity(GoblinMinibossEntity.TYPE, world);
         boss.setPosition(bx, oy + 1.0, bz);
         boss.setPersistent();
-        boss.setCustomName(Text.literal("§cMiniboss Gobelin"));
+        boss.setCustomName(Text.literal("§cGrand Gobelin"));
         boss.setCustomNameVisible(false);
         boss.setRoomAnchor(wx + CELL / 2.0, oy, wz + CELL / 2.0);
         world.spawnEntity(boss);
@@ -130,6 +134,20 @@ final class DungeonSpawns {
         if (isP2) {
             for (int i = 0; i < 5; i++) spawnNormalAt(world, wx, wz, oy, roomCorner);
         }
+    }
+
+    /** Seconde salle du Trône gobelin : le Roi Gobelin (miniboss, 5 blocs). */
+    private static void spawnGoblinKing(ServerWorld world, RoomCell rc, int wx, int wz, int oy) {
+        int rx = StructureLibrary.rotateX(5, 5, rc.rot);
+        int rz = StructureLibrary.rotateZ(5, 5, rc.rot);
+        double bx = wx + rx + 0.5, bz = wz + rz + 0.5;
+        var king = new GoblinKingEntity(GoblinKingEntity.TYPE, world);
+        king.setPosition(bx, oy + 1.0, bz);
+        king.setPersistent();
+        king.setCustomName(Text.literal("§cRoi Gobelin"));
+        king.setCustomNameVisible(false);
+        king.setRoomAnchor(wx + rx, oy, wz + rz);
+        world.spawnEntity(king);
     }
 
     private static void spawnOgre(ServerWorld world, RoomCell rc, int wx, int wz, int oy) {
@@ -285,26 +303,26 @@ final class DungeonSpawns {
     }
 
     private static UUID spawnNormalGoblin(ServerWorld world, double x, double y, double z) {
-        var zombie = new ZombieEntity(EntityType.ZOMBIE, world);
-        zombie.setPosition(x, y, z);
-        zombie.setPersistent();
-        zombie.setCustomName(Text.literal("§aGobelin"));
-        zombie.setCustomNameVisible(false);
+        var goblin = new GoblinEntity(GoblinEntity.TYPE, world);
+        goblin.setPosition(x, y, z);
+        goblin.setPersistent();
+        goblin.setCustomName(Text.literal("§aGobelin"));
+        goblin.setCustomNameVisible(false);
 
-        var attr = zombie.getAttributeInstance(EntityAttributes.FOLLOW_RANGE);
+        var attr = goblin.getAttributeInstance(EntityAttributes.FOLLOW_RANGE);
         if (attr != null) attr.setBaseValue(5.0);
         double buff = DungeonMod.goblinBuffMultiplier();
-        var hpAttr = zombie.getAttributeInstance(EntityAttributes.MAX_HEALTH);
-        if (hpAttr != null) { hpAttr.setBaseValue(10.0 * buff); zombie.setHealth((float) (10.0 * buff)); }
-        var dmgAttr = zombie.getAttributeInstance(EntityAttributes.ATTACK_DAMAGE);
+        var hpAttr = goblin.getAttributeInstance(EntityAttributes.MAX_HEALTH);
+        if (hpAttr != null) { hpAttr.setBaseValue(10.0 * buff); goblin.setHealth((float) (10.0 * buff)); }
+        var dmgAttr = goblin.getAttributeInstance(EntityAttributes.ATTACK_DAMAGE);
         if (dmgAttr != null) dmgAttr.setBaseValue(2.0 * buff);
-        var speedAttr = zombie.getAttributeInstance(EntityAttributes.MOVEMENT_SPEED);
+        var speedAttr = goblin.getAttributeInstance(EntityAttributes.MOVEMENT_SPEED);
         if (speedAttr != null) speedAttr.setBaseValue(speedAttr.getBaseValue() * 1.4);
 
-        registerGoblin(zombie, x, y, z, DungeonMod.TEXTURE_GOBELIN_1);
-        zombie.addCommandTag("dg_" + (int) x + "_" + (int) y + "_" + (int) z);
-        world.spawnEntity(zombie);
-        return zombie.getUuid();
+        registerGoblin(goblin, x, y, z, DungeonMod.TEXTURE_GOBELIN_1);
+        goblin.addCommandTag("dg_" + (int) x + "_" + (int) y + "_" + (int) z);
+        world.spawnEntity(goblin);
+        return goblin.getUuid();
     }
 
     private static UUID spawnStoneThrower(ServerWorld world, double x, double y, double z) {

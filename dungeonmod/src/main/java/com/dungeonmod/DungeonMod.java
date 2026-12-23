@@ -88,10 +88,19 @@ public class DungeonMod implements ModInitializer {
             com.dungeonmod.entity.StoneEntity.CYCLOPS_STONE_TYPE,
             com.dungeonmod.entity.StoneEntity.STONE_ITEM,
             com.dungeonmod.entity.StoneEntity.CYCLOPS_STONE_ITEM,
+            com.dungeonmod.entity.GoblinEntity.TYPE,
+            com.dungeonmod.entity.GoblinMinibossEntity.TYPE,
+            com.dungeonmod.entity.GoblinKingEntity.TYPE,
+            com.dungeonmod.entity.StoneThrowerGoblinEntity.THROWER_TYPE,
         };
 
         ModItems.addToCreativeTabs();
         com.dungeonmod.screen.ModScreenHandlers.register();
+        FabricDefaultAttributeRegistry.register(com.dungeonmod.entity.GoblinEntity.TYPE,
+            net.minecraft.entity.mob.ZombieEntity.createZombieAttributes()
+                .add(net.minecraft.entity.attribute.EntityAttributes.MAX_HEALTH, 10.0)
+                .add(net.minecraft.entity.attribute.EntityAttributes.FOLLOW_RANGE, 5.0)
+                .add(net.minecraft.entity.attribute.EntityAttributes.ATTACK_DAMAGE, 2.0));
         FabricDefaultAttributeRegistry.register(com.dungeonmod.entity.StoneThrowerGoblinEntity.THROWER_TYPE,
             net.minecraft.entity.mob.ZombieEntity.createZombieAttributes()
                 .add(net.minecraft.entity.attribute.EntityAttributes.MAX_HEALTH, 14.0)
@@ -111,6 +120,7 @@ public class DungeonMod implements ModInitializer {
                 .add(net.minecraft.entity.attribute.EntityAttributes.MOVEMENT_SPEED, 0.0));
         com.dungeonmod.entity.OgreEntity.registerAttributes();
         com.dungeonmod.entity.GoblinMinibossEntity.registerAttributes();
+        com.dungeonmod.entity.GoblinKingEntity.registerAttributes();
         com.dungeonmod.entity.MinotaurEntity.registerAttributes();
         BOUT_TISSU = net.minecraft.registry.Registry.register(
             net.minecraft.registry.Registries.ITEM,
@@ -561,7 +571,7 @@ public class DungeonMod implements ModInitializer {
                         ogre.setCustomNameVisible(false);
                         ogre.throwTestMode = true;
                         world.spawnEntity(ogre);
-                    } else if (com.dungeonmod.util.CustomItemName.is(stack, "oeuf_lanceur_gobelin")) {
+                    } else if (TEXTURE_GOBELIN_2.equals(tex)) {
                         var goblin = new com.dungeonmod.entity.StoneThrowerGoblinEntity(
                             com.dungeonmod.entity.StoneThrowerGoblinEntity.THROWER_TYPE, world);
                         goblin.setPosition(x, y, z);
@@ -569,11 +579,12 @@ public class DungeonMod implements ModInitializer {
                         com.dungeonmod.util.GoblinSkins.register(goblin, tex);
                         world.spawnEntity(goblin);
                     } else {
-                        var zombie = new net.minecraft.entity.mob.ZombieEntity(
-                            net.minecraft.entity.EntityType.ZOMBIE, world);
-                        zombie.setPosition(x, y, z);
-                        com.dungeonmod.util.GoblinSkins.register(zombie, tex);
-                        world.spawnEntity(zombie);
+                        var goblin = new com.dungeonmod.entity.GoblinEntity(
+                            com.dungeonmod.entity.GoblinEntity.TYPE, world);
+                        goblin.setPosition(x, y, z);
+                        goblin.setPersistent();
+                        com.dungeonmod.util.GoblinSkins.register(goblin, TEXTURE_GOBELIN_1);
+                        world.spawnEntity(goblin);
                     }
                     if (!sp.isCreative()) stack.decrement(1);
                 }
@@ -791,7 +802,8 @@ public class DungeonMod implements ModInitializer {
                 zombieSpawns.put(g.getUuid(), sp);
                 world.spawnEntity(g);
             } else {
-                var zmb = new net.minecraft.entity.mob.ZombieEntity(net.minecraft.entity.EntityType.ZOMBIE, world);
+                var zmb = new com.dungeonmod.entity.GoblinEntity(
+                    com.dungeonmod.entity.GoblinEntity.TYPE, world);
                 zmb.setPosition(x, y, zc);
                 zmb.setPersistent();
                 zmb.setCustomName(net.minecraft.text.Text.literal("§aGobelin"));
@@ -800,6 +812,8 @@ public class DungeonMod implements ModInitializer {
                 if (hpA != null) { hpA.setBaseValue(10.0 * goblinBuffMultiplier()); zmb.setHealth((float)(10.0 * goblinBuffMultiplier())); }
                 var dmgA = zmb.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.ATTACK_DAMAGE);
                 if (dmgA != null) dmgA.setBaseValue(2.0 * goblinBuffMultiplier());
+                var spdA = zmb.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.MOVEMENT_SPEED);
+                if (spdA != null) spdA.setBaseValue(spdA.getBaseValue() * 1.4);
                 com.dungeonmod.util.GoblinSkins.register(zmb, TEXTURE_GOBELIN_1);
                 zombieSpawns.put(zmb.getUuid(), sp);
                 world.spawnEntity(zmb);

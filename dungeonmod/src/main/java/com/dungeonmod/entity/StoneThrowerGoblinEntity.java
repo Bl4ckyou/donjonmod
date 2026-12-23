@@ -8,8 +8,12 @@ import net.minecraft.entity.ai.goal.Goal;
 import net.minecraft.entity.ai.goal.LookAroundGoal;
 import net.minecraft.entity.ai.goal.LookAtEntityGoal;
 import net.minecraft.entity.ai.goal.RevengeGoal;
+import net.minecraft.entity.data.DataTracker;
+import net.minecraft.entity.data.TrackedData;
+import net.minecraft.entity.data.TrackedDataHandlerRegistry;
 import net.minecraft.entity.mob.ZombieEntity;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.nbt.NbtCompound;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.registry.RegistryKey;
@@ -17,23 +21,43 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
-import net.minecraft.nbt.NbtCompound;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.animation.AnimationController;
+import software.bernie.geckolib.animation.PlayState;
+import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
-public class StoneThrowerGoblinEntity extends ZombieEntity {
+/**
+ * Gobelin lanceur de pierres : gabarit fin et voûté, peau vert-bleu, capuche
+ * et besace de cailloux (modèle Blockbench dédié). Il reste à distance,
+ * joue l'animation de lancer puis relâche le projectile au bon moment.
+ */
+public class StoneThrowerGoblinEntity extends ZombieEntity implements GeoEntity {
 
     public static final EntityType<StoneThrowerGoblinEntity> THROWER_TYPE = Registry.register(
         Registries.ENTITY_TYPE,
         Identifier.of("dungeonmod", "stone_thrower_goblin"),
         EntityType.Builder.<StoneThrowerGoblinEntity>create(StoneThrowerGoblinEntity::new, SpawnGroup.MONSTER)
-            .dimensions(0.6f, 1.95f)
+            .dimensions(0.55f, 1.5f)
             .maxTrackingRange(32)
-            .trackingTickInterval(1)
+            .trackingTickInterval(2)
             .build(RegistryKey.of(Registries.ENTITY_TYPE.getKey(), Identifier.of("dungeonmod", "stone_thrower_goblin")))
     );
 
+    private static final int THROW_ANIM_TICKS = 17;   // 0.85 s (animation Blockbench)
+    private static final int THROW_RELEASE_TICKS = 10; // 0.54 s dans l'animation
+    private static final int PLATFORM_RADIUS = 4;
+    private static final TrackedData<Integer> THROW_ANIM =
+        DataTracker.registerData(StoneThrowerGoblinEntity.class, TrackedDataHandlerRegistry.INTEGER);
+
+    private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private BlockPos platformPos;
     private int throwCooldown = 0;
-    private static final int PLATFORM_RADIUS = 4;
+    private int throwAnimTicks = 0;
+    private boolean throwReleased = true;
+    private LivingEntity throwTarget;
 
     /** Detection unifiee : le gobelin est-il sur sa plateforme ? */
     public boolean isOnPlatform() {
@@ -44,6 +68,12 @@ public class StoneThrowerGoblinEntity extends ZombieEntity {
 
     public StoneThrowerGoblinEntity(EntityType<? extends StoneThrowerGoblinEntity> entityType, World world) {
         super(entityType, world);
+    }
+
+    @Override
+    protected void initDataTracker(DataTracker.Builder builder) {
+        super.initDataTracker(builder);
+        builder.add(THROW_ANIM, 0);
     }
 
     @Override
@@ -113,6 +143,24 @@ public class StoneThrowerGoblinEntity extends ZombieEntity {
     }
 
     @Override
+    public void tick() {
+        super.tick();
+        if (getWorld().isClient()) return;
+
+        if (throwAnimTicks > 0) {
+            throwAnimTicks--;
+            if (!throwReleased && throwAnimTicks <= THROW_ANIM_TICKS - THROW_RELEASE_TICKS) {
+                releaseStone();
+                throwReleased = true;
+            }
+            if (throwAnimTicks == 0) {
+                dataTracker.set(THROW_ANIM, 0);
+                throwTarget = null;
+            }
+        }
+    }
+
+    @Override
     public void tickMovement() {
         super.tickMovement();
         if (throwCooldown > 0) throwCooldown--;
@@ -125,7 +173,6 @@ public class StoneThrowerGoblinEntity extends ZombieEntity {
             return;
         }
 
-        double hDistSq = Math.pow(this.getX() - platformPos.getX(), 2) + Math.pow(this.getZ() - platformPos.getZ(), 2);
         boolean onPlatform = this.isOnPlatform();
 
         // Effet de lourdeur : tant que le gobelin est sur sa plateforme, il est
@@ -147,20 +194,66 @@ public class StoneThrowerGoblinEntity extends ZombieEntity {
         }
     }
 
-
     public boolean canThrow() {
         LivingEntity target = this.getTarget();
-        return throwCooldown <= 0 && target != null && target.isAlive()
+        return throwCooldown <= 0 && throwAnimTicks == 0 && target != null && target.isAlive()
             && this.squaredDistanceTo(target) < 400.0
             && this.canSee(target);
     }
 
-    public void resetThrowCooldown() {
-        this.throwCooldown = 40;
+    /** Démarre l'animation de lancer ; le projectile part à THROW_RELEASE_TICKS. */
+    public void startThrow(LivingEntity target) {
+        if (target == null) return;
+        throwTarget = target;
+        throwReleased = false;
+        throwAnimTicks = THROW_ANIM_TICKS;
+        throwCooldown = 45;
+        dataTracker.set(THROW_ANIM, 1);
+        getNavigation().stop();
+        getLookControl().lookAt(target, 40.0f, 40.0f);
     }
+
+    private void releaseStone() {
+        LivingEntity target = throwTarget;
+        if (target == null || !target.isAlive()) return;
+        Vec3d dir = target.getPos().add(0, target.getStandingEyeHeight() * 0.5, 0)
+            .subtract(this.getPos().add(0, this.getStandingEyeHeight(), 0)).normalize();
+        StoneEntity stone = new StoneEntity(StoneEntity.STONE_TYPE, this.getWorld());
+        stone.setOwner(this);
+        Vec3d look = this.getRotationVec(1.0f);
+        Vec3d armPos = this.getPos().add(look.x * 0.35, this.getStandingEyeHeight() * 0.8, look.z * 0.35);
+        stone.setPosition(armPos.x, armPos.y, armPos.z);
+        stone.setVelocity(dir.x, dir.y + 0.1, dir.z);
+        this.getWorld().spawnEntity(stone);
+    }
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar registrar) {
+        final int[] prevThrow = {0};
+        registrar.add(new AnimationController<>(this, "main", 2, state -> {
+            if (this.isDead() || this.deathTime > 0) return PlayState.STOP;
+            int throwing = dataTracker.get(THROW_ANIM);
+            if (throwing != 0) {
+                if (prevThrow[0] != throwing) {
+                    prevThrow[0] = throwing;
+                    return state.setAndContinue(RawAnimation.begin().thenPlay("throw"));
+                }
+                return PlayState.CONTINUE;
+            }
+            prevThrow[0] = 0;
+            boolean moving = getVelocity().horizontalLengthSquared() > 0.0001 || state.isMoving();
+            return state.setAndContinue(moving
+                ? RawAnimation.begin().thenLoop("walk")
+                : RawAnimation.begin().thenLoop("idle"));
+        }).setAnimationSpeed(1.0f));
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() { return cache; }
 
     static class ThrowStoneGoal extends Goal {
         private final StoneThrowerGoblinEntity goblin;
+
         ThrowStoneGoal(StoneThrowerGoblinEntity goblin) {
             this.goblin = goblin;
         }
@@ -171,23 +264,13 @@ public class StoneThrowerGoblinEntity extends ZombieEntity {
         }
 
         @Override
-        public void tick() {
-            LivingEntity target = goblin.getTarget();
-            if (target == null) return;
+        public void start() {
+            goblin.startThrow(goblin.getTarget());
+        }
 
-            Vec3d dir = target.getPos().add(0, target.getStandingEyeHeight() * 0.5, 0)
-                .subtract(goblin.getPos().add(0, goblin.getStandingEyeHeight(), 0)).normalize();
-
-            StoneEntity stone = new StoneEntity(StoneEntity.STONE_TYPE, goblin.getWorld());
-            stone.setOwner(goblin);
-            Vec3d look = goblin.getRotationVec(1.0f);
-            Vec3d armPos = goblin.getPos().add(look.x * 0.4, goblin.getStandingEyeHeight() * 0.6, look.z * 0.4);
-            stone.setPosition(armPos.x, armPos.y, armPos.z);
-            stone.setVelocity(dir.x, dir.y + 0.1, dir.z);
-            goblin.getWorld().spawnEntity(stone);
-
-            goblin.resetThrowCooldown();
-            goblin.swingHand(goblin.getActiveHand());
+        @Override
+        public boolean shouldContinue() {
+            return false;
         }
     }
 }

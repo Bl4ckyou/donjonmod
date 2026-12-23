@@ -6,8 +6,9 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.SpawnGroup;
 import net.minecraft.entity.ai.goal.ActiveTargetGoal;
 import net.minecraft.entity.ai.goal.Goal;
-import net.minecraft.entity.ai.goal.LookAtEntityGoal;
 import net.minecraft.entity.ai.goal.LookAroundGoal;
+import net.minecraft.entity.ai.goal.LookAtEntityGoal;
+import net.minecraft.entity.ai.goal.RevengeGoal;
 import net.minecraft.entity.ai.goal.WanderAroundGoal;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.boss.BossBar;
@@ -18,15 +19,19 @@ import net.minecraft.entity.data.TrackedDataHandlerRegistry;
 import net.minecraft.entity.mob.PathAwareEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.particle.ParticleTypes;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.registry.RegistryKey;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
-import net.minecraft.util.Hand;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
@@ -36,53 +41,85 @@ import software.bernie.geckolib.animation.PlayState;
 import software.bernie.geckolib.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
+/**
+ * Miniboss gobelin de base : le <b>Grand Gobelin</b> qui garde les salles M5
+ * (P1 et P2). Le Roi Gobelin du Trône gobelin étend cette classe avec des
+ * statistiques et une envergure supérieures.
+ *
+ * Les deux partagent le même kit lisible : SMASH (frapper horizontal),
+ * SLAM (écrasement au sol en zone), STOMP (coup de pied avec recul) et ROAR
+ * (rugissement d'entrée). Pas de cinématique : uniquement des animations
+ * Blockbench et des effets monde.
+ */
 public class GoblinMinibossEntity extends PathAwareEntity implements GeoEntity {
-
-    private static final int ATTACK_MAIN = 1;
-    private static final int ATTACK_PIED = 2;
-    private static final int ATTACK_MAIN_DAMAGE_TICK = 30;  // 1.5s → impact
-    private static final int ATTACK_PIED_DAMAGE_TICK = 20;  // 1.0s → impact
-    private static final int ATTACK_MAIN_ANIM_TICKS = 50;   // animation 2.5s
-    private static final int ATTACK_PIED_ANIM_TICKS = 30;   // animation 1.5s
-    private static final double CHASE_MAX_FROM_ROOM = 15.0; // suit le joueur jusqu'à 15 blocs de la salle
-    private static final double ROOM_RETURN_DIST = 4.0;     // rayon de retour dans la salle
-    private static final double BOSS_BAR_SHOW_DIST = 8.0;   // bossbar visible si ≤ 8 blocs (64.0²)
-    private static final double BOSS_BAR_HIDE_DIST = 10.0;  // bossbar cachée si ≥ 10 blocs (100.0²)
-    private static final double IDLE_FOLLOW_RANGE = 5.0;    // détection joueur en idle (comme gobelins)
-    private static final double CHASE_FOLLOW_RANGE = 15.0;  // détection joueur en chasse (comme gobelins)
-
-    private static final TrackedData<Integer> ATTACK_TYPE =
-        DataTracker.registerData(GoblinMinibossEntity.class, TrackedDataHandlerRegistry.INTEGER);
 
     public static final EntityType<GoblinMinibossEntity> TYPE = Registry.register(
         Registries.ENTITY_TYPE, Identifier.of("dungeonmod", "miniboss_goblin"),
         EntityType.Builder.<GoblinMinibossEntity>create(GoblinMinibossEntity::new, SpawnGroup.MONSTER)
-            .dimensions(0.9f, 2.8f).maxTrackingRange(10).trackingTickInterval(1)
+            .dimensions(1.5f, 3.0f).maxTrackingRange(12).trackingTickInterval(1)
             .build(RegistryKey.of(Registries.ENTITY_TYPE.getKey(), Identifier.of("dungeonmod", "miniboss_goblin")))
     );
+
+    protected static final TrackedData<Integer> ATTACK_TYPE =
+        DataTracker.registerData(GoblinMinibossEntity.class, TrackedDataHandlerRegistry.INTEGER);
+
+    private static final double CHASE_MAX_FROM_ROOM = 15.0;
+    private static final double ROOM_RETURN_DIST = 4.0;
+    private static final double BOSS_BAR_SHOW_DIST = 10.0;
+    private static final double BOSS_BAR_HIDE_DIST = 13.0;
+    private static final double IDLE_FOLLOW_RANGE = 5.0;
+    private static final double CHASE_FOLLOW_RANGE = 16.0;
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private ServerBossBar bossBar;
     private int attackCooldown = 0;
-    private int attackStartAge = -1;
-    private boolean animMoving = false;
-    private double lastX = 0;
-    private double lastZ = 0;
+    private long attackStartAge = -1;
+    private boolean damageApplied = false;
+    private LivingEntity attackTarget;
+    private boolean introRoarPlayed = false;
+    private boolean roarKnockback = false;
+    private boolean enraged = false;
     private BlockPos roomAnchor = null;
+    private boolean bossBarTriggered = false;
+    private boolean bossBarVisible = false;
+    private int lastAttackCode = 0;
 
     public GoblinMinibossEntity(EntityType<? extends PathAwareEntity> type, World world) {
         super(type, world);
     }
 
+    // ---------- Apparence / statistiques (surchargées par le Roi Gobelin) ----------
+
+    protected Text getBossBarName() { return Text.literal("§cGrand Gobelin"); }
+
+    protected float smashDamage() { return 5.0f; }
+    protected float slamDamage() { return 7.0f; }
+    protected float stompDamage() { return 3.5f; }
+
+    protected double smashRange() { return 4.0; }
+    protected double slamRadius() { return 4.2; }
+    protected double stompRadius() { return 3.2; }
+    protected double attackReachSq() { return 10.5; }
+
+    protected int smashCooldown() { return 24; }
+    protected int slamCooldown() { return 40; }
+    protected int stompCooldown() { return 22; }
+
+    protected boolean canEnrage() { return false; }
+    protected boolean isEnraged() { return enraged; }
+    protected double chaseSpeed() { return isEnraged() ? 1.25 : 1.0; }
+
+    // ---------- Cycle de vie ----------
+
     public void setRoomAnchor(double x, double y, double z) {
-        roomAnchor = new BlockPos((int)x, (int)y, (int)z);
+        roomAnchor = new BlockPos((int) x, (int) y, (int) z);
     }
 
     @Override
     public void onStartedTrackingBy(ServerPlayerEntity player) {
         super.onStartedTrackingBy(player);
         if (bossBar == null) {
-            bossBar = new ServerBossBar(Text.literal("§cMiniboss Gobelin"), BossBar.Color.RED, BossBar.Style.PROGRESS);
+            bossBar = new ServerBossBar(getBossBarName(), BossBar.Color.RED, BossBar.Style.PROGRESS);
             bossBar.setDarkenSky(false);
             bossBar.setThickenFog(false);
             bossBar.setVisible(false);
@@ -102,8 +139,11 @@ public class GoblinMinibossEntity extends PathAwareEntity implements GeoEntity {
         super.remove(reason);
     }
 
-    private boolean bossBarTriggered = false;
-    private boolean bossBarVisible = false;
+    @Override
+    protected void initDataTracker(DataTracker.Builder builder) {
+        super.initDataTracker(builder);
+        builder.add(ATTACK_TYPE, 0);
+    }
 
     private void updateBossBar() {
         if (bossBar == null) return;
@@ -133,57 +173,90 @@ public class GoblinMinibossEntity extends PathAwareEntity implements GeoEntity {
             }
         }
         bossBar.setVisible(bossBarVisible);
-    }
-
-    @Override
-    protected void initDataTracker(DataTracker.Builder builder) {
-        super.initDataTracker(builder);
-        builder.add(ATTACK_TYPE, 0);
+        bossBar.setStyle(enraged ? BossBar.Style.NOTCHED_10 : BossBar.Style.PROGRESS);
+        bossBar.setColor(enraged ? BossBar.Color.PURPLE : BossBar.Color.RED);
     }
 
     @Override
     protected void initGoals() {
-        goalSelector.add(1, new MinibossAttackGoal());
+        goalSelector.add(1, new BruteAttackGoal());
         goalSelector.add(2, new WanderAroundGoal(this, 0.6));
-        goalSelector.add(3, new LookAtEntityGoal(this, PlayerEntity.class, 8.0f));
+        goalSelector.add(3, new LookAtEntityGoal(this, PlayerEntity.class, 10.0f));
         goalSelector.add(4, new LookAroundGoal(this));
         targetSelector.add(1, new ActiveTargetGoal<>(this, PlayerEntity.class, true));
+        targetSelector.add(2, new RevengeGoal(this));
     }
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar registrar) {
-        final boolean[] wasMoving = {false};
-        registrar.add(new AnimationController<>(this, "main", 5, state -> {
+        final int[] prevAttack = {0};
+        final boolean[] prevDead = {false};
+        registrar.add(new AnimationController<>(this, "main", 2, state -> {
+            if (this.isDead() || this.deathTime > 0) {
+                if (!prevDead[0]) {
+                    prevDead[0] = true;
+                    return state.setAndContinue(RawAnimation.begin().thenPlayAndHold(GoblinBruteAttack.DEATH.anim()));
+                }
+                return PlayState.CONTINUE;
+            }
+            prevDead[0] = false;
             int atk = dataTracker.get(ATTACK_TYPE);
             if (atk != 0) {
-                String anim = atk == ATTACK_MAIN ? "Attaque_main_1" : "attaque_pied";
-                return state.setAndContinue(RawAnimation.begin().thenPlay(anim));
+                if (prevAttack[0] != atk) {
+                    prevAttack[0] = atk;
+                    GoblinBruteAttack a = GoblinBruteAttack.fromCode(atk);
+                    return state.setAndContinue(a == null ? GoblinBruteAttack.IDLE.raw() : a.raw());
+                }
+                return PlayState.CONTINUE;
             }
-            if (animMoving && !wasMoving[0]) {
-                wasMoving[0] = true;
-                return state.setAndContinue(RawAnimation.begin().thenLoop("Marche"));
-            }
-            if (!animMoving && wasMoving[0]) {
-                wasMoving[0] = false;
-                return PlayState.STOP;
-            }
-            if (animMoving) return PlayState.CONTINUE;
-            return PlayState.STOP;
-        }));
+            prevAttack[0] = 0;
+            boolean moving = getVelocity().horizontalLengthSquared() > 0.0001 || state.isMoving();
+            return state.setAndContinue(moving ? GoblinBruteAttack.WALK.raw() : GoblinBruteAttack.IDLE.raw());
+        }).setAnimationSpeed(1.0f));
     }
 
     @Override
     public AnimatableInstanceCache getAnimatableInstanceCache() { return cache; }
 
+    public int getAttackType() { return dataTracker.get(ATTACK_TYPE); }
+
+    private void startAttack(GoblinBruteAttack type, LivingEntity target) {
+        dataTracker.set(ATTACK_TYPE, type.code());
+        attackStartAge = age;
+        attackTarget = target;
+        damageApplied = false;
+        lastAttackCode = type.code();
+        getNavigation().stop();
+        if (target != null) faceTowards(target.getX(), target.getZ(), 20f);
+        if (type == GoblinBruteAttack.ROAR) {
+            // Le rugissement d'entrée est purement visuel ; celui de fureur repousse.
+        }
+    }
+
+    private void startRoar(boolean knockback, boolean enragedRoar) {
+        roarKnockback = knockback;
+        if (enragedRoar) enraged = true;
+        startAttack(GoblinBruteAttack.ROAR, attackTarget);
+    }
+
+    protected void faceTowards(double tx, double tz, float maxStepDeg) {
+        double dx = tx - getX(), dz = tz - getZ();
+        if (dx * dx + dz * dz < 0.0001) return;
+        float targetYaw = MathHelper.wrapDegrees((float) (Math.atan2(dz, dx) * 180.0 / Math.PI) - 90.0f);
+        float next = getYaw() + MathHelper.clamp(MathHelper.wrapDegrees(targetYaw - getYaw()), -maxStepDeg, maxStepDeg);
+        setYaw(next);
+        setBodyYaw(next);
+        setHeadYaw(next);
+    }
+
     @Override
     public void tick() {
-        double dx = getX() - lastX;
-        double dz = getZ() - lastZ;
-        animMoving = dx * dx + dz * dz > 1.0E-6;
-        lastX = getX();
-        lastZ = getZ();
+        super.tick();
+        if (getWorld().isClient()) return;
 
-        if (!getWorld().isClient() && roomAnchor != null) {
+        if (attackCooldown > 0) attackCooldown--;
+
+        if (roomAnchor != null) {
             updateBossBar();
             double anchorX = roomAnchor.getX() + 0.5;
             double anchorY = roomAnchor.getY() + 1.0;
@@ -204,16 +277,156 @@ public class GoblinMinibossEntity extends PathAwareEntity implements GeoEntity {
             }
         }
 
-        super.tick();
-        if (attackCooldown > 0) attackCooldown--;
-        int atk = dataTracker.get(ATTACK_TYPE);
-        if (atk != 0 && attackStartAge >= 0) {
-            int animTicks = atk == ATTACK_MAIN ? ATTACK_MAIN_ANIM_TICKS : ATTACK_PIED_ANIM_TICKS;
-            if (age - attackStartAge >= animTicks) {
-                dataTracker.set(ATTACK_TYPE, 0);
-                attackStartAge = -1;
+        // Rugissement d'accueil : se déclenche à l'approche d'un joueur, sans cinématique.
+        if (!introRoarPlayed && getAttackType() == 0 && bossBarTriggered) {
+            introRoarPlayed = true;
+            startRoar(false, false);
+            playSound(SoundEvents.ENTITY_RAVAGER_ROAR, 1.2f, 0.8f);
+        }
+
+        // Fureur à 50 % pour le Roi Gobelin.
+        if (canEnrage() && !enraged && getAttackType() == 0
+                && getHealth() <= getMaxHealth() * 0.5f) {
+            startRoar(true, true);
+            playSound(SoundEvents.ENTITY_RAVAGER_ROAR, 1.6f, 0.65f);
+        }
+
+        int atkCode = getAttackType();
+        if (atkCode != 0 && attackStartAge >= 0) {
+            int elapsed = (int) (age - attackStartAge);
+            GoblinBruteAttack atk = GoblinBruteAttack.fromCode(atkCode);
+            if (atk != null) {
+                if (!damageApplied && elapsed < atk.impactTick() && attackTarget != null && attackTarget.isAlive()) {
+                    faceTowards(attackTarget.getX(), attackTarget.getZ(), 4f);
+                }
+                if (!damageApplied && elapsed >= atk.impactTick()) {
+                    applyImpact(atk);
+                    damageApplied = true;
+                    attackCooldown = cooldownFor(atk);
+                }
+                if (elapsed >= atk.durationTicks()) {
+                    dataTracker.set(ATTACK_TYPE, 0);
+                    attackStartAge = -1;
+                    attackTarget = null;
+                }
             }
         }
+    }
+
+    private int cooldownFor(GoblinBruteAttack atk) {
+        int base = switch (atk) {
+            case SMASH -> smashCooldown();
+            case SLAM -> slamCooldown();
+            case STOMP -> stompCooldown();
+            case ROAR -> 24;
+            default -> 20;
+        };
+        if (enraged) base = Math.max(8, (int) Math.round(base * 0.65));
+        return base + random.nextInt(8);
+    }
+
+    private void applyImpact(GoblinBruteAttack atk) {
+        if (!(getWorld() instanceof ServerWorld sw)) return;
+        Vec3d look = getRotationVec(1.0f);
+        Vec3d flatLook = new Vec3d(look.x, 0, look.z);
+        if (flatLook.lengthSquared() < 1e-4) flatLook = new Vec3d(0, 0, 1);
+        else flatLook = flatLook.normalize();
+        Vec3d self = getPos();
+        switch (atk) {
+            case SMASH -> {
+                hitPlayersInArc(sw, self, flatLook, smashRange(), 85.0, smashDamage(), 0.65, true);
+                sw.playSound(null, self.x, self.y + 1.5, self.z,
+                    SoundEvents.ENTITY_IRON_GOLEM_ATTACK, SoundCategory.HOSTILE, 1.4f, 0.8f);
+                Vec3d hitPoint = self.add(flatLook.x * 2.4, getHeight() * 0.55, flatLook.z * 2.4);
+                sw.spawnParticles(ParticleTypes.SWEEP_ATTACK, hitPoint.x, hitPoint.y, hitPoint.z,
+                    5, 0.9, 0.4, 0.9, 0.0);
+                sw.spawnParticles(ParticleTypes.CRIT, hitPoint.x, hitPoint.y, hitPoint.z,
+                    12, 1.0, 0.5, 1.0, 0.12);
+            }
+            case SLAM -> {
+                Vec3d center = self.add(flatLook.x * 1.4, 0, flatLook.z * 1.4);
+                hitPlayersInRadius(sw, center, slamRadius(), slamDamage(), 0.9, true, true);
+                sw.playSound(null, center.x, center.y + 0.4, center.z,
+                    SoundEvents.ENTITY_GENERIC_EXPLODE, SoundCategory.HOSTILE, 1.5f, 0.6f);
+                sw.playSound(null, center.x, center.y + 0.4, center.z,
+                    SoundEvents.BLOCK_ANVIL_LAND, SoundCategory.HOSTILE, 1.2f, 0.5f);
+                sw.spawnParticles(ParticleTypes.CLOUD, center.x, center.y + 0.2, center.z,
+                    38, slamRadius() * 0.75, 0.18, slamRadius() * 0.75, 0.06);
+                sw.spawnParticles(ParticleTypes.POOF, center.x, center.y + 0.25, center.z,
+                    18, slamRadius() * 0.55, 0.2, slamRadius() * 0.55, 0.04);
+            }
+            case STOMP -> {
+                hitPlayersInRadius(sw, self, stompRadius(), stompDamage(), 1.05, false, false);
+                sw.playSound(null, self.x, self.y + 0.3, self.z,
+                    SoundEvents.BLOCK_ANVIL_LAND, SoundCategory.HOSTILE, 1.1f, 1.1f);
+                sw.playSound(null, self.x, self.y + 0.2, self.z,
+                    SoundEvents.ENTITY_IRON_GOLEM_STEP, SoundCategory.HOSTILE, 1.5f, 1.2f);
+                sw.spawnParticles(ParticleTypes.CLOUD, self.x, self.y + 0.15, self.z,
+                    22, stompRadius() * 0.65, 0.12, stompRadius() * 0.65, 0.04);
+            }
+            case ROAR -> {
+                sw.playSound(null, self.x, self.y + getHeight() * 0.7, self.z,
+                    SoundEvents.ENTITY_RAVAGER_ROAR, SoundCategory.HOSTILE, 1.4f, 0.8f);
+                if (roarKnockback) {
+                    for (ServerPlayerEntity p : sw.getPlayers()) {
+                        if (p.isSpectator() || !p.isAlive()) continue;
+                        double d2 = p.squaredDistanceTo(self);
+                        if (d2 > 36.0) continue;
+                        Vec3d push = p.getPos().subtract(self).normalize();
+                        p.setVelocity(p.getVelocity().x * 0.35 + push.x * 0.85,
+                            0.32 + p.getVelocity().y * 0.2, p.getVelocity().z * 0.35 + push.z * 0.85);
+                        p.velocityModified = true;
+                    }
+                    sw.spawnParticles(ParticleTypes.EXPLOSION, self.x, self.y + getHeight() * 0.5, self.z,
+                        6, 1.8, 1.2, 1.8, 0.0);
+                    sw.spawnParticles(ParticleTypes.CLOUD, self.x, self.y + 0.4, self.z,
+                        26, 2.6, 0.3, 2.6, 0.06);
+                }
+            }
+            default -> { }
+        }
+    }
+
+    private void hitPlayersInArc(ServerWorld sw, Vec3d origin, Vec3d forward, double range,
+                                 double halfAngleDeg, float damage, double knockback, boolean fromSelf) {
+        double cosLimit = Math.cos(Math.toRadians(halfAngleDeg));
+        for (ServerPlayerEntity p : sw.getPlayers()) {
+            if (p.isSpectator() || !p.isAlive()) continue;
+            Vec3d to = p.getPos().subtract(origin);
+            double dist = to.length();
+            if (dist > range + 0.6) continue;
+            Vec3d flat = new Vec3d(to.x, 0, to.z);
+            if (flat.lengthSquared() > 1e-4) {
+                if (flat.normalize().dotProduct(forward) < cosLimit) continue;
+            }
+            applyHit(p, origin, damage, knockback, fromSelf);
+        }
+    }
+
+    private void hitPlayersInRadius(ServerWorld sw, Vec3d center, double radius, float damage,
+                                    double knockback, boolean slow, boolean fromCenter) {
+        for (ServerPlayerEntity p : sw.getPlayers()) {
+            if (p.isSpectator() || !p.isAlive()) continue;
+            double d2 = p.getPos().squaredDistanceTo(center.x, p.getY(), center.z);
+            if (d2 > radius * radius) continue;
+            applyHit(p, center, damage, knockback, fromCenter);
+            if (slow) {
+                p.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(
+                    net.minecraft.entity.effect.StatusEffects.SLOWNESS, 70, 0, false, true));
+            }
+        }
+    }
+
+    private void applyHit(ServerPlayerEntity p, Vec3d origin, float damage, double knockback, boolean fromOrigin) {
+        p.damage((ServerWorld) getWorld(), getDamageSources().mobAttack(this), damage);
+        Vec3d dir = fromOrigin ? p.getPos().subtract(origin) : p.getPos().subtract(getPos());
+        dir = new Vec3d(dir.x, 0, dir.z);
+        if (dir.lengthSquared() < 1e-4) dir = new Vec3d(0, 0, 1);
+        dir = dir.normalize();
+        p.setVelocity(p.getVelocity().x * 0.25 + dir.x * knockback,
+            Math.max(0.22, p.getVelocity().y * 0.4 + 0.18),
+            p.getVelocity().z * 0.25 + dir.z * knockback);
+        p.velocityModified = true;
     }
 
     @Override
@@ -224,6 +437,8 @@ public class GoblinMinibossEntity extends PathAwareEntity implements GeoEntity {
             nbt.putInt("RoomAnchorY", roomAnchor.getY());
             nbt.putInt("RoomAnchorZ", roomAnchor.getZ());
         }
+        nbt.putBoolean("IntroRoarPlayed", introRoarPlayed);
+        nbt.putBoolean("Enraged", enraged);
     }
 
     @Override
@@ -232,12 +447,19 @@ public class GoblinMinibossEntity extends PathAwareEntity implements GeoEntity {
         if (nbt.contains("RoomAnchorX")) {
             roomAnchor = new BlockPos(nbt.getInt("RoomAnchorX"), nbt.getInt("RoomAnchorY"), nbt.getInt("RoomAnchorZ"));
         }
+        if (nbt.contains("IntroRoarPlayed")) introRoarPlayed = nbt.getBoolean("IntroRoarPlayed");
+        if (nbt.contains("Enraged")) enraged = nbt.getBoolean("Enraged");
     }
 
-    private class MinibossAttackGoal extends Goal {
-        private int attackType = 0;
-        private int startAge = 0;
-        private boolean damageApplied = false;
+    private class BruteAttackGoal extends Goal {
+        BruteAttackGoal() {
+            setControls(java.util.EnumSet.of(Goal.Control.MOVE, Goal.Control.LOOK));
+        }
+
+        @Override
+        public void stop() {
+            getNavigation().stop();
+        }
 
         @Override
         public boolean canStart() {
@@ -246,57 +468,59 @@ public class GoblinMinibossEntity extends PathAwareEntity implements GeoEntity {
         }
 
         @Override
-        public void start() {
-            attackType = 0;
-            damageApplied = false;
+        public boolean shouldContinue() {
+            LivingEntity target = getTarget();
+            return target != null && target.isAlive();
         }
 
         @Override
         public void tick() {
             LivingEntity target = getTarget();
-            if (target == null || !target.isAlive()) { damageApplied = true; return; }
-            if (attackType == 0) {
-                if (squaredDistanceTo(target) > 2.25) {
-                    getNavigation().startMovingTo(target, 1.0);
-                } else if (attackCooldown > 0) {
-                    getNavigation().stop();
-                } else {
-                    attackType = random.nextBoolean() ? ATTACK_PIED : ATTACK_MAIN;
-                    dataTracker.set(ATTACK_TYPE, attackType);
-                    attackStartAge = age;
-                    swingHand(Hand.MAIN_HAND);
-                    startAge = age;
-                    getNavigation().stop();
-                }
+            if (target == null || !target.isAlive()) { getNavigation().stop(); return; }
+            if (getAttackType() != 0) return;
+
+            double distSq = squaredDistanceTo(target);
+            if (distSq > attackReachSq()) {
+                getNavigation().startMovingTo(target, chaseSpeed());
                 return;
             }
-            if (damageApplied) return;
-            int delay = attackType == ATTACK_PIED ? ATTACK_PIED_DAMAGE_TICK : ATTACK_MAIN_DAMAGE_TICK;
-            if (age - startAge >= delay) {
-                // Le joueur a pu s'éloigner pendant l'anticipation : revalider la portée.
-                if (squaredDistanceTo(target) <= 9.0) {
-                    float dmg = attackType == ATTACK_PIED ? 4.0f : 3.0f;
-                    target.damage((ServerWorld)getWorld(), getDamageSources().mobAttack(GoblinMinibossEntity.this), dmg);
-                }
-                damageApplied = true;
-                attackCooldown = attackType == ATTACK_PIED ? 20 : 30;
-            }
+            getNavigation().stop();
+            if (attackCooldown > 0) return;
+
+            GoblinBruteAttack choice = chooseAttack(distSq);
+            startAttack(choice, target);
         }
 
-        @Override
-        public boolean shouldContinue() {
-            if (damageApplied) return false;
-            LivingEntity target = getTarget();
-            return target != null && target.isAlive();
+        private GoblinBruteAttack chooseAttack(double distSq) {
+            boolean enr = enraged;
+            int r = random.nextInt(100);
+            GoblinBruteAttack atk;
+            if (distSq <= 4.0) {
+                if (r < (enr ? 32 : 38)) atk = GoblinBruteAttack.STOMP;
+                else if (r < (enr ? 72 : 76)) atk = GoblinBruteAttack.SMASH;
+                else atk = GoblinBruteAttack.SLAM;
+            } else {
+                if (r < (enr ? 42 : 50)) atk = GoblinBruteAttack.SMASH;
+                else if (r < (enr ? 80 : 82)) atk = GoblinBruteAttack.SLAM;
+                else atk = GoblinBruteAttack.STOMP;
+            }
+            // Évite deux fois la même attaque d'affilée pour un rythme lisible.
+            if (atk.code() == lastAttackCode) {
+                atk = atk == GoblinBruteAttack.SMASH ? GoblinBruteAttack.SLAM
+                    : atk == GoblinBruteAttack.SLAM ? GoblinBruteAttack.STOMP
+                    : GoblinBruteAttack.SMASH;
+            }
+            return atk;
         }
     }
 
     public static void registerAttributes() {
         net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry.register(TYPE,
             PathAwareEntity.createMobAttributes()
-                .add(EntityAttributes.MAX_HEALTH, 200.0)
-                .add(EntityAttributes.ATTACK_DAMAGE, 3.0)
+                .add(EntityAttributes.MAX_HEALTH, 180.0)
+                .add(EntityAttributes.ATTACK_DAMAGE, 5.0)
                 .add(EntityAttributes.FOLLOW_RANGE, 16.0)
-                .add(EntityAttributes.MOVEMENT_SPEED, 0.25));
+                .add(EntityAttributes.MOVEMENT_SPEED, 0.25)
+                .add(EntityAttributes.KNOCKBACK_RESISTANCE, 0.55));
     }
 }

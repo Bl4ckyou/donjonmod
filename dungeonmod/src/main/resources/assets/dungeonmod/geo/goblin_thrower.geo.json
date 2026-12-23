@@ -1,0 +1,5658 @@
+{
+  "format_version": "1.12.0",
+  "minecraft:geometry": [
+    {
+      "description": {
+        "identifier": "geometry.gobelin_lanceur",
+        "texture_width": 256,
+        "texture_height": 256,
+        "visible_bounds_width": 2,
+        "visible_bounds_height": 3,
+        "visible_bounds_offset": [
+          0,
+          1,
+          0
+        ]
+      },
+      "bones": [
+        {
+          "name": "body",
+          "pivot": [
+            0,
+            15,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -4,
+                13,
+                -4
+              ],
+              "size": [
+                8,
+                5,
+                8
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    9,
+                    1
+                  ],
+                  "uv_size": [
+                    8,
+                    8
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    17,
+                    1
+                  ],
+                  "uv_size": [
+                    8,
+                    -8
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    1,
+                    9
+                  ],
+                  "uv_size": [
+                    8,
+                    5
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    9,
+                    9
+                  ],
+                  "uv_size": [
+                    8,
+                    5
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    17,
+                    9
+                  ],
+                  "uv_size": [
+                    8,
+                    5
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    25,
+                    9
+                  ],
+                  "uv_size": [
+                    8,
+                    5
+                  ]
+                }
+              },
+              "name": "pelvis",
+              "material_instance": "skin_thrower_dark"
+            },
+            {
+              "origin": [
+                -5,
+                16,
+                -5
+              ],
+              "size": [
+                10,
+                2,
+                10
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    44,
+                    1
+                  ],
+                  "uv_size": [
+                    10,
+                    10
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    54,
+                    1
+                  ],
+                  "uv_size": [
+                    10,
+                    -10
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    34,
+                    11
+                  ],
+                  "uv_size": [
+                    10,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    44,
+                    11
+                  ],
+                  "uv_size": [
+                    10,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    54,
+                    11
+                  ],
+                  "uv_size": [
+                    10,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    64,
+                    11
+                  ],
+                  "uv_size": [
+                    10,
+                    2
+                  ]
+                }
+              },
+              "name": "belt",
+              "material_instance": "leather"
+            },
+            {
+              "origin": [
+                2,
+                14,
+                -5
+              ],
+              "size": [
+                3,
+                3,
+                1
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    76,
+                    1
+                  ],
+                  "uv_size": [
+                    3,
+                    1
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    79,
+                    1
+                  ],
+                  "uv_size": [
+                    3,
+                    -1
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    75,
+                    2
+                  ],
+                  "uv_size": [
+                    1,
+                    3
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    76,
+                    2
+                  ],
+                  "uv_size": [
+                    3,
+                    3
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    79,
+                    2
+                  ],
+                  "uv_size": [
+                    1,
+                    3
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    80,
+                    2
+                  ],
+                  "uv_size": [
+                    3,
+                    3
+                  ]
+                }
+              },
+              "name": "belt_pouch",
+              "material_instance": "leather_ochre"
+            },
+            {
+              "origin": [
+                1,
+                15,
+                -6
+              ],
+              "size": [
+                2,
+                2,
+                1
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    85,
+                    1
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    87,
+                    1
+                  ],
+                  "uv_size": [
+                    2,
+                    -1
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    84,
+                    2
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    85,
+                    2
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    87,
+                    2
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    88,
+                    2
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                }
+              },
+              "name": "belt_pebble",
+              "material_instance": "stone_light"
+            }
+          ]
+        },
+        {
+          "name": "chest",
+          "parent": "body",
+          "pivot": [
+            0,
+            24,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -5,
+                18,
+                -4
+              ],
+              "size": [
+                10,
+                7,
+                8
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    99,
+                    1
+                  ],
+                  "uv_size": [
+                    10,
+                    8
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    109,
+                    1
+                  ],
+                  "uv_size": [
+                    10,
+                    -8
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    91,
+                    9
+                  ],
+                  "uv_size": [
+                    8,
+                    7
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    99,
+                    9
+                  ],
+                  "uv_size": [
+                    10,
+                    7
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    109,
+                    9
+                  ],
+                  "uv_size": [
+                    8,
+                    7
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    117,
+                    9
+                  ],
+                  "uv_size": [
+                    10,
+                    7
+                  ]
+                }
+              },
+              "name": "torso",
+              "material_instance": "skin_thrower_torso"
+            },
+            {
+              "origin": [
+                -4,
+                22,
+                3
+              ],
+              "size": [
+                8,
+                4,
+                3
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    131,
+                    1
+                  ],
+                  "uv_size": [
+                    8,
+                    3
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    139,
+                    1
+                  ],
+                  "uv_size": [
+                    8,
+                    -3
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    128,
+                    4
+                  ],
+                  "uv_size": [
+                    3,
+                    4
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    131,
+                    4
+                  ],
+                  "uv_size": [
+                    8,
+                    4
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    139,
+                    4
+                  ],
+                  "uv_size": [
+                    3,
+                    4
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    142,
+                    4
+                  ],
+                  "uv_size": [
+                    8,
+                    4
+                  ]
+                }
+              },
+              "name": "back_hump",
+              "material_instance": "skin_thrower_dark"
+            },
+            {
+              "origin": [
+                -5,
+                23,
+                -5
+              ],
+              "size": [
+                10,
+                2,
+                10
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    161,
+                    1
+                  ],
+                  "uv_size": [
+                    10,
+                    10
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    171,
+                    1
+                  ],
+                  "uv_size": [
+                    10,
+                    -10
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    151,
+                    11
+                  ],
+                  "uv_size": [
+                    10,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    161,
+                    11
+                  ],
+                  "uv_size": [
+                    10,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    171,
+                    11
+                  ],
+                  "uv_size": [
+                    10,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    181,
+                    11
+                  ],
+                  "uv_size": [
+                    10,
+                    2
+                  ]
+                }
+              },
+              "name": "scarf",
+              "material_instance": "cloth_teal"
+            }
+          ]
+        },
+        {
+          "name": "head",
+          "parent": "chest",
+          "pivot": [
+            0,
+            28,
+            -1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -2,
+                25,
+                -2
+              ],
+              "size": [
+                4,
+                3,
+                4
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    196,
+                    1
+                  ],
+                  "uv_size": [
+                    4,
+                    4
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    200,
+                    1
+                  ],
+                  "uv_size": [
+                    4,
+                    -4
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    192,
+                    5
+                  ],
+                  "uv_size": [
+                    4,
+                    3
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    196,
+                    5
+                  ],
+                  "uv_size": [
+                    4,
+                    3
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    200,
+                    5
+                  ],
+                  "uv_size": [
+                    4,
+                    3
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    204,
+                    5
+                  ],
+                  "uv_size": [
+                    4,
+                    3
+                  ]
+                }
+              },
+              "name": "neck",
+              "material_instance": "skin_thrower_dark"
+            },
+            {
+              "origin": [
+                -5,
+                28,
+                -5
+              ],
+              "size": [
+                10,
+                7,
+                8
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    217,
+                    1
+                  ],
+                  "uv_size": [
+                    10,
+                    8
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    227,
+                    1
+                  ],
+                  "uv_size": [
+                    10,
+                    -8
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    209,
+                    9
+                  ],
+                  "uv_size": [
+                    8,
+                    7
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    217,
+                    9
+                  ],
+                  "uv_size": [
+                    10,
+                    7
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    227,
+                    9
+                  ],
+                  "uv_size": [
+                    8,
+                    7
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    235,
+                    9
+                  ],
+                  "uv_size": [
+                    10,
+                    7
+                  ]
+                }
+              },
+              "name": "skull",
+              "material_instance": "skin_thrower_head"
+            },
+            {
+              "origin": [
+                -5,
+                33,
+                -6
+              ],
+              "size": [
+                10,
+                2,
+                1
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    2,
+                    17
+                  ],
+                  "uv_size": [
+                    10,
+                    1
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    12,
+                    17
+                  ],
+                  "uv_size": [
+                    10,
+                    -1
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    1,
+                    18
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    2,
+                    18
+                  ],
+                  "uv_size": [
+                    10,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    12,
+                    18
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    13,
+                    18
+                  ],
+                  "uv_size": [
+                    10,
+                    2
+                  ]
+                }
+              },
+              "name": "brow",
+              "material_instance": "skin_thrower_dark"
+            },
+            {
+              "origin": [
+                -1,
+                31,
+                -7
+              ],
+              "size": [
+                2,
+                3,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    26,
+                    17
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    28,
+                    17
+                  ],
+                  "uv_size": [
+                    2,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    24,
+                    19
+                  ],
+                  "uv_size": [
+                    2,
+                    3
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    26,
+                    19
+                  ],
+                  "uv_size": [
+                    2,
+                    3
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    28,
+                    19
+                  ],
+                  "uv_size": [
+                    2,
+                    3
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    30,
+                    19
+                  ],
+                  "uv_size": [
+                    2,
+                    3
+                  ]
+                }
+              },
+              "name": "nose_bridge",
+              "material_instance": "skin_thrower"
+            },
+            {
+              "origin": [
+                -2,
+                30,
+                -8
+              ],
+              "size": [
+                4,
+                3,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    35,
+                    17
+                  ],
+                  "uv_size": [
+                    4,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    39,
+                    17
+                  ],
+                  "uv_size": [
+                    4,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    33,
+                    19
+                  ],
+                  "uv_size": [
+                    2,
+                    3
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    35,
+                    19
+                  ],
+                  "uv_size": [
+                    4,
+                    3
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    39,
+                    19
+                  ],
+                  "uv_size": [
+                    2,
+                    3
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    41,
+                    19
+                  ],
+                  "uv_size": [
+                    4,
+                    3
+                  ]
+                }
+              },
+              "name": "nose_big",
+              "material_instance": "skin_thrower_light"
+            },
+            {
+              "origin": [
+                1.5,
+                32,
+                -6
+              ],
+              "size": [
+                3,
+                2,
+                1
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    47,
+                    17
+                  ],
+                  "uv_size": [
+                    3,
+                    1
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    50,
+                    17
+                  ],
+                  "uv_size": [
+                    3,
+                    -1
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    46,
+                    18
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    47,
+                    18
+                  ],
+                  "uv_size": [
+                    3,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    50,
+                    18
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    51,
+                    18
+                  ],
+                  "uv_size": [
+                    3,
+                    2
+                  ]
+                }
+              },
+              "name": "eye_l",
+              "material_instance": "eye_green"
+            },
+            {
+              "origin": [
+                -4.5,
+                32,
+                -6
+              ],
+              "size": [
+                3,
+                2,
+                1
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    56,
+                    17
+                  ],
+                  "uv_size": [
+                    3,
+                    1
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    59,
+                    17
+                  ],
+                  "uv_size": [
+                    3,
+                    -1
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    55,
+                    18
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    56,
+                    18
+                  ],
+                  "uv_size": [
+                    3,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    59,
+                    18
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    60,
+                    18
+                  ],
+                  "uv_size": [
+                    3,
+                    2
+                  ]
+                }
+              },
+              "name": "eye_r",
+              "material_instance": "eye_green"
+            },
+            {
+              "origin": [
+                2.5,
+                32,
+                -7
+              ],
+              "size": [
+                1,
+                2,
+                1
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    65,
+                    17
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    66,
+                    17
+                  ],
+                  "uv_size": [
+                    1,
+                    -1
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    64,
+                    18
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    65,
+                    18
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    66,
+                    18
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    67,
+                    18
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                }
+              },
+              "name": "pupil_l",
+              "material_instance": "eye_dark"
+            },
+            {
+              "origin": [
+                -3.5,
+                32,
+                -7
+              ],
+              "size": [
+                1,
+                2,
+                1
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    70,
+                    17
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    71,
+                    17
+                  ],
+                  "uv_size": [
+                    1,
+                    -1
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    69,
+                    18
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    70,
+                    18
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    71,
+                    18
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    72,
+                    18
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                }
+              },
+              "name": "pupil_r",
+              "material_instance": "eye_dark"
+            }
+          ]
+        },
+        {
+          "name": "jaw",
+          "parent": "head",
+          "pivot": [
+            0,
+            30,
+            -4
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -4,
+                27,
+                -7
+              ],
+              "size": [
+                8,
+                3,
+                4
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    78,
+                    17
+                  ],
+                  "uv_size": [
+                    8,
+                    4
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    86,
+                    17
+                  ],
+                  "uv_size": [
+                    8,
+                    -4
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    74,
+                    21
+                  ],
+                  "uv_size": [
+                    4,
+                    3
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    78,
+                    21
+                  ],
+                  "uv_size": [
+                    8,
+                    3
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    86,
+                    21
+                  ],
+                  "uv_size": [
+                    4,
+                    3
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    90,
+                    21
+                  ],
+                  "uv_size": [
+                    8,
+                    3
+                  ]
+                }
+              },
+              "name": "jaw_main",
+              "material_instance": "skin_thrower_dark"
+            },
+            {
+              "origin": [
+                -3,
+                28,
+                -7.5
+              ],
+              "size": [
+                6,
+                1,
+                1
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    100,
+                    17
+                  ],
+                  "uv_size": [
+                    6,
+                    1
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    106,
+                    17
+                  ],
+                  "uv_size": [
+                    6,
+                    -1
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    99,
+                    18
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    100,
+                    18
+                  ],
+                  "uv_size": [
+                    6,
+                    1
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    106,
+                    18
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    107,
+                    18
+                  ],
+                  "uv_size": [
+                    6,
+                    1
+                  ]
+                }
+              },
+              "name": "mouth",
+              "material_instance": "mouth"
+            },
+            {
+              "origin": [
+                2,
+                29,
+                -8
+              ],
+              "size": [
+                1,
+                3,
+                1
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    115,
+                    17
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    116,
+                    17
+                  ],
+                  "uv_size": [
+                    1,
+                    -1
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    114,
+                    18
+                  ],
+                  "uv_size": [
+                    1,
+                    3
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    115,
+                    18
+                  ],
+                  "uv_size": [
+                    1,
+                    3
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    116,
+                    18
+                  ],
+                  "uv_size": [
+                    1,
+                    3
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    117,
+                    18
+                  ],
+                  "uv_size": [
+                    1,
+                    3
+                  ]
+                }
+              },
+              "name": "tusk_l",
+              "material_instance": "tusk"
+            },
+            {
+              "origin": [
+                -3,
+                29,
+                -8
+              ],
+              "size": [
+                1,
+                3,
+                1
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    120,
+                    17
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    121,
+                    17
+                  ],
+                  "uv_size": [
+                    1,
+                    -1
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    119,
+                    18
+                  ],
+                  "uv_size": [
+                    1,
+                    3
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    120,
+                    18
+                  ],
+                  "uv_size": [
+                    1,
+                    3
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    121,
+                    18
+                  ],
+                  "uv_size": [
+                    1,
+                    3
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    122,
+                    18
+                  ],
+                  "uv_size": [
+                    1,
+                    3
+                  ]
+                }
+              },
+              "name": "tusk_r",
+              "material_instance": "tusk"
+            }
+          ]
+        },
+        {
+          "name": "ear_l",
+          "parent": "head",
+          "pivot": [
+            5,
+            33,
+            -1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                5,
+                31,
+                -2
+              ],
+              "size": [
+                3,
+                3,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    126,
+                    17
+                  ],
+                  "uv_size": [
+                    3,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    129,
+                    17
+                  ],
+                  "uv_size": [
+                    3,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    124,
+                    19
+                  ],
+                  "uv_size": [
+                    2,
+                    3
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    126,
+                    19
+                  ],
+                  "uv_size": [
+                    3,
+                    3
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    129,
+                    19
+                  ],
+                  "uv_size": [
+                    2,
+                    3
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    131,
+                    19
+                  ],
+                  "uv_size": [
+                    3,
+                    3
+                  ]
+                }
+              },
+              "name": "ear_base_l",
+              "material_instance": "skin_thrower_ear"
+            },
+            {
+              "origin": [
+                8,
+                32,
+                -1
+              ],
+              "size": [
+                4,
+                3,
+                1
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    136,
+                    17
+                  ],
+                  "uv_size": [
+                    4,
+                    1
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    140,
+                    17
+                  ],
+                  "uv_size": [
+                    4,
+                    -1
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    135,
+                    18
+                  ],
+                  "uv_size": [
+                    1,
+                    3
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    136,
+                    18
+                  ],
+                  "uv_size": [
+                    4,
+                    3
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    140,
+                    18
+                  ],
+                  "uv_size": [
+                    1,
+                    3
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    141,
+                    18
+                  ],
+                  "uv_size": [
+                    4,
+                    3
+                  ]
+                }
+              },
+              "name": "ear_mid_l",
+              "material_instance": "skin_thrower_ear"
+            },
+            {
+              "origin": [
+                12,
+                33,
+                -1
+              ],
+              "size": [
+                4,
+                2,
+                1
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    147,
+                    17
+                  ],
+                  "uv_size": [
+                    4,
+                    1
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    151,
+                    17
+                  ],
+                  "uv_size": [
+                    4,
+                    -1
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    146,
+                    18
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    147,
+                    18
+                  ],
+                  "uv_size": [
+                    4,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    151,
+                    18
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    152,
+                    18
+                  ],
+                  "uv_size": [
+                    4,
+                    2
+                  ]
+                }
+              },
+              "name": "ear_tip_l",
+              "material_instance": "skin_thrower_ear"
+            },
+            {
+              "origin": [
+                5.5,
+                32,
+                -2.5
+              ],
+              "size": [
+                2,
+                2,
+                1
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    158,
+                    17
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    160,
+                    17
+                  ],
+                  "uv_size": [
+                    2,
+                    -1
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    157,
+                    18
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    158,
+                    18
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    160,
+                    18
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    161,
+                    18
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                }
+              },
+              "name": "ear_inner_l",
+              "material_instance": "skin_thrower_inner"
+            }
+          ]
+        },
+        {
+          "name": "ear_r",
+          "parent": "head",
+          "pivot": [
+            -5,
+            33,
+            -1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -8,
+                31,
+                -2
+              ],
+              "size": [
+                3,
+                3,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    166,
+                    17
+                  ],
+                  "uv_size": [
+                    3,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    169,
+                    17
+                  ],
+                  "uv_size": [
+                    3,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    164,
+                    19
+                  ],
+                  "uv_size": [
+                    2,
+                    3
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    166,
+                    19
+                  ],
+                  "uv_size": [
+                    3,
+                    3
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    169,
+                    19
+                  ],
+                  "uv_size": [
+                    2,
+                    3
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    171,
+                    19
+                  ],
+                  "uv_size": [
+                    3,
+                    3
+                  ]
+                }
+              },
+              "name": "ear_base_r",
+              "material_instance": "skin_thrower_ear"
+            },
+            {
+              "origin": [
+                -12,
+                32,
+                -1
+              ],
+              "size": [
+                4,
+                3,
+                1
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    176,
+                    17
+                  ],
+                  "uv_size": [
+                    4,
+                    1
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    180,
+                    17
+                  ],
+                  "uv_size": [
+                    4,
+                    -1
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    175,
+                    18
+                  ],
+                  "uv_size": [
+                    1,
+                    3
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    176,
+                    18
+                  ],
+                  "uv_size": [
+                    4,
+                    3
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    180,
+                    18
+                  ],
+                  "uv_size": [
+                    1,
+                    3
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    181,
+                    18
+                  ],
+                  "uv_size": [
+                    4,
+                    3
+                  ]
+                }
+              },
+              "name": "ear_mid_r",
+              "material_instance": "skin_thrower_ear"
+            },
+            {
+              "origin": [
+                -16,
+                33,
+                -1
+              ],
+              "size": [
+                4,
+                2,
+                1
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    187,
+                    17
+                  ],
+                  "uv_size": [
+                    4,
+                    1
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    191,
+                    17
+                  ],
+                  "uv_size": [
+                    4,
+                    -1
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    186,
+                    18
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    187,
+                    18
+                  ],
+                  "uv_size": [
+                    4,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    191,
+                    18
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    192,
+                    18
+                  ],
+                  "uv_size": [
+                    4,
+                    2
+                  ]
+                }
+              },
+              "name": "ear_tip_r",
+              "material_instance": "skin_thrower_ear"
+            },
+            {
+              "origin": [
+                -7.5,
+                32,
+                -2.5
+              ],
+              "size": [
+                2,
+                2,
+                1
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    198,
+                    17
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    200,
+                    17
+                  ],
+                  "uv_size": [
+                    2,
+                    -1
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    197,
+                    18
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    198,
+                    18
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    200,
+                    18
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    201,
+                    18
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                }
+              },
+              "name": "ear_inner_r",
+              "material_instance": "skin_thrower_inner"
+            }
+          ]
+        },
+        {
+          "name": "hood",
+          "parent": "head",
+          "pivot": [
+            0,
+            35,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -5,
+                34,
+                -5
+              ],
+              "size": [
+                10,
+                2,
+                9
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    213,
+                    17
+                  ],
+                  "uv_size": [
+                    10,
+                    9
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    223,
+                    17
+                  ],
+                  "uv_size": [
+                    10,
+                    -9
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    204,
+                    26
+                  ],
+                  "uv_size": [
+                    9,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    213,
+                    26
+                  ],
+                  "uv_size": [
+                    10,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    223,
+                    26
+                  ],
+                  "uv_size": [
+                    9,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    232,
+                    26
+                  ],
+                  "uv_size": [
+                    10,
+                    2
+                  ]
+                }
+              },
+              "name": "hood_top",
+              "material_instance": "cloth_hood_teal"
+            },
+            {
+              "origin": [
+                -4,
+                29,
+                3
+              ],
+              "size": [
+                8,
+                6,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    3,
+                    29
+                  ],
+                  "uv_size": [
+                    8,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    11,
+                    29
+                  ],
+                  "uv_size": [
+                    8,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    1,
+                    31
+                  ],
+                  "uv_size": [
+                    2,
+                    6
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    3,
+                    31
+                  ],
+                  "uv_size": [
+                    8,
+                    6
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    11,
+                    31
+                  ],
+                  "uv_size": [
+                    2,
+                    6
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    13,
+                    31
+                  ],
+                  "uv_size": [
+                    8,
+                    6
+                  ]
+                }
+              },
+              "name": "hood_back",
+              "material_instance": "cloth_hood_teal"
+            },
+            {
+              "origin": [
+                5,
+                30,
+                -1
+              ],
+              "size": [
+                1,
+                5,
+                5
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    27,
+                    29
+                  ],
+                  "uv_size": [
+                    1,
+                    5
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    28,
+                    29
+                  ],
+                  "uv_size": [
+                    1,
+                    -5
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    22,
+                    34
+                  ],
+                  "uv_size": [
+                    5,
+                    5
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    27,
+                    34
+                  ],
+                  "uv_size": [
+                    1,
+                    5
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    28,
+                    34
+                  ],
+                  "uv_size": [
+                    5,
+                    5
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    33,
+                    34
+                  ],
+                  "uv_size": [
+                    1,
+                    5
+                  ]
+                }
+              },
+              "name": "hood_flap_l",
+              "material_instance": "cloth_hood_teal"
+            },
+            {
+              "origin": [
+                -6,
+                30,
+                -1
+              ],
+              "size": [
+                1,
+                5,
+                5
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    40,
+                    29
+                  ],
+                  "uv_size": [
+                    1,
+                    5
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    41,
+                    29
+                  ],
+                  "uv_size": [
+                    1,
+                    -5
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    35,
+                    34
+                  ],
+                  "uv_size": [
+                    5,
+                    5
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    40,
+                    34
+                  ],
+                  "uv_size": [
+                    1,
+                    5
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    41,
+                    34
+                  ],
+                  "uv_size": [
+                    5,
+                    5
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    46,
+                    34
+                  ],
+                  "uv_size": [
+                    1,
+                    5
+                  ]
+                }
+              },
+              "name": "hood_flap_r",
+              "material_instance": "cloth_hood_teal"
+            },
+            {
+              "origin": [
+                -2,
+                28,
+                5
+              ],
+              "size": [
+                4,
+                5,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    50,
+                    29
+                  ],
+                  "uv_size": [
+                    4,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    54,
+                    29
+                  ],
+                  "uv_size": [
+                    4,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    48,
+                    31
+                  ],
+                  "uv_size": [
+                    2,
+                    5
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    50,
+                    31
+                  ],
+                  "uv_size": [
+                    4,
+                    5
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    54,
+                    31
+                  ],
+                  "uv_size": [
+                    2,
+                    5
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    56,
+                    31
+                  ],
+                  "uv_size": [
+                    4,
+                    5
+                  ]
+                }
+              },
+              "name": "hood_tail",
+              "material_instance": "cloth_hood_dark"
+            }
+          ]
+        },
+        {
+          "name": "arm_l",
+          "parent": "chest",
+          "pivot": [
+            5,
+            22,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                4,
+                18,
+                -3
+              ],
+              "size": [
+                4,
+                5,
+                5
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    66,
+                    29
+                  ],
+                  "uv_size": [
+                    4,
+                    5
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    70,
+                    29
+                  ],
+                  "uv_size": [
+                    4,
+                    -5
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    61,
+                    34
+                  ],
+                  "uv_size": [
+                    5,
+                    5
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    66,
+                    34
+                  ],
+                  "uv_size": [
+                    4,
+                    5
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    70,
+                    34
+                  ],
+                  "uv_size": [
+                    5,
+                    5
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    75,
+                    34
+                  ],
+                  "uv_size": [
+                    4,
+                    5
+                  ]
+                }
+              },
+              "name": "shoulder_l",
+              "material_instance": "skin_thrower"
+            },
+            {
+              "origin": [
+                5,
+                12,
+                -2
+              ],
+              "size": [
+                3,
+                7,
+                4
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    84,
+                    29
+                  ],
+                  "uv_size": [
+                    3,
+                    4
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    87,
+                    29
+                  ],
+                  "uv_size": [
+                    3,
+                    -4
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    80,
+                    33
+                  ],
+                  "uv_size": [
+                    4,
+                    7
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    84,
+                    33
+                  ],
+                  "uv_size": [
+                    3,
+                    7
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    87,
+                    33
+                  ],
+                  "uv_size": [
+                    4,
+                    7
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    91,
+                    33
+                  ],
+                  "uv_size": [
+                    3,
+                    7
+                  ]
+                }
+              },
+              "name": "upper_arm_l",
+              "material_instance": "skin_thrower_dark"
+            }
+          ]
+        },
+        {
+          "name": "forearm_l",
+          "parent": "arm_l",
+          "pivot": [
+            7,
+            14,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                5,
+                8,
+                -2
+              ],
+              "size": [
+                3,
+                6,
+                4
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    99,
+                    29
+                  ],
+                  "uv_size": [
+                    3,
+                    4
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    102,
+                    29
+                  ],
+                  "uv_size": [
+                    3,
+                    -4
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    95,
+                    33
+                  ],
+                  "uv_size": [
+                    4,
+                    6
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    99,
+                    33
+                  ],
+                  "uv_size": [
+                    3,
+                    6
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    102,
+                    33
+                  ],
+                  "uv_size": [
+                    4,
+                    6
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    106,
+                    33
+                  ],
+                  "uv_size": [
+                    3,
+                    6
+                  ]
+                }
+              },
+              "name": "forearm_l",
+              "material_instance": "skin_thrower"
+            },
+            {
+              "origin": [
+                4.5,
+                10,
+                -2.5
+              ],
+              "size": [
+                4,
+                2,
+                5
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    115,
+                    29
+                  ],
+                  "uv_size": [
+                    4,
+                    5
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    119,
+                    29
+                  ],
+                  "uv_size": [
+                    4,
+                    -5
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    110,
+                    34
+                  ],
+                  "uv_size": [
+                    5,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    115,
+                    34
+                  ],
+                  "uv_size": [
+                    4,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    119,
+                    34
+                  ],
+                  "uv_size": [
+                    5,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    124,
+                    34
+                  ],
+                  "uv_size": [
+                    4,
+                    2
+                  ]
+                }
+              },
+              "name": "wrap_l",
+              "material_instance": "cloth_ochre"
+            }
+          ]
+        },
+        {
+          "name": "hand_l",
+          "parent": "forearm_l",
+          "pivot": [
+            7,
+            8,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                5,
+                4,
+                -3
+              ],
+              "size": [
+                3,
+                4,
+                5
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    134,
+                    29
+                  ],
+                  "uv_size": [
+                    3,
+                    5
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    137,
+                    29
+                  ],
+                  "uv_size": [
+                    3,
+                    -5
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    129,
+                    34
+                  ],
+                  "uv_size": [
+                    5,
+                    4
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    134,
+                    34
+                  ],
+                  "uv_size": [
+                    3,
+                    4
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    137,
+                    34
+                  ],
+                  "uv_size": [
+                    5,
+                    4
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    142,
+                    34
+                  ],
+                  "uv_size": [
+                    3,
+                    4
+                  ]
+                }
+              },
+              "name": "hand_l",
+              "material_instance": "skin_thrower_dark"
+            },
+            {
+              "origin": [
+                5,
+                2,
+                -3
+              ],
+              "size": [
+                1,
+                2,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    148,
+                    29
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    149,
+                    29
+                  ],
+                  "uv_size": [
+                    1,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    146,
+                    31
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    148,
+                    31
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    149,
+                    31
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    151,
+                    31
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                }
+              },
+              "name": "claw_l1",
+              "material_instance": "claw"
+            },
+            {
+              "origin": [
+                7,
+                2,
+                -2
+              ],
+              "size": [
+                1,
+                2,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    155,
+                    29
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    156,
+                    29
+                  ],
+                  "uv_size": [
+                    1,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    153,
+                    31
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    155,
+                    31
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    156,
+                    31
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    158,
+                    31
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                }
+              },
+              "name": "claw_l2",
+              "material_instance": "claw"
+            },
+            {
+              "origin": [
+                5,
+                2,
+                0
+              ],
+              "size": [
+                1,
+                2,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    162,
+                    29
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    163,
+                    29
+                  ],
+                  "uv_size": [
+                    1,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    160,
+                    31
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    162,
+                    31
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    163,
+                    31
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    165,
+                    31
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                }
+              },
+              "name": "claw_l3",
+              "material_instance": "claw"
+            }
+          ]
+        },
+        {
+          "name": "arm_r",
+          "parent": "chest",
+          "pivot": [
+            -5,
+            22,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -8,
+                18,
+                -3
+              ],
+              "size": [
+                4,
+                5,
+                5
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    172,
+                    29
+                  ],
+                  "uv_size": [
+                    4,
+                    5
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    176,
+                    29
+                  ],
+                  "uv_size": [
+                    4,
+                    -5
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    167,
+                    34
+                  ],
+                  "uv_size": [
+                    5,
+                    5
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    172,
+                    34
+                  ],
+                  "uv_size": [
+                    4,
+                    5
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    176,
+                    34
+                  ],
+                  "uv_size": [
+                    5,
+                    5
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    181,
+                    34
+                  ],
+                  "uv_size": [
+                    4,
+                    5
+                  ]
+                }
+              },
+              "name": "shoulder_r",
+              "material_instance": "skin_thrower"
+            },
+            {
+              "origin": [
+                -8,
+                12,
+                -2
+              ],
+              "size": [
+                3,
+                7,
+                4
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    190,
+                    29
+                  ],
+                  "uv_size": [
+                    3,
+                    4
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    193,
+                    29
+                  ],
+                  "uv_size": [
+                    3,
+                    -4
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    186,
+                    33
+                  ],
+                  "uv_size": [
+                    4,
+                    7
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    190,
+                    33
+                  ],
+                  "uv_size": [
+                    3,
+                    7
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    193,
+                    33
+                  ],
+                  "uv_size": [
+                    4,
+                    7
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    197,
+                    33
+                  ],
+                  "uv_size": [
+                    3,
+                    7
+                  ]
+                }
+              },
+              "name": "upper_arm_r",
+              "material_instance": "skin_thrower_dark"
+            }
+          ]
+        },
+        {
+          "name": "forearm_r",
+          "parent": "arm_r",
+          "pivot": [
+            -7,
+            14,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -8,
+                8,
+                -2
+              ],
+              "size": [
+                3,
+                6,
+                4
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    205,
+                    29
+                  ],
+                  "uv_size": [
+                    3,
+                    4
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    208,
+                    29
+                  ],
+                  "uv_size": [
+                    3,
+                    -4
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    201,
+                    33
+                  ],
+                  "uv_size": [
+                    4,
+                    6
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    205,
+                    33
+                  ],
+                  "uv_size": [
+                    3,
+                    6
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    208,
+                    33
+                  ],
+                  "uv_size": [
+                    4,
+                    6
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    212,
+                    33
+                  ],
+                  "uv_size": [
+                    3,
+                    6
+                  ]
+                }
+              },
+              "name": "forearm_r",
+              "material_instance": "skin_thrower"
+            },
+            {
+              "origin": [
+                -8.5,
+                10,
+                -2.5
+              ],
+              "size": [
+                4,
+                2,
+                5
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    221,
+                    29
+                  ],
+                  "uv_size": [
+                    4,
+                    5
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    225,
+                    29
+                  ],
+                  "uv_size": [
+                    4,
+                    -5
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    216,
+                    34
+                  ],
+                  "uv_size": [
+                    5,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    221,
+                    34
+                  ],
+                  "uv_size": [
+                    4,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    225,
+                    34
+                  ],
+                  "uv_size": [
+                    5,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    230,
+                    34
+                  ],
+                  "uv_size": [
+                    4,
+                    2
+                  ]
+                }
+              },
+              "name": "wrap_r",
+              "material_instance": "cloth_ochre"
+            }
+          ]
+        },
+        {
+          "name": "hand_r",
+          "parent": "forearm_r",
+          "pivot": [
+            -7,
+            8,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -8,
+                4,
+                -3
+              ],
+              "size": [
+                3,
+                4,
+                5
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    240,
+                    29
+                  ],
+                  "uv_size": [
+                    3,
+                    5
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    243,
+                    29
+                  ],
+                  "uv_size": [
+                    3,
+                    -5
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    235,
+                    34
+                  ],
+                  "uv_size": [
+                    5,
+                    4
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    240,
+                    34
+                  ],
+                  "uv_size": [
+                    3,
+                    4
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    243,
+                    34
+                  ],
+                  "uv_size": [
+                    5,
+                    4
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    248,
+                    34
+                  ],
+                  "uv_size": [
+                    3,
+                    4
+                  ]
+                }
+              },
+              "name": "hand_r",
+              "material_instance": "skin_thrower_dark"
+            },
+            {
+              "origin": [
+                -6,
+                2,
+                -3
+              ],
+              "size": [
+                1,
+                2,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    3,
+                    41
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    4,
+                    41
+                  ],
+                  "uv_size": [
+                    1,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    1,
+                    43
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    3,
+                    43
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    4,
+                    43
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    6,
+                    43
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                }
+              },
+              "name": "claw_r1",
+              "material_instance": "claw"
+            },
+            {
+              "origin": [
+                -8,
+                2,
+                -2
+              ],
+              "size": [
+                1,
+                2,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    10,
+                    41
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    11,
+                    41
+                  ],
+                  "uv_size": [
+                    1,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    8,
+                    43
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    10,
+                    43
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    11,
+                    43
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    13,
+                    43
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                }
+              },
+              "name": "claw_r2",
+              "material_instance": "claw"
+            },
+            {
+              "origin": [
+                -6,
+                2,
+                0
+              ],
+              "size": [
+                1,
+                2,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    17,
+                    41
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    18,
+                    41
+                  ],
+                  "uv_size": [
+                    1,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    15,
+                    43
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    17,
+                    43
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    18,
+                    43
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    20,
+                    43
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                }
+              },
+              "name": "claw_r3",
+              "material_instance": "claw"
+            }
+          ]
+        },
+        {
+          "name": "satchel",
+          "parent": "body",
+          "pivot": [
+            0,
+            20,
+            5
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -4,
+                10,
+                4
+              ],
+              "size": [
+                8,
+                8,
+                4
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    26,
+                    41
+                  ],
+                  "uv_size": [
+                    8,
+                    4
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    34,
+                    41
+                  ],
+                  "uv_size": [
+                    8,
+                    -4
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    22,
+                    45
+                  ],
+                  "uv_size": [
+                    4,
+                    8
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    26,
+                    45
+                  ],
+                  "uv_size": [
+                    8,
+                    8
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    34,
+                    45
+                  ],
+                  "uv_size": [
+                    4,
+                    8
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    38,
+                    45
+                  ],
+                  "uv_size": [
+                    8,
+                    8
+                  ]
+                }
+              },
+              "name": "bag",
+              "material_instance": "leather_dark"
+            },
+            {
+              "origin": [
+                -4,
+                16,
+                8
+              ],
+              "size": [
+                8,
+                3,
+                1
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    48,
+                    41
+                  ],
+                  "uv_size": [
+                    8,
+                    1
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    56,
+                    41
+                  ],
+                  "uv_size": [
+                    8,
+                    -1
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    47,
+                    42
+                  ],
+                  "uv_size": [
+                    1,
+                    3
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    48,
+                    42
+                  ],
+                  "uv_size": [
+                    8,
+                    3
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    56,
+                    42
+                  ],
+                  "uv_size": [
+                    1,
+                    3
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    57,
+                    42
+                  ],
+                  "uv_size": [
+                    8,
+                    3
+                  ]
+                }
+              },
+              "name": "bag_flap",
+              "material_instance": "leather_ochre"
+            },
+            {
+              "origin": [
+                -1,
+                18,
+                4
+              ],
+              "size": [
+                3,
+                5,
+                1
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    67,
+                    41
+                  ],
+                  "uv_size": [
+                    3,
+                    1
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    70,
+                    41
+                  ],
+                  "uv_size": [
+                    3,
+                    -1
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    66,
+                    42
+                  ],
+                  "uv_size": [
+                    1,
+                    5
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    67,
+                    42
+                  ],
+                  "uv_size": [
+                    3,
+                    5
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    70,
+                    42
+                  ],
+                  "uv_size": [
+                    1,
+                    5
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    71,
+                    42
+                  ],
+                  "uv_size": [
+                    3,
+                    5
+                  ]
+                }
+              },
+              "name": "bag_strap",
+              "material_instance": "leather"
+            },
+            {
+              "origin": [
+                -3,
+                18,
+                4.5
+              ],
+              "size": [
+                3,
+                3,
+                3
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    78,
+                    41
+                  ],
+                  "uv_size": [
+                    3,
+                    3
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    81,
+                    41
+                  ],
+                  "uv_size": [
+                    3,
+                    -3
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    75,
+                    44
+                  ],
+                  "uv_size": [
+                    3,
+                    3
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    78,
+                    44
+                  ],
+                  "uv_size": [
+                    3,
+                    3
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    81,
+                    44
+                  ],
+                  "uv_size": [
+                    3,
+                    3
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    84,
+                    44
+                  ],
+                  "uv_size": [
+                    3,
+                    3
+                  ]
+                }
+              },
+              "name": "bag_rock1",
+              "material_instance": "stone"
+            },
+            {
+              "origin": [
+                0,
+                18,
+                5
+              ],
+              "size": [
+                3,
+                2,
+                3
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    91,
+                    41
+                  ],
+                  "uv_size": [
+                    3,
+                    3
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    94,
+                    41
+                  ],
+                  "uv_size": [
+                    3,
+                    -3
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    88,
+                    44
+                  ],
+                  "uv_size": [
+                    3,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    91,
+                    44
+                  ],
+                  "uv_size": [
+                    3,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    94,
+                    44
+                  ],
+                  "uv_size": [
+                    3,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    97,
+                    44
+                  ],
+                  "uv_size": [
+                    3,
+                    2
+                  ]
+                }
+              },
+              "name": "bag_rock2",
+              "material_instance": "stone_light"
+            },
+            {
+              "origin": [
+                1,
+                20,
+                5
+              ],
+              "size": [
+                3,
+                2,
+                3
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    104,
+                    41
+                  ],
+                  "uv_size": [
+                    3,
+                    3
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    107,
+                    41
+                  ],
+                  "uv_size": [
+                    3,
+                    -3
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    101,
+                    44
+                  ],
+                  "uv_size": [
+                    3,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    104,
+                    44
+                  ],
+                  "uv_size": [
+                    3,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    107,
+                    44
+                  ],
+                  "uv_size": [
+                    3,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    110,
+                    44
+                  ],
+                  "uv_size": [
+                    3,
+                    2
+                  ]
+                }
+              },
+              "name": "bag_rock3",
+              "material_instance": "stone"
+            }
+          ]
+        },
+        {
+          "name": "leg_l",
+          "parent": "body",
+          "pivot": [
+            3,
+            15,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                0,
+                9,
+                -3
+              ],
+              "size": [
+                5,
+                7,
+                6
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    120,
+                    41
+                  ],
+                  "uv_size": [
+                    5,
+                    6
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    125,
+                    41
+                  ],
+                  "uv_size": [
+                    5,
+                    -6
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    114,
+                    47
+                  ],
+                  "uv_size": [
+                    6,
+                    7
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    120,
+                    47
+                  ],
+                  "uv_size": [
+                    5,
+                    7
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    125,
+                    47
+                  ],
+                  "uv_size": [
+                    6,
+                    7
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    131,
+                    47
+                  ],
+                  "uv_size": [
+                    5,
+                    7
+                  ]
+                }
+              },
+              "name": "thigh_l",
+              "material_instance": "skin_thrower_dark"
+            }
+          ]
+        },
+        {
+          "name": "shin_l",
+          "parent": "leg_l",
+          "pivot": [
+            3,
+            9,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                1,
+                3,
+                -2
+              ],
+              "size": [
+                3,
+                6,
+                4
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    141,
+                    41
+                  ],
+                  "uv_size": [
+                    3,
+                    4
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    144,
+                    41
+                  ],
+                  "uv_size": [
+                    3,
+                    -4
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    137,
+                    45
+                  ],
+                  "uv_size": [
+                    4,
+                    6
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    141,
+                    45
+                  ],
+                  "uv_size": [
+                    3,
+                    6
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    144,
+                    45
+                  ],
+                  "uv_size": [
+                    4,
+                    6
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    148,
+                    45
+                  ],
+                  "uv_size": [
+                    3,
+                    6
+                  ]
+                }
+              },
+              "name": "shin_l",
+              "material_instance": "skin_thrower"
+            },
+            {
+              "origin": [
+                0.5,
+                5,
+                -2.5
+              ],
+              "size": [
+                4,
+                2,
+                5
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    157,
+                    41
+                  ],
+                  "uv_size": [
+                    4,
+                    5
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    161,
+                    41
+                  ],
+                  "uv_size": [
+                    4,
+                    -5
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    152,
+                    46
+                  ],
+                  "uv_size": [
+                    5,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    157,
+                    46
+                  ],
+                  "uv_size": [
+                    4,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    161,
+                    46
+                  ],
+                  "uv_size": [
+                    5,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    166,
+                    46
+                  ],
+                  "uv_size": [
+                    4,
+                    2
+                  ]
+                }
+              },
+              "name": "wrap_leg_l",
+              "material_instance": "cloth_ochre"
+            }
+          ]
+        },
+        {
+          "name": "foot_l",
+          "parent": "shin_l",
+          "pivot": [
+            3,
+            3,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                1,
+                0,
+                -5
+              ],
+              "size": [
+                4,
+                3,
+                8
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    179,
+                    41
+                  ],
+                  "uv_size": [
+                    4,
+                    8
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    183,
+                    41
+                  ],
+                  "uv_size": [
+                    4,
+                    -8
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    171,
+                    49
+                  ],
+                  "uv_size": [
+                    8,
+                    3
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    179,
+                    49
+                  ],
+                  "uv_size": [
+                    4,
+                    3
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    183,
+                    49
+                  ],
+                  "uv_size": [
+                    8,
+                    3
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    191,
+                    49
+                  ],
+                  "uv_size": [
+                    4,
+                    3
+                  ]
+                }
+              },
+              "name": "foot_l",
+              "material_instance": "skin_thrower_dark"
+            },
+            {
+              "origin": [
+                1,
+                0,
+                -7
+              ],
+              "size": [
+                1,
+                2,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    198,
+                    41
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    199,
+                    41
+                  ],
+                  "uv_size": [
+                    1,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    196,
+                    43
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    198,
+                    43
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    199,
+                    43
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    201,
+                    43
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                }
+              },
+              "name": "toe_l1",
+              "material_instance": "claw"
+            },
+            {
+              "origin": [
+                4,
+                0,
+                -7
+              ],
+              "size": [
+                1,
+                2,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    205,
+                    41
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    206,
+                    41
+                  ],
+                  "uv_size": [
+                    1,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    203,
+                    43
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    205,
+                    43
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    206,
+                    43
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    208,
+                    43
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                }
+              },
+              "name": "toe_l2",
+              "material_instance": "claw"
+            }
+          ]
+        },
+        {
+          "name": "leg_r",
+          "parent": "body",
+          "pivot": [
+            -3,
+            15,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -5,
+                9,
+                -3
+              ],
+              "size": [
+                5,
+                7,
+                6
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    216,
+                    41
+                  ],
+                  "uv_size": [
+                    5,
+                    6
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    221,
+                    41
+                  ],
+                  "uv_size": [
+                    5,
+                    -6
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    210,
+                    47
+                  ],
+                  "uv_size": [
+                    6,
+                    7
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    216,
+                    47
+                  ],
+                  "uv_size": [
+                    5,
+                    7
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    221,
+                    47
+                  ],
+                  "uv_size": [
+                    6,
+                    7
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    227,
+                    47
+                  ],
+                  "uv_size": [
+                    5,
+                    7
+                  ]
+                }
+              },
+              "name": "thigh_r",
+              "material_instance": "skin_thrower_dark"
+            }
+          ]
+        },
+        {
+          "name": "shin_r",
+          "parent": "leg_r",
+          "pivot": [
+            -3,
+            9,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -4,
+                3,
+                -2
+              ],
+              "size": [
+                3,
+                6,
+                4
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    237,
+                    41
+                  ],
+                  "uv_size": [
+                    3,
+                    4
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    240,
+                    41
+                  ],
+                  "uv_size": [
+                    3,
+                    -4
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    233,
+                    45
+                  ],
+                  "uv_size": [
+                    4,
+                    6
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    237,
+                    45
+                  ],
+                  "uv_size": [
+                    3,
+                    6
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    240,
+                    45
+                  ],
+                  "uv_size": [
+                    4,
+                    6
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    244,
+                    45
+                  ],
+                  "uv_size": [
+                    3,
+                    6
+                  ]
+                }
+              },
+              "name": "shin_r",
+              "material_instance": "skin_thrower"
+            },
+            {
+              "origin": [
+                -4.5,
+                5,
+                -2.5
+              ],
+              "size": [
+                4,
+                2,
+                5
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    6,
+                    55
+                  ],
+                  "uv_size": [
+                    4,
+                    5
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    10,
+                    55
+                  ],
+                  "uv_size": [
+                    4,
+                    -5
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    1,
+                    60
+                  ],
+                  "uv_size": [
+                    5,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    6,
+                    60
+                  ],
+                  "uv_size": [
+                    4,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    10,
+                    60
+                  ],
+                  "uv_size": [
+                    5,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    15,
+                    60
+                  ],
+                  "uv_size": [
+                    4,
+                    2
+                  ]
+                }
+              },
+              "name": "wrap_leg_r",
+              "material_instance": "cloth_ochre"
+            }
+          ]
+        },
+        {
+          "name": "foot_r",
+          "parent": "shin_r",
+          "pivot": [
+            -3,
+            3,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -5,
+                0,
+                -5
+              ],
+              "size": [
+                4,
+                3,
+                8
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    28,
+                    55
+                  ],
+                  "uv_size": [
+                    4,
+                    8
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    32,
+                    55
+                  ],
+                  "uv_size": [
+                    4,
+                    -8
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    20,
+                    63
+                  ],
+                  "uv_size": [
+                    8,
+                    3
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    28,
+                    63
+                  ],
+                  "uv_size": [
+                    4,
+                    3
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    32,
+                    63
+                  ],
+                  "uv_size": [
+                    8,
+                    3
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    40,
+                    63
+                  ],
+                  "uv_size": [
+                    4,
+                    3
+                  ]
+                }
+              },
+              "name": "foot_r",
+              "material_instance": "skin_thrower_dark"
+            },
+            {
+              "origin": [
+                -5,
+                0,
+                -7
+              ],
+              "size": [
+                1,
+                2,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    47,
+                    55
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    48,
+                    55
+                  ],
+                  "uv_size": [
+                    1,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    45,
+                    57
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    47,
+                    57
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    48,
+                    57
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    50,
+                    57
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                }
+              },
+              "name": "toe_r1",
+              "material_instance": "claw"
+            },
+            {
+              "origin": [
+                -2,
+                0,
+                -7
+              ],
+              "size": [
+                1,
+                2,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    54,
+                    55
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    55,
+                    55
+                  ],
+                  "uv_size": [
+                    1,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    52,
+                    57
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    54,
+                    57
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    55,
+                    57
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    57,
+                    57
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                }
+              },
+              "name": "toe_r2",
+              "material_instance": "claw"
+            }
+          ]
+        },
+        {
+          "name": "cloth_front",
+          "parent": "body",
+          "pivot": [
+            0,
+            17,
+            -4
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -3,
+                6,
+                -5
+              ],
+              "size": [
+                3,
+                10,
+                1
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    60,
+                    55
+                  ],
+                  "uv_size": [
+                    3,
+                    1
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    63,
+                    55
+                  ],
+                  "uv_size": [
+                    3,
+                    -1
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    59,
+                    56
+                  ],
+                  "uv_size": [
+                    1,
+                    10
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    60,
+                    56
+                  ],
+                  "uv_size": [
+                    3,
+                    10
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    63,
+                    56
+                  ],
+                  "uv_size": [
+                    1,
+                    10
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    64,
+                    56
+                  ],
+                  "uv_size": [
+                    3,
+                    10
+                  ]
+                }
+              },
+              "name": "rag_front_l",
+              "material_instance": "cloth_teal_dark"
+            },
+            {
+              "origin": [
+                0,
+                5,
+                -5
+              ],
+              "size": [
+                3,
+                12,
+                1
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    69,
+                    55
+                  ],
+                  "uv_size": [
+                    3,
+                    1
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    72,
+                    55
+                  ],
+                  "uv_size": [
+                    3,
+                    -1
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    68,
+                    56
+                  ],
+                  "uv_size": [
+                    1,
+                    12
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    69,
+                    56
+                  ],
+                  "uv_size": [
+                    3,
+                    12
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    72,
+                    56
+                  ],
+                  "uv_size": [
+                    1,
+                    12
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    73,
+                    56
+                  ],
+                  "uv_size": [
+                    3,
+                    12
+                  ]
+                }
+              },
+              "name": "rag_front_r",
+              "material_instance": "cloth_teal"
+            }
+          ]
+        },
+        {
+          "name": "cloth_back",
+          "parent": "body",
+          "pivot": [
+            0,
+            17,
+            4
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -4,
+                3,
+                4
+              ],
+              "size": [
+                3,
+                10,
+                1
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    78,
+                    55
+                  ],
+                  "uv_size": [
+                    3,
+                    1
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    81,
+                    55
+                  ],
+                  "uv_size": [
+                    3,
+                    -1
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    77,
+                    56
+                  ],
+                  "uv_size": [
+                    1,
+                    10
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    78,
+                    56
+                  ],
+                  "uv_size": [
+                    3,
+                    10
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    81,
+                    56
+                  ],
+                  "uv_size": [
+                    1,
+                    10
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    82,
+                    56
+                  ],
+                  "uv_size": [
+                    3,
+                    10
+                  ]
+                }
+              },
+              "name": "rag_back_l",
+              "material_instance": "cloth_teal"
+            },
+            {
+              "origin": [
+                1,
+                4,
+                4
+              ],
+              "size": [
+                3,
+                8,
+                1
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    87,
+                    55
+                  ],
+                  "uv_size": [
+                    3,
+                    1
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    90,
+                    55
+                  ],
+                  "uv_size": [
+                    3,
+                    -1
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    86,
+                    56
+                  ],
+                  "uv_size": [
+                    1,
+                    8
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    87,
+                    56
+                  ],
+                  "uv_size": [
+                    3,
+                    8
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    90,
+                    56
+                  ],
+                  "uv_size": [
+                    1,
+                    8
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    91,
+                    56
+                  ],
+                  "uv_size": [
+                    3,
+                    8
+                  ]
+                }
+              },
+              "name": "rag_back_r",
+              "material_instance": "cloth_teal_dark"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
