@@ -7,7 +7,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.TeleportTarget;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -60,7 +59,7 @@ public final class CyclopsCutscene {
             ServerPlayNetworking.send(player, BossCutscenePayload.start(
                 ogre.getId(), center.x, center.y, center.z, doorYaw,
                 entrance.x, entrance.y, entrance.z, entranceYaw, DURATION_TICKS,
-                "« Arghh... »"));
+                ""));
         }
     }
 
@@ -80,9 +79,6 @@ public final class CyclopsCutscene {
         for (Pending pending : PENDING) {
             ServerPlayerEntity player = pending.player();
             if (player.isRemoved()) continue;
-            player.teleportTo(new TeleportTarget(
-                pending.world(), pending.entrance(), Vec3d.ZERO,
-                pending.entranceYaw(), 0.0f, TeleportTarget.NO_OP));
             ServerPlayNetworking.send(player, BossCutscenePayload.stop());
         }
         PENDING.clear();

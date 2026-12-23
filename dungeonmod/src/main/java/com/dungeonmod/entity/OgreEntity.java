@@ -1,6 +1,9 @@
 package com.dungeonmod.entity;
 
 import net.minecraft.entity.EntityType;
+import net.minecraft.entity.data.DataTracker;
+import net.minecraft.entity.data.TrackedData;
+import net.minecraft.entity.data.TrackedDataHandlerRegistry;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.ai.goal.Goal;
 import net.minecraft.entity.attribute.EntityAttributes;
@@ -45,9 +48,12 @@ public class OgreEntity extends BossEntity
     public static final EntityType<OgreEntity> TYPE = Registry.register(
         Registries.ENTITY_TYPE, Identifier.of("dungeonmod", "ogre"),
         EntityType.Builder.<OgreEntity>create(OgreEntity::new, net.minecraft.entity.SpawnGroup.MONSTER)
-            .dimensions(2.4f, 5.0f).maxTrackingRange(10).trackingTickInterval(1)
+            .dimensions(2.0f, 3.0f).maxTrackingRange(10).trackingTickInterval(1)
             .build(RegistryKey.of(Registries.ENTITY_TYPE.getKey(), Identifier.of("dungeonmod", "ogre")))
     );
+
+    private static final TrackedData<Integer> DEATH_ANIM =
+        DataTracker.registerData(OgreEntity.class, TrackedDataHandlerRegistry.INTEGER);
 
     // ---------- État ----------
     public boolean throwTestMode = false;
@@ -70,6 +76,15 @@ public class OgreEntity extends BossEntity
     public OgreEntity(EntityType<? extends PathAwareEntity> type, World world) {
         super(type, world);
     }
+
+    @Override
+    protected void initDataTracker(DataTracker.Builder builder) {
+        super.initDataTracker(builder);
+        builder.add(DEATH_ANIM, 0);
+    }
+
+    public int getDeathAnim() { return dataTracker.get(DEATH_ANIM); }
+    public void setDeathAnim(int v) { dataTracker.set(DEATH_ANIM, v); }
 
     // ---------- Accès package-privé pour CyclopsCombat ----------
 
@@ -102,7 +117,7 @@ public class OgreEntity extends BossEntity
 
     @Override protected Text getBossBarName()         { return Text.literal("§eCyclope"); }
     @Override protected SoundEvent getWelcomeSound()   { return SoundEvents.ENTITY_WITHER_SPAWN; }
-    @Override protected Text getWelcomeMessage()       { return Text.literal("§6⚔ Salle du Cyclope ⚔"); }
+    @Override protected Text getWelcomeMessage()       { return Text.empty(); }
     @Override protected BossAnimation getIdleAnimation() { return CyclopsAttack.IDLE; }
     @Override protected BossAnimation getWalkAnimation() { return CyclopsAttack.WALK; }
     @Override protected int welcomeDurationTicks()       { return 40; }
@@ -143,8 +158,6 @@ public class OgreEntity extends BossEntity
                         setInvulnerable(true);
                         if (!hasPlayedWelcome) {
                             hasPlayedWelcome = true;
-                            sp.sendMessage(Text.literal(""), true);
-                            sp.sendMessage(Text.literal("§6⚔ Salle du Cyclope ⚔"), false);
                             sp.playSoundToPlayer(SoundEvents.ENTITY_WITHER_SPAWN, SoundCategory.HOSTILE, 1.0f, 1.0f);
                         }
                     }
@@ -172,6 +185,7 @@ public class OgreEntity extends BossEntity
             deathFromZ = getZ();
             deathStage = 1;
             animTimer = 0;
+            setDeathAnim(1);
             getNavigation().stop();
             setVelocity(0, getVelocity().y, 0);
         }
@@ -189,6 +203,7 @@ public class OgreEntity extends BossEntity
                 setPosition(targetX, getY(), targetZ);
                 deathTurnFromYaw = moveYaw;
                 deathStage = 2;
+                setDeathAnim(2);
                 animTimer = 0;
                 if (getWorld() instanceof ServerWorld sw) {
                     // Petit impact sourd + poussière quand le Cyclope s'assoit au centre.
@@ -211,6 +226,7 @@ public class OgreEntity extends BossEntity
             if (animTimer >= com.dungeonmod.entity.boss.CyclopsCutscene.SIT_TICKS) {
                 setOrientation(targetDoorYaw);
                 deathStage = 3;
+                setDeathAnim(3);
                 deadPermanent = true;
             }
         }
@@ -311,6 +327,8 @@ public class OgreEntity extends BossEntity
         // Démarre la séquence de mort scénarisée.
         this.deathStage = 0;
         this.animTimer = 0;
+        this.setDeathAnim(1);
+        this.combat.reset();
         if (getWorld() instanceof ServerWorld sw) {
             sw.playSound(null, getX(), getY(), getZ(),
                 SoundEvent.of(Identifier.of("dungeonmod", "entity.cyclops.growl1")),
@@ -346,14 +364,65 @@ public class OgreEntity extends BossEntity
     @Override
     protected void initGoals() {
         goalSelector.add(0, new AttackGoal());
-        // Pas de WanderAroundGoal : en combat le Cyclope reste planté à se tourner vers
-        // le joueur entre ses attaques au lieu de déambuler au hasard dans la salle.
-        goalSelector.add(1, new net.minecraft.entity.ai.goal.LookAroundGoal(this) {
+        goalSelector.add(1, new ChaseGoal());
+        goalSelector.add(2, new net.minecraft.entity.ai.goal.LookAroundGoal(this) {
             @Override public boolean canStart() { return getPhase() == BossPhase.COMBAT && super.canStart(); }
         });
-        goalSelector.add(2, new net.minecraft.entity.ai.goal.LookAtEntityGoal(this, PlayerEntity.class, 8.0f) {
+        goalSelector.add(3, new net.minecraft.entity.ai.goal.LookAtEntityGoal(this, PlayerEntity.class, 12.0f) {
             @Override public boolean canStart() { return getPhase() == BossPhase.COMBAT && super.canStart(); }
         });
+    }
+
+    class ChaseGoal extends Goal {
+        private LivingEntity target;
+        private int repath;
+
+        @Override
+        public boolean canStart() {
+            if (getPhase() != BossPhase.COMBAT || combat.isBusy()) return false;
+            target = pickChaseTarget();
+            return target != null;
+        }
+
+        @Override
+        public boolean shouldContinue() {
+            if (getPhase() != BossPhase.COMBAT || combat.isBusy()) return false;
+            if (target == null || !target.isAlive() || target.isSpectator()) return false;
+            return squaredDistanceTo(target) > 20.25 && squaredDistanceTo(target) <= 20.0 * 20.0;
+        }
+
+        @Override
+        public void start() {
+            repath = 0;
+            if (target != null) setTarget(target);
+        }
+
+        @Override
+        public void stop() {
+            target = null;
+            getNavigation().stop();
+        }
+
+        @Override
+        public void tick() {
+            if (target == null) return;
+            faceTowards(target.getX(), target.getZ(), 10.0f);
+            if (repath-- <= 0 || !getNavigation().isFollowingPath()) {
+                repath = 8;
+                getNavigation().startMovingTo(target, 1.05);
+            }
+        }
+
+        private LivingEntity pickChaseTarget() {
+            LivingEntity t = getTarget();
+            if (t != null && t.isAlive() && !t.isSpectator() && squaredDistanceTo(t) <= 20.0 * 20.0) return t;
+            var p = getWorld().getClosestPlayer(OgreEntity.this, 20.0);
+            if (p != null && p.isAlive() && !p.isSpectator()) {
+                setTarget(p);
+                return p;
+            }
+            return null;
+        }
     }
 
     @Override
@@ -401,48 +470,52 @@ public class OgreEntity extends BossEntity
     public void registerControllers(AnimatableManager.ControllerRegistrar registrar) {
         final int[] prevAttack = {0};
         final int[] prevPhase = {-1};
-        final boolean[] wasMoving = {false};
+        final int[] prevDeathAnim = {-1};
         registrar.add(new AnimationController<>(this, "main", 2, state -> {
             int phase = getPhase();
             int attack = getAttackState();
 
-            if (phase == BossPhase.DEAD && prevPhase[0] != BossPhase.DEAD) {
-                prevPhase[0] = BossPhase.DEAD; prevAttack[0] = 0;
-                // Ralentit la chute/assise (2 s) et fige la dernière frame (pose assise).
-                state.setControllerSpeed(0.5f);
-                return state.setAndContinue(RawAnimation.begin().thenPlayAndHold(CyclopsAttack.DEAD.getName()));
+            if (phase == BossPhase.DEAD) {
+                int da = getDeathAnim();
+                if (da <= 1) {
+                    if (prevPhase[0] != BossPhase.DEAD || prevDeathAnim[0] != 1) {
+                        prevPhase[0] = BossPhase.DEAD; prevAttack[0] = 0; prevDeathAnim[0] = 1;
+                        return state.setAndContinue(CyclopsAttack.WALK.toRaw());
+                    }
+                    return PlayState.CONTINUE;
+                }
+                if (prevPhase[0] != BossPhase.DEAD || prevDeathAnim[0] != 2) {
+                    prevPhase[0] = BossPhase.DEAD; prevAttack[0] = 0; prevDeathAnim[0] = 2;
+                    return state.setAndContinue(RawAnimation.begin().thenPlayAndHold(CyclopsAttack.DEAD.getName()));
+                }
+                return PlayState.CONTINUE;
             }
-            if (phase == BossPhase.DEAD) return PlayState.CONTINUE;
-            if (phase == BossPhase.IDLE && prevPhase[0] != BossPhase.IDLE) {
-                prevPhase[0] = BossPhase.IDLE; prevAttack[0] = 0;
-                return state.setAndContinue(CyclopsAttack.IDLE.toRaw());
+            prevDeathAnim[0] = -1;
+            if (phase == BossPhase.IDLE) {
+                if (prevPhase[0] != BossPhase.IDLE) {
+                    prevPhase[0] = BossPhase.IDLE; prevAttack[0] = 0;
+                    return state.setAndContinue(CyclopsAttack.IDLE.toRaw());
+                }
+                return PlayState.CONTINUE;
             }
-            if (phase == BossPhase.IDLE) return PlayState.CONTINUE;
-            if (phase == BossPhase.WELCOME && prevPhase[0] != BossPhase.WELCOME) {
-                prevPhase[0] = BossPhase.WELCOME; prevAttack[0] = 0;
-                return state.setAndContinue(CyclopsAttack.WELCOME.toRaw());
+            if (phase == BossPhase.WELCOME) {
+                if (prevPhase[0] != BossPhase.WELCOME) {
+                    prevPhase[0] = BossPhase.WELCOME; prevAttack[0] = 0;
+                    return state.setAndContinue(RawAnimation.begin().thenPlayAndHold(CyclopsAttack.WELCOME.getName()));
+                }
+                return PlayState.CONTINUE;
             }
-            if (phase == BossPhase.WELCOME) return PlayState.CONTINUE;
 
             // COMBAT
             if (attack != 0 && attack != prevAttack[0]) {
                 prevAttack[0] = attack; prevPhase[0] = BossPhase.COMBAT;
                 CyclopsAttack atk = CyclopsAttack.fromCode(attack);
-                return state.setAndContinue(atk == null ? CyclopsAttack.WALK.toRaw() : atk.toRaw());
+                return state.setAndContinue(atk == null ? CyclopsAttack.IDLE.toRaw() : atk.toRaw());
             }
             if (attack == 0) {
                 prevAttack[0] = 0; prevPhase[0] = BossPhase.COMBAT;
                 boolean moving = this.getVelocity().horizontalLengthSquared() > 0.0001 || state.isMoving();
-                if (moving && !wasMoving[0]) {
-                    wasMoving[0] = true;
-                    return state.setAndContinue(CyclopsAttack.WALK.toRaw());
-                }
-                if (!moving && wasMoving[0]) {
-                    wasMoving[0] = false;
-                    return PlayState.STOP;
-                }
-                if (moving) return PlayState.CONTINUE;
-                return PlayState.STOP;
+                return state.setAndContinue(moving ? CyclopsAttack.WALK.toRaw() : CyclopsAttack.IDLE.toRaw());
             }
             return PlayState.CONTINUE;
         }).setAnimationSpeed(1.0f));
@@ -490,6 +563,9 @@ public class OgreEntity extends BossEntity
             deathFromX = getX();
             deathFromZ = getZ();
         }
+        if (getPhase() == BossPhase.DEAD) {
+            setDeathAnim(deathStage >= 2 ? 2 : 1);
+        }
     }
 
     // ---------- Synchro room (public pour DungeonPlacer / spawn helpers) ----------
@@ -530,7 +606,7 @@ public class OgreEntity extends BossEntity
             PathAwareEntity.createMobAttributes()
                 .add(EntityAttributes.MAX_HEALTH, 400.0)  // 200 coeurs
                 .add(EntityAttributes.ATTACK_DAMAGE, 4.0)
-                .add(EntityAttributes.FOLLOW_RANGE, 16.0)
-                .add(EntityAttributes.MOVEMENT_SPEED, 0.2));
+                .add(EntityAttributes.FOLLOW_RANGE, 20.0)
+                .add(EntityAttributes.MOVEMENT_SPEED, 0.25));
     }
 }

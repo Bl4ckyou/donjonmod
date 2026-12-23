@@ -15,8 +15,8 @@ public final class CyclopsCutsceneClient {
     public record CameraFrame(Vec3d pos, float yaw, float pitch) {}
 
     private static final double PLAYER_EYE_HEIGHT = 1.62;
-    private static final float BLEND_IN_FRACTION = 0.20f;
-    private static final float BLEND_OUT_FRACTION = 0.72f;
+    private static final float BLEND_IN_FRACTION = 0.16f;
+    private static final float BLEND_OUT_FRACTION = 0.76f;
     private static final int BAR_FADE_TICKS = 16;
 
     private static boolean active = false;
@@ -93,7 +93,8 @@ public final class CyclopsCutsceneClient {
         };
         MinecraftClient client = MinecraftClient.getInstance();
         renderPlayerBody = frame != null && client.player != null
-            && (scene == BossCutscenePayload.SCENE_MINOTAUR_INTRO || scene == BossCutscenePayload.SCENE_MINOTAUR_DEATH)
+            && (scene == BossCutscenePayload.SCENE_MINOTAUR_INTRO || scene == BossCutscenePayload.SCENE_MINOTAUR_DEATH
+                || scene == BossCutscenePayload.SCENE_CYCLOPS)
             && frame.pos().squaredDistanceTo(client.player.getEyePos()) > 0.8 * 0.8;
         return frame;
     }
@@ -133,18 +134,18 @@ public final class CyclopsCutsceneClient {
 
         Entity boss = client.world != null ? client.world.getEntityById(bossEntityId) : null;
         Vec3d bossPos = boss != null ? boss.getLerpedPos(tickDelta) : center;
-        Vec3d focus = bossPos.add(0.0, 1.9, 0.0);
+        Vec3d focus = bossPos.add(0.0, 1.55, 0.0);
 
         Vec3d entranceEye = new Vec3d(entrance.x, entrance.y + PLAYER_EYE_HEIGHT, entrance.z);
 
-        // --- Caméra de visite : orbite lente autour de la salle ---
+        // --- Caméra de visite : orbite compacte dans la salle du Cyclope (10x10) ---
         float tourP = MathHelper.clamp((p - BLEND_IN_FRACTION) / (BLEND_OUT_FRACTION - BLEND_IN_FRACTION), 0.0f, 1.0f);
         float tourEased = tourP * tourP * (3.0f - 2.0f * tourP);
-        double angle = Math.toRadians(190.0 - 160.0 * tourEased);
-        double radius = 3.40;
+        double angle = Math.toRadians(205.0 - 150.0 * tourEased);
+        double radius = 2.7;
         double along = Math.cos(angle) * radius;
         double lateral = Math.sin(angle) * radius;
-        double tourHeight = center.y + 3.2 + 0.5 * Math.sin(Math.PI * tourEased);
+        double tourHeight = center.y + 2.4 + 0.35 * Math.sin(Math.PI * tourEased);
         Vec3d tourPos = new Vec3d(
             center.x + dirX * along + sideX * lateral,
             tourHeight,

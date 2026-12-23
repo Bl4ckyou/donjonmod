@@ -5,12 +5,10 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
-import net.minecraft.util.Hand;
 import net.minecraft.util.math.Vec3d;
 
 /**
@@ -40,6 +38,21 @@ final class CyclopsCombat {
 
     CyclopsCombat(OgreEntity ogre) {
         this.ogre = ogre;
+    }
+
+    boolean isBusy() {
+        return ogre.getAttackState() != 0 || comboTimer > 0 || currentCombo != null;
+    }
+
+    void reset() {
+        currentCombo = null;
+        comboStep = 0;
+        comboTimer = 0;
+        attackTarget = null;
+        stoneThrown = false;
+        chargeHitApplied = false;
+        ogre.setAttackState(0);
+        ogre.setAnimTimer(0);
     }
 
     // ===================== API pour OgreEntity / AI =====================
@@ -158,9 +171,9 @@ final class CyclopsCombat {
         // de l'impact/lancer pour que le boss ne pivote plus pendant sa récupération.
         boolean canTurn = switch (attack) {
             case 1 -> timer <= 18; // lancer : verrouille au lâcher
-            case 2 -> timer <= 35; // clap : verrouille à l'impact
+            case 2 -> timer <= 20; // clap : verrouille avant l'impact
             case 3 -> timer <= 15; // coup de tête : verrouille à l'impact
-            case 4 -> timer <= 35; // œil caché : suit pendant la garde
+            case 4 -> timer <= 32; // œil caché : suit pendant la garde
             case 5 -> timer < 10;  // charge : visée pendant la préparation
             default -> false;
         };
@@ -181,25 +194,17 @@ final class CyclopsCombat {
     }
 
     private void tickAttack(int attack, int timer, LivingEntity threat) {
-        if (attack == 1) { // Lancer
-            if (timer == 12) {
-                ogre.setStackInHand(Hand.MAIN_HAND, new ItemStack(StoneEntity.CYCLOPS_STONE_ITEM));
-            } else if (timer == 18) {
-                ogre.setStackInHand(Hand.MAIN_HAND, ItemStack.EMPTY);
-                throwStone(threat);
-            } else if (timer >= 30) {
-                endAttack();
-            }
-        } else if (attack == 2 && timer >= 35 && timer <= 40) {
-            if (timer == 35) clap();
-        } else if (attack == 2 && timer >= 75) {
-            endAttack();
-        } else if (attack == 3 && timer == 15) {
-            headbutt();
-        } else if (attack == 3 && timer >= 60) {
-            endAttack();
-        } else if (attack == 4 && timer >= 50) {
-            endAttack();
+        if (attack == 1) { // Lancer de pierre
+            if (timer == 18) throwStone(threat);
+            else if (timer >= 30) endAttack();
+        } else if (attack == 2) { // Clap
+            if (timer == 22) clap();
+            else if (timer >= 44) endAttack();
+        } else if (attack == 3) { // Coup de tête
+            if (timer == 17) headbutt();
+            else if (timer >= 36) endAttack();
+        } else if (attack == 4) { // Œil caché
+            if (timer >= 40) endAttack();
         } else if (attack == 5) {
             tickCharge(timer);
         }
@@ -209,7 +214,7 @@ final class CyclopsCombat {
         if (target == null || !target.isAlive() || stoneThrown) return;
         stoneThrown = true;
         var look = ogre.getRotationVec(1.0f);
-        var spawnPos = ogre.getPos().add(look.x * 2.2, 2.8, look.z * 2.2);
+        var spawnPos = ogre.getPos().add(look.x * 1.9, 2.35, look.z * 1.9);
         var stone = new StoneEntity.CyclopsStoneEntity(StoneEntity.CYCLOPS_STONE_TYPE, ogre.getWorld());
         stone.setPosition(spawnPos.x, spawnPos.y, spawnPos.z);
         Vec3d targetPos = target.getPos().add(0, target.getHeight() * 0.3, 0);
@@ -292,7 +297,7 @@ final class CyclopsCombat {
     private void proceedCombo() {
         comboStep++;
         if (currentCombo != null && comboStep < currentCombo.length) {
-            comboTimer = 10;
+            comboTimer = 8;
         } else {
             currentCombo = null;
             comboStep = 0;
