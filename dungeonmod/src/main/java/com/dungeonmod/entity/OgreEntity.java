@@ -25,11 +25,13 @@ import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.World;
 import com.dungeonmod.entity.boss.BossAnimation;
 import com.dungeonmod.entity.boss.BossEntity;
 import com.dungeonmod.entity.boss.BossPhase;
+import com.dungeonmod.entity.boss.BossGate;
 import com.dungeonmod.entity.boss.capability.BossBecomesNpc;
 import com.dungeonmod.entity.boss.capability.BossHasCombos;
 import com.dungeonmod.entity.boss.capability.BossHasDeathSequence;
@@ -58,6 +60,8 @@ public class OgreEntity extends BossEntity
     // ---------- État ----------
     public boolean throwTestMode = false;
     private final CyclopsCombat combat = new CyclopsCombat(this);
+    private final java.util.List<BlockPos> gateBlocks = new java.util.ArrayList<>();
+    private net.minecraft.util.math.Vec3d gateCenter = net.minecraft.util.math.Vec3d.ZERO;
     // Champs room conservés publics pour compat (DungeonPlacer, etc.)
     public int roomMinX, roomMaxX, roomMinZ, roomMaxZ;
     public float roomFacing = 0f;
@@ -85,6 +89,58 @@ public class OgreEntity extends BossEntity
 
     public int getDeathAnim() { return dataTracker.get(DEATH_ANIM); }
     public void setDeathAnim(int v) { dataTracker.set(DEATH_ANIM, v); }
+
+    public void setGate(java.util.List<BlockPos> blocks, double cx, double cy, double cz) {
+        gateBlocks.clear();
+        if (blocks != null) gateBlocks.addAll(blocks);
+        gateCenter = new net.minecraft.util.math.Vec3d(cx, cy, cz);
+    }
+
+    public boolean hasGate() { return !gateBlocks.isEmpty(); }
+    public net.minecraft.util.math.Vec3d getGateCenter() { return gateCenter; }
+    public java.util.List<BlockPos> getGateBlocks() { return gateBlocks; }
+
+    public void closeGate() {
+        if (!(getWorld() instanceof ServerWorld sw) || gateBlocks.isEmpty()) return;
+        BossGate.placeBars(sw, gateBlocks);
+        for (BlockPos pos : gateBlocks) {
+            sw.spawnParticles(net.minecraft.particle.ParticleTypes.CLOUD,
+                pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 3, 0.35, 0.35, 0.35, 0.02);
+            sw.spawnParticles(net.minecraft.particle.ParticleTypes.POOF,
+                pos.getX() + 0.5, pos.getY() + 0.4, pos.getZ() + 0.5, 2, 0.3, 0.2, 0.3, 0.015);
+        }
+        sw.spawnParticles(net.minecraft.particle.ParticleTypes.LARGE_SMOKE,
+            gateCenter.x, gateCenter.y, gateCenter.z, 20, 1.4, 1.0, 1.0, 0.03);
+        sw.playSound(null, gateCenter.x, gateCenter.y, gateCenter.z,
+            SoundEvents.BLOCK_IRON_DOOR_CLOSE, SoundCategory.HOSTILE, 1.6f, 0.65f);
+    }
+
+    public void openGateOnly() {
+        if (!(getWorld() instanceof ServerWorld sw) || gateBlocks.isEmpty()) return;
+        BossGate.removeBars(sw, gateBlocks);
+        for (BlockPos pos : gateBlocks) {
+            sw.spawnParticles(net.minecraft.particle.ParticleTypes.CLOUD,
+                pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 2, 0.3, 0.3, 0.3, 0.02);
+        }
+        sw.spawnParticles(net.minecraft.particle.ParticleTypes.LARGE_SMOKE,
+            gateCenter.x, gateCenter.y, gateCenter.z, 18, 1.3, 1.0, 1.0, 0.03);
+        sw.playSound(null, gateCenter.x, gateCenter.y, gateCenter.z,
+            SoundEvents.BLOCK_IRON_DOOR_OPEN, SoundCategory.BLOCKS, 1.5f, 0.7f);
+    }
+
+    private void tickPartyGate() {
+        if (gateBlocks.isEmpty() || !(getWorld() instanceof ServerWorld sw)) return;
+        boolean all = BossGate.allGathered(sw, gateCenter.x, gateCenter.y, gateCenter.z, 11.0);
+        boolean closed = BossGate.hasBars(sw, gateBlocks);
+        if (!all && !closed) closeGate();
+        else if (all && closed) openGateOnly();
+    }
+
+    @Override
+    protected void tickIdle() {
+        super.tickIdle();
+        tickPartyGate();
+    }
 
     // ---------- Accès package-privé pour CyclopsCombat ----------
 
@@ -160,6 +216,7 @@ public class OgreEntity extends BossEntity
                             hasPlayedWelcome = true;
                             sp.playSoundToPlayer(SoundEvents.ENTITY_WITHER_SPAWN, SoundCategory.HOSTILE, 1.0f, 1.0f);
                             com.dungeonmod.entity.boss.CyclopsCutscene.startIntro(this);
+                            closeGate();
                         }
                     }
                     if (dist <= 14.0) playerVisible = true;
@@ -267,6 +324,9 @@ public class OgreEntity extends BossEntity
             getNavigation().stop();
             setVelocity(0, getVelocity().y, 0);
             setInvulnerable(true); setHealth(0.01f);
+            if (!gateBlocks.isEmpty() && getWorld() instanceof ServerWorld sw && BossGate.hasBars(sw, gateBlocks)) {
+                openGateOnly();
+            }
         }
     }
 
@@ -536,6 +596,14 @@ public class OgreEntity extends BossEntity
         super.writeCustomDataToNbt(nbt);
         nbt.putBoolean("throwTestMode", throwTestMode);
         nbt.putInt("deathStage", deathStage);
+        if (!gateBlocks.isEmpty()) {
+            long[] packedGate = new long[gateBlocks.size()];
+            for (int i = 0; i < gateBlocks.size(); i++) packedGate[i] = gateBlocks.get(i).asLong();
+            nbt.putLongArray("gateBlocks", packedGate);
+            nbt.putDouble("gateX", gateCenter.x);
+            nbt.putDouble("gateY", gateCenter.y);
+            nbt.putDouble("gateZ", gateCenter.z);
+        }
         nbt.putInt("clothsGiven", clothsGiven);
         nbt.putBoolean("hasTalked", hasTalked);
         var givenList = new net.minecraft.nbt.NbtList();
@@ -552,6 +620,11 @@ public class OgreEntity extends BossEntity
         if (nbt.contains("throwTestMode")) throwTestMode = nbt.getBoolean("throwTestMode");
         if (nbt.contains("deathStage")) deathStage = nbt.getInt("deathStage");
         else if (nbt.contains("returnStage")) deathStage = nbt.getInt("returnStage"); // compatibilité
+        gateBlocks.clear();
+        if (nbt.contains("gateBlocks")) {
+            for (long packed : nbt.getLongArray("gateBlocks")) gateBlocks.add(BlockPos.fromLong(packed));
+            gateCenter = new net.minecraft.util.math.Vec3d(nbt.getDouble("gateX"), nbt.getDouble("gateY"), nbt.getDouble("gateZ"));
+        }
         if (nbt.contains("clothsGiven")) clothsGiven = nbt.getInt("clothsGiven");
         if (nbt.contains("hasTalked")) hasTalked = nbt.getBoolean("hasTalked");
         if (nbt.contains("givenItems")) {

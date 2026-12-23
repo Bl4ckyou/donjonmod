@@ -95,7 +95,7 @@ public final class CyclopsCutsceneClient {
         MinecraftClient client = MinecraftClient.getInstance();
         renderPlayerBody = frame != null && client.player != null
             && (scene == BossCutscenePayload.SCENE_MINOTAUR_INTRO || scene == BossCutscenePayload.SCENE_MINOTAUR_DEATH
-                || scene == BossCutscenePayload.SCENE_CYCLOPS || scene == BossCutscenePayload.SCENE_CYCLOPS_INTRO)
+                || scene == BossCutscenePayload.SCENE_CYCLOPS_INTRO)
             && frame.pos().squaredDistanceTo(client.player.getEyePos()) > 0.8 * 0.8;
         return frame;
     }

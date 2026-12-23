@@ -144,6 +144,13 @@ final class DungeonSpawns {
         // ports: 0=Est(+X), 1=Sud(+Z), 2=Ouest(-X), 3=Nord(-Z) -> yaw Minecraft.
         float facing = ports.length > 0 ? ports[0] * 90.0f - 90.0f : 0f;
         ogre.setRoom(wx, wx + CELL, wz, wz + CELL, facing);
+        List<BlockPos> gateBlocks = new ArrayList<>();
+        int gcx = StructureLibrary.rotateX(0, 4, rc.rot, 10, 10);
+        int gcz = StructureLibrary.rotateZ(0, 4, rc.rot, 10, 10);
+        for (int gy = 1; gy <= 4; gy++) {
+            gateBlocks.add(new BlockPos(wx + gcx, oy + gy, wz + gcz));
+        }
+        ogre.setGate(gateBlocks, wx + gcx + 0.5, oy + 2.5, wz + gcz + 0.5);
         world.spawnEntity(ogre);
     }
 

@@ -141,13 +141,9 @@ public class MinotaurEntity extends BossEntity implements BossHasCombos<Minotaur
     }
 
     public void openGate() {
-        if (!(getWorld() instanceof ServerWorld sw)) return;
-        Set<BlockPos> toOpen = new HashSet<>(gateBlocks);
-        toOpen.addAll(roomBars);
-        if (toOpen.isEmpty()) return;
-        for (BlockPos pos : toOpen) {
-            if (!sw.getBlockState(pos).isOf(Blocks.IRON_BARS)) continue;
-            sw.setBlockState(pos, Blocks.AIR.getDefaultState(), 3);
+        if (!(getWorld() instanceof ServerWorld sw) || gateBlocks.isEmpty()) return;
+        com.dungeonmod.entity.boss.BossGate.removeBars(sw, gateBlocks);
+        for (BlockPos pos : gateBlocks) {
             sw.spawnParticles(ParticleTypes.CLOUD, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
                 2, 0.3, 0.3, 0.3, 0.02);
             sw.spawnParticles(ParticleTypes.POOF, pos.getX() + 0.5, pos.getY() + 0.4, pos.getZ() + 0.5,
@@ -185,6 +181,16 @@ public class MinotaurEntity extends BossEntity implements BossHasCombos<Minotaur
         setInvisible(true);
         fallDistance = 0;
         setPosition(getX(), groundY + DROP_HEIGHT, getZ());
+        tickPartyGate();
+    }
+
+    private void tickPartyGate() {
+        if (gateBlocks.isEmpty() || !(getWorld() instanceof ServerWorld sw)) return;
+        boolean all = com.dungeonmod.entity.boss.BossGate.allGathered(
+            sw, gateCenter.x, gateCenter.y, gateCenter.z, 14.0);
+        boolean closed = com.dungeonmod.entity.boss.BossGate.hasBars(sw, gateBlocks);
+        if (!all && !closed) closeGate();
+        else if (all && closed) openGate();
     }
 
     @Override
