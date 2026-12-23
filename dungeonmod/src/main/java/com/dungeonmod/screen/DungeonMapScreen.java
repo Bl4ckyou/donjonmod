@@ -513,7 +513,9 @@ public class DungeonMapScreen extends Screen {
         int gridW = Math.max(1, data.maxX() - data.minX() + 1);
         int gridH = Math.max(1, data.maxZ() - data.minZ() + 1);
         float fit = Math.min((VW - 20) / (float) gridW, (VH - 20) / (float) gridH);
-        float base = Math.min(Math.max(fit, 22.0f), 28.0f);
+        // Au debut (peu explore) : cadrage plus serre ; plus on decouvre, plus
+        // la carte se dezoome d'elle-meme jusqu'a la limite 16 px/cellule.
+        float base = Math.min(Math.max(fit, 16.0f), 34.0f);
         float cell = Math.max(8.0f, base * (float) zoom);
         float contentW = gridW * cell, contentH = gridH * cell;
         float ox, oy;
@@ -551,6 +553,17 @@ public class DungeonMapScreen extends Screen {
         }
     }
 
+    /** Grain pixel unique (meme hash que les chemins) : texture continue partout. */
+    private static void drawPathGrain(DrawContext context, int x0, int y0, int x1, int y1) {
+        for (int yy = y0; yy < y1; yy++) {
+            for (int xx = x0; xx < x1; xx++) {
+                long h = hash2(xx, yy);
+                if (h % 9 == 0) context.fill(xx, yy, xx + 1, yy + 1, 0xFFA67A48);
+                else if (h % 11 == 0) context.fill(xx, yy, xx + 1, yy + 1, 0xFF6F4D2C);
+            }
+        }
+    }
+
     /** Remplit un rectangle exprime en coordonnees (le long de la direction, perpendiculaire). */
     private static void fillOriented(DrawContext context, float cx, float cy, int dx, int dz,
                                      float a0, float a1, int p0, int p1, int color) {
@@ -584,8 +597,19 @@ public class DungeonMapScreen extends Screen {
         // bordures sombres sur les cotes du troncon plein (pas de bordure au bout)
         fillOriented(context, cx, cy, dx, dz, 0.0f, solidEnd, left - 2, left, 0xFF4A3622);
         fillOriented(context, cx, cy, dx, dz, 0.0f, solidEnd, right, right + 2, 0xFF4A3622);
-        // partie pleine du chemin
+        // partie pleine du chemin + meme grain que les autres troncons
         fillOriented(context, cx, cy, dx, dz, 0.0f, solidEnd, left, right, 0xFF8A6238);
+        if (dx != 0) {
+            float xa = cx, xb = cx + dx * solidEnd;
+            int x0 = Math.round(Math.min(xa, xb)), x1 = Math.round(Math.max(xa, xb));
+            int y0 = Math.round(cy) + left, y1 = Math.round(cy) + right;
+            drawPathGrain(context, x0, y0, x1, y1);
+        } else {
+            float ya = cy, yb = cy + dz * solidEnd;
+            int y0 = Math.round(Math.min(ya, yb)), y1 = Math.round(Math.max(ya, yb));
+            int x0 = Math.round(cx) + left, x1 = Math.round(cx) + right;
+            drawPathGrain(context, x0, y0, x1, y1);
+        }
 
         // extremite dechiree : chaque file de pixels s'effiloche sur une longueur variable
         int baseX = Math.round(cx), baseY = Math.round(cy);
@@ -724,13 +748,7 @@ public class DungeonMapScreen extends Screen {
         for (Rect rc : pathRects) context.fill(rc.x - 2, rc.y - 2, rc.x + rc.w + 2, rc.y + rc.h + 2, 0xFF4A3622);
         for (Rect rc : pathRects) context.fill(rc.x, rc.y, rc.x + rc.w, rc.y + rc.h, 0xFF8A6238);
         for (Rect rc : pathRects) {
-            for (int yy = rc.y; yy < rc.y + rc.h; yy++) {
-                for (int xx = rc.x; xx < rc.x + rc.w; xx++) {
-                    long h = hash2(xx, yy);
-                    if (h % 9 == 0) context.fill(xx, yy, xx + 1, yy + 1, 0xFFA67A48);
-                    else if (h % 11 == 0) context.fill(xx, yy, xx + 1, yy + 1, 0xFF6F4D2C);
-                }
-            }
+            drawPathGrain(context, rc.x, rc.y, rc.x + rc.w, rc.y + rc.h);
         }
 
         // prolongements vers l'inconnu : environ 1/3 de case, avec une fin dechiree
