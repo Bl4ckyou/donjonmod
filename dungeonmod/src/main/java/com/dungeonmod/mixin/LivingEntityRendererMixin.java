@@ -18,7 +18,7 @@ import java.util.Locale;
 @Mixin(LivingEntityRenderer.class)
 public class LivingEntityRendererMixin {
 
-    private static final double DISPLAY_RANGE_SQ = 25.0 * 25.0;
+    private static final double DISPLAY_RANGE_SQ = 5.0 * 5.0;
 
     /**
      * Affiche nom + PV/dégâts au-dessus des monstres proches (détail complet avec

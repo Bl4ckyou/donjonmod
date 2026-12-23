@@ -237,6 +237,9 @@ final class DungeonPersistence {
                 }
             }
 
+            DungeonMod.customZombies.clear();
+            DungeonMod.zombieTextures.clear();
+            DungeonMod.zombieSpawns.clear();
             NbtList goblins = root.getList("goblins", 10);
             for (int i = 0; i < goblins.size(); i++) {
                 NbtCompound g = goblins.getCompound(i);
@@ -300,6 +303,10 @@ final class DungeonPersistence {
             DungeonPlacer.hasGenerated = root.contains("active")
                 ? root.getBoolean("active")
                 : DungeonPlacer.lastSeed != 0;
+            if (DungeonPlacer.hasGenerated) {
+                DungeonMod.lastDepartPos = new BlockPos(
+                    DungeonPlacer.lastDepartX, DungeonPlacer.lastOriginY + 1, DungeonPlacer.lastDepartZ);
+            }
             return true;
         } catch (Exception e) {
             System.out.println("[DungeonPlacer] Échec chargement disque: " + e.getMessage());

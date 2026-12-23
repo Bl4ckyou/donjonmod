@@ -35,6 +35,9 @@ public final class ArmorEffects {
     public static final double CAPE_HOVER_SPEED = -0.05;
 
     public static void handleCompasRepare(ServerPlayerEntity player) {
+        // Ne met à jour la boussole que dans la dimension du donjon (sinon elle
+        // réécrivait sa cible avec les coordonnées de l'overworld).
+        if (!com.dungeonmod.worldgen.DungeonWorldManager.isDungeonWorld(player.getServerWorld())) return;
         var puits = com.dungeonmod.worldgen.DungeonPlacer.lastPuitPositions;
         if (puits == null || puits.isEmpty()) return;
 
@@ -108,11 +111,8 @@ public final class ArmorEffects {
         var scoreboard = world.getScoreboard();
         Team redTeam = scoreboard.getTeam("red_glowing");
 
-        // Sans dent : on nettoie simplement les entités précédemment marquées.
-        if (!hasDent) {
-            if (redTeam != null) removeGlowTeamMembers(world, scoreboard, redTeam, true);
-            return;
-        }
+        // Sans dent : ne pas toucher au glow des autres joueurs (le leur expire seul).
+        if (!hasDent) return;
 
         if (redTeam == null) {
             redTeam = scoreboard.addTeam("red_glowing");
@@ -188,10 +188,15 @@ public final class ArmorEffects {
         if (attr == null) return;
 
         if (hasTetralame(player)) {
-            if (attr.getBaseValue() > 1.0) {
-                state.tetralameSavedHealth = attr.getBaseValue();
-                attr.setBaseValue(1.0);
+            double cur = attr.getBaseValue();
+            if (state.tetralameSavedHealth == null) {
+                state.tetralameSavedHealth = cur > 1.0 ? cur : 20.0;
+            } else if (cur > 1.0) {
+                // Gain de PV max (cœur mangé) pendant que la Tétralame est en main :
+                // on l'ajoute aux PV mémorisés au lieu de les écraser.
+                state.tetralameSavedHealth += (cur - 1.0);
             }
+            if (attr.getBaseValue() != 1.0) attr.setBaseValue(1.0);
             if (player.getHealth() > 1.0f) {
                 player.setHealth(1.0f);
             }

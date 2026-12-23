@@ -39,6 +39,7 @@ public class PlayerNbtMixin {
         if (state.tetralameSavedHealth != null) {
             nbt.putDouble("dungeonmod_tetralame_health", state.tetralameSavedHealth);
         }
+        nbt.putBoolean("dungeonmod_dague_parry", state.dagueParry);
     }
 
     @Inject(method = "readCustomDataFromNbt", at = @At("TAIL"))
@@ -69,6 +70,9 @@ public class PlayerNbtMixin {
 
         if (nbt.contains("dungeonmod_tetralame_health")) {
             state.tetralameSavedHealth = nbt.getDouble("dungeonmod_tetralame_health");
+        }
+        if (nbt.contains("dungeonmod_dague_parry")) {
+            state.dagueParry = nbt.getBoolean("dungeonmod_dague_parry");
         }
     }
 }

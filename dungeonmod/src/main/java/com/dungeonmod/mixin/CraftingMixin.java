@@ -22,13 +22,11 @@ public class CraftingMixin {
 
     @Inject(method = "onPlayerInteractBlock", at = @At("HEAD"), cancellable = true)
     private void onBlock(net.minecraft.network.packet.c2s.play.PlayerInteractBlockC2SPacket packet, CallbackInfo ci) {
-        if (packet.getHand() == net.minecraft.util.Hand.OFF_HAND) { ci.cancel(); return; }
         if (tryCraft(packet.getHand())) ci.cancel();
     }
 
     @Inject(method = "onPlayerInteractItem", at = @At("HEAD"), cancellable = true)
     private void onItem(net.minecraft.network.packet.c2s.play.PlayerInteractItemC2SPacket packet, CallbackInfo ci) {
-        if (packet.getHand() == net.minecraft.util.Hand.OFF_HAND) { ci.cancel(); return; }
         if (tryCraft(packet.getHand())) ci.cancel();
     }
 

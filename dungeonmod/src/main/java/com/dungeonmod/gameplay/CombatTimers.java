@@ -245,7 +245,7 @@ public final class CombatTimers {
         if (expireAt == null) return;
         if (now >= expireAt) { clear.accept(living); return; }
         if (lastDmg != null && now - lastDmg < 1000) return;
-        living.damage(world, living.getDamageSources().magic(), 2.0f);
+        living.damage(world, living.getDamageSources().magic(), 1.0f);
         setLast.accept(living, now);
         world.spawnParticles(particle, living.getX(), living.getY() + living.getHeight() * 0.8, living.getZ(),
             2, 0.4, 0.3, 0.4, 0.03);

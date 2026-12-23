@@ -25,21 +25,24 @@ public class MinecraftClientMixin {
     @Inject(method = "doAttack", at = @At("HEAD"), cancellable = true)
     private void onDoAttack(CallbackInfoReturnable<Boolean> cir) {
         MinecraftClient client = MinecraftClient.getInstance();
-        if (CyclopsCutsceneClient.isActive()) {
+        if (CyclopsCutsceneClient.isActive() || SubtitleOverlay.isActive()) {
             cir.setReturnValue(false);
             return;
         }
         PlayerEntity player = client.player;
         if (player == null) return;
 
-        if (player.getAttackCooldownProgress(0.5f) < 1.0f) {
+        boolean aimingEntity = client.crosshairTarget != null
+            && client.crosshairTarget.getType() == HitResult.Type.ENTITY;
+        // Le cooldown ne bloque que les attaques d'entité, pas le minage des blocs.
+        if (aimingEntity && player.getAttackCooldownProgress(0.5f) < 1.0f) {
             cir.setReturnValue(false);
             return;
         }
-        // Sabre: air swing → charge combo
+        // Sabre: coup dans le vide uniquement → charge combo
         var stack = player.getMainHandStack();
         if (CustomItemName.is(stack, "sabre")) {
-            if (client.crosshairTarget == null || client.crosshairTarget.getType() != HitResult.Type.ENTITY) {
+            if (client.crosshairTarget == null || client.crosshairTarget.getType() == HitResult.Type.MISS) {
                 net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new com.dungeonmod.network.SabreSwingPayload());
             }
         }

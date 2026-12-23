@@ -400,7 +400,7 @@ final class ShopSellTab {
 
         if (customOffer != null) {
             int absIdx = premadeOffers.size();
-            if (mouseX >= x + 76 && mouseX < x + 96 && mouseY >= rowY + 1 && mouseY < rowY + 21) {
+            if (mouseX >= x + 71 && mouseX < x + 91 && mouseY >= rowY + 1 && mouseY < rowY + 21) {
                 // Le serveur rend l'item du slot de dépôt (ne pas le dupliquer côté client).
                 handler.getSlot(0).setStack(ItemStack.EMPTY);
                 ClientPlayNetworking.send(new SellPayload(handler.syncId, -2));
@@ -449,7 +449,7 @@ final class ShopSellTab {
             return true;
         }
 
-        // Bloquer les clics non gérés quand le dépôt est verrouillé (offre prédéfinie)
-        return handler.lockDeposit;
+        // Laisser les clics non gérés (inventaire du joueur) passer au ScreenHandler.
+        return false;
     }
 }

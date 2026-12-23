@@ -170,6 +170,9 @@ public final class DungeonCommand {
 
     /** Supprime l'ancien donjon (multi inclus), ouvre une instance neuve et y génère le donjon. */
     private static boolean generateInFreshWorld(ServerCommandSource source, long seed, int maxRooms) {
+        // Nettoyer les Sacs AVANT de vider/renvoyer les joueurs de l'ancien donjon
+        // (après resetForNewGeneration, plus personne n'est dans la dimension).
+        removeSacItemsInDungeon(source);
         DungeonWorldManager.resetForNewGeneration(source.getServer());
         ServerWorld world = DungeonWorldManager.getOrCreateDungeonWorld(source.getServer(), seed);
         BlockPos origin = DungeonWorldManager.defaultOrigin();
@@ -184,7 +187,6 @@ public final class DungeonCommand {
                 source.sendError(Text.literal("§cAucun donjon valide généré. Réessaie."));
                 return false;
             }
-            removeSacItemsInDungeon(source);
             applyDungeonRules(world);
             ServerPlayerEntity player = source.getPlayer();
             if (player != null) {

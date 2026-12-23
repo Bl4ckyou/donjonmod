@@ -31,6 +31,9 @@ public class EpeeDamageMixin {
 
         Entity attacker = source.getAttacker();
         if (attacker == null) {
+            // Ne bloquer que les dégâts d'entité/projectile : chute, feu, noyade,
+            // faim, vide, etc. doivent passer normalement.
+            if (source.getSource() == null) return amount;
             player.getWorld().playSound(null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.ITEM_SHIELD_BLOCK, SoundCategory.PLAYERS, 1.0f, 1.0f);
             return 0.0f;

@@ -36,6 +36,8 @@ public class FouetMixin {
         living.velocityModified = true;
 
         if (!player.getWorld().isClient() && player.getWorld() instanceof ServerWorld sw) {
+            // Dégâts de mêlée annoncés par l'item (0,5 cœur).
+            living.damage(sw, player.getDamageSources().playerAttack(player), 1.0f);
             sw.spawnParticles(ParticleTypes.GUST,
                 living.getX(), living.getY() + living.getHeight() * 0.5, living.getZ(),
                 3, 0.2, 0.2, 0.2, 0.02);

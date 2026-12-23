@@ -170,6 +170,7 @@ public class DungeonMod implements ModInitializer {
                     if (!com.dungeonmod.util.CustomItemName.is(player.getMainHandStack(), "sabre")) return;
                     if (player.getAttackCooldownProgress(0.5f) < 1.0f) return;
                     com.dungeonmod.item.SabreComboData.addCombo(player);
+                    player.resetLastAttackedTicks();
                 });
             });
 
@@ -179,12 +180,26 @@ public class DungeonMod implements ModInitializer {
                 clearPlayerState(handler.player.getUuid());
             });
 
+        net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register(
+            (handler, sender, server) -> {
+                // Sac sauvegardé avant une mort puis déconnexion avant le respawn.
+                List<ItemStack> saved = sacBackup.remove(handler.player.getUuid());
+                if (saved != null) {
+                    for (ItemStack sac : saved) handler.player.getInventory().offerOrDrop(sac);
+                }
+            });
+
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> resetSessionState());
 
         net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.registerGlobalReceiver(
             com.dungeonmod.network.MapTeleportPayload.ID, (payload, context) -> {
-                context.server().execute(() -> com.dungeonmod.gameplay.DungeonMapService
-                    .teleportToWell(context.player(), payload.wellId()));
+                context.server().execute(() -> {
+                    var player = context.player();
+                    boolean hasMap = com.dungeonmod.util.CustomItemName.is(player.getMainHandStack(), "carte_du_donjon")
+                        || com.dungeonmod.util.CustomItemName.is(player.getOffHandStack(), "carte_du_donjon");
+                    if (!hasMap) return;
+                    com.dungeonmod.gameplay.DungeonMapService.teleportToWell(player, payload.wellId());
+                });
             });
 
         net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.registerGlobalReceiver(
@@ -494,6 +509,11 @@ public class DungeonMod implements ModInitializer {
 
             if (isHeart(stack)) {
                 if (!world.isClient() && player instanceof ServerPlayerEntity sp) {
+                    var state = com.dungeonmod.gameplay.PlayerModState.of(sp);
+                    if (state.inDungeon && state.dungeonSavedMaxHealth != null) {
+                        // Le bonus de cœur doit survivre à la sortie du donjon.
+                        state.dungeonSavedMaxHealth += 2.0;
+                    }
                     var attr = sp.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.MAX_HEALTH);
                     if (attr != null) {
                         double current = attr.getBaseValue();
@@ -622,7 +642,7 @@ public class DungeonMod implements ModInitializer {
         com.dungeonmod.entity.boss.CyclopsCutscene.removePlayer(uuid);
         com.dungeonmod.entity.MinotaurCutscene.removePlayer(uuid);
         npcShopCache.remove(uuid);
-        sacBackup.remove(uuid);
+        // Ne pas supprimer sacBackup ici : il est restauré au respawn ou à la reconnexion.
     }
 
     /** Purge l'état runtime lié au donjon actif (entités, récompenses, timers, DOT). */
