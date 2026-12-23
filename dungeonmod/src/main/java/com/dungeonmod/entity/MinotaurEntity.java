@@ -455,7 +455,6 @@ public class MinotaurEntity extends BossEntity implements BossHasCombos<Minotaur
     public void registerControllers(AnimatableManager.ControllerRegistrar registrar) {
         final int[] prevAttack = {0};
         final int[] prevPhase = {-1};
-        final boolean[] wasMoving = {false};
         registrar.add(new AnimationController<>(this, "main", 2, state -> {
             int phase = getPhase();
             int attack = getAttackState();
@@ -484,12 +483,8 @@ public class MinotaurEntity extends BossEntity implements BossHasCombos<Minotaur
             if (attack == 0) {
                 prevAttack[0] = 0; prevPhase[0] = BossPhase.COMBAT;
                 boolean moving = this.getVelocity().horizontalLengthSquared() > 0.0001 || state.isMoving();
-                if (moving) {
-                    wasMoving[0] = true;
-                    return state.setAndContinue(MinotaurAttack.WALK.toRaw());
-                }
-                if (wasMoving[0]) { wasMoving[0] = false; return PlayState.STOP; }
-                return PlayState.STOP;
+                if (moving) return state.setAndContinue(MinotaurAttack.WALK.toRaw());
+                return state.setAndContinue(MinotaurAttack.IDLE.toRaw());
             }
             return PlayState.CONTINUE;
         }).setAnimationSpeed(1.0f));
