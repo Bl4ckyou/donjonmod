@@ -72,7 +72,7 @@ Toutes les commandes sont réservées aux opérateurs (niveau 2).
 
 ## Gameplay
 
-- **PV max : 10** (5 cœurs), aucune régénération naturelle.
+- **PV max : 10** (5 cœurs), aucune régénération naturelle. Dans le donjon, la **faim est désactivée** (faim/saturation maintenues au max, barre de nourriture masquée) : seuls les cœurs comptent.
 - **Armure custom** : dégâts × (1 − armure / 100), 1 point d'armure = 1 % de réduction.
 - **Items** : items vanilla configurés par composants, définis dans `item/` (`CustomItem`, `ItemRegistrar`, modules par thème) et identifiés par le composant `dungeonmod:custom_item_id` (fallback par nom pour les anciennes sauvegardes) ; le sac et le bout de tissu sont de vrais items enregistrés. Les définitions de modèles/équipement sont dans `assets/dungeonmod/`.
 - **PNJ** : Mira (taverne), Gaspard (troc de bières contre des conseils), Elias (fiole), Cyclope après sa mort.

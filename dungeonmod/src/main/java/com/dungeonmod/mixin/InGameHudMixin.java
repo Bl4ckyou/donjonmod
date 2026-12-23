@@ -47,6 +47,17 @@ public class InGameHudMixin {
         if (shouldHideHud()) ci.cancel();
     }
 
+    /** Dans le donjon la faim est désactivée : on masque complètement la barre de nourriture. */
+    @Inject(method = "renderFood", at = @At("HEAD"), cancellable = true)
+    private void hideDungeonFoodBar(DrawContext context, net.minecraft.entity.player.PlayerEntity player,
+                                    int top, int right, CallbackInfo ci) {
+        if (player == null || player.getWorld() == null) return;
+        var id = player.getWorld().getRegistryKey().getValue();
+        if (id.getNamespace().equals(com.dungeonmod.DungeonMod.MOD_ID) && id.getPath().startsWith("dungeon")) {
+            ci.cancel();
+        }
+    }
+
     @Inject(method = "renderCrosshair", at = @At("HEAD"), cancellable = true)
     private void hideCrosshair(DrawContext context, RenderTickCounter tickCounter, CallbackInfo ci) {
         if (shouldHideHud()) ci.cancel();

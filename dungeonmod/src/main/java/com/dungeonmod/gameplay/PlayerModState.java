@@ -48,6 +48,8 @@ public final class PlayerModState {
     public boolean capeJumpHeld;
     public BlockPos torchLightPos;
     public Identifier torchLightDim;
+    /** Entités actuellement surlignées par la Dent de loup de ce joueur. */
+    public final Set<UUID> dentGlowTargets = new HashSet<>();
     public final Set<String> heavyGiven = new HashSet<>();
     public final Map<String, Float> heavyStored = new HashMap<>();
     public float heavyPendingDamage;

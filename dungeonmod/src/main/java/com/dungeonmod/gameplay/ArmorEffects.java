@@ -104,15 +104,26 @@ public final class ArmorEffects {
     }
 
     public static void handleDentDeLoup(ServerPlayerEntity player) {
+        PlayerModState state = PlayerModState.of(player);
         boolean hasDent = isDentDeLoup(player.getMainHandStack())
             || isDentDeLoup(player.getOffHandStack());
-
         ServerWorld world = player.getServerWorld();
         var scoreboard = world.getScoreboard();
         Team redTeam = scoreboard.getTeam("red_glowing");
 
-        // Sans dent : ne pas toucher au glow des autres joueurs (le leur expire seul).
-        if (!hasDent) return;
+        if (!hasDent) {
+            // Dès que la Dent est rangée, retirer immédiatement les surlignages
+            // posés par CE joueur (sans toucher aux autres joueurs en multi).
+            if (!state.dentGlowTargets.isEmpty()) {
+                for (UUID targetId : new HashSet<>(state.dentGlowTargets)) {
+                    if (!isDentTargetOwnedByOther(world, player, targetId)) {
+                        clearDentGlow(world, scoreboard, redTeam, targetId);
+                    }
+                }
+                state.dentGlowTargets.clear();
+            }
+            return;
+        }
 
         if (redTeam == null) {
             redTeam = scoreboard.addTeam("red_glowing");
@@ -122,54 +133,58 @@ public final class ArmorEffects {
         final double radius = 10.0;
         final double radiusSq = radius * radius;
         Box box = player.getBoundingBox().expand(radius);
+        Set<UUID> stillMarked = new HashSet<>();
 
         for (var entity : world.getOtherEntities(player, box)) {
             if (!(entity instanceof LivingEntity living) || living instanceof PlayerEntity) continue;
-            String uuidStr = living.getUuidAsString();
-
             if (living.getHealth() / living.getMaxHealth() <= 0.4f
                 && player.squaredDistanceTo(living) <= radiusSq) {
-                if (!living.hasStatusEffect(StatusEffects.GLOWING)) {
-                    living.addStatusEffect(new StatusEffectInstance(StatusEffects.GLOWING, 15, 0, true, false, false));
+                UUID id = living.getUuid();
+                boolean alreadyOurs = state.dentGlowTargets.contains(id);
+                boolean alreadyGlowing = living.hasStatusEffect(StatusEffects.GLOWING);
+                if (!alreadyGlowing || alreadyOurs) {
+                    if (!alreadyGlowing) {
+                        living.addStatusEffect(new StatusEffectInstance(StatusEffects.GLOWING,
+                            15, 0, true, false, false));
+                    }
+                    String uuidStr = living.getUuidAsString();
+                    if (scoreboard.getScoreHolderTeam(uuidStr) != redTeam) {
+                        scoreboard.addScoreHolderToTeam(uuidStr, redTeam);
+                    }
+                    stillMarked.add(id);
                 }
-                if (scoreboard.getScoreHolderTeam(uuidStr) != redTeam) {
-                    scoreboard.addScoreHolderToTeam(uuidStr, redTeam);
-                }
-            } else if (scoreboard.getScoreHolderTeam(uuidStr) == redTeam) {
-                // Ne retirer le glow que s'il a été posé par la Dent de loup (jamais
-                // celui d'une flèche spectrale ou d'une potion).
-                if (living.hasStatusEffect(StatusEffects.GLOWING)) {
-                    living.removeStatusEffect(StatusEffects.GLOWING);
-                }
-                scoreboard.removeScoreHolderFromTeam(uuidStr, redTeam);
             }
         }
 
-        removeGlowTeamMembers(world, scoreboard, redTeam, false);
+        // Entities précédemment marquées par ce joueur qui ne remplissent plus la condition.
+        for (UUID oldId : new HashSet<>(state.dentGlowTargets)) {
+            if (stillMarked.contains(oldId)) continue;
+            if (!isDentTargetOwnedByOther(world, player, oldId)) {
+                clearDentGlow(world, scoreboard, redTeam, oldId);
+            }
+        }
+        state.dentGlowTargets.clear();
+        state.dentGlowTargets.addAll(stillMarked);
     }
 
-    private static void removeGlowTeamMembers(ServerWorld world, net.minecraft.scoreboard.Scoreboard scoreboard,
-                                              Team team, boolean stripGlow) {
-        for (String member : List.copyOf(team.getPlayerList())) {
-            UUID uuid;
-            try {
-                uuid = UUID.fromString(member);
-            } catch (IllegalArgumentException ignored) {
-                continue;
-            }
-            Entity entity = world.getEntity(uuid);
-            if (entity == null || !entity.isAlive()) {
-                scoreboard.removeScoreHolderFromTeam(member, team);
-                continue;
-            }
-            if (stripGlow) {
-                if (entity instanceof LivingEntity living && living.hasStatusEffect(StatusEffects.GLOWING)) {
-                    living.removeStatusEffect(StatusEffects.GLOWING);
-                }
-                scoreboard.removeScoreHolderFromTeam(member, team);
-            } else if (entity instanceof LivingEntity living
-                && !living.hasStatusEffect(StatusEffects.GLOWING)) {
-                scoreboard.removeScoreHolderFromTeam(member, team);
+    private static boolean isDentTargetOwnedByOther(ServerWorld world, ServerPlayerEntity player, UUID targetId) {
+        for (ServerPlayerEntity other : world.getPlayers()) {
+            if (other == player) continue;
+            if (PlayerModState.of(other).dentGlowTargets.contains(targetId)) return true;
+        }
+        return false;
+    }
+
+    private static void clearDentGlow(ServerWorld world, net.minecraft.scoreboard.Scoreboard scoreboard,
+                                      Team redTeam, UUID targetId) {
+        Entity entity = world.getEntity(targetId);
+        if (entity instanceof LivingEntity living && living.hasStatusEffect(StatusEffects.GLOWING)) {
+            living.removeStatusEffect(StatusEffects.GLOWING);
+        }
+        if (redTeam != null) {
+            String uuidStr = targetId.toString();
+            if (scoreboard.getScoreHolderTeam(uuidStr) == redTeam) {
+                scoreboard.removeScoreHolderFromTeam(uuidStr, redTeam);
             }
         }
     }
@@ -385,9 +400,11 @@ public final class ArmorEffects {
         PlayerModState state = PlayerModState.of(player);
         if (inDungeon) {
             var hunger = player.getHungerManager();
-            // Plafonne sans re-nourrir gratuitement un joueur affamé.
-            if (hunger.getFoodLevel() > 17) hunger.setFoodLevel(17);
-            if (hunger.getSaturationLevel() > 5.0f) hunger.setSaturationLevel(5.0f);
+            // Dans le donjon, la faim est totalement désactivée : seule la vie compte.
+            // On maintient faim + saturation au maximum (la barre est masquée côté HUD)
+            // pour empêcher toute perte de faim ou famine.
+            if (hunger.getFoodLevel() != 20) hunger.setFoodLevel(20);
+            if (hunger.getSaturationLevel() != 20.0f) hunger.setSaturationLevel(20.0f);
             if (!state.inDungeon) {
                 state.inDungeon = true;
                 var attr = player.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.MAX_HEALTH);

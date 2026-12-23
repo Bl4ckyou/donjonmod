@@ -39,10 +39,10 @@ public class MinecraftClientMixin {
             cir.setReturnValue(false);
             return;
         }
-        // Sabre: coup dans le vide uniquement → charge combo
+        // Sabre: coup dans le vide ou sur un bloc → charge combo (pas sur une entité)
         var stack = player.getMainHandStack();
         if (CustomItemName.is(stack, "sabre")) {
-            if (client.crosshairTarget == null || client.crosshairTarget.getType() == HitResult.Type.MISS) {
+            if (client.crosshairTarget == null || client.crosshairTarget.getType() != HitResult.Type.ENTITY) {
                 net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new com.dungeonmod.network.SabreSwingPayload());
             }
         }

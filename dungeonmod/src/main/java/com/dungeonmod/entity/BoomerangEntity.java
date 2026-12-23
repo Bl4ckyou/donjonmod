@@ -86,11 +86,17 @@ public static final EntityType<BoomerangEntity> BOOMERANG_TYPE = Registry.regist
             startPos = getPos();
         }
 
-        if ((horizontalCollision || verticalCollision) && !returning) returning = true;
-        if (!returning && startPos.subtract(getPos()).horizontalLength() >= MAX_RANGE) returning = true;
+        if (!returning && (horizontalCollision || verticalCollision
+                || startPos.subtract(getPos()).horizontalLength() >= MAX_RANGE)) {
+            returning = true;
+            hitEntities.clear(); // une touche à l'aller, une touche au retour
+        }
 
         age++;
-        if (age > OUT_TICKS && !returning) returning = true;
+        if (age > OUT_TICKS && !returning) {
+            returning = true;
+            hitEntities.clear();
+        }
 
         if (age > OUT_TICKS * 2 || (returning && cachedOwner != null && distanceTo(cachedOwner) < 1.5)) {
             finish();
