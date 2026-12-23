@@ -551,23 +551,65 @@ public class DungeonMapScreen extends Screen {
         }
     }
 
-    /** Tronçon de chemin qui prolonge une cellule connue dans la case inconnue voisine. */
-    private static void addStubRect(List<Rect> out, float px, float py, float cell, int pathW,
-                                    int x, int z, int dx, int dz, int stubLen) {
-        float cx = px + (x + 0.5f) * cell, cy = py + (z + 0.5f) * cell;
-        float endDist = cell * 0.5f + stubLen;
+    /** Remplit un rectangle exprime en coordonnees (le long de la direction, perpendiculaire). */
+    private static void fillOriented(DrawContext context, float cx, float cy, int dx, int dz,
+                                     float a0, float a1, int p0, int p1, int color) {
+        if (a1 < a0) { float t = a0; a0 = a1; a1 = t; }
         if (dx != 0) {
-            float ex = cx + dx * endDist;
-            int rx = Math.round(Math.min(cx, ex) - pathW / 2.0f);
-            int ry = Math.round(cy - pathW / 2.0f);
-            int rw = Math.round(Math.abs(ex - cx) + pathW);
-            out.add(new Rect(rx, ry, rw, pathW));
+            float xa = cx + dx * a0, xb = cx + dx * a1;
+            int x0 = Math.round(Math.min(xa, xb)), x1 = Math.round(Math.max(xa, xb));
+            context.fill(x0, Math.round(cy) + p0, x1, Math.round(cy) + p1, color);
         } else {
-            float ey = cy + dz * endDist;
-            int rx = Math.round(cx - pathW / 2.0f);
-            int ry = Math.round(Math.min(cy, ey) - pathW / 2.0f);
-            int rh = Math.round(Math.abs(ey - cy) + pathW);
-            out.add(new Rect(rx, ry, pathW, rh));
+            float ya = cy + dz * a0, yb = cy + dz * a1;
+            int y0 = Math.round(Math.min(ya, yb)), y1 = Math.round(Math.max(ya, yb));
+            context.fill(Math.round(cx) + p0, y0, Math.round(cx) + p1, y1, color);
+        }
+    }
+
+    /**
+     * Petit prolongement de chemin (environ 1/3 de case) qui deborde dans la case
+     * inconnue voisine, avec une extremite irreguliere facon dechiree/erafflee :
+     * pas de bord net ni de cadre, juste des brins de chemin qui s'effilochent.
+     */
+    private static void drawFrontierStub(DrawContext context, float px, float py, float cell,
+                                         int pathW, int x, int z, int dx, int dz) {
+        float cx = px + (x + 0.5f) * cell;
+        float cy = py + (z + 0.5f) * cell;
+        int half = pathW / 2;
+        int left = -half, right = pathW - half;
+        float boundary = cell * 0.5f;
+        float solidEnd = boundary + Math.max(2.0f, cell * 0.20f);
+        float frayLen = Math.max(2.0f, cell * 0.13f);
+
+        // bordures sombres sur les cotes du troncon plein (pas de bordure au bout)
+        fillOriented(context, cx, cy, dx, dz, 0.0f, solidEnd, left - 2, left, 0xFF4A3622);
+        fillOriented(context, cx, cy, dx, dz, 0.0f, solidEnd, right, right + 2, 0xFF4A3622);
+        // partie pleine du chemin
+        fillOriented(context, cx, cy, dx, dz, 0.0f, solidEnd, left, right, 0xFF8A6238);
+
+        // extremite dechiree : chaque file de pixels s'effiloche sur une longueur variable
+        int baseX = Math.round(cx), baseY = Math.round(cy);
+        for (int p = left; p < right; p++) {
+            long h = hash2(baseX + dx * 7 + p * 13, baseY + dz * 11 + p * 5);
+            float centered = 1.0f - Math.abs((p - (left + right - 1) * 0.5f) / Math.max(1.0f, (right - left) * 0.5f));
+            float rand = (h & 0xFFFF) / 65535.0f;
+            int ext = Math.round(frayLen * (0.35f + 0.65f * centered) * (0.25f + 0.75f * rand));
+            for (int a = 0; a < ext; a++) {
+                long ph = hash2(baseX + dx * (a + 3) + p * 17, baseY + dz * (a + 5) + p * 29);
+                if (a >= ext - 1 && (ph % 3) == 0) continue;
+                int color = (ph % 5) == 0 ? 0xFFA67A48 : ((ph % 7) == 0 ? 0xFF6F4D2C : 0xFF8A6238);
+                float along = solidEnd + a;
+                fillOriented(context, cx, cy, dx, dz, along, along + 1.0f, p, p + 1, color);
+            }
+        }
+        // quelques erasions isolees au-dela des brins (effet dechirure)
+        for (int i = 0; i < 4; i++) {
+            long h = hash2(baseX + i * 41 + dx * 3, baseY + i * 67 + dz * 9);
+            double spread = (double) (half - 1);
+            int p = left + (int) Math.round((((h & 0xFF) / 255.0) * 2.0 - 1.0) * spread);
+            float along = solidEnd + frayLen * (0.45f + (i / 4.0f) * 0.5f);
+            int color = (i & 1) == 0 ? 0xFF8A6238 : 0xFFA67A48;
+            fillOriented(context, cx, cy, dx, dz, along, along + 1.5f, p, p + 1, color);
         }
     }
 
@@ -678,16 +720,6 @@ public class DungeonMapScreen extends Screen {
                 }
             }
         }
-        // prolongement des chemins vers les zones inconnues : petit tronçon qui
-        // dépasse de la cellule découverte dans la case voisine (brume).
-        int stubLen = Math.max(3, Math.round(cellSize * 0.20f));
-        Set<String> seenStubs = new HashSet<>();
-        for (DungeonMapPayload.Exit e : data.exits()) {
-            if (e.level() != floor) continue;
-            if (!seenStubs.add(e.x() + "," + e.z() + "|" + e.dx() + "," + e.dz())) continue;
-            addStubRect(pathRects, px, py, cellSize, pathW, e.x(), e.z(), e.dx(), e.dz(), stubLen);
-        }
-
         // liseré sombre puis chemin brun texturé
         for (Rect rc : pathRects) context.fill(rc.x - 2, rc.y - 2, rc.x + rc.w + 2, rc.y + rc.h + 2, 0xFF4A3622);
         for (Rect rc : pathRects) context.fill(rc.x, rc.y, rc.x + rc.w, rc.y + rc.h, 0xFF8A6238);
@@ -699,6 +731,14 @@ public class DungeonMapScreen extends Screen {
                     else if (h % 11 == 0) context.fill(xx, yy, xx + 1, yy + 1, 0xFF6F4D2C);
                 }
             }
+        }
+
+        // prolongements vers l'inconnu : environ 1/3 de case, avec une fin dechiree
+        Set<String> seenStubs = new HashSet<>();
+        for (DungeonMapPayload.Exit e : data.exits()) {
+            if (e.level() != floor) continue;
+            if (!seenStubs.add(e.x() + "," + e.z() + "|" + e.dx() + "," + e.dz())) continue;
+            drawFrontierStub(context, px, py, cellSize, pathW, e.x(), e.z(), e.dx(), e.dz());
         }
 
         // 3) sols des salles (blocs texturés par famille)
