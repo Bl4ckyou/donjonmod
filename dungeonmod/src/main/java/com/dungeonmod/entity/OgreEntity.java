@@ -47,6 +47,10 @@ public class OgreEntity extends BossEntity
                BossHasWeakPoint, BossHasCombos<CyclopsAttack>,
                BossHasDeathSequence, BossBecomesNpc {
 
+    /** Le Cyclope est 1,25× plus lent que sa version de base (animations, cadence, déplacement). */
+    public static final float SPEED_SCALE = 1.25f;
+    public static final float ANIM_SPEED = 1.0f / SPEED_SCALE;
+
     public static final EntityType<OgreEntity> TYPE = Registry.register(
         Registries.ENTITY_TYPE, Identifier.of("dungeonmod", "ogre"),
         EntityType.Builder.<OgreEntity>create(OgreEntity::new, net.minecraft.entity.SpawnGroup.MONSTER)
@@ -199,7 +203,9 @@ public class OgreEntity extends BossEntity
     @Override protected BossAnimation getIdleAnimation() { return CyclopsAttack.IDLE; }
     @Override protected BossAnimation getWalkAnimation() { return CyclopsAttack.WALK; }
     @Override protected int welcomeDurationTicks()       { return com.dungeonmod.entity.boss.CyclopsCutscene.INTRO_TICKS; }
-    @Override protected int postAttackCooldownTicks()    { return 20 + random.nextInt(41); }
+    @Override protected int postAttackCooldownTicks()    {
+        return Math.round((20 + random.nextInt(41)) * SPEED_SCALE);
+    }
 
     @Override
     protected RawAnimation phaseAnimation(int phase) {
@@ -553,6 +559,8 @@ public class OgreEntity extends BossEntity
         registrar.add(new AnimationController<>(this, "main", 2, state -> {
             int phase = getPhase();
             int attack = getAttackState();
+            boolean cutscene = phase == BossPhase.WELCOME || phase == BossPhase.DEAD;
+            state.setControllerSpeed(cutscene ? 1.0f : ANIM_SPEED);
 
             if (phase == BossPhase.DEAD) {
                 int da = getDeathAnim();
@@ -699,6 +707,6 @@ public class OgreEntity extends BossEntity
                 .add(EntityAttributes.MAX_HEALTH, 400.0)  // 200 coeurs
                 .add(EntityAttributes.ATTACK_DAMAGE, 4.0)
                 .add(EntityAttributes.FOLLOW_RANGE, 20.0)
-                .add(EntityAttributes.MOVEMENT_SPEED, 0.25));
+                .add(EntityAttributes.MOVEMENT_SPEED, 0.25 / SPEED_SCALE));
     }
 }

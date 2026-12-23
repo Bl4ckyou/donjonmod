@@ -60,7 +60,9 @@ public class FouetHelper {
                     living.damage(sw, player.getDamageSources().playerAttack(player), dmg);
                 }
                 int slownessTicks = (int)(progress * 40);
-living.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, slownessTicks, 254, false, false, true));
+                if (slownessTicks > 0) {
+                    living.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, slownessTicks, 6, false, false, true));
+                }
                 hitEntities.add(living);
                 if (progress > 0.95f) {
                     com.dungeonmod.gameplay.EntityEffects.setStunned(living);

@@ -27,19 +27,25 @@ public class ServerPlayerDataMixin {
         if (attr != null) {
             nbt.putDouble("dungeonmod_max_health", attr.getBaseValue());
         }
-        nbt.putBoolean("dungeonmod_in_dungeon", PlayerModState.of(player).inDungeon);
+        PlayerModState state = PlayerModState.of(player);
+        nbt.putBoolean("dungeonmod_in_dungeon", state.inDungeon);
+        if (state.dungeonSavedMaxHealth != null) {
+            nbt.putDouble("dungeonmod_saved_max_health", state.dungeonSavedMaxHealth);
+        }
     }
 
     @Inject(method = "readCustomDataFromNbt", at = @At("TAIL"))
     private void onReadNbt(NbtCompound nbt, CallbackInfo ci) {
-        if (!nbt.contains("dungeonmod_max_health")) return;
+        if (!nbt.contains("dungeonmod_max_health") && !nbt.contains("dungeonmod_in_dungeon")) return;
         ServerPlayerEntity player = (ServerPlayerEntity) (Object) this;
         var attr = player.getAttributeInstance(EntityAttributes.MAX_HEALTH);
-        if (attr != null) {
+        if (attr != null && nbt.contains("dungeonmod_max_health")) {
             attr.setBaseValue(nbt.getDouble("dungeonmod_max_health"));
         }
-        if (nbt.getBoolean("dungeonmod_in_dungeon")) {
-            PlayerModState.of(player).inDungeon = true;
+        PlayerModState state = PlayerModState.of(player);
+        if (nbt.getBoolean("dungeonmod_in_dungeon")) state.inDungeon = true;
+        if (nbt.contains("dungeonmod_saved_max_health")) {
+            state.dungeonSavedMaxHealth = nbt.getDouble("dungeonmod_saved_max_health");
         }
     }
 
@@ -53,6 +59,14 @@ public class ServerPlayerDataMixin {
             if (stack.getItem() instanceof SacItem) {
                 sacs.add(stack.copy());
                 inv.main.set(i, ItemStack.EMPTY);
+            }
+        }
+        // Le sac peut aussi être en main secondaire (hors inv.main).
+        for (int i = 0; i < inv.offHand.size(); i++) {
+            ItemStack stack = inv.offHand.get(i);
+            if (stack.getItem() instanceof SacItem) {
+                sacs.add(stack.copy());
+                inv.offHand.set(i, ItemStack.EMPTY);
             }
         }
         if (!sacs.isEmpty()) {

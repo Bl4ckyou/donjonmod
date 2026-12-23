@@ -43,13 +43,15 @@ public class MinecraftClientMixin {
                 net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new com.dungeonmod.network.SabreSwingPayload());
             }
         }
-        // Baguette: tir dans le vide/clique gauche
+        // Baguette: tir dans le vide/clique gauche (paquet C2S, fonctionne aussi en multi)
         if (BaguetteData.isBaguette(stack)) {
             if (BaguetteData.isOnCooldown(player)) {
                 cir.setReturnValue(false);
                 return;
             }
-            BaguetteData.tryWandAttackClient(player);
+            BaguetteData.resetCooldown(player);
+            net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(
+                new com.dungeonmod.network.WandCastPayload());
         }
         if (client.crosshairTarget != null && client.crosshairTarget.getType() == HitResult.Type.BLOCK) {
             player.resetLastAttackedTicks();

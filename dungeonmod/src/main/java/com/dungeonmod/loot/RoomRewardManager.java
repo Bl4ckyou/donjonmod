@@ -93,10 +93,13 @@ public final class RoomRewardManager {
             mobs.removeIf(uuid -> isDefinitivelyDead(world, state, uuid));
             if (mobs.isEmpty()) {
                 if (!world.isChunkLoaded(room.getX() >> 4, room.getZ() >> 4)) continue;
-                it.remove();
-                spawnRewardChest(world, state, room);
-                state.roomLootKeys.remove(room);
-                state.roomSizes.remove(room);
+                // Ne retirer la salle que si le coffre a pu être posé (sinon on
+                // réessaiera au prochain passage au lieu de perdre la récompense).
+                if (spawnRewardChest(world, state, room)) {
+                    it.remove();
+                    state.roomLootKeys.remove(room);
+                    state.roomSizes.remove(room);
+                }
             }
         }
     }
@@ -129,12 +132,12 @@ public final class RoomRewardManager {
         return false;
     }
 
-    private static void spawnRewardChest(ServerWorld world, State state, BlockPos roomCorner) {
+    private static boolean spawnRewardChest(ServerWorld world, State state, BlockPos roomCorner) {
         int[] sz = state.roomSizes.getOrDefault(roomCorner, new int[]{ROOM_SIZE, ROOM_SIZE});
         BlockPos chestPos = findChestSpot(world, roomCorner, sz[0], sz[1]);
         if (chestPos == null) {
             System.out.println("[RoomReward] ECHEC findChestSpot dans la salle " + roomCorner);
-            return;
+            return false;
         }
         world.setBlockState(chestPos, Blocks.CHEST.getDefaultState(), 3);
         String lootKey = state.roomLootKeys.getOrDefault(roomCorner, "M");
@@ -143,6 +146,7 @@ public final class RoomRewardManager {
             net.minecraft.sound.SoundCategory.BLOCKS, 1.0f, 1.0f);
         state.rewardedRooms.add(roomCorner);
         System.out.println("[RoomReward] Coffre place a " + chestPos + " (salle " + roomCorner + ")");
+        return true;
     }
 
     private static BlockPos findChestSpot(ServerWorld world, BlockPos roomCorner, int width, int depth) {
@@ -185,5 +189,9 @@ public final class RoomRewardManager {
             }
         }
         state.roomMobs.clear();
+        state.mobPos.clear();
+        state.missingTicks.clear();
+        state.roomLootKeys.clear();
+        state.roomSizes.clear();
     }
 }

@@ -212,6 +212,11 @@ public final class DungeonCommand {
                     inv.main.set(i, ItemStack.EMPTY);
                 }
             }
+            for (int i = 0; i < inv.offHand.size(); i++) {
+                if (inv.offHand.get(i).getItem() instanceof com.dungeonmod.item.SacItem) {
+                    inv.offHand.set(i, ItemStack.EMPTY);
+                }
+            }
         }
     }
 
@@ -242,8 +247,12 @@ public final class DungeonCommand {
     }
 
     private static void resetPlayerForDungeon(ServerPlayerEntity player) {
+        var state = com.dungeonmod.gameplay.PlayerModState.of(player);
         var maxHealth = player.getAttributeInstance(EntityAttributes.MAX_HEALTH);
-        if (maxHealth != null) maxHealth.setBaseValue(10.0);
+        if (maxHealth != null) {
+            if (state.dungeonSavedMaxHealth == null) state.dungeonSavedMaxHealth = maxHealth.getBaseValue();
+            maxHealth.setBaseValue(10.0);
+        }
         player.setHealth(10.0f);
     }
 
@@ -378,6 +387,7 @@ public final class DungeonCommand {
     private static SuggestionProvider<ServerCommandSource> suggestItems() {
         return (ctx, builder) -> {
             ModItems.getIds().stream().sorted().forEach(builder::suggest);
+            builder.suggest("bout_tissu");
             return builder.buildFuture();
         };
     }
@@ -386,7 +396,16 @@ public final class DungeonCommand {
         ServerPlayerEntity player = requirePlayer(source);
         if (player == null) return 0;
 
-        com.dungeonmod.item.CustomItem item = ModItems.get(itemId.toLowerCase(Locale.ROOT));
+        String normId = itemId.toLowerCase(Locale.ROOT);
+        if (normId.equals("bout_tissu")) {
+            // Item enregistré à part (classe BoutTissuItem) : pas dans ModItems.
+            ItemStack cloth = new ItemStack(DungeonMod.BOUT_TISSU);
+            cloth.set(DataComponentTypes.CUSTOM_NAME, Text.literal("§7Bout de tissu"));
+            player.giveItemStack(cloth);
+            source.sendFeedback(() -> Text.literal("§7Bout de tissu §7donné."), true);
+            return 1;
+        }
+        com.dungeonmod.item.CustomItem item = ModItems.get(normId);
         if (item == null) {
             source.sendError(Text.literal("§cItem inconnu : " + itemId + ". Utilise la tabulation pour voir les ids."));
             return 0;

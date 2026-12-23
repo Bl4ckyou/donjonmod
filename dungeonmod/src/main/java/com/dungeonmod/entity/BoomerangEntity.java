@@ -47,6 +47,7 @@ public static final EntityType<BoomerangEntity> BOOMERANG_TYPE = Registry.regist
     private boolean done;
     private static final TrackedData<ItemStack> ITEM = DataTracker.registerData(BoomerangEntity.class, TrackedDataHandlerRegistry.ITEM_STACK);
     private LivingEntity cachedOwner;
+    private final java.util.Set<java.util.UUID> hitEntities = new java.util.HashSet<>();
 
     // --- Deferred processing (runs at END_SERVER_TICK to avoid entity index corruption) ---
     private record DeferredReturn(ServerWorld world, Vec3d pos, ItemStack stack) {}
@@ -103,7 +104,8 @@ public static final EntityType<BoomerangEntity> BOOMERANG_TYPE = Registry.regist
         // Hit enemies sur les deux trajets (aller et retour)
         if (!getWorld().isClient()) {
             for (var e : getWorld().getOtherEntities(this, getBoundingBox().expand(0.3))) {
-                if (e instanceof LivingEntity living && living != cachedOwner) {
+                if (e instanceof LivingEntity living && living != cachedOwner
+                        && hitEntities.add(living.getUuid())) {
                     living.damage((ServerWorld) getWorld(), getDamageSources().thrown(this, cachedOwner), 2.0f);
                     double dx = getX() - living.getX();
                     double dz = getZ() - living.getZ();
@@ -118,8 +120,13 @@ public static final EntityType<BoomerangEntity> BOOMERANG_TYPE = Registry.regist
         if (done) return;
         done = true;
         setVelocity(Vec3d.ZERO);
+        if (getWorld().isClient()) {
+            // Les files PENDING_* ne sont vidées que côté serveur : ne pas les remplir côté client.
+            discard();
+            return;
+        }
 
-        if (!getWorld().isClient() && cachedOwner != null && cachedOwner instanceof net.minecraft.entity.player.PlayerEntity player && !player.isCreative()) {
+        if (cachedOwner != null && cachedOwner instanceof net.minecraft.entity.player.PlayerEntity player && !player.isCreative()) {
             // Queue return to inventory
             var s = getStack();
             PENDING_RETURN.add(new DeferredReturn(

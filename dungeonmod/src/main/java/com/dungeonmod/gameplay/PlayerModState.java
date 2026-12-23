@@ -37,13 +37,17 @@ public final class PlayerModState {
     // ---------- Armures / effets ----------
     public Double tetralameSavedHealth;
     public boolean inDungeon;
+    /** PV max de base hors donjon (sauvegardés à l'entrée pour retrouver les cœurs bonus en sortant). */
+    public Double dungeonSavedMaxHealth;
     public BlockPos minerLightPos;
+    public Identifier minerLightDim;
     public boolean voyageurSpeed;
     public long hunterCooldown;
     public boolean hadHunterLegs;
     public boolean wasProne;
     public boolean capeJumpHeld;
     public BlockPos torchLightPos;
+    public Identifier torchLightDim;
     public final Set<String> heavyGiven = new HashSet<>();
     public final Map<String, Float> heavyStored = new HashMap<>();
     public float heavyPendingDamage;

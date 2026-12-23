@@ -133,6 +133,9 @@ public final class CyclopsCutscene {
     }
 
     public static void clear() {
+        for (ServerPlayerEntity player : PENDING) {
+            if (!player.isRemoved()) ServerPlayNetworking.send(player, BossCutscenePayload.stop());
+        }
         PENDING.clear();
         elapsed = 0;
     }

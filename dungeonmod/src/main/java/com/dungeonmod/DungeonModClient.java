@@ -32,6 +32,9 @@ import net.minecraft.client.gui.screen.ingame.HandledScreens;
 public class DungeonModClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
+        // Les offres de troc sont aussi lues côté client (onglet Troc) : sur un
+        // serveur dédié, SELL_TRADE_REGISTRY n'est pas initialisé par le serveur.
+        com.dungeonmod.shop.SellTradeRegistry.init();
         MusicController.init();
         AmbientSoundController.init();
         HandledScreens.register(ModScreenHandlers.SAC_SCREEN_HANDLER, SacScreen::new);

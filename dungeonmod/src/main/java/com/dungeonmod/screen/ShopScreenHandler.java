@@ -84,11 +84,12 @@ public class ShopScreenHandler extends ScreenHandler {
         super.onClosed(player);
         if (player instanceof net.minecraft.server.network.ServerPlayerEntity sp) {
             com.dungeonmod.DungeonMod.npcShopCache.remove(sp.getUuid());
-        }
-        if (!depositInventory.isEmpty()) {
-            ItemStack stack = depositInventory.removeStack(0);
-            if (!player.getInventory().insertStack(stack)) {
-                player.dropItem(stack, false);
+            // Rendre le dépôt uniquement côté serveur (sinon le client crée un item fantôme).
+            if (!depositInventory.isEmpty()) {
+                ItemStack stack = depositInventory.removeStack(0);
+                if (!sp.getInventory().insertStack(stack)) {
+                    sp.dropItem(stack, false);
+                }
             }
         }
     }

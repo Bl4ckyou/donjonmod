@@ -537,6 +537,21 @@ public class DungeonGenerator {
 
             int m5 = placeMonster5OnDoorPaths(labels, sp1.adj, sp1.startPoint);
             if (m5 < 1) { fail("P4:noM5"); continue; }
+            // M5 peut avoir été placé sur une cellule P2 déjà analysée : recalculer
+            // les ensembles P2 pour que spawn/loot/extras restent cohérents.
+            p2MonsterCells.clear();
+            p2M5Cells.clear();
+            for (var e : labels.entrySet()) {
+                RoomType v = e.getValue();
+                if (v == null) continue;
+                if (!p1MonsterCells.contains(e.getKey())
+                        && (v == RoomType.MONSTER_1 || v == RoomType.MONSTER_2
+                        || v == RoomType.MONSTER_3 || v == RoomType.MONSTER_4
+                        || v == RoomType.MONSTER_5)) {
+                    p2MonsterCells.add(e.getKey());
+                }
+                if (v == RoomType.MONSTER_5) p2M5Cells.add(e.getKey());
+            }
 
             List<FinWallEntry> finWalls = new ArrayList<>();
             Set<Point> p5Blocked0 = new HashSet<>();

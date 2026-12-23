@@ -1521,14 +1521,16 @@ public class SeedHarness {
                 failures.add("SELF-TEST temple_absent : Temple introuvable");
             }
         }
-        // 3) theme donjon injecte en P4
+        // 3) theme donjon injecte en P4 (hors composante secrete P5, qui a son propre controle)
         {
             total++;
             DungeonResult m = copyDungeon(base);
+            Set<Point> p5Cells = p5HiddenCells(m);
             Point caveGeneric = null;
             if (m.unifiedLabels != null) {
                 for (var e : m.unifiedLabels.entrySet()) {
-                    if (e.getKey().level() == 1 && isCaveGeneric(e.getValue())) { caveGeneric = e.getKey(); break; }
+                    if (e.getKey().level() == 1 && isCaveGeneric(e.getValue())
+                            && !p5Cells.contains(e.getKey())) { caveGeneric = e.getKey(); break; }
                 }
             }
             if (caveGeneric != null) {
@@ -1684,6 +1686,29 @@ public class SeedHarness {
             }
         }
         System.out.println("[Self-test] " + detected + "/" + total + " mutations detectees");
+    }
+
+
+    /** Cellules de la composante secrete P5 (chemin + Fin), pour cibler les mutations hors P5. */
+    private static Set<Point> p5HiddenCells(DungeonResult dr) {
+        Set<Point> cells = new HashSet<>();
+        if (dr.finWalls == null || dr.finWalls.isEmpty() || dr.unifiedAdj == null) return cells;
+        var w = dr.finWalls.get(0);
+        if (w.dir < 0 || w.dir > 3) return cells;
+        Point wall = new Point(w.cellX, w.cellZ, w.level);
+        Point s1 = wall.move(DungeonGenerator.DIR_OFFSET[w.dir]);
+        Deque<Point> q = new ArrayDeque<>();
+        cells.add(s1); q.add(s1);
+        while (!q.isEmpty()) {
+            Point cur = q.poll();
+            for (Point nb : dr.unifiedAdj.getOrDefault(cur, Set.of())) {
+                if (cur.equals(s1) && nb.equals(wall)) continue;
+                if (nb.equals(wall)) continue;
+                if (nb.level() != wall.level()) continue;
+                if (cells.add(nb)) q.add(nb);
+            }
+        }
+        return cells;
     }
 
     private static boolean expectDetected(DungeonResult mutated, long seed, String name,

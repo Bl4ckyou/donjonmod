@@ -119,7 +119,9 @@ public class AncreGrappling {
         Vec3d hitPos = target.getPos().add(0, target.getHeight() * 0.5, 0);
         if (player.squaredDistanceTo(hitPos) > 289.0) return;
 
-        com.dungeonmod.gameplay.PlayerModState.of(player).ancreHook = hitPos;
+        var state = com.dungeonmod.gameplay.PlayerModState.of(player);
+        state.ancreHook = hitPos;
+        state.ancreFirstPull = true;
         player.getWorld().playSound(null, player.getX(), player.getY(), player.getZ(),
             SoundEvents.ENTITY_WIND_CHARGE_THROW, SoundCategory.PLAYERS, 1.0f, 1.4f);
     }

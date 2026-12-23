@@ -26,6 +26,12 @@ public class EpeeBlockData {
     public boolean checkAndIncrement(PlayerEntity player, Vec3d toAttacker) {
         long now = System.currentTimeMillis();
 
+        // Attaque par derrière : casse la garde sans affecter le compteur de blocages.
+        Vec3d lookDir = player.getRotationVec(1.0f).normalize();
+        if (toAttacker.dotProduct(lookDir) < 0) {
+            return true; // break guard
+        }
+
         // Reset if more than 2s since last block
         if (now - lastBlockTime > 2000) {
             blockedHits = 0;
@@ -33,12 +39,6 @@ public class EpeeBlockData {
 
         lastBlockTime = now;
         blockedHits++;
-
-        // Check if attacker is behind
-        Vec3d lookDir = player.getRotationVec(1.0f).normalize();
-        if (toAttacker.dotProduct(lookDir) < 0) {
-            return true; // break guard
-        }
 
         // Check if 4 hits blocked
         return blockedHits >= 4;

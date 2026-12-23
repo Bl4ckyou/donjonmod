@@ -49,14 +49,21 @@ public class FlecheComboData {
     }
 
     public static void setSangData(ItemStack stack, int level, long durationMs) {
-        NbtCompound nbt = new NbtCompound();
+        NbtComponent comp = stack.get(DataComponentTypes.CUSTOM_DATA);
+        NbtCompound nbt = comp != null ? comp.copyNbt() : new NbtCompound();
         nbt.putLong(SANG_END_KEY, System.currentTimeMillis() + durationMs);
         nbt.putInt(SANG_LEVEL_KEY, level);
         stack.set(DataComponentTypes.CUSTOM_DATA, NbtComponent.of(nbt));
     }
 
     public static void clearSangData(ItemStack stack) {
-        stack.remove(DataComponentTypes.CUSTOM_DATA);
+        NbtComponent comp = stack.get(DataComponentTypes.CUSTOM_DATA);
+        if (comp == null) return;
+        NbtCompound nbt = comp.copyNbt();
+        nbt.remove(SANG_END_KEY);
+        nbt.remove(SANG_LEVEL_KEY);
+        if (nbt.isEmpty()) stack.remove(DataComponentTypes.CUSTOM_DATA);
+        else stack.set(DataComponentTypes.CUSTOM_DATA, NbtComponent.of(nbt));
     }
 
     public static void checkExpired(ItemStack stack) {
@@ -117,7 +124,9 @@ public class FlecheComboData {
             for (int[] r : ranges) {
                 for (int i = r[0]; i < r[1]; i++) {
                     ItemStack s = player.getInventory().getStack(i);
-                    if (isFleche(s) && getSangLevel(s) == targetLevel) {
+                    if (!isFleche(s)) continue;
+                    checkExpired(s);
+                    if (getSangLevel(s) == targetLevel) {
                         outLevel[0] = targetLevel;
                         return s;
                     }

@@ -49,6 +49,10 @@ final class FinalPhase {
             Map<Point, RoomType> labels = level1 ? labels1 : labels0;
             Set<Point> blocked = level1 ? blocked1 : blocked0;
             if (baseAdj == null || labels == null) continue;
+            // Ne jamais accrocher le passage secret sur le couloir d'approche du
+            // Temple (virage cave deg 2 exige entre PorteDonjon et Temple) : le
+            // transformer en I3 casserait cette topologie et la validation P4.
+            if (touchesTempleFootprint(p, baseAdj, labels, rotationsOut)) continue;
             List<Integer> validDirs = new ArrayList<>(4);
             for (int ai = 0; ai < 4; ai++) {
                 Point s1 = p.move(dirs[ai][0], dirs[ai][1]);
@@ -65,6 +69,24 @@ final class FinalPhase {
                     }
                 }
             }
+        }
+        return false;
+    }
+
+
+    /** Vrai si la cellule p touche l'empreinte du Temple (dont l'entree peut etre non etiquetee). */
+    private static boolean touchesTempleFootprint(Point p, Map<Point, Set<Point>> adj,
+                                                  Map<Point, RoomType> labels,
+                                                  Map<Point, Integer> rotationsOut) {
+        Point anchor = null;
+        for (var e : labels.entrySet()) {
+            if (e.getValue() == RoomType.TEMPLE) { anchor = e.getKey(); break; }
+        }
+        if (anchor == null) return false;
+        int rot = rotationsOut != null ? rotationsOut.getOrDefault(anchor, 0) : 0;
+        Set<Point> nbs = adj.getOrDefault(p, Set.of());
+        for (Point fp : DungeonRoomPlacement.footprint(anchor, RoomType.TEMPLE.size, rot)) {
+            if (nbs.contains(fp)) return true;
         }
         return false;
     }

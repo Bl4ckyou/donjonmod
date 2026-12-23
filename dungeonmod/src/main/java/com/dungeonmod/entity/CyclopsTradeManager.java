@@ -19,7 +19,7 @@ public class CyclopsTradeManager {
         // Phase DEAD = le boss est mort (peu importe le deathStage interne).
         // On accepte le dialogue dès la bascule en DEAD, pas besoin d'attendre
         // la fin de la cinétique.
-        if (ogre.getPhase() != 4) return;
+        if (ogre.getPhase() != 4 || ogre.deathStage < 3) return;
         if (ogre.dialogueTicks > 0) return;
         if (player instanceof ServerPlayerEntity sp) {
             com.dungeonmod.DungeonMod.npcShopCache.put(sp.getUuid(), ogre.getUuid());
@@ -44,6 +44,7 @@ public class CyclopsTradeManager {
 
     public ActionResult openTradeShop(PlayerEntity player) {
         if (!(player instanceof ServerPlayerEntity sp)) return ActionResult.PASS;
+        if (ogre.getPhase() != 4 || ogre.deathStage < 3) return ActionResult.PASS;
         if (ogre.usedTradeIndices.size() >= 4 || ogre.clothsGiven >= 4) {
             // Pas de canOpenShop ici : sinon le client renvoie OpenShopPayload à la fin
             // de la ligne et le message « plus rien » boucle indéfiniment.
@@ -80,6 +81,7 @@ public class CyclopsTradeManager {
     }
 
     public void processBuyRequest(ServerPlayerEntity player, int originalIndex) {
+        if (ogre.getPhase() != 4 || ogre.deathStage < 3) return;
         if (originalIndex < 0 || originalIndex >= 4) return;
         if (ogre.usedTradeIndices.contains(originalIndex)) return;
         if (ogre.clothsGiven >= 4 || ogre.usedTradeIndices.size() >= 4) return;
@@ -124,7 +126,7 @@ public class CyclopsTradeManager {
             // (ou qui skip le typing) peut arriver APRÈS l'expiration du
             // cooldown serveur alors que le client affiche encore, et ça
             // relance le même dialogue.
-            ogre.dialogueTicks = 100;
+            ogre.dialogueTicks = 200;
             net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(sp, new com.dungeonmod.network.SubtitlePayload("Cyclope", lines, openShopOnEnd));
         }
     }

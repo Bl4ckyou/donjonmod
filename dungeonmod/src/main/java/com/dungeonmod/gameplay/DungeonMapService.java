@@ -255,17 +255,16 @@ public final class DungeonMapService {
         PlayerModState state = PlayerModState.of(player);
         int originX = DungeonPlacer.getLastOriginX();
         int originZ = DungeonPlacer.getLastOriginZ();
+        // Les ids sont attribués dans le même ordre que buildPayload : uniquement
+        // aux puits déjà découverts (sinon un puits inconnu décalait tous les suivants).
         int id = 0;
         for (DungeonPlacer.RoomEntry room : DungeonPlacer.lastRooms) {
             if (!WELL_TYPES.contains(room.typeKey)) continue;
+            int rx = Math.floorDiv(room.worldX - originX, cell());
+            int rz = Math.floorDiv(room.worldZ - originZ, cell());
+            int wellLevel = Math.max(0, Math.min(MAX_LEVEL, room.level));
+            if (!state.mapDiscovered.contains(roomKey(wellLevel, rx, rz))) continue;
             if (id == wellId) {
-                int rx = Math.floorDiv(room.worldX - originX, cell());
-                int rz = Math.floorDiv(room.worldZ - originZ, cell());
-                int wellLevel = Math.max(0, Math.min(MAX_LEVEL, room.level));
-                if (!state.mapDiscovered.contains(roomKey(wellLevel, rx, rz))) {
-                    player.sendMessage(Text.literal("§cCe puits n'a pas encore été découvert."), true);
-                    return false;
-                }
                 double tx = room.worldX + cell() / 2.0;
                 double ty = room.worldY + 4.0; // même hauteur de sécurité que /donjon aller
                 double tz = room.worldZ + cell() / 2.0;

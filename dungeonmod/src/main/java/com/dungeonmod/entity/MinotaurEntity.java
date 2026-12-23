@@ -320,6 +320,15 @@ public class MinotaurEntity extends BossEntity implements BossHasCombos<Minotaur
     }
 
     @Override
+    protected void updateBossBar() {
+        super.updateBossBar();
+        if (bossBar != null && enraged) {
+            bossBar.setColor(BossBar.Color.RED);
+            bossBar.setStyle(BossBar.Style.NOTCHED_6);
+        }
+    }
+
+    @Override
     protected void tickCombat() {
         if (!enraged && !deadPermanent && getHealth() <= getMaxHealth() * 0.5f && combat.canStartBellow()) {
             var p = getWorld().getClosestPlayer(this, 24.0);
@@ -343,6 +352,11 @@ public class MinotaurEntity extends BossEntity implements BossHasCombos<Minotaur
         setInvulnerable(true);
         if (groundY > 0.0 && !getWorld().isClient) {
             setPosition(getX(), groundY, getZ());
+        }
+        // Filet après rechargement serveur : la cinématique statique est perdue,
+        // on la relance pour que le coffre et l'ouverture de la grille arrivent.
+        if (!getWorld().isClient && !MinotaurCutscene.isActiveFor(this)) {
+            MinotaurCutscene.startDeath(this);
         }
     }
 

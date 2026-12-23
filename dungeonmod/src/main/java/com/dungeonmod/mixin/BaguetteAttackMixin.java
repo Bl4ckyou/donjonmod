@@ -19,10 +19,7 @@ public class BaguetteAttackMixin {
         ci.cancel();
         // Vérifier le cooldown — ne pas spawn si en cooldown
         if (BaguetteData.isOnCooldown(player)) return;
-        // En multi, le serveur doit spawn le projectile (le client ne peut pas)
-        var server = player.getWorld().getServer();
-        if (server != null && !server.isSingleplayer()) {
-            BaguetteData.tryWandAttackServer(player);
-        }
+        // Le serveur spawn toujours le projectile (intégré ou multi).
+        BaguetteData.tryWandAttackServer(player);
     }
 }

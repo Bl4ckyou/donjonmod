@@ -59,7 +59,7 @@ final class ShopSellTab {
     void tick() {
         if (customOffer == null || selectedOfferRow < premadeOffers.size()) return;
         ItemStack deposit = handler.getSlot(0).getStack();
-        if (deposit.isEmpty() && selectedSellReward == null) return;
+        if (deposit.isEmpty()) { customOffer = null; return; }
         ItemStack reward = selectedSellReward != null ? selectedSellReward.rewardItem().copy() : ItemStack.EMPTY;
         customOffer = new SellOffer(List.of(deposit.copy()), 1, reward, 1);
     }
@@ -401,11 +401,7 @@ final class ShopSellTab {
         if (customOffer != null) {
             int absIdx = premadeOffers.size();
             if (mouseX >= x + 76 && mouseX < x + 96 && mouseY >= rowY + 1 && mouseY < rowY + 21) {
-                ItemStack oldStack = handler.getSlot(0).getStack();
-                PlayerEntity player = screen.player();
-                if (!oldStack.isEmpty() && player != null) {
-                    player.getInventory().offerOrDrop(oldStack);
-                }
+                // Le serveur rend l'item du slot de dépôt (ne pas le dupliquer côté client).
                 handler.getSlot(0).setStack(ItemStack.EMPTY);
                 ClientPlayNetworking.send(new SellPayload(handler.syncId, -2));
                 customOffer = null;
@@ -440,7 +436,10 @@ final class ShopSellTab {
             screen.triggerPress();
             if (isPremadeSelected()) {
                 ClientPlayNetworking.send(new SellPayload(handler.syncId, selectedOfferRow));
+                // Déverrouille le slot de dépôt pour le troc sur mesure (sinon
+                // lockDeposit restait true après une offre prédéfinie).
                 selectedOfferRow = -1;
+                handler.lockDeposit = false;
             } else {
                 ClientPlayNetworking.send(new SellPayload(handler.syncId, -1));
                 handler.getSlot(0).setStack(ItemStack.EMPTY);

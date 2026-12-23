@@ -35,8 +35,8 @@ public final class ModItems {
         // Force l'initialisation du registre (et des items) avant les onglets créatifs.
         Collection<CustomItem> items = ItemRegistrar.getAll();
         ItemGroupEvents.modifyEntriesEvent(ItemGroups.COMBAT).register(entries -> {
+            // "sac" fait déjà partie de ItemRegistrar : ne pas l'ajouter une 2e fois.
             for (CustomItem item : items) entries.add(item.createStack());
-            entries.add(Registries.ITEM.get(Identifier.of("dungeonmod", "sac")));
         });
     }
 }
