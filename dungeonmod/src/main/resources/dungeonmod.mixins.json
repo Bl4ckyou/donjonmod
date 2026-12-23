@@ -65,7 +65,8 @@
     "InteractionBlockerMixin",
     "SlotAccessor",
     "PlayerNbtMixin",
-    "ServerPlayerDataMixin"
+    "ServerPlayerDataMixin",
+    "PlayerRespawnRedirectMixin"
   ],
   "client": [
     "CameraMixin",

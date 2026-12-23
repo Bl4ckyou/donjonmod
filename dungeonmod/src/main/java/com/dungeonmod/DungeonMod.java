@@ -339,9 +339,9 @@ public class DungeonMod implements ModInitializer {
                     dungeonGroup.add(newPlayer.getUuid());
 
                     if (!anyTeammateAlive) {
-                        // Tout le monde est mort (ou solo) : l'ancienne instance part,
-                        // un nouveau donjon est généré et les joueurs restent au lobby.
-                        com.dungeonmod.worldgen.DungeonWorldManager.endRun(newPlayer.getServer());
+                        // Tout le monde est mort (ou solo) : le joueur respawn directement
+                        // au lobby (voir PlayerRespawnRedirectMixin), puis l'ancienne
+                        // instance est supprimée et un nouveau donjon est généré.
                         newState.anchorSpawn = null;
                         // Rendre ses PV max normaux (et les cœurs bonus) après une mort dans le donjon.
                         var restoredMax = newPlayer.getAttributeInstance(EntityAttributes.MAX_HEALTH);

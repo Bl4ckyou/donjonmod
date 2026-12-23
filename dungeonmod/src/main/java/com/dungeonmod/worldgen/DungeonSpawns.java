@@ -177,15 +177,12 @@ final class DungeonSpawns {
             wz + StructureLibrary.rotateZ(lx, lz, rc.rot, CELL, CELL));
     }
 
-    /** Vide l'intérieur d'une salle du Trône (murs, sol et plafond conservés). */
-    private static void clearArenaInterior(ServerWorld world, RoomCell rc, int wx, int wy, int wz) {
-        for (int lx = 1; lx <= CELL - 2; lx++) {
+    /** Dégage l'allée centrale du Trône (x=3..7) sans toucher aux décors latéraux. */
+    private static void clearArenaLane(ServerWorld world, RoomCell rc, int wx, int wy, int wz) {
+        for (int lx = 3; lx <= 7; lx++) {
             for (int lz = 1; lz <= CELL - 2; lz++) {
                 for (int ly = 1; ly <= 6; ly++) {
-                    BlockPos pos = localPos(wx, wz, wy, rc, lx, ly, lz);
-                    if (!world.getBlockState(pos).isAir()) {
-                        world.setBlockState(pos, Blocks.AIR.getDefaultState(), 3);
-                    }
+                    clearBlockWithoutSpill(world, localPos(wx, wz, wy, rc, lx, ly, lz));
                 }
             }
         }
@@ -196,11 +193,35 @@ final class DungeonSpawns {
                                           int x0, int x1, int y0, int y1, int lz) {
         for (int lx = x0; lx <= x1; lx++) {
             for (int ly = y0; ly <= y1; ly++) {
-                BlockPos pos = localPos(wx, wz, wy, rc, lx, ly, lz);
-                if (!world.getBlockState(pos).isAir()) {
-                    world.setBlockState(pos, Blocks.AIR.getDefaultState(), 3);
-                }
+                clearBlockWithoutSpill(world, localPos(wx, wz, wy, rc, lx, ly, lz));
             }
+        }
+    }
+
+    /**
+     * Retire un bloc sans faire déborder le contenu d'un tonneau/coffre au sol
+     * (on vide d'abord l'inventaire si le bloc en contient un).
+     */
+    private static void clearBlockWithoutSpill(ServerWorld world, BlockPos pos) {
+        BlockState state = world.getBlockState(pos);
+        if (state.isAir()) return;
+        var be = world.getBlockEntity(pos);
+        if (be instanceof net.minecraft.inventory.Inventory inv) {
+            inv.clear();
+            world.removeBlockEntity(pos);
+        }
+        world.setBlockState(pos, Blocks.AIR.getDefaultState(), 3);
+    }
+
+    /** Tapis rouge royal au centre de l'allée (sans bloquer le Roi ni les invocations). */
+    private static void placeRoyalAisle(ServerWorld world, RoomCell rc, int wx, int wy, int wz) {
+        for (int lz = 1; lz <= CELL - 2; lz++) {
+            BlockPos pos = localPos(wx, wz, wy, rc, 5, 1, lz);
+            BlockPos below = pos.down();
+            if (!world.getBlockState(pos).isAir()) continue;
+            BlockState floor = world.getBlockState(below);
+            if (floor.isAir() || !floor.isSideSolidFullSquare(world, below, net.minecraft.util.math.Direction.UP)) continue;
+            world.setBlockState(pos, Blocks.RED_CARPET.getDefaultState(), 3);
         }
     }
 
@@ -264,12 +285,15 @@ final class DungeonSpawns {
         boolean northIsT2 = ((nxL - cxL) * dx + (nzL - czL) * dz)
             > ((sxL - cxL) * dx + (szL - czL) * dz);
 
-        // Nettoie les deux salles pour en faire une vraie arène de boss : les
-        // ruines/décors du NBT encombraient le sol et bloquaient le Roi (hitbox 2,4).
-        clearArenaInterior(world, rc1, wx1, wy1, wz1);
-        clearArenaInterior(world, rc2, wx2, wy2, wz2);
+        // Dégage seulement l'allée centrale : les ruines et décorations d'origine
+        // restent sur les côtés (tonneaux, tonneaux de butin, murets, lanternes…)
+        // tout en laissant au Roi (hitbox 2,4) un couloir large et praticable.
+        clearArenaLane(world, rc1, wx1, wy1, wz1);
+        clearArenaLane(world, rc2, wx2, wy2, wz2);
         clearArenaOpening(world, rc1, wx1, wy1, wz1, 2, 7, 1, 4, northIsT2 ? 0 : 9);
         clearArenaOpening(world, rc2, wx2, wy2, wz2, 2, 7, 1, 4, northIsT2 ? 9 : 0);
+        placeRoyalAisle(world, rc1, wx1, wy1, wz1);
+        placeRoyalAisle(world, rc2, wx2, wy2, wz2);
 
         buildGoblinThrone(world, rc2, wx2, wz2, wy2);
 
