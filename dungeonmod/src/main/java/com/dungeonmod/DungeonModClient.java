@@ -50,7 +50,7 @@ public class DungeonModClient implements ClientModInitializer {
         EntityRendererRegistry.register(StoneEntity.STONE_TYPE, ctx -> new net.minecraft.client.render.entity.FlyingItemEntityRenderer<>(ctx, 0.7f, false));
         EntityRendererRegistry.register(StoneEntity.CYCLOPS_STONE_TYPE, ctx -> new net.minecraft.client.render.entity.FlyingItemEntityRenderer<>(ctx, 1.0f, true));
         // Gobelins : modèles Blockbench (16 unités = 1 bloc). Les échelles donnent
-        // 1,5 bloc aux gobelins de base, 3 blocs au Grand Gobelin et 5 au Roi.
+        // 1,5 bloc aux gobelins de base, 3 blocs au Grand Gobelin et 4 au Roi.
         EntityRendererRegistry.register(GoblinEntity.TYPE, ctx -> new GoblinRenderer<>(ctx,
             new GoblinModel<>("geo/goblin.geo.json", "textures/entity/goblin_1.png",
                 "animations/goblin.animation.json"), 24f / 31f, 0.35f, false));
@@ -62,7 +62,7 @@ public class DungeonModClient implements ClientModInitializer {
                 "animations/goblin_big.animation.json"), 48f / 57f, 1.0f));
         EntityRendererRegistry.register(GoblinKingEntity.TYPE, ctx -> new GoblinBruteRenderer<>(ctx,
             new GoblinBruteModel<>("geo/goblin_king.geo.json", "textures/entity/goblin_king.png",
-                "animations/goblin_king.animation.json"), 80f / 57f, 1.7f));
+                "animations/goblin_king.animation.json"), 64f / 57f, 1.4f));
         EntityRendererRegistry.register(com.dungeonmod.entity.OgreEntity.TYPE, com.dungeonmod.client.render.OgreRenderer::new);
         EntityRendererRegistry.register(com.dungeonmod.entity.MinotaurEntity.TYPE, com.dungeonmod.client.render.MinotaurRenderer::new);
         EntityRendererRegistry.register(com.dungeonmod.entity.BarmanEntity.TYPE, com.dungeonmod.client.render.BarmanRenderer::new);

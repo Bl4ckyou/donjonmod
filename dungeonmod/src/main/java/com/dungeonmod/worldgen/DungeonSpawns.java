@@ -222,7 +222,10 @@ final class DungeonSpawns {
 
         BlockPos seatBlock = localPos(wx2, wz2, wy2, rc2, 5, 2, 2);
         BlockPos standBlock = localPos(wx2, wz2, wy2, rc2, 5, 4, 4);
-        Vec3d seatPos = new Vec3d(seatBlock.getX() + 0.5, wy2 + 1.0, seatBlock.getZ() + 0.5);
+        // Le Roi fait 4 blocs : sa pose assise (échelle 64/57) pose le bassin ~0,25
+        // bloc plus bas que l'ancien gabarit ; on surélève légèrement l'assise pour
+        // qu'il soit posé sur le bloc de siège sans y entrer.
+        Vec3d seatPos = new Vec3d(seatBlock.getX() + 0.5, wy2 + 1.25, seatBlock.getZ() + 0.5);
         Vec3d standPos = new Vec3d(standBlock.getX() + 0.5, wy2 + 1.0, standBlock.getZ() + 0.5);
 
         // Détermine le côté de Trône 1 relié à Trône 2 ; la porte est l'autre ouverture.

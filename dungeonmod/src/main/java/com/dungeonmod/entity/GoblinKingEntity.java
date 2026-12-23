@@ -51,11 +51,16 @@ import java.util.UUID;
  */
 public class GoblinKingEntity extends GoblinMinibossEntity {
 
+    /** Gabarit du Roi Gobelin : 4 blocs de haut (échelle modèle 64 / 57). */
+    public static final float KING_WIDTH = 2.4f;
+    public static final float KING_HEIGHT = 4.0f;
+    public static final float KING_EYE_HEIGHT = 3.3f;
+
     public static final EntityType<GoblinKingEntity> TYPE = Registry.register(
         Registries.ENTITY_TYPE, Identifier.of("dungeonmod", "goblin_king"),
         EntityType.Builder.<GoblinKingEntity>create(GoblinKingEntity::new, SpawnGroup.MONSTER)
-            .dimensions(2.4f, 5.0f).maxTrackingRange(14).trackingTickInterval(1)
-            .eyeHeight(4.2f)
+            .dimensions(KING_WIDTH, KING_HEIGHT).maxTrackingRange(14).trackingTickInterval(1)
+            .eyeHeight(KING_EYE_HEIGHT)
             .build(RegistryKey.of(Registries.ENTITY_TYPE.getKey(), Identifier.of("dungeonmod", "goblin_king")))
     );
 

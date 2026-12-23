@@ -112,17 +112,10 @@ public final class CyclopsCutscene {
         if (PENDING.isEmpty()) return;
         elapsed++;
         if (elapsed < duration) {
-            for (ServerPlayerEntity player : PENDING) {
-                if (player.isRemoved()) continue;
-                player.setVelocity(Vec3d.ZERO);
-                player.velocityModified = true;
-                player.fallDistance = 0;
-            }
+            BossCutsceneBase.lockPlayers(PENDING);
             return;
         }
-        for (ServerPlayerEntity player : PENDING) {
-            if (!player.isRemoved()) ServerPlayNetworking.send(player, BossCutscenePayload.stop());
-        }
+        BossCutsceneBase.stopAll(PENDING);
         PENDING.clear();
         elapsed = 0;
     }
@@ -133,9 +126,7 @@ public final class CyclopsCutscene {
     }
 
     public static void clear() {
-        for (ServerPlayerEntity player : PENDING) {
-            if (!player.isRemoved()) ServerPlayNetworking.send(player, BossCutscenePayload.stop());
-        }
+        BossCutsceneBase.stopAll(PENDING);
         PENDING.clear();
         elapsed = 0;
     }

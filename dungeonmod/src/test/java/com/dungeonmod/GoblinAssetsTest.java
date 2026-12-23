@@ -108,6 +108,8 @@ class GoblinAssetsTest {
         assertTrue(com.dungeonmod.entity.GoblinMinibossEntity.GRAND_SMASH_DAMAGE <= 2.0f);
         assertTrue(com.dungeonmod.entity.GoblinMinibossEntity.GRAND_SLAM_DAMAGE <= 2.0f);
         assertTrue(com.dungeonmod.entity.GoblinMinibossEntity.GRAND_STOMP_DAMAGE <= 2.0f);
+        assertEquals(4.0f, com.dungeonmod.entity.GoblinKingEntity.KING_HEIGHT,
+            "le Roi Gobelin doit mesurer 4 blocs de haut");
     }
 
     @Test
