@@ -271,7 +271,7 @@ public final class MinotaurCutscene {
         world.setBlockState(chestPos, Blocks.CHEST.getDefaultState(), 3);
         if (world.getBlockEntity(chestPos) instanceof net.minecraft.block.entity.ChestBlockEntity chest) {
             chest.clear();
-            chest.setStack(0, createRewardStack());
+            chest.setStack(13, createRewardStack());
             chest.markDirty();
         }
         world.playSound(null, chestPos, SoundEvents.ENTITY_PLAYER_LEVELUP, SoundCategory.BLOCKS, 1.0f, 1.0f);

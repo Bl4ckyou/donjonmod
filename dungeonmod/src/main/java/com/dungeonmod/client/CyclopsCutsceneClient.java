@@ -30,6 +30,7 @@ public final class CyclopsCutsceneClient {
     private static float entranceYaw = 0.0f;
     private static String caption = "";
     private static Vec3d startPos = null;
+    private static boolean renderPlayerBody = false;
     private static float startYaw = 0.0f;
     private static float startPitch = 0.0f;
 
@@ -70,20 +71,31 @@ public final class CyclopsCutsceneClient {
 
     public static void stop() {
         active = false;
+        renderPlayerBody = false;
     }
 
     public static boolean isActive() {
         return active;
     }
 
+    /** Vrai quand la caméra détachée doit rendre le corps du joueur (vue externe). */
+    public static boolean shouldRenderPlayerBody() {
+        return active && renderPlayerBody;
+    }
+
     /** Position/orientation caméra à appliquer pour ce frame (null hors cinématique). */
     public static CameraFrame sampleCamera(float tickDelta) {
-        if (!active) return null;
-        return switch (scene) {
+        if (!active) { renderPlayerBody = false; return null; }
+        CameraFrame frame = switch (scene) {
             case BossCutscenePayload.SCENE_MINOTAUR_INTRO -> sampleMinotaurIntro(tickDelta);
             case BossCutscenePayload.SCENE_MINOTAUR_DEATH -> sampleMinotaurDeath(tickDelta);
             default -> sampleCyclopsCamera(tickDelta);
         };
+        MinecraftClient client = MinecraftClient.getInstance();
+        renderPlayerBody = frame != null && client.player != null
+            && (scene == BossCutscenePayload.SCENE_MINOTAUR_INTRO || scene == BossCutscenePayload.SCENE_MINOTAUR_DEATH)
+            && frame.pos().squaredDistanceTo(client.player.getEyePos()) > 0.8 * 0.8;
+        return frame;
     }
 
     private static float smooth(float t) {
@@ -200,20 +212,6 @@ public final class CyclopsCutsceneClient {
         float[] lookA = lookAt(camA, bossPos.add(0.0, 1.8, 0.0));
         float[] lookB = lookAt(camB, entrance.add(0.0, 0.3, 0.0));
 
-        // Plan à la troisième personne montrant le joueur dans la salle, grille fermée derrière lui.
-        Vec3d inward = new Vec3d(-dir.x, 0.0, -dir.z);
-        Vec3d sideIn = new Vec3d(-inward.z, 0.0, inward.x);
-        Vec3d playerFeet = client.player != null
-            ? client.player.getLerpedPos(tickDelta)
-            : new Vec3d(start.x, start.y - PLAYER_EYE_HEIGHT, start.z);
-        double shotDist = MathHelper.lerp(smooth((p - 0.78f) / 0.22f), 3.15f, 2.65f);
-        Vec3d shotPos = new Vec3d(
-            playerFeet.x + inward.x * shotDist + sideIn.x * 1.25,
-            playerFeet.y + 1.85,
-            playerFeet.z + inward.z * shotDist + sideIn.z * 1.25);
-        Vec3d shotFocus = new Vec3d(playerFeet.x, playerFeet.y + 1.05, playerFeet.z);
-        float[] shotLook = lookAt(shotPos, shotFocus);
-
         if (p < 0.16f) return blendFrame(start, startLook, camA, lookA, p / 0.16f);
         if (p < 0.34f) {
             float t = smooth((p - 0.16f) / 0.18f);
@@ -225,9 +223,9 @@ public final class CyclopsCutsceneClient {
             return new CameraFrame(pushed, lookPush[0], lookPush[1]);
         }
         if (p < 0.44f) return blendFrame(camA, lookA, camB, lookB, (p - 0.34f) / 0.10f);
-        if (p < 0.66f) return new CameraFrame(camB, lookB[0], lookB[1]);
-        if (p < 0.78f) return blendFrame(camB, lookB, shotPos, shotLook, (p - 0.66f) / 0.12f);
-        return new CameraFrame(shotPos, shotLook[0], shotLook[1]);
+        if (p < 0.68f) return new CameraFrame(camB, lookB[0], lookB[1]);
+        if (p < 0.985f) return blendFrame(camB, lookB, start, startLook, (p - 0.68f) / 0.305f);
+        return new CameraFrame(start, startYaw, startPitch);
     }
 
     private static CameraFrame sampleMinotaurDeath(float tickDelta) {

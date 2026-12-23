@@ -69,6 +69,7 @@
   ],
   "client": [
     "CameraMixin",
+    "GameRendererMixin",
     "DoubleJumpMixin",
     "LanceTridentModelMixin",
     "InGameHudMixin",
