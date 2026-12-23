@@ -71,6 +71,8 @@ public class GoblinKingEntity extends GoblinMinibossEntity {
 
     private static final TrackedData<Integer> KING_STATE =
         DataTracker.registerData(GoblinKingEntity.class, TrackedDataHandlerRegistry.INTEGER);
+    private static final TrackedData<Boolean> THRONE_SEATED =
+        DataTracker.registerData(GoblinKingEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
 
     private BossRoom throneHall = new BossRoom(0, 0, 0, 0, 0);
     private BossRoom antechamber = new BossRoom(0, 0, 0, 0, 0);
@@ -107,6 +109,7 @@ public class GoblinKingEntity extends GoblinMinibossEntity {
         setBodyYaw(yaw);
         setHeadYaw(yaw);
         setKingState(STATE_THRONE);
+        setSeated(true);
         this.noClip = true;
         setInvulnerable(true);
         setTarget(null);
@@ -122,11 +125,15 @@ public class GoblinKingEntity extends GoblinMinibossEntity {
     public Vec3d getThroneGateCenter() { return throneGateCenter; }
     public int getKingState() { return dataTracker.get(KING_STATE); }
     private void setKingState(int state) { dataTracker.set(KING_STATE, state); }
+    /** Assis sur le trône tant que l'animation de levée n'a pas commencé. */
+    public boolean isSeated() { return dataTracker.get(THRONE_SEATED); }
+    private void setSeated(boolean seated) { dataTracker.set(THRONE_SEATED, seated); }
 
     @Override
     protected void initDataTracker(DataTracker.Builder builder) {
         super.initDataTracker(builder);
         builder.add(KING_STATE, STATE_THRONE);
+        builder.add(THRONE_SEATED, true);
     }
 
     // ---------- Hooks de base ----------
@@ -152,7 +159,9 @@ public class GoblinKingEntity extends GoblinMinibossEntity {
 
     @Override
     protected RawAnimation idleAnimation() {
-        if (getKingState() == STATE_THRONE) {
+        // Reste assis pendant l'attente ET pendant le début de la cinématique,
+        // jusqu'à ce que throne_rise démarre : pas de saut debout/assis.
+        if (isSeated() || getKingState() == STATE_THRONE) {
             return RawAnimation.begin().thenLoop("throne_sit");
         }
         return super.idleAnimation();
@@ -225,9 +234,15 @@ public class GoblinKingEntity extends GoblinMinibossEntity {
             } else {
                 setVelocity(Vec3d.ZERO);
                 if (getAttackType() == 0) {
-                    setPosition(standPos.x, standPos.y, standPos.z);
+                    if (isSeated()) {
+                        // Avant l'appel : encore assis sur le trône, on ne saute pas debout.
+                        setPosition(seatPos.x, seatPos.y, seatPos.z);
+                        this.noClip = true;
+                    } else {
+                        setPosition(standPos.x, standPos.y, standPos.z);
+                        this.noClip = false;
+                    }
                     faceThroneYaw();
-                    this.noClip = false;
                 }
             }
             processPendingSummons();
@@ -269,6 +284,7 @@ public class GoblinKingEntity extends GoblinMinibossEntity {
     /** Appelé par la cinématique d'intro : le roi se lève et appelle sa garde. */
     public void startThroneRise() {
         if (getWorld().isClient() || getKingState() != STATE_INTRO) return;
+        setSeated(false);
         this.noClip = true;
         startAttack(GoblinBruteAttack.THRONE_RISE, null);
     }
@@ -277,6 +293,7 @@ public class GoblinKingEntity extends GoblinMinibossEntity {
     public void onIntroFinished() {
         if (getWorld().isClient() || getKingState() != STATE_INTRO) return;
         setKingState(STATE_FIGHT);
+        setSeated(false);
         setPosition(standPos.x, standPos.y, standPos.z);
         faceThroneYaw();
         this.noClip = false;
@@ -437,6 +454,7 @@ public class GoblinKingEntity extends GoblinMinibossEntity {
     public void writeCustomDataToNbt(NbtCompound nbt) {
         super.writeCustomDataToNbt(nbt);
         nbt.putInt("KingState", getKingState());
+        nbt.putBoolean("ThroneSeated", isSeated());
         nbt.putBoolean("DeathPending", deathPending);
         nbt.putInt("HallMinX", throneHall.minX()); nbt.putInt("HallMaxX", throneHall.maxX());
         nbt.putInt("HallMinZ", throneHall.minZ()); nbt.putInt("HallMaxZ", throneHall.maxZ());
@@ -457,6 +475,10 @@ public class GoblinKingEntity extends GoblinMinibossEntity {
     public void readCustomDataFromNbt(NbtCompound nbt) {
         super.readCustomDataFromNbt(nbt);
         if (nbt.contains("KingState")) setKingState(nbt.getInt("KingState"));
+        int loadedState = getKingState();
+        setSeated(nbt.contains("ThroneSeated")
+            ? nbt.getBoolean("ThroneSeated")
+            : loadedState == STATE_THRONE);
         if (nbt.contains("DeathPending")) deathPending = nbt.getBoolean("DeathPending");
         if (nbt.contains("HallMinX")) {
             throneHall = new BossRoom(nbt.getInt("HallMinX"), nbt.getInt("HallMaxX"),
@@ -486,8 +508,8 @@ public class GoblinKingEntity extends GoblinMinibossEntity {
             PathAwareEntity.createMobAttributes()
                 .add(EntityAttributes.MAX_HEALTH, 260.0)
                 .add(EntityAttributes.ATTACK_DAMAGE, 8.0)
-                .add(EntityAttributes.FOLLOW_RANGE, 16.0)
-                .add(EntityAttributes.MOVEMENT_SPEED, 0.24)
+                .add(EntityAttributes.FOLLOW_RANGE, 24.0)
+                .add(EntityAttributes.MOVEMENT_SPEED, 0.25)
                 .add(EntityAttributes.KNOCKBACK_RESISTANCE, 0.75));
     }
 }

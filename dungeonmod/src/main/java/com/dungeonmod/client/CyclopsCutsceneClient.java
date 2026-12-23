@@ -1,5 +1,8 @@
 package com.dungeonmod.client;
 
+import com.dungeonmod.entity.GoblinEntity;
+import com.dungeonmod.entity.GoblinMinibossEntity;
+import com.dungeonmod.entity.StoneThrowerGoblinEntity;
 import com.dungeonmod.network.BossCutscenePayload;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.MinecraftClient;
@@ -248,22 +251,65 @@ public final class CyclopsCutsceneClient {
 
         Entity boss = client.world != null ? client.world.getEntityById(bossEntityId) : null;
         Vec3d bossPos = boss != null ? boss.getLerpedPos(tickDelta) : center;
-        Vec3d focus = new Vec3d(bossPos.x, center.y + 2.7, bossPos.z);
+        Vec3d kingFocus = new Vec3d(bossPos.x, center.y + 2.05, bossPos.z);
 
-        float tourP = MathHelper.clamp((p - 0.12f) / 0.66f, 0.0f, 1.0f);
-        float e = smooth(tourP);
-        double angle = Math.toRadians(-16.0 + 32.0 * e);
-        double dist = 4.15;
-        double cx = center.x + dir.x * Math.cos(angle) * dist + side.x * Math.sin(angle) * dist * 0.55;
-        double cz = center.z + dir.z * Math.cos(angle) * dist + side.z * Math.sin(angle) * dist * 0.55;
-        double cy = center.y + 3.85 + 0.22 * Math.sin(Math.PI * e);
-        Vec3d camPos = new Vec3d(cx, cy, cz);
+        // 0.10–0.52 : tour serré autour du roi pendant qu'il se lève.
+        // 0.52–0.86 : la caméra recule, balaie le devant du trône et vise le
+        // centroïde des gobelins invoqués pour montrer toute la garde.
+        boolean reveal = p >= 0.52f;
+        double angleDeg, dist, lateral, camHeight;
+        if (!reveal) {
+            float e = smooth(MathHelper.clamp((p - 0.10f) / 0.42f, 0.0f, 1.0f));
+            angleDeg = -18.0 + 30.0 * e;
+            dist = 4.15;
+            lateral = 0.55;
+            camHeight = 3.55 + 0.25 * e;
+        } else {
+            float e = smooth(MathHelper.clamp((p - 0.52f) / 0.34f, 0.0f, 1.0f));
+            angleDeg = 12.0 - 52.0 * e;
+            dist = 4.15 + 0.35 * e;
+            lateral = 0.55 + 0.35 * e;
+            camHeight = 3.80 + 0.35 * Math.sin(Math.PI * e);
+        }
+        double angle = Math.toRadians(angleDeg);
+        Vec3d camPos = new Vec3d(
+            center.x + dir.x * Math.cos(angle) * dist + side.x * Math.sin(angle) * dist * lateral,
+            center.y + camHeight,
+            center.z + dir.z * Math.cos(angle) * dist + side.z * Math.sin(angle) * dist * lateral);
+        Vec3d focus = kingFocus;
+        if (reveal) {
+            Vec3d summons = summonedGoblinsFocus(client, tickDelta, center, 12.0);
+            if (summons != null) {
+                float blendIn = smooth(MathHelper.clamp((p - 0.55f) / 0.10f, 0.0f, 1.0f));
+                float blendOut = 1.0f - smooth(MathHelper.clamp((p - 0.80f) / 0.06f, 0.0f, 1.0f));
+                float w = blendIn * blendOut * 0.62f;
+                focus = kingFocus.lerp(new Vec3d(summons.x, summons.y + 0.9, summons.z), w);
+            }
+        }
         float[] camLook = lookAt(camPos, focus);
 
-        if (p < 0.16f) return blendFrame(start, startLook, camPos, camLook, p / 0.16f);
-        if (p < 0.80f) return new CameraFrame(camPos, camLook[0], camLook[1]);
-        if (p < 0.985f) return blendFrame(camPos, camLook, start, startLook, (p - 0.80f) / 0.185f);
+        if (p < 0.12f) return blendFrame(start, startLook, camPos, camLook, p / 0.12f);
+        if (p < 0.86f) return new CameraFrame(camPos, camLook[0], camLook[1]);
+        if (p < 0.985f) return blendFrame(camPos, camLook, start, startLook, (p - 0.86f) / 0.125f);
         return new CameraFrame(start, startYaw, startPitch);
+    }
+
+    /** Centroïde des serviteurs gobelins invoqués autour du trône (hors Roi). */
+    private static Vec3d summonedGoblinsFocus(MinecraftClient client, float tickDelta, Vec3d center, double radius) {
+        if (client.world == null) return null;
+        double r2 = radius * radius;
+        double sx = 0.0, sy = 0.0, sz = 0.0;
+        int count = 0;
+        for (Entity e : client.world.getEntities()) {
+            if (e == null || e.getId() == bossEntityId || !e.isAlive()) continue;
+            if (!(e instanceof GoblinEntity || e instanceof StoneThrowerGoblinEntity || e instanceof GoblinMinibossEntity)) continue;
+            if (e.squaredDistanceTo(center.x, center.y + 1.0, center.z) > r2) continue;
+            Vec3d pos = e.getLerpedPos(tickDelta);
+            sx += pos.x; sy += pos.y; sz += pos.z;
+            count++;
+        }
+        if (count == 0) return null;
+        return new Vec3d(sx / count, sy / count, sz / count);
     }
 
     private static CameraFrame sampleGoblinKingDeath(float tickDelta) {

@@ -177,6 +177,33 @@ final class DungeonSpawns {
             wz + StructureLibrary.rotateZ(lx, lz, rc.rot, CELL, CELL));
     }
 
+    /** Vide l'intérieur d'une salle du Trône (murs, sol et plafond conservés). */
+    private static void clearArenaInterior(ServerWorld world, RoomCell rc, int wx, int wy, int wz) {
+        for (int lx = 1; lx <= CELL - 2; lx++) {
+            for (int lz = 1; lz <= CELL - 2; lz++) {
+                for (int ly = 1; ly <= 6; ly++) {
+                    BlockPos pos = localPos(wx, wz, wy, rc, lx, ly, lz);
+                    if (!world.getBlockState(pos).isAir()) {
+                        world.setBlockState(pos, Blocks.AIR.getDefaultState(), 3);
+                    }
+                }
+            }
+        }
+    }
+
+    /** Dégage une ouverture entre deux salles (ou l'entrée) sur toute sa largeur. */
+    private static void clearArenaOpening(ServerWorld world, RoomCell rc, int wx, int wy, int wz,
+                                          int x0, int x1, int y0, int y1, int lz) {
+        for (int lx = x0; lx <= x1; lx++) {
+            for (int ly = y0; ly <= y1; ly++) {
+                BlockPos pos = localPos(wx, wz, wy, rc, lx, ly, lz);
+                if (!world.getBlockState(pos).isAir()) {
+                    world.setBlockState(pos, Blocks.AIR.getDefaultState(), 3);
+                }
+            }
+        }
+    }
+
     /** Construit un trône gobelin dans la salle Trône 2 (autour de la place du roi). */
     private static void buildGoblinThrone(ServerWorld world, RoomCell rc, int wx, int wz, int oy) {
         var planks = Blocks.DARK_OAK_PLANKS.getDefaultState();
@@ -215,8 +242,6 @@ final class DungeonSpawns {
         int wx2 = ox + rc2.cx * CELL, wz2 = oz + rc2.cz * CELL;
         int wy2 = oy + rc2.level * DungeonGenerator.LEVEL_HEIGHT;
 
-        buildGoblinThrone(world, rc2, wx2, wz2, wy2);
-
         int[] ports2 = StructureLibrary.getWorldPorts("TroneG2", rc2.rot);
         float yaw = ports2.length > 0 ? ports2[0] * 90.0f - 90.0f : 0.0f;
 
@@ -239,6 +264,15 @@ final class DungeonSpawns {
         boolean northIsT2 = ((nxL - cxL) * dx + (nzL - czL) * dz)
             > ((sxL - cxL) * dx + (szL - czL) * dz);
 
+        // Nettoie les deux salles pour en faire une vraie arène de boss : les
+        // ruines/décors du NBT encombraient le sol et bloquaient le Roi (hitbox 2,4).
+        clearArenaInterior(world, rc1, wx1, wy1, wz1);
+        clearArenaInterior(world, rc2, wx2, wy2, wz2);
+        clearArenaOpening(world, rc1, wx1, wy1, wz1, 2, 7, 1, 4, northIsT2 ? 0 : 9);
+        clearArenaOpening(world, rc2, wx2, wy2, wz2, 2, 7, 1, 4, northIsT2 ? 9 : 0);
+
+        buildGoblinThrone(world, rc2, wx2, wz2, wy2);
+
         List<BlockPos> gateCandidates = new ArrayList<>();
         if (northIsT2) {
             // Reliée à Trône 2 au nord -> porte au sud (ouverture étroite x=4..5, y=1..3).
@@ -251,13 +285,13 @@ final class DungeonSpawns {
                 for (int ly = 1; ly <= 4; ly++)
                     gateCandidates.add(localPos(wx1, wz1, wy1, rc1, lx, ly, 0));
         }
-        // Ne remplace que les blocs d'air réels de l'ouverture (les murs/encadrements
-        // déjà solides restent en place et sont préservés à la réouverture).
+        // L'ouverture de porte est dégagée (aucun pilier décoratif au milieu) :
+        // la palissade remplit toute l'ouverture à la fermeture et la rouvre proprement.
         List<BlockPos> gateBlocks = new ArrayList<>();
         for (BlockPos gp : gateCandidates) {
-            if (world.getBlockState(gp).isAir()) gateBlocks.add(gp);
+            world.setBlockState(gp, Blocks.AIR.getDefaultState(), 3);
+            gateBlocks.add(gp);
         }
-        if (gateBlocks.isEmpty()) gateBlocks.addAll(gateCandidates);
         Vec3d gateCenter = Vec3d.ZERO;
         for (BlockPos gp : gateBlocks) gateCenter = gateCenter.add(gp.getX() + 0.5, gp.getY() + 0.5, gp.getZ() + 0.5);
         if (!gateBlocks.isEmpty()) gateCenter = gateCenter.multiply(1.0 / gateBlocks.size());
