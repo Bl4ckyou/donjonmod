@@ -107,6 +107,11 @@ public final class CombatTimers {
         return true;
     }
 
+    /** Rayon autour du point de spawn où le gobelin reste passif dans sa salle. */
+    private static final double GOBLIN_HOME_RADIUS = 2.5;
+    /** Rayon maximal (1,5 à 2 salles de 10 blocs) quand un joueur le fait sortir. */
+    private static final double GOBLIN_ROOM_LEASH = 18.0;
+
     public static void guideGoblinsHome(net.minecraft.server.MinecraftServer server) {
         if (server.getTicks() % 5 != 0) return;
         for (ServerWorld world : server.getWorlds()) {
@@ -127,35 +132,52 @@ public final class CombatTimers {
         }
 
         boolean skull = target instanceof ServerPlayerEntity sp && hasSkull(sp);
-        double idleRange = skull ? 4.0 : 5.0;
-        double chaseRange = skull ? 6.0 : 15.0;
+        double idleRange = skull ? 5.0 : 9.0;
+        double chaseRange = skull ? 12.0 : GOBLIN_ROOM_LEASH;
         double sx = spawn.getX() + 0.5, sy = spawn.getY(), sz = spawn.getZ() + 0.5;
+        double homeDist = Math.hypot(zombie.getX() - sx, zombie.getZ() - sz);
+        boolean thrower = zombie instanceof com.dungeonmod.entity.StoneThrowerGoblinEntity;
 
-        if (target == null) {
-            setFollowRange(zombie, idleRange);
-            returnHomeIfFar(zombie, sx, sy, sz);
+        // Un gobelin ne poursuit jamais au-delà de ~2 salles autour de sa salle,
+        // et abandonne si le joueur s'éloigne trop ou change d'étage.
+        if (target != null) {
+            boolean valid = target instanceof ServerPlayerEntity sp
+                && sp.isAlive() && !sp.isSpectator()
+                && Math.abs(sp.getY() - sy) <= 8.0
+                && Math.hypot(sp.getX() - sx, sp.getZ() - sz) <= GOBLIN_ROOM_LEASH
+                && homeDist <= GOBLIN_ROOM_LEASH;
+            if (!valid) {
+                zombie.setTarget(null);
+                target = null;
+            }
+        }
+
+        if (target != null) {
+            setFollowRange(zombie, chaseRange);
             return;
         }
 
-        setFollowRange(zombie, chaseRange);
-        if (target.squaredDistanceTo(sx, sy, sz) > chaseRange * chaseRange * 4) {
-            zombie.setTarget(null);
+        // Sans cible : mode passif, on reste dans sa salle. Le lanceur garde sa
+        // plateforme (PlatformWanderGoal) ; un gobelin trop loin revient au bercail
+        // avec une portée de détection nulle pour ne pas ré-accrocher en chemin.
+        if (thrower) {
             setFollowRange(zombie, idleRange);
-            returnHomeIfFar(zombie, sx, sy, sz);
+            return;
+        }
+        if (homeDist > GOBLIN_HOME_RADIUS) {
+            setFollowRange(zombie, 0.0);
+            var nav = zombie.getNavigation();
+            if (nav != null) {
+                nav.startMovingTo(sx, sy, sz, 1.0);
+            }
+        } else {
+            setFollowRange(zombie, idleRange);
         }
     }
 
     private static void setFollowRange(net.minecraft.entity.mob.ZombieEntity zombie, double range) {
         var attr = zombie.getAttributeInstance(EntityAttributes.FOLLOW_RANGE);
         if (attr != null && attr.getBaseValue() != range) attr.setBaseValue(range);
-    }
-
-    private static void returnHomeIfFar(net.minecraft.entity.mob.ZombieEntity zombie, double x, double y, double z) {
-        if (zombie.squaredDistanceTo(x, y, z) <= 25.0) return;
-        var nav = zombie.getNavigation();
-        if (nav != null && nav.isIdle()) {
-            nav.startMovingTo(x, y, z, 1.0);
-        }
     }
 
     public static boolean isInDungeon(BlockPos pos, DungeonData d, ServerWorld world) {

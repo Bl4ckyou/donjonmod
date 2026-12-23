@@ -100,4 +100,12 @@ class GoblinAssetsTest {
                 com.dungeonmod.entity.GoblinBruteAttack.SMASH.code()));
         assertNull(com.dungeonmod.entity.GoblinBruteAttack.fromCode(0));
     }
+
+    @Test
+    void grandGobelinStatsMatchDesign() {
+        assertTrue(com.dungeonmod.entity.GoblinMinibossEntity.GRAND_GOBELIN_MAX_HEALTH == 50.0);
+        assertTrue(com.dungeonmod.entity.GoblinMinibossEntity.GRAND_SMASH_DAMAGE <= 2.0f);
+        assertTrue(com.dungeonmod.entity.GoblinMinibossEntity.GRAND_SLAM_DAMAGE <= 2.0f);
+        assertTrue(com.dungeonmod.entity.GoblinMinibossEntity.GRAND_STOMP_DAMAGE <= 2.0f);
+    }
 }

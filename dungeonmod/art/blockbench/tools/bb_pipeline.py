@@ -6,8 +6,10 @@ Les specs Python (os, cubes) sont écrites dans le repère « exporté » Bedroc
 GeckoLib : Y vers le haut, avant = -Z, gauche de l'entité = +X. Le pipeline
 applique automatiquement le miroir X de Blockbench au moment de créer le projet,
 puis reconstruit le `.geo.json` final dans le même repère que les specs.
-Les animations sont elles aussi écrites dans le repère exporté (rotations en
-degrés) ; la conversion vers le repère interne de Blockbench est faite ici.
+Les animations sont écrites dans le repère éditeur de Blockbench (le même que
+les générateurs historiques Cyclope/Minotaure) : rx > 0 fait pivoter un membre
+vers l'avant, rz > 0 penche vers +X, etc. Aucune conversion n'est appliquée :
+Blockbench exporte ensuite les rotations dans le bon sens pour GeckoLib.
 
 Un exemple complet et commenté : `art/blockbench/tools/gen_gobelins.py`.
 """
@@ -128,12 +130,13 @@ def attach_texture(name, png_path, tex_w=256, tex_h=256):
 
 
 def _convert_rotation(v):
-    # Blockbench compileFile inverse X et Y des rotations par rapport au repère exporté
-    return [-v[0], -v[1], v[2]]
+    # Les specs sont déjà en coordonnées éditeur Blockbench (comme les scripts
+    # historiques Cyclope/Minotaure) : on transmet telles quelles.
+    return list(v)
 
 
 def _convert_position(v):
-    return [-v[0], v[1], v[2]]
+    return list(v)
 
 
 def install_animations(anim_specs):

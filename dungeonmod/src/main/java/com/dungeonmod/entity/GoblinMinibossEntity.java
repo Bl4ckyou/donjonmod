@@ -12,6 +12,7 @@ import net.minecraft.entity.ai.goal.RevengeGoal;
 import net.minecraft.entity.ai.goal.WanderAroundGoal;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.boss.BossBar;
+import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.boss.ServerBossBar;
 import net.minecraft.entity.data.DataTracker;
 import net.minecraft.entity.data.TrackedData;
@@ -53,6 +54,12 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  */
 public class GoblinMinibossEntity extends PathAwareEntity implements GeoEntity {
 
+    /** Grand Gobelin : miniboss fragile des salles M5 (50 PV, 1 cœur max par coup). */
+    public static final double GRAND_GOBELIN_MAX_HEALTH = 50.0;
+    public static final float GRAND_SMASH_DAMAGE = 1.5f; // 0,75 cœur
+    public static final float GRAND_SLAM_DAMAGE = 2.0f;  // 1 cœur
+    public static final float GRAND_STOMP_DAMAGE = 1.0f; // 0,5 cœur
+
     public static final EntityType<GoblinMinibossEntity> TYPE = Registry.register(
         Registries.ENTITY_TYPE, Identifier.of("dungeonmod", "miniboss_goblin"),
         EntityType.Builder.<GoblinMinibossEntity>create(GoblinMinibossEntity::new, SpawnGroup.MONSTER)
@@ -62,6 +69,8 @@ public class GoblinMinibossEntity extends PathAwareEntity implements GeoEntity {
 
     protected static final TrackedData<Integer> ATTACK_TYPE =
         DataTracker.registerData(GoblinMinibossEntity.class, TrackedDataHandlerRegistry.INTEGER);
+    private static final TrackedData<Boolean> DYING =
+        DataTracker.registerData(GoblinMinibossEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
 
     private static final double CHASE_MAX_FROM_ROOM = 15.0;
     private static final double ROOM_RETURN_DIST = 4.0;
@@ -92,9 +101,9 @@ public class GoblinMinibossEntity extends PathAwareEntity implements GeoEntity {
 
     protected Text getBossBarName() { return Text.literal("§cGrand Gobelin"); }
 
-    protected float smashDamage() { return 5.0f; }
-    protected float slamDamage() { return 7.0f; }
-    protected float stompDamage() { return 3.5f; }
+    protected float smashDamage() { return GRAND_SMASH_DAMAGE; }
+    protected float slamDamage() { return GRAND_SLAM_DAMAGE; }
+    protected float stompDamage() { return GRAND_STOMP_DAMAGE; }
 
     protected double smashRange() { return 4.0; }
     protected double slamRadius() { return 4.2; }
@@ -143,6 +152,13 @@ public class GoblinMinibossEntity extends PathAwareEntity implements GeoEntity {
     protected void initDataTracker(DataTracker.Builder builder) {
         super.initDataTracker(builder);
         builder.add(ATTACK_TYPE, 0);
+        builder.add(DYING, false);
+    }
+
+    @Override
+    public void onDeath(DamageSource source) {
+        if (!getWorld().isClient) dataTracker.set(DYING, true);
+        super.onDeath(source);
     }
 
     private void updateBossBar() {
@@ -192,7 +208,7 @@ public class GoblinMinibossEntity extends PathAwareEntity implements GeoEntity {
         final int[] prevAttack = {0};
         final boolean[] prevDead = {false};
         registrar.add(new AnimationController<>(this, "main", 2, state -> {
-            if (this.isDead() || this.deathTime > 0) {
+            if (dataTracker.get(DYING) || this.isDead() || this.deathTime > 0) {
                 if (!prevDead[0]) {
                     prevDead[0] = true;
                     return state.setAndContinue(RawAnimation.begin().thenPlayAndHold(GoblinBruteAttack.DEATH.anim()));
@@ -517,8 +533,8 @@ public class GoblinMinibossEntity extends PathAwareEntity implements GeoEntity {
     public static void registerAttributes() {
         net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry.register(TYPE,
             PathAwareEntity.createMobAttributes()
-                .add(EntityAttributes.MAX_HEALTH, 180.0)
-                .add(EntityAttributes.ATTACK_DAMAGE, 5.0)
+                .add(EntityAttributes.MAX_HEALTH, GRAND_GOBELIN_MAX_HEALTH)
+                .add(EntityAttributes.ATTACK_DAMAGE, 2.0)
                 .add(EntityAttributes.FOLLOW_RANGE, 16.0)
                 .add(EntityAttributes.MOVEMENT_SPEED, 0.25)
                 .add(EntityAttributes.KNOCKBACK_RESISTANCE, 0.55));

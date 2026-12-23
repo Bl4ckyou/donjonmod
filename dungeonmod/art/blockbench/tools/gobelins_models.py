@@ -128,10 +128,10 @@ def goblin_spec():
         ("thumb_r", [-10, 5, -2], [-9, 7, 0], "skin_dark"),
     ])
     cubes += _cubes("weapon", [
-        ("dagger_handle", [-8, 4, -2], [-6, 9, 0], "wood"),
-        ("dagger_guard", [-9, 9, -2.5], [-5, 10, -0.5], "iron_rusty"),
-        ("dagger_blade", [-7.5, 10, -2], [-6.5, 16, -1], "iron_rusty"),
-        ("dagger_tip", [-8, 16, -3], [-6, 18, -1], "iron_rusty"),
+        ("dagger_handle", [-8, 4, -4], [-6, 9, -2], "wood"),
+        ("dagger_guard", [-9, 9, -4.5], [-5, 10, -2.5], "iron_rusty"),
+        ("dagger_blade", [-7.5, 10, -4], [-6.5, 16, -3], "iron_rusty"),
+        ("dagger_tip", [-8, 16, -5], [-6, 18, -3], "iron_rusty"),
     ])
     cubes += _cubes("leg_l", [
         ("thigh_l", [0, 8, -3], [5, 15, 3], "skin_dark"),
@@ -207,7 +207,7 @@ def thrower_spec():
     cubes += _cubes("chest", [
         ("torso", [-5, 18, -4], [5, 25, 4], "skin_thrower_torso"),
         ("back_hump", [-4, 22, 3], [4, 26, 6], "skin_thrower_dark"),
-        ("scarf", [-5, 23, -5], [5, 25, 5], "cloth_teal"),
+        ("scarf", [-6, 23, -5], [6, 26, 5], "cloth_teal"),
     ])
     cubes += _cubes("head", [
         ("neck", [-2, 25, -2], [2, 28, 2], "skin_thrower_dark"),
@@ -239,7 +239,7 @@ def thrower_spec():
         ("ear_inner_r", [-7.5, 32, -2.5], [-5.5, 34, -1.5], "skin_thrower_inner"),
     ])
     cubes += _cubes("hood", [
-        ("hood_top", [-5, 34, -5], [5, 36, 4], "cloth_hood_teal"),
+        ("hood_top", [-6, 34, -6], [6, 36, 5], "cloth_hood_teal"),
         ("hood_back", [-4, 29, 3], [4, 35, 5], "cloth_hood_teal"),
         ("hood_flap_l", [5, 30, -1], [6, 35, 4], "cloth_hood_teal"),
         ("hood_flap_r", [-6, 30, -1], [-5, 35, 4], "cloth_hood_teal"),
@@ -361,14 +361,13 @@ def king_spec():
     cubes += _cubes("chest", [
         ("belly", [-10, 25, -7], [10, 35, 7], "skin_king_belly"),
         ("ribcage", [-12, 32, -8], [12, 43, 8], "skin_king_torso"),
-        ("back_hump", [-9, 40, 2], [9, 44, 8], "skin_king_dark"),
-        ("fur_collar", [-12, 40, -8], [12, 43, 8], "fur"),
+        ("back_hump", [-8, 43, 4], [8, 46, 9], "skin_king_dark"),
+        ("fur_collar", [-13, 40, -9], [13, 43, 9], "fur"),
         ("harness", [-12, 35, -9], [12, 38, -8], "leather"),
-        ("emblem_plate", [-4, 33, -9], [4, 41, -8], "gold"),
-        ("emblem_gem", [-2, 35, -10], [2, 39, -9], "gem_red"),
-        ("tooth_neck_l", [-9, 37, -9], [-7, 42, -8], "bone"),
-        ("tooth_neck_c", [-1, 36, -9], [1, 42, -8], "bone"),
-        ("tooth_neck_r", [7, 37, -9], [9, 42, -8], "bone"),
+        ("emblem_plate", [-4.5, 33, -10], [4.5, 41, -9], "gold"),
+        ("emblem_gem", [-2, 35, -11], [2, 39, -10], "gem_red"),
+        ("tooth_neck_l", [-9, 37, -10], [-7, 42, -9], "bone"),
+        ("tooth_neck_r", [7, 37, -10], [9, 42, -9], "bone"),
         ("back_harness", [-12, 35, 8], [12, 38, 9], "leather_dark"),
     ])
     cubes += _cubes("head", [
@@ -380,17 +379,17 @@ def king_spec():
         ("cheek_r", [-9, 45, -9], [-7, 49, -7], "skin_king"),
         ("nose_bridge", [-2, 48, -10], [2, 52, -8], "skin_king_light"),
         ("nose_big", [-4, 45, -12], [4, 49, -10], "skin_king_light"),
-        ("nose_tip", [-3, 44, -13], [3, 47, -11], "skin_king"),
-        ("nostril_l", [0.5, 45, -13.5], [1.5, 46, -12.5], "eye_dark"),
-        ("nostril_r", [-1.5, 45, -13.5], [-0.5, 46, -12.5], "eye_dark"),
+        ("nose_tip", [-3, 44, -14], [3, 47, -12], "skin_king"),
+        ("nostril_l", [0.5, 45, -14.5], [1.5, 46, -13.5], "eye_dark"),
+        ("nostril_r", [-1.5, 45, -14.5], [-0.5, 46, -13.5], "eye_dark"),
     ])
     cubes += _cubes("eye_l", [
-        ("eye_ball_l", [2, 47, -10], [6, 50, -9], "eye_amber_king"),
-        ("pupil_l", [3.5, 48, -10.5], [4.5, 50, -9.5], "eye_dark"),
+        ("eye_ball_l", [2, 47, -9], [6, 50, -8], "eye_amber_king"),
+        ("pupil_l", [3.5, 48, -9.5], [4.5, 50, -8.5], "eye_dark"),
     ])
     cubes += _cubes("eye_r", [
-        ("eye_ball_r", [-6, 47, -10], [-2, 50, -9], "eye_amber_king"),
-        ("pupil_r", [-4.5, 48, -10.5], [-3.5, 50, -9.5], "eye_dark"),
+        ("eye_ball_r", [-6, 47, -9], [-2, 50, -8], "eye_amber_king"),
+        ("pupil_r", [-4.5, 48, -9.5], [-3.5, 50, -8.5], "eye_dark"),
     ])
     cubes += _cubes("jaw", [
         ("jaw_main", [-7, 42, -11], [7, 46, -4], "skin_king_dark"),
@@ -407,17 +406,15 @@ def king_spec():
         ("ear_mid_l", [12, 48, -3], [16, 52, -1], "skin_king_ear"),
         ("ear_tip_l", [16, 50, -2], [19, 53, -1], "skin_king_ear"),
         ("ear_inner_l", [9, 47, -4.5], [11, 50, -3.5], "skin_king_inner"),
-        ("earring_l", [10, 44, -3], [12, 46, -2], "gold"),
     ])
     cubes += _cubes("ear_r", [
         ("ear_base_r", [-12, 46, -4], [-8, 51, -1], "skin_king_ear"),
         ("ear_mid_r", [-16, 48, -3], [-12, 52, -1], "skin_king_ear"),
         ("ear_tip_r", [-19, 50, -2], [-16, 53, -1], "skin_king_ear"),
         ("ear_inner_r", [-11, 47, -4.5], [-9, 50, -3.5], "skin_king_inner"),
-        ("earring_r", [-12, 44, -3], [-10, 46, -2], "gold"),
     ])
     cubes += _cubes("crown", [
-        ("crown_band", [-9, 51, -9], [9, 54, 6], "gold"),
+        ("crown_band", [-9, 51, -9], [9, 54, 5], "gold"),
         ("crown_plate", [-5, 50, -10], [5, 54, -9], "gold_dark"),
         ("crown_gem", [-2, 51, -11], [2, 54, -10], "gem_red"),
         ("crown_spike_c", [-2, 54, -9], [2, 57, -5], "gold"),
@@ -478,17 +475,17 @@ def king_spec():
         ("thumb_r", [-22, 8, -2], [-20, 11, 1], "skin_king_dark"),
     ])
     cubes += _cubes("weapon", [
-        ("mace_handle", [-17, 2, -2], [-15, 24, 0], "wood"),
-        ("mace_pommel", [-18, 0, -3], [-14, 3, 1], "gold"),
-        ("mace_grip", [-17.5, 7, -2.5], [-14.5, 13, 0.5], "leather_dark"),
-        ("mace_collar", [-18, 23, -4], [-14, 26, 2], "gold"),
-        ("mace_core", [-20, 26, -5], [-12, 34, 3], "iron_dark"),
-        ("mace_band", [-21, 26, -6], [-11, 29, 4], "gold"),
-        ("mace_spike_top", [-17.5, 34, -2], [-14.5, 38, 1], "iron_dark"),
-        ("mace_spike_front", [-18, 29, -9], [-14, 32, -5], "iron_dark"),
-        ("mace_spike_back", [-18, 29, 3], [-14, 32, 7], "iron_dark"),
-        ("mace_spike_left", [-25, 29, -3], [-20, 32, 1], "iron_dark"),
-        ("mace_spike_right", [-12, 29, -3], [-7, 32, 1], "iron_dark"),
+        ("mace_handle", [-17, 2, -6], [-15, 24, -4], "wood"),
+        ("mace_pommel", [-18, 0, -7], [-14, 3, -3], "gold"),
+        ("mace_grip", [-17.5, 7, -6.5], [-14.5, 13, -3.5], "leather_dark"),
+        ("mace_collar", [-18, 23, -8], [-14, 26, -2], "gold"),
+        ("mace_core", [-20, 26, -9], [-12, 34, -1], "iron_dark"),
+        ("mace_band", [-21, 26, -10], [-11, 29, 0], "gold"),
+        ("mace_spike_top", [-17.5, 34, -6], [-14.5, 38, -3], "iron_dark"),
+        ("mace_spike_front", [-18, 29, -13], [-14, 32, -9], "iron_dark"),
+        ("mace_spike_back", [-18, 29, -1], [-14, 32, 3], "iron_dark"),
+        ("mace_spike_left", [-25, 29, -7], [-20, 32, -3], "iron_dark"),
+        ("mace_spike_right", [-12, 29, -7], [-7, 32, -3], "iron_dark"),
     ])
     cubes += _cubes("leg_l", [
         ("thigh_l", [3, 11, -4], [12, 22, 5], "skin_king_dark"),
@@ -551,7 +548,7 @@ def big_spec():
     k = copy.deepcopy(king_spec())
     drop_bones = {"crown", "cloth_back", "cape_tip"}
     drop_cubes = {
-        "buckle_gem", "emblem_gem", "earring_l", "earring_r",
+        "buckle_gem", "emblem_gem",
         "pauldron_bone_r1", "pauldron_bone_r2",
     }
     mat_map = {
