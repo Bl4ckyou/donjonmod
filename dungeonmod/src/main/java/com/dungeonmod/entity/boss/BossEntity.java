@@ -190,6 +190,8 @@ public abstract class BossEntity extends PathAwareEntity implements GeoEntity {
      */
     @Override
     public boolean damage(net.minecraft.server.world.ServerWorld world, DamageSource source, float amount) {
+        // Intro scénarisée : totalement invulnérable (chute, cinématique, etc.).
+        if (getPhase() == BossPhase.WELCOME) return false;
         // Phase DEAD : pas de dégât, mais clic gauche du joueur → dialogue (comme BaseNpcEntity).
         if (deadPermanent || getPhase() == BossPhase.DEAD) {
             // Clic gauche d'un joueur (auto-hit) sur le boss mort = dialogue.
@@ -233,7 +235,7 @@ public abstract class BossEntity extends PathAwareEntity implements GeoEntity {
      */
     @Override
     public void onDeath(DamageSource source) {
-        if (!deadPermanent && getPhase() != BossPhase.DEAD) {
+        if (!deadPermanent && getPhase() != BossPhase.DEAD && getPhase() != BossPhase.WELCOME) {
             triggerDeathSequence();
             onFatalHit(source);
         }

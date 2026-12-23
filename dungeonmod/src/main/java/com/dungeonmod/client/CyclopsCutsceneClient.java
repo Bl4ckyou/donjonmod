@@ -188,23 +188,27 @@ public final class CyclopsCutsceneClient {
         Entity boss = client.world != null ? client.world.getEntityById(bossEntityId) : null;
         Vec3d bossPos = boss != null ? boss.getLerpedPos(tickDelta) : center.add(0.0, 8.0, 0.0);
 
-        double along = len * 0.55;
+        // Points vérifiés dans le volume d'air réel de la Centrale (centre vrai 10,10).
         Vec3d camA = new Vec3d(
-            center.x + dir.x * along + side.x * 1.8,
+            center.x + dir.x * 2.0 + side.x * -1.5,
             center.y + 3.2,
-            center.z + dir.z * along + side.z * 1.8);
+            center.z + dir.z * 2.0 + side.z * -1.5);
         Vec3d camB = new Vec3d(
-            center.x + dir.x * 1.5 + side.x * 2.6,
-            center.y + 3.4,
-            center.z + dir.z * 1.5 + side.z * 2.6);
+            center.x + dir.x * -2.0 + side.x * -1.0,
+            center.y + 3.2,
+            center.z + dir.z * -2.0 + side.z * -1.0);
         float[] lookA = lookAt(camA, bossPos.add(0.0, 1.8, 0.0));
         float[] lookB = lookAt(camB, entrance.add(0.0, 0.3, 0.0));
 
         if (p < 0.16f) return blendFrame(start, startLook, camA, lookA, p / 0.16f);
         if (p < 0.40f) {
             float t = smooth((p - 0.16f) / 0.24f);
-            Vec3d pos = lerp(camA, camA.add(dir.multiply(-0.8)).add(0.0, 0.25, 0.0), t);
-            return new CameraFrame(pos, lookA[0], lookA[1]);
+            Vec3d pushed = new Vec3d(
+                center.x + dir.x * MathHelper.lerp(t, 2.0f, 1.35f) + side.x * -1.5,
+                center.y + 3.2 + 0.2 * Math.sin(Math.PI * t),
+                center.z + dir.z * MathHelper.lerp(t, 2.0f, 1.35f) + side.z * -1.5);
+            float[] lookPush = lookAt(pushed, bossPos.add(0.0, 1.8, 0.0));
+            return new CameraFrame(pushed, lookPush[0], lookPush[1]);
         }
         if (p < 0.58f) return blendFrame(camA, lookA, camB, lookB, (p - 0.40f) / 0.18f);
         if (p < 0.78f) return new CameraFrame(camB, lookB[0], lookB[1]);
@@ -230,25 +234,26 @@ public final class CyclopsCutsceneClient {
         Entity boss = client.world != null ? client.world.getEntityById(bossEntityId) : null;
         Vec3d focus = boss != null ? boss.getLerpedPos(tickDelta).add(0.0, 1.1, 0.0)
             : new Vec3d(center.x, center.y + 1.1, center.z);
+        // Orbite compacte dans la chambre (rayon 2,7 : air garanti à 360°).
         float orbitAngle = (float) Math.toRadians(-35.0 + 95.0 * p / 0.42f);
         Vec3d orbitPos = new Vec3d(
-            focus.x + Math.cos(orbitAngle) * 5.4 * dir.x + Math.sin(orbitAngle) * 5.4 * side.x,
-            center.y + 2.8,
-            focus.z + Math.cos(orbitAngle) * 5.4 * dir.z + Math.sin(orbitAngle) * 5.4 * side.z);
+            center.x + Math.cos(orbitAngle) * 2.7 * dir.x + Math.sin(orbitAngle) * 2.7 * side.x,
+            center.y + 3.2,
+            center.z + Math.cos(orbitAngle) * 2.7 * dir.z + Math.sin(orbitAngle) * 2.7 * side.z);
         float[] orbitLook = lookAt(orbitPos, focus);
 
         Vec3d itemPos = new Vec3d(
-            center.x - dir.x * 2.2 + side.x * 3.0,
-            center.y + 3.1,
-            center.z - dir.z * 2.2 + side.z * 3.0);
-        float itemT = MathHelper.clamp((p - 0.42f) / 0.30f, 0.0f, 1.0f);
-        Vec3d highFocus = new Vec3d(center.x, center.y + MathHelper.lerp(itemT, 7.0, 2.6), center.z);
+            center.x + dir.x * -1.5 + side.x * 2.2,
+            center.y + 3.0,
+            center.z + dir.z * -1.5 + side.z * 2.2);
+        float itemT = MathHelper.clamp((p - 0.44f) / 0.27f, 0.0f, 1.0f);
+        Vec3d highFocus = new Vec3d(center.x, center.y + MathHelper.lerp(itemT, 13.5, 2.8), center.z);
         float[] itemLook = lookAt(itemPos, highFocus);
 
         Vec3d gatePos = new Vec3d(
-            center.x - dir.x * 3.5 + side.x * 2.7,
-            center.y + 3.0,
-            center.z - dir.z * 3.5 + side.z * 2.7);
+            center.x + dir.x * -2.0 + side.x * -1.0,
+            center.y + 3.2,
+            center.z + dir.z * -2.0 + side.z * -1.0);
         Vec3d gateFocus = new Vec3d(
             center.x + dir.x * (len * 0.45), center.y + 1.6,
             center.z + dir.z * (len * 0.45));

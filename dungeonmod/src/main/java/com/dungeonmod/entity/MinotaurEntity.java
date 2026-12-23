@@ -54,7 +54,7 @@ public class MinotaurEntity extends BossEntity implements BossHasCombos<Minotaur
             .build(RegistryKey.of(Registries.ENTITY_TYPE.getKey(), Identifier.of("dungeonmod", "minotaure")))
     );
 
-    public static final double DROP_HEIGHT = 13.0;
+    public static final double DROP_HEIGHT = 10.0;
     private static final int FALL_TICKS = 16;
     private static final int FALL_DELAY = 8;
 
@@ -145,6 +145,7 @@ public class MinotaurEntity extends BossEntity implements BossHasCombos<Minotaur
     protected void tickIdle() {
         super.tickIdle();
         setInvisible(true);
+        fallDistance = 0;
         setPosition(getX(), groundY + DROP_HEIGHT, getZ());
     }
 
@@ -165,6 +166,7 @@ public class MinotaurEntity extends BossEntity implements BossHasCombos<Minotaur
         animTimer++;
         getNavigation().stop();
         setVelocity(0, getVelocity().y, 0);
+        fallDistance = 0;
         if (!landed) {
             int fallTime = animTimer - FALL_DELAY;
             if (fallTime <= 0) {

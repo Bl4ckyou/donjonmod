@@ -87,7 +87,7 @@ public final class MinotaurCutscene {
         elapsed = 0;
         BossRoom room = m.getRoom();
         sceneCenter = room.isDefined()
-            ? new Vec3d(room.centerX() + 0.5, m.getGroundY(), room.centerZ() + 0.5)
+            ? new Vec3d(room.centerX(), m.getGroundY(), room.centerZ())
             : new Vec3d(m.getX(), m.getGroundY(), m.getZ());
         doorYaw = room.facingYaw();
         double rad = Math.toRadians(doorYaw);
@@ -111,7 +111,7 @@ public final class MinotaurCutscene {
         elapsed = 0;
         BossRoom room = m.getRoom();
         sceneCenter = room.isDefined()
-            ? new Vec3d(room.centerX() + 0.5, m.getGroundY(), room.centerZ() + 0.5)
+            ? new Vec3d(room.centerX(), m.getGroundY(), room.centerZ())
             : new Vec3d(m.getX(), m.getGroundY(), m.getZ());
         doorYaw = room.facingYaw();
         double rad = Math.toRadians(doorYaw);
