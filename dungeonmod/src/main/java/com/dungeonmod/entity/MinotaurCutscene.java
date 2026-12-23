@@ -1,14 +1,16 @@
 package com.dungeonmod.entity;
 
+import com.dungeonmod.ModItems;
 import com.dungeonmod.entity.boss.BossRoom;
 import com.dungeonmod.loot.DungeonLoot;
 import com.dungeonmod.network.BossCutscenePayload;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.block.Blocks;
+import net.minecraft.component.DataComponentTypes;
 import net.minecraft.entity.ItemEntity;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
 import net.minecraft.particle.ParticleTypes;
-import net.minecraft.registry.Registries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
@@ -18,6 +20,7 @@ import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.TeleportTarget;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -29,15 +32,15 @@ public final class MinotaurCutscene {
 
     public static final int INTRO_DURATION = 120;
     public static final int INTRO_GATE_CLOSE_TICK = 56;
-    private static final int DEATH_COLLAPSE_END = 42;
-    private static final int DEATH_DECOMPOSE_START = 40;
-    private static final int DEATH_DECOMPOSE_END = 98;
-    private static final int DEATH_ITEM_SPAWN = 88;
-    private static final int DEATH_ITEM_ARRIVE = 142;
-    private static final int DEATH_PICKUP_TICK = 148;
-    private static final int DEATH_CHEST_TICK = 156;
-    private static final int DEATH_GATE_OPEN_TICK = 172;
+    public static final int DEATH_DECOMPOSE_START = 46;
+    public static final int DEATH_DECOMPOSE_END = 92;
+    public static final int DEATH_ITEM_SPAWN = 86;
+    public static final int DEATH_ITEM_ARRIVE = 140;
+    public static final int DEATH_PICKUP_TICK = 146;
+    public static final int DEATH_CHEST_TICK = 154;
+    public static final int DEATH_GATE_OPEN_TICK = 172;
     public static final int DEATH_DURATION = 200;
+    public static final double REWARD_START_HEIGHT = 14.0;
 
     private enum Mode { INTRO, DEATH }
 
@@ -45,7 +48,6 @@ public final class MinotaurCutscene {
     private static int elapsed;
     private static MinotaurEntity boss;
     private static final List<ServerPlayerEntity> players = new ArrayList<>();
-    private static ItemEntity rewardItem;
     private static Vec3d itemStart = Vec3d.ZERO;
     private static BlockPos chestPos;
     private static boolean gateClosed, decomposed, itemSpawned, pickedUp, chestSpawned, gateOpened;
@@ -54,6 +56,7 @@ public final class MinotaurCutscene {
     private static float doorYaw;
     private static Vec3d entrance = Vec3d.ZERO;
     private static final List<BlockPos> savedGateBlocks = new ArrayList<>();
+    private static final List<BlockPos> savedRoomBars = new ArrayList<>();
     private static Vec3d savedGateCenter = Vec3d.ZERO;
 
     private static void clearRuntime() {
@@ -62,12 +65,12 @@ public final class MinotaurCutscene {
         boss = null;
         world = null;
         players.clear();
-        rewardItem = null;
         itemStart = Vec3d.ZERO;
         sceneCenter = Vec3d.ZERO;
         chestPos = null;
         gateClosed = decomposed = itemSpawned = pickedUp = chestSpawned = gateOpened = false;
         savedGateBlocks.clear();
+        savedRoomBars.clear();
         savedGateCenter = Vec3d.ZERO;
     }
 
@@ -94,6 +97,21 @@ public final class MinotaurCutscene {
         entrance = m.hasGate() ? m.getGateCenter()
             : new Vec3d(sceneCenter.x - Math.sin(rad) * 8.0, sceneCenter.y + 1.5, sceneCenter.z + Math.cos(rad) * 8.0);
         collectPlayers(sw, m);
+        // Avance les joueurs à l'intérieur de la chambre avant la fermeture de
+        // la grille : la caméra revient ainsi sur eux enfermés dans la salle.
+        Vec3d inside = findInsideSpot(sw, entrance, sceneCenter, m.getGroundY());
+        double ix = sceneCenter.x - entrance.x, iz = sceneCenter.z - entrance.z;
+        double ilen = Math.hypot(ix, iz);
+        if (ilen < 0.01) { ix = 0.0; iz = 1.0; ilen = 1.0; }
+        ix /= ilen; iz /= ilen;
+        double sx = -iz, sz = ix;
+        float insideYaw = (float) (Math.toDegrees(Math.atan2(sceneCenter.z - inside.z, sceneCenter.x - inside.x)) - 90.0);
+        for (int i = 0; i < players.size(); i++) {
+            ServerPlayerEntity p = players.get(i);
+            double off = (i - (players.size() - 1) * 0.5) * 0.75;
+            Vec3d spot = inside.add(sx * off, 0.0, sz * off);
+            p.teleportTo(new TeleportTarget(sw, spot, Vec3d.ZERO, insideYaw, 0.0f, TeleportTarget.NO_OP));
+        }
         for (ServerPlayerEntity p : players) {
             ServerPlayNetworking.send(p, BossCutscenePayload.start(
                 BossCutscenePayload.SCENE_MINOTAUR_INTRO, m.getId(),
@@ -101,6 +119,30 @@ public final class MinotaurCutscene {
                 entrance.x, entrance.y, entrance.z, doorYaw + 180.0f,
                 INTRO_DURATION, ""));
         }
+    }
+
+    private static Vec3d findInsideSpot(ServerWorld sw, Vec3d gate, Vec3d center, double groundY) {
+        double ix = center.x - gate.x, iz = center.z - gate.z;
+        double len = Math.hypot(ix, iz);
+        if (len < 0.01) { ix = 0.0; iz = 1.0; len = 1.0; }
+        ix /= len; iz /= len;
+        int baseY = (int) Math.floor(groundY);
+        for (double d = 2.6; d <= 5.0; d += 0.4) {
+            double px = gate.x + ix * d, pz = gate.z + iz * d;
+            int bx = (int) Math.floor(px), bz = (int) Math.floor(pz);
+            for (int fy = baseY - 1; fy >= baseY - 2; fy--) {
+                BlockPos floorBlock = new BlockPos(bx, fy, bz);
+                var floorState = sw.getBlockState(floorBlock);
+                if (floorState.isAir()) continue;
+                double top = fy + floorState.getCollisionShape(sw, floorBlock)
+                    .getMax(net.minecraft.util.math.Direction.Axis.Y);
+                BlockPos feet = new BlockPos(bx, (int) Math.floor(top + 0.01), bz);
+                if (sw.getBlockState(feet).isAir() && sw.getBlockState(feet.up()).isAir()) {
+                    return new Vec3d(bx + 0.5, top, bz + 0.5);
+                }
+            }
+        }
+        return new Vec3d(gate.x + ix * 3.2, groundY, gate.z + iz * 3.2);
     }
     public static void startDeath(MinotaurEntity m) {
         if (!(m.getWorld() instanceof ServerWorld sw)) return;
@@ -158,6 +200,9 @@ public final class MinotaurCutscene {
     }
     private static void tickDeath() {
         if (elapsed == DEATH_DECOMPOSE_START) {
+            if (boss != null && !boss.isRemoved()) {
+                boss.setAttackState(MinotaurAttack.DECOMPOSE.code());
+            }
             world.playSound(null, sceneCenter.x, sceneCenter.y + 1.0, sceneCenter.z,
                 SoundEvents.ENTITY_GENERIC_EXTINGUISH_FIRE, SoundCategory.HOSTILE, 1.6f, 0.55f);
         }
@@ -176,22 +221,17 @@ public final class MinotaurCutscene {
                 boss.discard();
             }
         }
-        if (elapsed == DEATH_ITEM_SPAWN && !itemSpawned) spawnRewardItem();
-        if (rewardItem != null && !rewardItem.isRemoved()) {
-            if (elapsed >= DEATH_ITEM_SPAWN && elapsed < DEATH_PICKUP_TICK) {
-                float t = MathHelper.clamp((elapsed - DEATH_ITEM_SPAWN) / (float) (DEATH_ITEM_ARRIVE - DEATH_ITEM_SPAWN), 0.0f, 1.0f);
-                float e = t * t * (3.0f - 2.0f * t);
-                Vec3d target = rewardTarget();
-                Vec3d pos = new Vec3d(
-                    MathHelper.lerp(e, itemStart.x, target.x),
-                    MathHelper.lerp(e, itemStart.y, target.y),
-                    MathHelper.lerp(e, itemStart.z, target.z));
-                rewardItem.setPosition(pos.x, pos.y, pos.z);
-                rewardItem.setVelocity(Vec3d.ZERO);
-                rewardItem.velocityModified = true;
-                if (elapsed % 2 == 0) {
-                    world.spawnParticles(ParticleTypes.ENCHANT, pos.x, pos.y + 0.2, pos.z, 3, 0.25, 0.25, 0.25, 0.02);
-                }
+        if (elapsed == DEATH_ITEM_SPAWN && !itemSpawned) startRewardDrop();
+        if (elapsed >= DEATH_ITEM_SPAWN && elapsed < DEATH_PICKUP_TICK) {
+            float t = MathHelper.clamp((elapsed - DEATH_ITEM_SPAWN) / (float) (DEATH_ITEM_ARRIVE - DEATH_ITEM_SPAWN), 0.0f, 1.0f);
+            float e = t * t * (3.0f - 2.0f * t);
+            Vec3d target = rewardTarget();
+            Vec3d pos = new Vec3d(
+                MathHelper.lerp(e, itemStart.x, target.x),
+                MathHelper.lerp(e, itemStart.y, target.y),
+                MathHelper.lerp(e, itemStart.z, target.z));
+            if (elapsed % 2 == 0) {
+                world.spawnParticles(ParticleTypes.ENCHANT, pos.x, pos.y + 0.2, pos.z, 3, 0.25, 0.25, 0.25, 0.02);
             }
         }
         if (elapsed == DEATH_PICKUP_TICK && !pickedUp) pickUpReward();
@@ -216,18 +256,19 @@ public final class MinotaurCutscene {
         }
     }
 
-    private static void spawnRewardItem() {
+    public static ItemStack createRewardStack() {
+        var custom = ModItems.get("glaive");
+        ItemStack stack = custom != null ? custom.createStack() : new ItemStack(Items.IRON_SWORD);
+        stack.set(DataComponentTypes.CUSTOM_NAME, Text.literal("§9Glaive du Minotaure"));
+        return stack;
+    }
+
+    private static void startRewardDrop() {
         itemSpawned = true;
-        ItemStack stack = MinotaurEntity.createAxeStack();
-        stack.set(net.minecraft.component.DataComponentTypes.CUSTOM_NAME, Text.literal("§9Hache du Minotaure"));
-        ItemEntity item = new ItemEntity(world, itemStart.x, itemStart.y, itemStart.z, stack);
-        item.setNoGravity(true);
-        item.setGlowing(true);
-        item.setPickupDelay(32767);
-        world.spawnEntity(item);
-        rewardItem = item;
         world.playSound(null, itemStart.x, itemStart.y, itemStart.z,
             SoundEvents.ENTITY_ENDERMAN_TELEPORT, SoundCategory.BLOCKS, 1.2f, 1.4f);
+        world.spawnParticles(ParticleTypes.ENCHANT, itemStart.x, itemStart.y, itemStart.z,
+            16, 0.4, 0.3, 0.4, 0.05);
     }
 
     private static ServerPlayerEntity primaryPlayer() {
@@ -249,22 +290,18 @@ public final class MinotaurCutscene {
     private static void pickUpReward() {
         pickedUp = true;
         ServerPlayerEntity p = primaryPlayer();
-        if (rewardItem != null && !rewardItem.isRemoved()) {
-            ItemStack stack = rewardItem.getStack().copy();
-            if (p != null) {
-                boolean added = p.getInventory().insertStack(stack);
-                if (!added && !stack.isEmpty()) {
-                    ItemEntity drop = new ItemEntity(world, p.getX(), p.getY() + 0.5, p.getZ(), stack);
-                    world.spawnEntity(drop);
-                }
-                p.sendMessage(Text.literal("§6Vous récupérez la §9Hache du Minotaure§6 !"), false);
-                p.playSoundToPlayer(SoundEvents.ENTITY_PLAYER_LEVELUP, SoundCategory.PLAYERS, 1.0f, 1.2f);
-                world.spawnParticles(ParticleTypes.ENCHANT, p.getX(), p.getY() + 1.2, p.getZ(), 30, 0.8, 0.8, 0.8, 0.25);
-                world.spawnParticles(ParticleTypes.CRIT, p.getX(), p.getY() + 1.0, p.getZ(), 18, 0.7, 0.7, 0.7, 0.15);
-            }
-            rewardItem.discard();
-            rewardItem = null;
+        if (p == null) return;
+        ItemStack stack = createRewardStack();
+        boolean added = p.getInventory().insertStack(stack);
+        if (!added && !stack.isEmpty()) {
+            ItemEntity drop = new ItemEntity(world, p.getX(), p.getY() + 0.5, p.getZ(), stack);
+            drop.setPickupDelay(0);
+            world.spawnEntity(drop);
         }
+        p.sendMessage(Text.literal("§6Vous récupérez le §9Glaive du Minotaure§6 !"), false);
+        p.playSoundToPlayer(SoundEvents.ENTITY_PLAYER_LEVELUP, SoundCategory.PLAYERS, 1.0f, 1.2f);
+        world.spawnParticles(ParticleTypes.ENCHANT, p.getX(), p.getY() + 1.2, p.getZ(), 30, 0.8, 0.8, 0.8, 0.25);
+        world.spawnParticles(ParticleTypes.CRIT, p.getX(), p.getY() + 1.0, p.getZ(), 18, 0.7, 0.7, 0.7, 0.15);
     }
 
     private static void spawnChest() {
@@ -282,11 +319,16 @@ public final class MinotaurCutscene {
 
     private static void openGate() {
         gateOpened = true;
-        if (savedGateBlocks.isEmpty()) return;
-        for (BlockPos pos : savedGateBlocks) {
+        java.util.Set<BlockPos> toOpen = new java.util.HashSet<>(savedGateBlocks);
+        toOpen.addAll(savedRoomBars);
+        if (toOpen.isEmpty()) return;
+        for (BlockPos pos : toOpen) {
+            if (!world.getBlockState(pos).isOf(Blocks.IRON_BARS)) continue;
             world.setBlockState(pos, Blocks.AIR.getDefaultState(), 3);
             world.spawnParticles(ParticleTypes.CLOUD, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
                 2, 0.3, 0.3, 0.3, 0.02);
+            world.spawnParticles(ParticleTypes.POOF, pos.getX() + 0.5, pos.getY() + 0.4, pos.getZ() + 0.5,
+                1, 0.25, 0.2, 0.25, 0.015);
         }
         world.spawnParticles(ParticleTypes.LARGE_SMOKE, savedGateCenter.x, savedGateCenter.y, savedGateCenter.z,
             22, 1.5, 1.3, 1.1, 0.03);
@@ -322,7 +364,6 @@ public final class MinotaurCutscene {
     }
 
     public static void clear() {
-        if (rewardItem != null && !rewardItem.isRemoved()) rewardItem.discard();
         clearRuntime();
     }
 }

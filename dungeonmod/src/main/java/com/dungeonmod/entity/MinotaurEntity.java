@@ -6,7 +6,9 @@ import com.dungeonmod.entity.boss.BossEntity;
 import com.dungeonmod.entity.boss.BossPhase;
 import com.dungeonmod.entity.boss.BossRoom;
 import com.dungeonmod.entity.boss.capability.BossHasCombos;
+import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
+import net.minecraft.block.PaneBlock;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.ai.goal.Goal;
@@ -19,8 +21,11 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.registry.RegistryKey;
@@ -60,6 +65,7 @@ public class MinotaurEntity extends BossEntity implements BossHasCombos<Minotaur
 
     private final MinotaurCombat combat = new MinotaurCombat(this);
     private final List<BlockPos> gateBlocks = new ArrayList<>();
+    private final List<BlockPos> roomBars = new ArrayList<>();
     private Vec3d gateCenter = Vec3d.ZERO;
     private boolean enraged = false;
     private boolean speedBoosted = false;
@@ -86,15 +92,41 @@ public class MinotaurEntity extends BossEntity implements BossHasCombos<Minotaur
         gateCenter = new Vec3d(cx, cy, cz);
     }
 
+    public void setRoomBars(List<BlockPos> bars) {
+        roomBars.clear();
+        if (bars != null) roomBars.addAll(bars);
+    }
+
     public boolean hasGate() { return !gateBlocks.isEmpty(); }
     public Vec3d getGateCenter() { return gateCenter; }
     public double getGroundY() { return groundY; }
     public List<BlockPos> getGateBlocks() { return gateBlocks; }
+    public List<BlockPos> getRoomBars() { return roomBars; }
+
+    private static BlockState connectedBars(ServerWorld world, BlockPos pos) {
+        BlockState state = Blocks.IRON_BARS.getDefaultState();
+        PaneBlock pane = (PaneBlock) Blocks.IRON_BARS;
+        for (Direction dir : new Direction[]{Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST}) {
+            BlockPos np = pos.offset(dir);
+            BlockState ns = world.getBlockState(np);
+            boolean connect = pane.connectsTo(ns, ns.isSideSolidFullSquare(world, np, dir.getOpposite()));
+            state = switch (dir) {
+                case NORTH -> state.with(PaneBlock.NORTH, connect);
+                case EAST -> state.with(PaneBlock.EAST, connect);
+                case SOUTH -> state.with(PaneBlock.SOUTH, connect);
+                default -> state.with(PaneBlock.WEST, connect);
+            };
+        }
+        return state;
+    }
 
     public void closeGate() {
         if (!(getWorld() instanceof ServerWorld sw) || gateBlocks.isEmpty()) return;
+        // Passe 1 : poser toutes les barres, passe 2 : recalculer les connexions
+        // pour qu'elles s'accrochent aux blocs voisins comme en génération.
+        for (BlockPos pos : gateBlocks) sw.setBlockState(pos, Blocks.IRON_BARS.getDefaultState(), 3);
         for (BlockPos pos : gateBlocks) {
-            sw.setBlockState(pos, Blocks.IRON_BARS.getDefaultState(), 3);
+            sw.setBlockState(pos, connectedBars(sw, pos), 3);
             sw.spawnParticles(ParticleTypes.CLOUD, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
                 3, 0.35, 0.35, 0.35, 0.02);
             sw.spawnParticles(ParticleTypes.POOF, pos.getX() + 0.5, pos.getY() + 0.4, pos.getZ() + 0.5,
@@ -109,11 +141,17 @@ public class MinotaurEntity extends BossEntity implements BossHasCombos<Minotaur
     }
 
     public void openGate() {
-        if (!(getWorld() instanceof ServerWorld sw) || gateBlocks.isEmpty()) return;
-        for (BlockPos pos : gateBlocks) {
+        if (!(getWorld() instanceof ServerWorld sw)) return;
+        Set<BlockPos> toOpen = new HashSet<>(gateBlocks);
+        toOpen.addAll(roomBars);
+        if (toOpen.isEmpty()) return;
+        for (BlockPos pos : toOpen) {
+            if (!sw.getBlockState(pos).isOf(Blocks.IRON_BARS)) continue;
             sw.setBlockState(pos, Blocks.AIR.getDefaultState(), 3);
             sw.spawnParticles(ParticleTypes.CLOUD, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
                 2, 0.3, 0.3, 0.3, 0.02);
+            sw.spawnParticles(ParticleTypes.POOF, pos.getX() + 0.5, pos.getY() + 0.4, pos.getZ() + 0.5,
+                1, 0.25, 0.2, 0.25, 0.015);
         }
         sw.spawnParticles(ParticleTypes.LARGE_SMOKE, gateCenter.x, gateCenter.y, gateCenter.z,
             22, 1.5, 1.3, 1.1, 0.03);
@@ -424,6 +462,11 @@ public class MinotaurEntity extends BossEntity implements BossHasCombos<Minotaur
         super.writeCustomDataToNbt(nbt);
         nbt.putBoolean("enraged", enraged);
         nbt.putDouble("groundY", groundY);
+        if (!roomBars.isEmpty()) {
+            long[] packedBars = new long[roomBars.size()];
+            for (int i = 0; i < roomBars.size(); i++) packedBars[i] = roomBars.get(i).asLong();
+            nbt.putLongArray("roomBars", packedBars);
+        }
         if (!gateBlocks.isEmpty()) {
             long[] packed = new long[gateBlocks.size()];
             for (int i = 0; i < gateBlocks.size(); i++) packed[i] = gateBlocks.get(i).asLong();
@@ -441,6 +484,10 @@ public class MinotaurEntity extends BossEntity implements BossHasCombos<Minotaur
         else groundY = getY();
         fallStartY = getY();
         gateBlocks.clear();
+        roomBars.clear();
+        if (nbt.contains("roomBars")) {
+            for (long packed : nbt.getLongArray("roomBars")) roomBars.add(BlockPos.fromLong(packed));
+        }
         if (nbt.contains("gateBlocks")) {
             for (long packed : nbt.getLongArray("gateBlocks")) gateBlocks.add(BlockPos.fromLong(packed));
             gateCenter = new Vec3d(nbt.getDouble("gateX"), nbt.getDouble("gateY"), nbt.getDouble("gateZ"));
@@ -463,11 +510,20 @@ public class MinotaurEntity extends BossEntity implements BossHasCombos<Minotaur
             int phase = getPhase();
             int attack = getAttackState();
 
-            if (phase == BossPhase.DEAD && prevPhase[0] != BossPhase.DEAD) {
-                prevPhase[0] = BossPhase.DEAD; prevAttack[0] = 0;
-                return state.setAndContinue(RawAnimation.begin().thenPlayAndHold(MinotaurAttack.DEAD.getName()));
+            if (phase == BossPhase.DEAD) {
+                if (attack == MinotaurAttack.DECOMPOSE.code()) {
+                    if (prevAttack[0] != attack) {
+                        prevAttack[0] = attack; prevPhase[0] = BossPhase.DEAD;
+                        return state.setAndContinue(RawAnimation.begin().thenPlayAndHold(MinotaurAttack.DECOMPOSE.getName()));
+                    }
+                    return PlayState.CONTINUE;
+                }
+                if (prevPhase[0] != BossPhase.DEAD) {
+                    prevPhase[0] = BossPhase.DEAD; prevAttack[0] = 0;
+                    return state.setAndContinue(RawAnimation.begin().thenPlayAndHold(MinotaurAttack.DEAD.getName()));
+                }
+                return PlayState.CONTINUE;
             }
-            if (phase == BossPhase.DEAD) return PlayState.CONTINUE;
             if (phase == BossPhase.IDLE && prevPhase[0] != BossPhase.IDLE) {
                 prevPhase[0] = BossPhase.IDLE; prevAttack[0] = 0;
                 return state.setAndContinue(MinotaurAttack.IDLE.toRaw());

@@ -8,6 +8,7 @@ import com.dungeonmod.entity.StoneThrowerGoblinEntity;
 import com.dungeonmod.loot.RoomRewardManager;
 import com.dungeonmod.worldgen.DungeonGenerator.Point;
 import net.minecraft.block.BlockState;
+import net.minecraft.block.Blocks;
 import net.minecraft.block.SlabBlock;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.attribute.EntityAttributes;
@@ -173,6 +174,16 @@ final class DungeonSpawns {
         int gcx = StructureLibrary.rotateX(14, 0, rc.rot, 20, 20);
         int gcz = StructureLibrary.rotateZ(14, 0, rc.rot, 20, 20);
         boss.setGate(gateBlocks, wx + gcx + 0.5, oy + 2.5, wz + gcz + 0.5);
+        List<BlockPos> baseBars = new ArrayList<>();
+        for (int bx = wx; bx < wx + width; bx++) {
+            for (int bz = wz; bz < wz + depth; bz++) {
+                for (int by = oy; by < oy + 20; by++) {
+                    BlockPos pos = new BlockPos(bx, by, bz);
+                    if (world.getBlockState(pos).isOf(Blocks.IRON_BARS)) baseBars.add(pos.toImmutable());
+                }
+            }
+        }
+        boss.setRoomBars(baseBars);
         world.spawnEntity(boss);
     }
 

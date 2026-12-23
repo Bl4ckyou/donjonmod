@@ -1,10 +1,13 @@
 package com.dungeonmod.client;
 
+import com.dungeonmod.entity.MinotaurCutscene;
 import com.dungeonmod.network.BossCutscenePayload;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.ItemEntity;
+import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 
@@ -30,6 +33,7 @@ public final class CyclopsCutsceneClient {
     private static float entranceYaw = 0.0f;
     private static String caption = "";
     private static Vec3d startPos = null;
+    private static ItemEntity rewardDummy = null;
     private static float startYaw = 0.0f;
     private static float startPitch = 0.0f;
 
@@ -37,12 +41,55 @@ public final class CyclopsCutsceneClient {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (!active) return;
             elapsed++;
-            if (elapsed > duration + 100) active = false;
+            if (scene == BossCutscenePayload.SCENE_MINOTAUR_DEATH) updateRewardDummy(client);
+            if (elapsed > duration + 100) {
+                active = false;
+                clearRewardDummy();
+            }
         });
         HudLayers.registerOnTop("cyclops_cutscene", CyclopsCutsceneClient::renderOverlay);
     }
 
+    private static void clearRewardDummy() {
+        if (rewardDummy == null) return;
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.world != null) {
+            client.world.removeEntity(rewardDummy.getId(), Entity.RemovalReason.DISCARDED);
+        }
+        rewardDummy = null;
+    }
+
+    private static void updateRewardDummy(MinecraftClient client) {
+        if (client.world == null || client.player == null) return;
+        if (elapsed >= MinotaurCutscene.DEATH_PICKUP_TICK) {
+            clearRewardDummy();
+            return;
+        }
+        if (elapsed < MinotaurCutscene.DEATH_ITEM_SPAWN) return;
+        Vec3d start = new Vec3d(center.x, center.y + MinotaurCutscene.REWARD_START_HEIGHT, center.z);
+        if (rewardDummy == null) {
+            ItemStack stack = MinotaurCutscene.createRewardStack();
+            ItemEntity item = new ItemEntity(client.world, start.x, start.y, start.z, stack);
+            item.setNoGravity(true);
+            item.setGlowing(true);
+            item.setPickupDelay(32767);
+            item.setVelocity(Vec3d.ZERO);
+            client.world.addEntity(item);
+            item.prevX = start.x; item.prevY = start.y; item.prevZ = start.z;
+            rewardDummy = item;
+        }
+        float t = MathHelper.clamp((elapsed - MinotaurCutscene.DEATH_ITEM_SPAWN)
+            / (float) (MinotaurCutscene.DEATH_ITEM_ARRIVE - MinotaurCutscene.DEATH_ITEM_SPAWN), 0.0f, 1.0f);
+        float e = smooth(t);
+        Vec3d target = new Vec3d(client.player.getX(), client.player.getY() + 1.0, client.player.getZ());
+        Vec3d pos = lerp(start, target, e);
+        double ox = rewardDummy.getX(), oy = rewardDummy.getY(), oz = rewardDummy.getZ();
+        rewardDummy.setPosition(pos.x, pos.y, pos.z);
+        rewardDummy.prevX = ox; rewardDummy.prevY = oy; rewardDummy.prevZ = oz;
+    }
+
     public static void start(BossCutscenePayload payload) {
+        clearRewardDummy();
         active = true;
         scene = payload.scene();
         elapsed = 0;
@@ -70,6 +117,7 @@ public final class CyclopsCutsceneClient {
 
     public static void stop() {
         active = false;
+        clearRewardDummy();
     }
 
     public static boolean isActive() {
