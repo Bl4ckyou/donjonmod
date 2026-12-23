@@ -515,7 +515,7 @@ public class DungeonMapScreen extends Screen {
         float fit = Math.min((VW - 20) / (float) gridW, (VH - 20) / (float) gridH);
         // Au debut (peu explore) : cadrage plus serre ; plus on decouvre, plus
         // la carte se dezoome d'elle-meme jusqu'a la limite 16 px/cellule.
-        float base = Math.min(Math.max(fit, 16.0f), 34.0f);
+        float base = Math.min(Math.max(fit, 16.0f), 40.0f);
         float cell = Math.max(8.0f, base * (float) zoom);
         float contentW = gridW * cell, contentH = gridH * cell;
         float ox, oy;
@@ -594,9 +594,10 @@ public class DungeonMapScreen extends Screen {
         float solidEnd = boundary + Math.max(2.0f, cell * 0.20f);
         float frayLen = Math.max(2.0f, cell * 0.13f);
 
-        // bordures sombres sur les cotes du troncon plein (pas de bordure au bout)
-        fillOriented(context, cx, cy, dx, dz, 0.0f, solidEnd, left - 2, left, 0xFF4A3622);
-        fillOriented(context, cx, cy, dx, dz, 0.0f, solidEnd, right, right + 2, 0xFF4A3622);
+        // bordures sombres sur les cotes, a partir du bord du chemin/centre ;
+        // ainsi elles ne traversent jamais un chemin perpendiculaire deja dessine.
+        fillOriented(context, cx, cy, dx, dz, half, solidEnd, left - 2, left, 0xFF4A3622);
+        fillOriented(context, cx, cy, dx, dz, half, solidEnd, right, right + 2, 0xFF4A3622);
         // partie pleine du chemin + meme grain que les autres troncons
         fillOriented(context, cx, cy, dx, dz, 0.0f, solidEnd, left, right, 0xFF8A6238);
         if (dx != 0) {

@@ -157,7 +157,7 @@ function layout() {
   const b = bounds(ref);
   const gridW = b.maxX - b.minX + 1, gridH = b.maxZ - b.minZ + 1;
   const fit = Math.min((VW - 24) / gridW, (VH - 24) / gridH);
-  const base = Math.max(16, Math.min(34, fit));
+  const base = Math.max(16, Math.min(40, fit));
   const cell = Math.max(8, Math.round(base * zoom * 4) / 4);
   const contentW = gridW * cell, contentH = gridH * cell;
   let ox, oy;
@@ -341,8 +341,8 @@ function drawFloor(mapLay, rooms) {
     const boundary = cell * 0.5;
     const solidEnd = boundary + Math.max(2, cell * 0.20);
     const frayLen = Math.max(2, cell * 0.13);
-    fillOriented(cx, cy, e.dx, e.dz, 0, solidEnd, left - 2, left, "#4a3622");
-    fillOriented(cx, cy, e.dx, e.dz, 0, solidEnd, right, right + 2, "#4a3622");
+    fillOriented(cx, cy, e.dx, e.dz, pathW / 2, solidEnd, left - 2, left, "#4a3622");
+    fillOriented(cx, cy, e.dx, e.dz, pathW / 2, solidEnd, right, right + 2, "#4a3622");
     fillOriented(cx, cy, e.dx, e.dz, 0, solidEnd, left, right, "#8a6238");
     if (e.dx !== 0) {
       const xa = cx, xb = cx + e.dx * solidEnd;
