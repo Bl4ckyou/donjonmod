@@ -35,6 +35,8 @@ final class MinotaurCombat {
     private boolean stompHit;
     private boolean whirlPullDone;
     private int whirlPulseMask;
+    private boolean weaponInHand;
+    private boolean pendingBellow;
 
     boolean isBusy() {
         return minotaur.getAttackState() != 0 || combo != null || betweenTimer > 0;
@@ -45,6 +47,8 @@ final class MinotaurCombat {
         step = 0;
         betweenTimer = 0;
         attackTarget = null;
+        pendingBellow = false;
+        weaponInHand = false;
         minotaur.setAttackState(0);
         minotaur.setAnimTimerInternal(0);
     }
@@ -66,12 +70,41 @@ final class MinotaurCombat {
 
     void startAttack(LivingEntity t) {
         attackTarget = t;
+        if (!weaponInHand) {
+            beginDraw(false);
+            return;
+        }
         startCombo(selectCombo(minotaur.squaredDistanceTo(t)));
     }
 
     void startBellow(LivingEntity t) {
         attackTarget = t;
+        if (!weaponInHand) {
+            beginDraw(true);
+            return;
+        }
         startCombo(COMBO_BELLOW);
+    }
+
+    /** Fin de l'intro : la hache est déjà en main, on enchaîne sur la première attaque. */
+    void beginCombat(LivingEntity t) {
+        if (t != null) {
+            weaponInHand = true;
+            attackTarget = t;
+            startCombo(selectCombo(minotaur.squaredDistanceTo(t)));
+        } else {
+            weaponInHand = false;
+        }
+    }
+
+    private void beginDraw(boolean bellow) {
+        pendingBellow = bellow;
+        combo = null;
+        step = 0;
+        betweenTimer = 0;
+        minotaur.setAttackState(MinotaurAttack.DRAW.code());
+        minotaur.setAnimTimerInternal(1);
+        minotaur.getNavigation().stop();
     }
 
     private LivingEntity attackTarget;
@@ -132,6 +165,8 @@ final class MinotaurCombat {
             case 3 -> timer <= 11;  // STOMP : verrouille avant l'impact
             case 4 -> timer <= 11;  // BELLOW : verrouille au cri
             case 5 -> timer <= 8;   // WHIRL : verrouille avant la rotation
+            case 6 -> timer <= 12;  // DRAW : vise pendant qu'il décroche la hache
+            case 7 -> true;         // SHEATH : vise pendant qu'il la range
             default -> false;
         };
         if (canTurn && threat != null) {
@@ -179,7 +214,36 @@ final class MinotaurCombat {
         } else if (attack == 5) { // WHIRL (fureur)
             tickWhirl(timer);
             if (timer >= MinotaurAttack.WHIRL.durationTicks()) endAttack();
+        } else if (attack == 6) { // DRAW : décroche la hache du dos
+            if (timer >= MinotaurAttack.DRAW.durationTicks()) finishDraw();
+        } else if (attack == 7) { // SHEATH : remet la hache dans le dos
+            if (timer >= MinotaurAttack.SHEATH.durationTicks()) finishSheath();
         }
+    }
+
+    private void finishDraw() {
+        weaponInHand = true;
+        boolean bell = pendingBellow;
+        pendingBellow = false;
+        minotaur.setAttackState(0);
+        minotaur.setAnimTimerInternal(0);
+        minotaur.setVelocity(0, minotaur.getVelocity().y, 0);
+        LivingEntity threat = currentThreat();
+        if (threat == null) return;
+        attackTarget = threat;
+        if (bell) startCombo(COMBO_BELLOW);
+        else startCombo(selectCombo(minotaur.squaredDistanceTo(threat)));
+    }
+
+    private void finishSheath() {
+        weaponInHand = false;
+        combo = null;
+        step = 0;
+        betweenTimer = 0;
+        attackTarget = null;
+        minotaur.setAttackState(0);
+        minotaur.setAnimTimerInternal(0);
+        minotaur.setVelocity(0, minotaur.getVelocity().y, 0);
     }
 
     private void tickWhirl(int timer) {
@@ -303,18 +367,28 @@ final class MinotaurCombat {
     }
 
     private void endAttack() {
-        minotaur.setAttackState(0);
-        minotaur.setAnimTimerInternal(0);
         minotaur.setVelocity(0, minotaur.getVelocity().y, 0);
         step++;
         if (combo != null && step < combo.length) {
+            // Garde l'état d'attaque courant (sans timer) pour que le contrôleur
+            // conserve la dernière pose armée pendant la courte pause du combo.
+            minotaur.setAnimTimerInternal(0);
             betweenTimer = 8;
         } else {
             combo = null;
             step = 0;
             betweenTimer = 0;
-            minotaur.setNextAttackTimeInternal(minotaur.age + minotaur.postAttackDelayInternal());
+            int delay = Math.max(2, minotaur.postAttackDelayInternal() - MinotaurAttack.DRAW.durationTicks());
+            minotaur.setNextAttackTimeInternal(minotaur.age + delay);
             attackTarget = null;
+            if (weaponInHand) {
+                minotaur.setAttackState(MinotaurAttack.SHEATH.code());
+                minotaur.setAnimTimerInternal(1);
+                minotaur.getNavigation().stop();
+            } else {
+                minotaur.setAttackState(0);
+                minotaur.setAnimTimerInternal(0);
+            }
         }
     }
 

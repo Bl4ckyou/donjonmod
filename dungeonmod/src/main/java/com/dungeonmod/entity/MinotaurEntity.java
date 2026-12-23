@@ -200,7 +200,9 @@ public class MinotaurEntity extends BossEntity implements BossHasCombos<Minotaur
             setPhase(BossPhase.COMBAT);
             animTimer = 0;
             setInvulnerable(false);
-            nextAttackTime = age + 20;
+            nextAttackTime = age;
+            var p = getWorld().getClosestPlayer(this, 24.0);
+            combat.beginCombat(p);
         }
     }
 

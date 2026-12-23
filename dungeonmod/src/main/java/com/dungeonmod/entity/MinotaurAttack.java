@@ -12,7 +12,9 @@ public enum MinotaurAttack implements BossAnimation {
     CLEAVE ("cleave",  AnimType.PLAY, 30),
     STOMP  ("stomp",   AnimType.PLAY, 28),
     BELLOW ("bellow",  AnimType.PLAY, 38),
-    WHIRL  ("whirl",   AnimType.PLAY, 44);
+    WHIRL  ("whirl",   AnimType.PLAY, 44),
+    DRAW   ("draw",    AnimType.PLAY, 12),
+    SHEATH ("sheath",  AnimType.PLAY, 12);
 
     private final String name;
     private final AnimType type;
@@ -36,6 +38,8 @@ public enum MinotaurAttack implements BossAnimation {
             case STOMP -> 3;
             case BELLOW -> 4;
             case WHIRL -> 5;
+            case DRAW -> 6;
+            case SHEATH -> 7;
             default -> 0;
         };
     }
@@ -47,6 +51,8 @@ public enum MinotaurAttack implements BossAnimation {
             case 3 -> STOMP;
             case 4 -> BELLOW;
             case 5 -> WHIRL;
+            case 6 -> DRAW;
+            case 7 -> SHEATH;
             default -> null;
         };
     }
