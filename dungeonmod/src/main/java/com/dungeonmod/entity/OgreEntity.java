@@ -142,6 +142,31 @@ public class OgreEntity extends BossEntity
         tickPartyGate();
     }
 
+    @Override
+    public void tick() {
+        super.tick();
+        if (getWorld().isClient() || !(getWorld() instanceof ServerWorld sw)) return;
+        if (deadPermanent || getPhase() != BossPhase.IDLE) return;
+        if (!gateBlocks.isEmpty() && !BossGate.allGathered(
+            sw, gateCenter.x, gateCenter.y, gateCenter.z, 11.0)) return;
+        for (ServerPlayerEntity sp : sw.getPlayers()) {
+            if (sp.isSpectator()) continue;
+            boolean near = squaredDistanceTo(sp) <= 9.0 * 9.0
+                || (room.isDefined() && room.contains(sp.getBlockX(), sp.getBlockZ()));
+            if (!near) continue;
+            setPhase(BossPhase.WELCOME);
+            animTimer = 1;
+            setInvulnerable(true);
+            if (!hasPlayedWelcome) {
+                hasPlayedWelcome = true;
+                sp.playSoundToPlayer(SoundEvents.ENTITY_WITHER_SPAWN, SoundCategory.HOSTILE, 1.0f, 1.0f);
+                com.dungeonmod.entity.boss.CyclopsCutscene.startIntro(this);
+                closeGate();
+            }
+            break;
+        }
+    }
+
     // ---------- Accès package-privé pour CyclopsCombat ----------
 
     int getAnimTimer() { return animTimer; }

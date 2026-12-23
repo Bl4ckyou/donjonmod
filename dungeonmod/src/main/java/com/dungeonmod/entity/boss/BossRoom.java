@@ -20,5 +20,5 @@ public record BossRoom(int minX, int maxX, int minZ, int maxZ, float facingYaw) 
     public int centerX() { return (minX + maxX) / 2; }
     public int centerZ() { return (minZ + maxZ) / 2; }
 
-    public boolean isDefined() { return maxX > 0; }
+    public boolean isDefined() { return maxX > minX && maxZ > minZ; }
 }
