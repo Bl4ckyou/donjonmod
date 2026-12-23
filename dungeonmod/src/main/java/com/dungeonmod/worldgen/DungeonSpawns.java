@@ -234,7 +234,7 @@ final class DungeonSpawns {
             BlockPos spot = findRandomSpawnSpot(world, wx, wz, oy, width, depth, 1);
             if (spot == null) continue;
             double mx = spot.getX() + 0.5, mz = spot.getZ() + 0.5;
-            double my = spot.getY() + 1.0;
+            double my = spot.getY();
             java.util.UUID id = spawnNormalGoblin(world, mx, my, mz);
             RoomRewardManager.registerMob(world, roomCorner, id,
                 new BlockPos((int) mx, (int) my, (int) mz));
@@ -248,9 +248,10 @@ final class DungeonSpawns {
         BlockPos spot = findRandomSpawnSpot(world, wx, wz, oy, 1);
         if (spot == null) return;
         double mx = spot.getX() + 0.5, mz = spot.getZ() + 0.5;
+        double my = spot.getY();
         RoomRewardManager.registerMob(world, roomCorner,
-            spawnNormalGoblin(world, mx, oy + 2.0, mz),
-            new BlockPos((int) mx, oy + 2, (int) mz));
+            spawnNormalGoblin(world, mx, my, mz),
+            new BlockPos((int) mx, (int) my, (int) mz));
     }
 
     /**

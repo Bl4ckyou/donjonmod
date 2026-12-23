@@ -70,6 +70,10 @@ public class BaguetteData {
     public static void setWandType(ItemStack stack, String type) {
         String name = type.equals("glace") ? "§bBaguette de glace" : type.equals("sombre") ? "§5Baguette sombre" : "§cBaguette de feu";
         String desc = type.equals("glace") ? "Une baguette gelee." : type.equals("sombre") ? "Une baguette des tenebres." : "Une baguette enflammee.";
+        // Met à jour l'identifiant logique : sinon getWandType() relit l'ancien id
+        // (ex. baguette_feu) et la baguette transformée retirait toujours du feu.
+        String normType = type.equals("glace") || type.equals("sombre") ? type : "feu";
+        stack.set(CustomItemComponents.CUSTOM_ITEM_ID, Identifier.of("dungeonmod", "baguette_" + normType));
         stack.set(DataComponentTypes.CUSTOM_NAME, Text.literal(name));
         java.util.List<Text> lore = new java.util.ArrayList<>();
         lore.add(Text.literal("§7" + desc));
@@ -95,7 +99,11 @@ public class BaguetteData {
         var comp = stack.get(DataComponentTypes.CUSTOM_DATA);
         if (comp == null) return false;
         String runes = comp.copyNbt().getString("runes");
-        return runes.contains(type);
+        if (runes.isEmpty()) return false;
+        for (String token : runes.split(",")) {
+            if (token.equals(type)) return true;
+        }
+        return false;
     }
 
     public static void appliquerRune(ItemStack wand, String runeType, PlayerEntity player) {

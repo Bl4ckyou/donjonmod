@@ -98,10 +98,7 @@ public class BarmanEntity extends BaseNpcEntity implements NpcShopProvider {
     public void processBuy(ServerPlayerEntity player, int tradeIndex, int quantity) {
         int successCount = 0;
         for (int i = 0; i < quantity; i++) {
-            int before = player.getInventory().count(com.dungeonmod.ModItems.get("biere_viking").createStack().getItem());
-            processBuyRequest(player, tradeIndex);
-            int after = player.getInventory().count(com.dungeonmod.ModItems.get("biere_viking").createStack().getItem());
-            if (after > before) successCount++;
+            if (processBuyRequest(player, tradeIndex)) successCount++;
             else break;
         }
         if (successCount > 0) {
@@ -132,8 +129,9 @@ public class BarmanEntity extends BaseNpcEntity implements NpcShopProvider {
         );
     }
 
-    public void processBuyRequest(ServerPlayerEntity player, int tradeIndex) {
-        if (tradeIndex != 0) return;
+    /** @return true si l'achat a bien eu lieu. */
+    public boolean processBuyRequest(ServerPlayerEntity player, int tradeIndex) {
+        if (tradeIndex != 0) return false;
 
         PlayerInventory inv = player.getInventory();
         int denierCount = 0;
@@ -142,8 +140,7 @@ public class BarmanEntity extends BaseNpcEntity implements NpcShopProvider {
             if (isDenier(s)) denierCount += s.getCount();
         }
         if (denierCount < 2) {
-
-            return;
+            return false;
         }
 
         int remaining = 2;
@@ -159,7 +156,7 @@ public class BarmanEntity extends BaseNpcEntity implements NpcShopProvider {
 
         var beer = com.dungeonmod.ModItems.get("biere_viking").createStack();
         if (!inv.insertStack(beer)) player.dropItem(beer, false);
-
+        return true;
     }
 
     private boolean isDenier(ItemStack s) {

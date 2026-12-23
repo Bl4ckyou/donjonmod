@@ -48,6 +48,7 @@ final class DungeonPersistence {
                 t.putInt("z", sr.worldZ);
                 t.putInt("type", sr.type);
                 t.putInt("y", sr.teleportY);
+                if (sr.typeKey != null) t.putString("typeKey", sr.typeKey);
                 rooms.add(t);
             }
             root.put("rooms", rooms);
@@ -76,6 +77,16 @@ final class DungeonPersistence {
                 adjEdges.add(t);
             }
             if (!adjEdges.isEmpty()) root.put("adjEdges", adjEdges);
+
+            NbtList bib2List = new NbtList();
+            for (DungeonPlacer.Bib2Entry e : DungeonPlacer.lastBib2Positions) {
+                NbtCompound t = new NbtCompound();
+                t.putInt("x", e.worldX); t.putInt("y", e.worldY); t.putInt("z", e.worldZ);
+                t.putInt("rot", e.rot);
+                t.putBoolean("open", e.isOpen);
+                bib2List.add(t);
+            }
+            if (!bib2List.isEmpty()) root.put("bib2", bib2List);
 
             NbtList goblins = new NbtList();
             for (Map.Entry<UUID, Identifier> e : DungeonMod.zombieTextures.entrySet()) {
@@ -175,8 +186,13 @@ final class DungeonPersistence {
             for (int i = 0; i < rooms.size(); i++) {
                 NbtCompound t = rooms.getCompound(i);
                 int teleportY = t.contains("y") ? t.getInt("y") : -1;
-                DungeonPlacer.lastSpecialRooms.add(
-                    new SpecialRoomEntry(t.getInt("x"), t.getInt("z"), teleportY, t.getInt("type")));
+                if (t.contains("typeKey")) {
+                    DungeonPlacer.lastSpecialRooms.add(new SpecialRoomEntry(
+                        t.getInt("x"), t.getInt("z"), teleportY, t.getString("typeKey")));
+                } else {
+                    DungeonPlacer.lastSpecialRooms.add(
+                        new SpecialRoomEntry(t.getInt("x"), t.getInt("z"), teleportY, t.getInt("type")));
+                }
             }
 
             if (root.contains("allRooms")) {
@@ -198,6 +214,16 @@ final class DungeonPersistence {
                     int level = wy >= DungeonPlacer.lastOriginY + 5 ? 1 : 0;
                     DungeonPlacer.lastRooms.add(new DungeonPlacer.RoomEntry(
                         sr.worldX, wy, sr.worldZ, level, sr.typeKey));
+                }
+            }
+
+            if (root.contains("bib2")) {
+                NbtList bib2List = root.getList("bib2", 10);
+                for (int i = 0; i < bib2List.size(); i++) {
+                    NbtCompound t = bib2List.getCompound(i);
+                    var e = new DungeonPlacer.Bib2Entry(t.getInt("x"), t.getInt("y"), t.getInt("z"), t.getInt("rot"));
+                    e.isOpen = t.getBoolean("open");
+                    DungeonPlacer.lastBib2Positions.add(e);
                 }
             }
 

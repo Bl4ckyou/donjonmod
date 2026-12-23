@@ -55,6 +55,9 @@ public final class MinotaurCutscene {
     private static int savedMinX, savedMaxX, savedMinZ, savedMaxZ, savedMinY, savedMaxY;
 
     private static void clearRuntime() {
+        for (ServerPlayerEntity p : players) {
+            if (!p.isRemoved()) ServerPlayNetworking.send(p, BossCutscenePayload.stop());
+        }
         mode = null;
         elapsed = 0;
         boss = null;
@@ -68,10 +71,15 @@ public final class MinotaurCutscene {
         savedGateCenter = Vec3d.ZERO;
     }
 
+    /** Vrai si la cinématique en cours (intro ou mort) appartient à ce boss. */
+    public static boolean isActiveFor(MinotaurEntity m) {
+        return mode != null && boss == m;
+    }
+
     private static void collectPlayers(ServerWorld sw, MinotaurEntity m) {
         players.clear();
         for (ServerPlayerEntity p : new ArrayList<>(sw.getPlayers())) {
-            if (!p.isRemoved() && p.squaredDistanceTo(m) <= 40.0 * 40.0) players.add(p);
+            if (!p.isRemoved() && !p.isSpectator() && p.squaredDistanceTo(m) <= 40.0 * 40.0) players.add(p);
         }
     }
 

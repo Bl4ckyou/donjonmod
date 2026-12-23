@@ -24,7 +24,7 @@ public class FlecheUsingMixin {
 
     @Inject(method = "usageTick", at = @At("HEAD"))
     private void onUsageTick(World world, LivingEntity user, ItemStack stack, int remainingUseTicks, CallbackInfo ci) {
-        if (!(user instanceof ServerPlayerEntity player)) return;
+        if (!(user instanceof net.minecraft.entity.player.PlayerEntity)) return;
         if (!FlecheComboData.isFleche(stack)) return;
         int level = FlecheComboData.getSangLevel(stack);
         Identifier model;
@@ -36,7 +36,7 @@ public class FlecheUsingMixin {
 
     @Inject(method = "onStoppedUsing", at = @At("HEAD"))
     private void onStoppedUsing(ItemStack stack, World world, LivingEntity user, int remainingUseTicks, CallbackInfoReturnable<Boolean> cir) {
-        if (!(user instanceof ServerPlayerEntity player)) return;
+        if (!(user instanceof net.minecraft.entity.player.PlayerEntity)) return;
         if (!FlecheComboData.isFleche(stack)) return;
         int level = FlecheComboData.getSangLevel(stack);
         Identifier model;

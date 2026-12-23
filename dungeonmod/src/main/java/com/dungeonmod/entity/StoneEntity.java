@@ -65,6 +65,7 @@ public class StoneEntity extends SnowballEntity {
 
     public void setOwner(LivingEntity owner) {
         this.cachedOwner = owner;
+        super.setOwner(owner);
     }
 
     @Override

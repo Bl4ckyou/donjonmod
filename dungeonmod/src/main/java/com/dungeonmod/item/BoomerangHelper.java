@@ -17,9 +17,12 @@ public class BoomerangHelper {
     public static void throwBoomerang(ServerPlayerEntity player, ItemStack stack) {
         var world = (ServerWorld) player.getWorld();
         var boomerang = new BoomerangEntity(world, player, stack.copyWithCount(1));
-        // Calculate velocity from player's look direction (no pitch component for horizontal flight)
+        // Trajectoire horizontale : on ignore le pitch (viser le sol/ciel ne doit
+        // pas enterrer le boomerang).
         Vec3d look = player.getRotationVec(1.0f);
-        Vec3d vel = look.multiply(0.5);
+        Vec3d flat = new Vec3d(look.x, 0, look.z);
+        if (flat.lengthSquared() < 1e-6) flat = new Vec3d(0, 0, 1);
+        Vec3d vel = flat.normalize().multiply(0.5);
         boomerang.setVelocity(vel);
         world.spawnEntity(boomerang);
 

@@ -125,6 +125,8 @@ public abstract class BaseNpcEntity extends ZombieEntity {
         dialogueCooldown = 60;
         if (this instanceof NpcShopProvider) {
             DungeonMod.npcShopCache.put(sp.getUuid(), this.getUuid());
+        } else {
+            DungeonMod.npcShopCache.remove(sp.getUuid());
         }
     }
 

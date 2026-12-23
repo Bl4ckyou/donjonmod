@@ -273,8 +273,11 @@ public class GoblinMinibossEntity extends PathAwareEntity implements GeoEntity {
             if (damageApplied) return;
             int delay = attackType == ATTACK_PIED ? ATTACK_PIED_DAMAGE_TICK : ATTACK_MAIN_DAMAGE_TICK;
             if (age - startAge >= delay) {
-                float dmg = attackType == ATTACK_PIED ? 4.0f : 3.0f;
-                target.damage((ServerWorld)getWorld(), getDamageSources().mobAttack(GoblinMinibossEntity.this), dmg);
+                // Le joueur a pu s'éloigner pendant l'anticipation : revalider la portée.
+                if (squaredDistanceTo(target) <= 9.0) {
+                    float dmg = attackType == ATTACK_PIED ? 4.0f : 3.0f;
+                    target.damage((ServerWorld)getWorld(), getDamageSources().mobAttack(GoblinMinibossEntity.this), dmg);
+                }
                 damageApplied = true;
                 attackCooldown = attackType == ATTACK_PIED ? 20 : 30;
             }

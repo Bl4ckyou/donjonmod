@@ -135,13 +135,13 @@ public final class ArmorEffects {
                 if (scoreboard.getScoreHolderTeam(uuidStr) != redTeam) {
                     scoreboard.addScoreHolderToTeam(uuidStr, redTeam);
                 }
-            } else {
+            } else if (scoreboard.getScoreHolderTeam(uuidStr) == redTeam) {
+                // Ne retirer le glow que s'il a été posé par la Dent de loup (jamais
+                // celui d'une flèche spectrale ou d'une potion).
                 if (living.hasStatusEffect(StatusEffects.GLOWING)) {
                     living.removeStatusEffect(StatusEffects.GLOWING);
                 }
-                if (scoreboard.getScoreHolderTeam(uuidStr) == redTeam) {
-                    scoreboard.removeScoreHolderFromTeam(uuidStr, redTeam);
-                }
+                scoreboard.removeScoreHolderFromTeam(uuidStr, redTeam);
             }
         }
 
@@ -162,10 +162,12 @@ public final class ArmorEffects {
                 scoreboard.removeScoreHolderFromTeam(member, team);
                 continue;
             }
-            if (stripGlow && entity instanceof LivingEntity living && living.hasStatusEffect(StatusEffects.GLOWING)) {
-                living.removeStatusEffect(StatusEffects.GLOWING);
+            if (stripGlow) {
+                if (entity instanceof LivingEntity living && living.hasStatusEffect(StatusEffects.GLOWING)) {
+                    living.removeStatusEffect(StatusEffects.GLOWING);
+                }
                 scoreboard.removeScoreHolderFromTeam(member, team);
-            } else if (!stripGlow && entity instanceof LivingEntity living
+            } else if (entity instanceof LivingEntity living
                 && !living.hasStatusEffect(StatusEffects.GLOWING)) {
                 scoreboard.removeScoreHolderFromTeam(member, team);
             }
@@ -249,32 +251,60 @@ public final class ArmorEffects {
 
     public static void handleMinerHelmet(ServerPlayerEntity player) {
         PlayerModState state = PlayerModState.of(player);
-        state.minerLightPos = updatePlayerLight(player, state.minerLightPos, hasMinerHelmet(player));
+        Identifier dim = player.getWorld().getRegistryKey().getValue();
+        boolean active = hasMinerHelmet(player);
+        state.minerLightPos = updatePlayerLight(player, state.minerLightPos, state.minerLightDim, dim, active);
+        state.minerLightDim = active ? dim : null;
     }
 
     public static void handleTorchLight(ServerPlayerEntity player) {
         boolean hasTorch = com.dungeonmod.item.TorcheHelper.isTorche(player.getMainHandStack())
             || com.dungeonmod.item.TorcheHelper.isTorche(player.getOffHandStack());
         PlayerModState state = PlayerModState.of(player);
-        state.torchLightPos = updatePlayerLight(player, state.torchLightPos, hasTorch);
+        Identifier dim = player.getWorld().getRegistryKey().getValue();
+        state.torchLightPos = updatePlayerLight(player, state.torchLightPos, state.torchLightDim, dim, hasTorch);
+        state.torchLightDim = hasTorch ? dim : null;
+    }
+
+    /** Supprime les sources de lumière posées par le joueur (déconnexion, mort, changement de dimension). */
+    public static void clearPlayerLights(ServerPlayerEntity player) {
+        PlayerModState state = PlayerModState.of(player);
+        removeLightIn(player, state.minerLightPos, state.minerLightDim);
+        removeLightIn(player, state.torchLightPos, state.torchLightDim);
+        state.minerLightPos = null;
+        state.minerLightDim = null;
+        state.torchLightPos = null;
+        state.torchLightDim = null;
+    }
+
+    private static ServerWorld worldFor(ServerPlayerEntity player, Identifier dim) {
+        if (dim == null) return player.getServerWorld();
+        if (dim.equals(player.getWorld().getRegistryKey().getValue())) return player.getServerWorld();
+        if (player.getServer() == null) return null;
+        return player.getServer().getWorld(net.minecraft.registry.RegistryKey.of(
+            net.minecraft.registry.RegistryKeys.WORLD, dim));
+    }
+
+    private static void removeLightIn(ServerPlayerEntity player, BlockPos pos, Identifier dim) {
+        if (pos == null) return;
+        ServerWorld oldWorld = worldFor(player, dim);
+        if (oldWorld != null && oldWorld.getBlockState(pos).isOf(Blocks.LIGHT)) {
+            oldWorld.setBlockState(pos, Blocks.AIR.getDefaultState(), 3);
+        }
     }
 
     /** Pose/retire une source de lumière au-dessus de la tête du joueur ; retourne la nouvelle position ou null. */
-    private static BlockPos updatePlayerLight(ServerPlayerEntity player, BlockPos prevPos, boolean active) {
+    private static BlockPos updatePlayerLight(ServerPlayerEntity player, BlockPos prevPos,
+                                              Identifier prevDim, Identifier curDim, boolean active) {
         ServerWorld world = player.getServerWorld();
         if (!active) {
-            if (prevPos != null) {
-                if (world.getBlockState(prevPos).isOf(Blocks.LIGHT)) {
-                    world.setBlockState(prevPos, Blocks.AIR.getDefaultState(), 3);
-                }
-            }
+            removeLightIn(player, prevPos, prevDim);
             return null;
         }
         BlockPos lightPos = player.getBlockPos().up();
-        if (lightPos.equals(prevPos)) return prevPos;
-        if (prevPos != null && world.getBlockState(prevPos).isOf(Blocks.LIGHT)) {
-            world.setBlockState(prevPos, Blocks.AIR.getDefaultState(), 3);
-        }
+        if (lightPos.equals(prevPos) && curDim.equals(prevDim)) return prevPos;
+        // Retire l'ancienne lumière dans SON monde (pas dans le monde courant après changement de dimension).
+        removeLightIn(player, prevPos, prevDim);
         if (world.getBlockState(lightPos).isAir()) {
             world.setBlockState(lightPos, Blocks.LIGHT.getDefaultState().with(LightBlock.LEVEL_15, 14), 3);
         }
@@ -350,31 +380,60 @@ public final class ArmorEffects {
         PlayerModState state = PlayerModState.of(player);
         if (inDungeon) {
             var hunger = player.getHungerManager();
-            if (hunger.getFoodLevel() != 17) hunger.setFoodLevel(17);
-            if (hunger.getSaturationLevel() != 5.0f) hunger.setSaturationLevel(5.0f);
+            // Plafonne sans re-nourrir gratuitement un joueur affamé.
+            if (hunger.getFoodLevel() > 17) hunger.setFoodLevel(17);
+            if (hunger.getSaturationLevel() > 5.0f) hunger.setSaturationLevel(5.0f);
             if (!state.inDungeon) {
                 state.inDungeon = true;
                 var attr = player.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.MAX_HEALTH);
                 if (attr != null) {
-                    double ratio = player.getHealth() / attr.getBaseValue();
-                    attr.setBaseValue(10.0);
-                    player.setHealth((float)(ratio * 10.0));
+                    // PV max "normaux" : si la Tétralame a déjà réduit la base à 1,
+                    // la vraie valeur est dans tetralameSavedHealth.
+                    double currentNormal = state.tetralameSavedHealth != null
+                        ? state.tetralameSavedHealth : attr.getBaseValue();
+                    if (state.dungeonSavedMaxHealth == null) state.dungeonSavedMaxHealth = currentNormal;
+                    double oldBase = attr.getBaseValue();
+                    double ratio = oldBase > 0.0 ? player.getHealth() / oldBase : 0.5;
+                    double target = 10.0;
+                    if (hasTetralame(player)) {
+                        state.tetralameSavedHealth = target;
+                        attr.setBaseValue(1.0);
+                        player.setHealth((float) Math.max(0.5, Math.min(1.0, ratio * target)));
+                    } else {
+                        state.tetralameSavedHealth = null;
+                        attr.setBaseValue(target);
+                        player.setHealth((float) Math.max(0.5, Math.min(target, ratio * target)));
+                    }
                 }
             }
-            BlockPos spawnTarget = state.anchorSpawn != null ? state.anchorSpawn : lastDepartPos;
+            // anchorSpawn pointe sur le bloc d'eau : le point d'apparition est au-dessus.
+            BlockPos spawnTarget = state.anchorSpawn != null ? state.anchorSpawn.up() : lastDepartPos;
             if (spawnTarget != null) {
-                player.setSpawnPoint(net.minecraft.registry.RegistryKey.of(
+                var wantDim = net.minecraft.registry.RegistryKey.of(
                     net.minecraft.registry.RegistryKeys.WORLD,
-                    player.getWorld().getRegistryKey().getValue()),
-                    spawnTarget, 0.0f, true, false);
+                    player.getWorld().getRegistryKey().getValue());
+                if (!spawnTarget.equals(player.getSpawnPointPosition())
+                    || !wantDim.equals(player.getSpawnPointDimension())) {
+                    player.setSpawnPoint(wantDim, spawnTarget, 0.0f, true, false);
+                }
             }
         } else if (state.inDungeon) {
             state.inDungeon = false;
             var attr = player.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.MAX_HEALTH);
             if (attr != null) {
-                double ratio = player.getHealth() / attr.getBaseValue();
-                attr.setBaseValue(20.0);
-                player.setHealth((float)(ratio * 20.0));
+                double restored = state.dungeonSavedMaxHealth != null ? state.dungeonSavedMaxHealth : 20.0;
+                state.dungeonSavedMaxHealth = null;
+                double oldBase = attr.getBaseValue();
+                double ratio = oldBase > 0.0 ? player.getHealth() / oldBase : 1.0;
+                if (hasTetralame(player)) {
+                    state.tetralameSavedHealth = restored;
+                    attr.setBaseValue(1.0);
+                    player.setHealth(1.0f);
+                } else {
+                    state.tetralameSavedHealth = null;
+                    attr.setBaseValue(restored);
+                    player.setHealth((float) Math.max(0.5, Math.min(restored, ratio * restored)));
+                }
             }
         }
     }

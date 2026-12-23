@@ -193,9 +193,9 @@ public class DungeonLoot {
             CHEST_LOOT.add(new LootEntry(jambiereVoyageur.createStack(), 5,
                 List.of(new QuantityDist(1, 100)), true));
         }
-        var plastronVoyageur = com.dungeonmod.ModItems.get("plastron_voyageur");
-        if (plastronVoyageur != null) {
-            CHEST_LOOT.add(new LootEntry(plastronVoyageur.createStack(), 5,
+        var capeVoyageur = com.dungeonmod.ModItems.get("cape_du_voyageur");
+        if (capeVoyageur != null) {
+            CHEST_LOOT.add(new LootEntry(capeVoyageur.createStack(), 5,
                 List.of(new QuantityDist(1, 100)), true));
         }
 
@@ -281,8 +281,11 @@ public class DungeonLoot {
     private static List<ItemStack> rollLoot(List<LootEntry> pool, Random rand) {
         var inv = new ArrayList<ItemStack>();
         for (var entry : pool) {
-            // Clé unique basée sur l'identifiant d'enregistrement de l'item (ex: dungeonmod:montre)
-            String itemKey = Registries.ITEM.getId(entry.item().getItem()).toString();
+            // Clé unique basée sur l'identité custom (sinon deux items custom partageant
+            // le même item vanilla, ex. montre/sablier = CLOCK, se bloquaient entre eux).
+            net.minecraft.util.Identifier customId = entry.item().get(com.dungeonmod.item.CustomItemComponents.CUSTOM_ITEM_ID);
+            String itemKey = customId != null ? customId.toString()
+                : Registries.ITEM.getId(entry.item().getItem()).toString();
 
             if (entry.oneTime() && ONE_TIME_PLACED.contains(itemKey)) {
                 continue; // L'objet a déjà été placé dans ce donjon, on le passe

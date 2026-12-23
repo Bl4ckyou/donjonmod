@@ -62,12 +62,12 @@ public class GaspardEntity extends BaseNpcEntity implements NpcShopProvider {
     @Override
     protected void startDialogue(PlayerEntity player) {
         if (!(player instanceof ServerPlayerEntity sp)) return;
+        prepareDialogue(sp);
         // Check if all conseils have been given
         if (givenConseils.size() >= com.dungeonmod.client.dialogue.GaspardDialogue.CONSEILS.size()) {
             ServerPlayNetworking.send(sp, new com.dungeonmod.network.SubtitlePayload(getNpcName(), com.dungeonmod.client.dialogue.GaspardDialogue.NO_MORE_CONSEIL, false));
             return;
         }
-        prepareDialogue(sp);
         // First meeting always shown regardless of beer
         if (!hasTalked) {
             sendFirstMeeting(sp);
@@ -153,6 +153,11 @@ public class GaspardEntity extends BaseNpcEntity implements NpcShopProvider {
             }
             int chosen = available.get(RANDOM.nextInt(available.size()));
             givenConseils.add(chosen);
+            var conseilItem = com.dungeonmod.ModItems.get("conseil");
+            if (conseilItem != null) {
+                ItemStack conseilStack = conseilItem.createStack();
+                if (!inv.insertStack(conseilStack)) player.dropItem(conseilStack, false);
+            }
             net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player, new com.dungeonmod.network.SubtitlePayload("§6Gaspard", conseils.get(chosen), false));
             player.closeHandledScreen();
         } else if (com.dungeonmod.ModItems.matches("biere_brune", soldStack)) {

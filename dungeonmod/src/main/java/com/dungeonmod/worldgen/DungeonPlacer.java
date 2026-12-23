@@ -2,6 +2,7 @@ package com.dungeonmod.worldgen;
 
 import com.dungeonmod.DungeonMod;
 import com.dungeonmod.entity.NpcSpawnHelper;
+import com.dungeonmod.loot.DungeonLoot;
 import com.dungeonmod.loot.RoomRewardManager;
 import com.dungeonmod.worldgen.DungeonGenerator.DungeonResult;
 import com.dungeonmod.worldgen.DungeonGenerator.Point;
@@ -372,6 +373,7 @@ public class DungeonPlacer {
         lastPuitPositions.clear();
         lastFinDoors.clear();
         RoomRewardManager.clear(world);
+        DungeonLoot.resetOneTimeItems();
     }
 
     /** Capture l'adjacence REELLE du graphe (et non le simple voisinage geometrique). */

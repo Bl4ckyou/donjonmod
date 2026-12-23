@@ -21,7 +21,14 @@ final class CyclopsCombat {
     private static final CyclopsAttack[] COMBO_TH = {CyclopsAttack.LANCER, CyclopsAttack.CHARGE, CyclopsAttack.HEADBUTT};
     private static final CyclopsAttack[] COMBO_CH = {CyclopsAttack.CHARGE, CyclopsAttack.HEADBUTT};
 
-    private static final long COOLDOWN_HIDDEN_EYE = 200;
+    /** Échelle de lenteur du Cyclope (1,25× plus lent : timings en ticks multipliés d'autant). */
+    private static final double SLOW = OgreEntity.SPEED_SCALE;
+    private static final long COOLDOWN_HIDDEN_EYE = S(200);
+
+    /** Convertit une durée en ticks « de base » vers les ticks réels du Cyclope ralenti. */
+    static int S(int baseTicks) {
+        return (int) Math.round(baseTicks * SLOW);
+    }
 
     private final OgreEntity ogre;
 
@@ -113,13 +120,15 @@ final class CyclopsCombat {
         if (ogre.getPhase() != BossPhase.COMBAT) return;
         long now = ogre.age;
         if (now - lastHiddenEyeTime < COOLDOWN_HIDDEN_EYE) return;
-        if (boosted) eyeHitBoosted = true;
         int attack = ogre.getAttackState();
         int timer = ogre.getAnimTimer();
-        if (attack == 2 && timer >= 17) return;
-        if (attack == 3 && timer >= 15) return;
-        if (attack == 1 && timer >= 22) return;
-        if (attack == 5 && timer >= 10) return;
+        if (attack == 2 && timer >= S(17)) return;
+        if (attack == 3 && timer >= S(15)) return;
+        if (attack == 1 && timer >= S(22)) return;
+        if (attack == 5 && timer >= S(10)) return;
+        // Le bonus ×4 ne s'applique que si la posture œil caché démarre réellement
+        // (pas si le coup tombe dans une fenêtre d'armure).
+        if (boosted) eyeHitBoosted = true;
         if (attack != 0) { ogre.setAttackState(0); ogre.setAnimTimer(0); }
         lastHiddenEyeTime = now;
         ogre.setAttackState(4);
@@ -165,14 +174,14 @@ final class CyclopsCombat {
         // Suit la cible pendant l'anticipation, puis verrouille l'orientation au moment
         // de l'impact/lancer pour que le boss ne pivote plus pendant sa récupération.
         boolean canTurn = switch (attack) {
-            case 1 -> timer <= 18; // lancer : verrouille au lâcher
-            case 2 -> timer <= 20; // clap : verrouille avant l'impact
-            case 3 -> timer <= 18; // coup de tête : verrouille avant l'impact au sol
-            case 4 -> timer <= 32; // œil caché : suit pendant la garde
-            case 5 -> timer < 10;  // charge : visée pendant la préparation
+            case 1 -> timer <= S(18); // lancer : verrouille au lâcher
+            case 2 -> timer <= S(20); // clap : verrouille avant l'impact
+            case 3 -> timer <= S(18); // coup de tête : verrouille avant l'impact au sol
+            case 4 -> timer <= S(32); // œil caché : suit pendant la garde
+            case 5 -> timer < S(10);  // charge : visée pendant la préparation
             default -> false;
         };
-        if (attack == 5 && timer == 10) {
+        if (attack == 5 && timer == S(10)) {
             // Fige la direction de charge vers la cible au dernier moment,
             // avant de verrouiller le yaw sur chargeYaw.
             chargeYaw = threat != null ? ogre.yawTowards(threat.getX(), threat.getZ()) : ogre.getYaw();
@@ -180,7 +189,7 @@ final class CyclopsCombat {
         }
         if (canTurn && threat != null) {
             ogre.faceTowards(threat.getX(), threat.getZ(), attack == 5 ? 24.0f : 18.0f);
-        } else if (attack == 5 && timer >= 10) {
+        } else if (attack == 5 && timer >= S(10)) {
             ogre.setOrientation(chargeYaw);
         }
         ogre.setVelocity(0, ogre.getVelocity().y, 0);
@@ -190,16 +199,16 @@ final class CyclopsCombat {
 
     private void tickAttack(int attack, int timer, LivingEntity threat) {
         if (attack == 1) { // Lancer de pierre
-            if (timer == 18) throwStone(threat);
-            else if (timer >= 30) endAttack();
+            if (timer == S(18)) throwStone(threat);
+            else if (timer >= S(30)) endAttack();
         } else if (attack == 2) { // Clap
-            if (timer == 22) clap();
-            else if (timer >= 44) endAttack();
+            if (timer == S(22)) clap();
+            else if (timer >= S(44)) endAttack();
         } else if (attack == 3) { // Coup de tête au sol
-            if (timer == 23) headbutt();
-            else if (timer >= 44) endAttack();
+            if (timer == S(23)) headbutt();
+            else if (timer >= S(44)) endAttack();
         } else if (attack == 4) { // Œil caché
-            if (timer >= 40) endAttack();
+            if (timer >= S(40)) endAttack();
         } else if (attack == 5) {
             tickCharge(timer);
         }
@@ -246,9 +255,10 @@ final class CyclopsCombat {
     }
 
     private void tickCharge(int timer) {
-        if (timer >= 10 && timer <= 35) {
+        if (timer >= S(10) && timer <= S(35)) {
             float rad = chargeYaw * (float) Math.PI / 180.0f;
-            double speed = 4.0 / 25.0;
+            // Même distance de charge (~4 blocs) mais répartie sur la durée ralentie.
+            double speed = 4.0 / (25.0 * SLOW);
             ogre.setVelocity(-Math.sin(rad) * speed, ogre.getVelocity().y, Math.cos(rad) * speed);
             if (!chargeHitApplied && ogre.getWorld() instanceof ServerWorld sw) {
                 var box = ogre.getBoundingBox().expand(1.5);
@@ -262,7 +272,7 @@ final class CyclopsCombat {
         } else {
             ogre.setVelocity(0, ogre.getVelocity().y, 0);
         }
-        if (timer >= 35) endCharge();
+        if (timer >= S(35)) endCharge();
     }
 
     private void endCharge() {
@@ -292,7 +302,7 @@ final class CyclopsCombat {
     private void proceedCombo() {
         comboStep++;
         if (currentCombo != null && comboStep < currentCombo.length) {
-            comboTimer = 8;
+            comboTimer = S(8);
         } else {
             currentCombo = null;
             comboStep = 0;

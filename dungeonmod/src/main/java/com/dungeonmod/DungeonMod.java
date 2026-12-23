@@ -136,6 +136,8 @@ public class DungeonMod implements ModInitializer {
             com.dungeonmod.network.BeerStrengthPayload.ID, com.dungeonmod.network.BeerStrengthPayload.CODEC);
         net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playC2S().register(
             com.dungeonmod.network.SabreSwingPayload.ID, com.dungeonmod.network.SabreSwingPayload.CODEC);
+        net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playC2S().register(
+            com.dungeonmod.network.WandCastPayload.ID, com.dungeonmod.network.WandCastPayload.CODEC);
         net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C().register(
             com.dungeonmod.network.SabreSlashPayload.ID, com.dungeonmod.network.SabreSlashPayload.CODEC);
         net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C().register(
@@ -156,6 +158,12 @@ public class DungeonMod implements ModInitializer {
             });
 
         net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.registerGlobalReceiver(
+            com.dungeonmod.network.WandCastPayload.ID, (payload, context) -> {
+                context.server().execute(() -> com.dungeonmod.item.BaguetteData
+                    .tryWandAttackServer(context.player()));
+            });
+
+        net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.registerGlobalReceiver(
             com.dungeonmod.network.SabreSwingPayload.ID, (payload, context) -> {
                 context.server().execute(() -> {
                     var player = context.player();
@@ -166,7 +174,10 @@ public class DungeonMod implements ModInitializer {
             });
 
         net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register(
-            (handler, server) -> clearPlayerState(handler.player.getUuid()));
+            (handler, server) -> {
+                com.dungeonmod.gameplay.ArmorEffects.clearPlayerLights(handler.player);
+                clearPlayerState(handler.player.getUuid());
+            });
 
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> resetSessionState());
 
@@ -207,13 +218,23 @@ public class DungeonMod implements ModInitializer {
                         var shop = shopProvider(player);
                         if (shop != null) shop.processSell(player, tradeIndex);
                     } else if (tradeIndex == -2) {
-                        handler.getSlot(0).setStack(ItemStack.EMPTY);
+                        // Annulation d'une offre sur mesure : rendre l'item au joueur
+                        // côté serveur (avant, seul le client le rendait -> perte).
+                        ItemStack deposit = handler.getSlot(0).getStack();
+                        if (!deposit.isEmpty()) {
+                            handler.getSlot(0).setStack(ItemStack.EMPTY);
+                            if (!player.getInventory().insertStack(deposit)) {
+                                player.dropItem(deposit, false);
+                            }
+                        }
                     } else if (tradeIndex == -1) {
                         // Recompense calculee serveur uniquement : le seul troc "sur mesure"
                         // est celui de Gaspard (depot de biere -> conseil).
                         var deposit = handler.getSlot(0).getStack();
                         if (deposit.isEmpty()) return;
                         if (shopProvider(player) instanceof com.dungeonmod.entity.GaspardEntity gaspard) {
+                            // Ne jamais détruire un item non accepté (protection serveur).
+                            if (!com.dungeonmod.shop.SellTradeRegistry.isItemAccepted("gaspard", deposit)) return;
                             handler.getSlot(0).setStack(ItemStack.EMPTY);
                             gaspard.handleConseilTrade(player, deposit, -1);
                         }
@@ -260,12 +281,26 @@ public class DungeonMod implements ModInitializer {
                 UUID u = newPlayer.getUuid();
                 var oldState = com.dungeonmod.gameplay.PlayerModState.of(oldPlayer);
                 var newState = com.dungeonmod.gameplay.PlayerModState.of(newPlayer);
+                // Conserver les PV max mémorisés par la Tétralame à travers la mort/respawn
+                // (sinon la base restait bloquée à 1 cœur pour toujours).
+                newState.tetralameSavedHealth = oldState.tetralameSavedHealth;
+                com.dungeonmod.gameplay.ArmorEffects.clearPlayerLights(oldPlayer);
                 com.dungeonmod.gameplay.CombatStateTracker.resetFor(newPlayer);
                 boolean diedInDungeon = oldPlayer.getServerWorld() != null
                     && com.dungeonmod.worldgen.DungeonWorldManager.isDungeonWorld(oldPlayer.getServerWorld());
                 if (diedInDungeon) {
                     com.dungeonmod.worldgen.DungeonWorldManager.endRun(newPlayer.getServer());
                     newState.anchorSpawn = null;
+                    // Rendre ses PV max normaux (et les cœurs bonus) après une mort dans le donjon.
+                    var restoredMax = newPlayer.getAttributeInstance(EntityAttributes.MAX_HEALTH);
+                    if (restoredMax != null) {
+                        double restored = oldState.dungeonSavedMaxHealth != null ? oldState.dungeonSavedMaxHealth : 20.0;
+                        restoredMax.setBaseValue(restored);
+                        newPlayer.setHealth((float) Math.min(restored, Math.max(1.0, newPlayer.getHealth())));
+                    }
+                    newState.dungeonSavedMaxHealth = null;
+                    newState.tetralameSavedHealth = null;
+                    newState.inDungeon = false;
                     // Retour au lobby/spawn de l'overworld
                     ServerWorld overworld = newPlayer.getServer().getOverworld();
                     BlockPos spawn = overworld.getSpawnPos();
@@ -386,14 +421,14 @@ public class DungeonMod implements ModInitializer {
                 if (state.isOf(Blocks.CAMPFIRE) && isBaton(stack)) {
                     var torche = ModItems.get("torche");
                     if (torche != null) {
-                        player.getInventory().setStack(player.getInventory().selectedSlot, torche.createStack());
+                        player.setStackInHand(hand, torche.createStack());
                     }
                     return ActionResult.SUCCESS;
                 }
                 if (com.dungeonmod.item.TorcheHelper.isTorche(stack) && isNearWater(world, pos)) {
                     var baton = ModItems.get("baton");
                     if (baton != null) {
-                        player.getInventory().setStack(player.getInventory().selectedSlot, baton.createStack());
+                        player.setStackInHand(hand, baton.createStack());
                     }
                     return ActionResult.SUCCESS;
                 }
@@ -423,7 +458,10 @@ public class DungeonMod implements ModInitializer {
                 if (!world.isClient() && player instanceof ServerPlayerEntity sp) {
                     var hit = sp.raycast(10.0, 1.0f, false);
                     double x = hit.getPos().x;
-                    double y = hit.getPos().y + 1;
+                    double y = hit.getPos().y;
+                    if (hit instanceof BlockHitResult bhr && bhr.getSide() != net.minecraft.util.math.Direction.UP) {
+                        y += 1.0;
+                    }
                     double z = hit.getPos().z;
                     Identifier tex = getTextureForEgg(stack);
                     if (com.dungeonmod.util.CustomItemName.is(stack, "oeuf_ogre")) {

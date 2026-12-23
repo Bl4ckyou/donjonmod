@@ -63,8 +63,12 @@ public final class CombatTimers {
                 if (dx == 0 && dz == 0) continue;
                 if (Math.abs(dx) + Math.abs(dz) > 1) continue;
                 BlockPos adj = pos.add(dx, 0, dz);
-                if (world.getBlockState(adj).isOf(Blocks.IRON_DOOR)) {
-                    ((DoorBlock) world.getBlockState(adj).getBlock()).setOpen(null, world, world.getBlockState(adj), adj, true);
+                BlockState adjState = world.getBlockState(adj);
+                if (adjState.isOf(Blocks.IRON_DOOR)
+                        && adjState.get(DoorBlock.HALF) == DoubleBlockHalf.LOWER
+                        && !adjState.get(DoorBlock.OPEN)
+                        && adjState.get(DoorBlock.FACING) == state.get(DoorBlock.FACING)) {
+                    ((DoorBlock) adjState.getBlock()).setOpen(null, world, adjState, adj, true);
                     opened.add(adj);
                 }
             }

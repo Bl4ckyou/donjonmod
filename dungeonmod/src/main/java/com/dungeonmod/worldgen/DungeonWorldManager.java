@@ -146,6 +146,10 @@ public final class DungeonWorldManager {
         if (state.handle != null) {
             ServerWorld world = server.getWorld(state.handle.getRegistryKey());
             if (world != null) {
+                // En multi, ne pas laisser les autres joueurs dans un monde supprimé.
+                for (ServerPlayerEntity player : new java.util.ArrayList<>(world.getPlayers())) {
+                    teleportPlayerToLobby(player);
+                }
                 DungeonMod.removeDungeonsInWorld(world.getRegistryKey().getValue());
                 state.handle.delete();
                 try {
