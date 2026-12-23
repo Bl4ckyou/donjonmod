@@ -888,7 +888,7 @@ public class DungeonMapScreen extends Screen {
             if (zoneCount[i] == 0) continue;
             MapZone z = zones[i];
             int tw = this.textRenderer.getWidth(z.label);
-            int tw2 = tw + 14, th = 12;
+            int tw2 = tw + 15, th = 12;
             int ax = Math.round(px + zoneGridX[i] * cell - tw2 / 2.0f);
             int ay = Math.round(py + zoneGridZ[i] * cell - th / 2.0f);
             for (int[] off : offsets) {
@@ -903,11 +903,21 @@ public class DungeonMapScreen extends Screen {
                     if (lx < r[0] + r[2] + 3 && lx + tw2 + 3 > r[0] && ly < r[1] + r[3] + 3 && ly + th + 3 > r[1]) { hit = true; break; }
                 }
                 if (hit) continue;
-                context.fill(lx, ly, lx + tw2, ly + th, z.textColor);
-                context.fill(lx + 1, ly + 1, lx + tw2 - 1, ly + th - 1, 0xE60C0905);
-                context.fill(lx + 4, ly + 3, lx + 10, ly + 9, z.textColor);
-                context.fill(lx + 5, ly + 4, lx + 9, ly + 8, 0xFFF0D3A7);
-                context.drawText(this.textRenderer, z.label, lx + 12, ly + 2, C_CREAM, false);
+                // cartouche parchemin façon carte ancienne (palette du mod, coins chanfreinés)
+                context.fill(lx, ly, lx + tw2, ly + th, 0xFF1F180E);
+                context.fill(lx + 1, ly + 1, lx + tw2 - 1, ly + th - 1, 0xFFE6C48E);
+                // coins chanfreinés
+                context.fill(lx + 1, ly + 1, lx + 2, ly + 2, 0xFF1F180E);
+                context.fill(lx + tw2 - 2, ly + 1, lx + tw2 - 1, ly + 2, 0xFF1F180E);
+                context.fill(lx + 1, ly + th - 2, lx + 2, ly + th - 1, 0xFF1F180E);
+                context.fill(lx + tw2 - 2, ly + th - 2, lx + tw2 - 1, ly + th - 1, 0xFF1F180E);
+                // biseau clair / ombre
+                context.fill(lx + 2, ly + 1, lx + tw2 - 2, ly + 2, 0xFFF0D3A7);
+                context.fill(lx + 2, ly + th - 2, lx + tw2 - 2, ly + th - 1, 0xFFA37F4E);
+                // petit carré couleur de zone (rappel discret, style légende)
+                context.fill(lx + 4, ly + 4, lx + 8, ly + 8, 0xFF1F180E);
+                context.fill(lx + 5, ly + 5, lx + 7, ly + 7, z.textColor);
+                context.drawText(this.textRenderer, z.label, lx + 10, ly + 2, C_INK, false);
                 placed.add(new int[]{lx, ly, tw2, th});
                 break;
             }

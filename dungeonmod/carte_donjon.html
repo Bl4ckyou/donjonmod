@@ -580,7 +580,7 @@ function drawFloor(mapLay, rooms) {
     for (const zi of order) {
       if (!counts[zi]) continue;
       const z = ZONES[zi];
-      const tw = textWidth(z.label), tw2 = tw + 14, th = 12;
+      const tw = textWidth(z.label), tw2 = tw + 15, th = 12;
       const ax = Math.round(px(sumX[zi] / counts[zi]) - tw2 / 2);
       const ay = Math.round(py(sumZ[zi] / counts[zi]) - th / 2);
       for (const off of offsets) {
@@ -589,15 +589,23 @@ function drawFloor(mapLay, rooms) {
         let hit = blocked.some(r => lx < r[0] + r[2] && lx + tw2 > r[0] && ly < r[1] + r[3] && ly + th > r[1]);
         if (!hit) hit = placed.some(r => lx < r[0] + r[2] + 3 && lx + tw2 + 3 > r[0] && ly < r[1] + r[3] + 3 && ly + th + 3 > r[1]);
         if (hit) continue;
-        ctx.fillStyle = z.text;
+        // cartouche parchemin façon carte ancienne (palette du mod, coins chanfreinés)
+        ctx.fillStyle = "#1f180e";
         ctx.fillRect(lx, ly, tw2, th);
-        ctx.fillStyle = "rgba(12,9,5,0.9)";
+        ctx.fillStyle = "#e6c48e";
         ctx.fillRect(lx + 1, ly + 1, tw2 - 2, th - 2);
-        ctx.fillStyle = z.text;
-        ctx.fillRect(lx + 4, ly + 3, 6, 6);
+        ctx.fillStyle = "#1f180e";
+        ctx.fillRect(lx + 1, ly + 1, 1, 1); ctx.fillRect(lx + tw2 - 2, ly + 1, 1, 1);
+        ctx.fillRect(lx + 1, ly + th - 2, 1, 1); ctx.fillRect(lx + tw2 - 2, ly + th - 2, 1, 1);
         ctx.fillStyle = "#f0d3a7";
-        ctx.fillRect(lx + 5, ly + 4, 4, 4);
-        drawText(z.label, lx + 12, ly + 2, "#f5ebd2", 1, false);
+        ctx.fillRect(lx + 2, ly + 1, tw2 - 4, 1);
+        ctx.fillStyle = "#a37f4e";
+        ctx.fillRect(lx + 2, ly + th - 2, tw2 - 4, 1);
+        ctx.fillStyle = "#1f180e";
+        ctx.fillRect(lx + 4, ly + 4, 4, 4);
+        ctx.fillStyle = z.text;
+        ctx.fillRect(lx + 5, ly + 5, 2, 2);
+        drawText(z.label, lx + 10, ly + 2, "#3f2f1c", 1, false);
         placed.push([lx, ly, tw2, th]);
         break;
       }
