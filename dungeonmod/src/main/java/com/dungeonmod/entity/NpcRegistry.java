@@ -18,11 +18,6 @@ public class NpcRegistry {
 
     public static List<NpcEntry> getAll() { return ENTRIES; }
 
-    /** Les trois PNJ de taverne, garantis présents dans chaque taverne (T1..T4). */
-    public static List<EntityType<? extends BaseNpcEntity>> tavernNpcTypes() {
-        return List.of(BarmanEntity.TYPE, GaspardEntity.TYPE, EliasEntity.TYPE);
-    }
-
     public static void init() {
         BarmanEntity.register();
         GaspardEntity.register();
