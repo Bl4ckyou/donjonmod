@@ -520,17 +520,24 @@ def squelette_archer_spec():
     ])
     cubes += _cubes("bow", [
         ("bow_grip", (4, 7, -2), (6, 10, 0), "leather_dark"),
-        ("bow_top1", (4, 10, -3), (6, 13, -2), "wood"),
-        ("bow_top2", (4, 13, -2), (6, 16, -1), "wood"),
-        ("bow_top_tip", (4, 16, -1), (6, 18, 0), "wood"),
-        ("bow_bot1", (4, 4, -3), (6, 7, -2), "wood"),
-        ("bow_bot2", (4, 1, -2), (6, 4, -1), "wood"),
-        ("bow_bot_tip", (4, -1, -1), (6, 1, 0), "wood"),
-        ("bow_string", (5, 0, 0), (6, 18, 1), "string"),
-        ("bow_wrap_top", (4, 9, -3), (6, 10, -1), "leather"),
-        ("bow_wrap_bot", (4, 4, -3), (6, 5, -1), "leather"),
+        ("bow_top1", (4, 10, -4), (6, 13, -2), "bow_wood"),
+        ("bow_top2", (4, 13, -3), (6, 16, -1), "bow_wood"),
+        ("bow_top_tip", (4, 16, -2), (6, 18, 0), "bow_wood"),
+        ("bow_bot1", (4, 4, -4), (6, 7, -2), "bow_wood"),
+        ("bow_bot2", (4, 1, -3), (6, 4, -1), "bow_wood"),
+        ("bow_bot_tip", (4, -1, -2), (6, 1, 0), "bow_wood"),
+        ("bow_string", (5, 0, 0), (6, 18, 1), "string_bright"),
+        ("bow_wrap_top", (4, 9, -4), (6, 10, -2), "gold_dark"),
+        ("bow_wrap_bot", (4, 4, -4), (6, 5, -2), "gold_dark"),
+        ("arrow_shaft", (5, 9, -20), (6, 10, -1), "arrow_shaft"),
+        ("arrow_head", (5, 9, -24), (6, 10, -20), "blade_edge"),
+        ("arrow_fletch", (5, 8, -3), (6, 11, -1), "arrow_feather"),
     ])
-    bones = _base_bones() + [("quiver", "chest", [2, 20, 4]), ("bow", "hand_l", [5, 9, 0])]
+    bones = _base_bones() + [
+        ("quiver", "chest", [2, 20, 4]),
+        ("bow", "hand_l", [5, 9, 0]),
+        ("arrow", "bow", [5, 9, 0]),
+    ]
     return _spec(bones, cubes)
 
 
@@ -611,16 +618,22 @@ def squelette_general_spec():
         cubes += _cubes(f"foot_{side}", [
             (f"gsabaton_{side}", (lx0, 0, -5), (lx1, 3, 2), "iron_dark"),
         ])
-    # Cape pourpre en lambeaux + col de fourrure sombre
+    # Cape pourpre en lambeaux, découpée en deux os (haut + bas) pour un
+    # battement physique décalé, avec col de fourrure sombre.
     cubes += _cubes("cape", [
-        ("cape_main", (-5, 3, 3), (5, 22, 5), "cape"),
-        ("cape_fold_l", (-5, 5, 4), (-3, 21, 6), "cape_dark"),
-        ("cape_fold_r", (3, 5, 4), (5, 21, 6), "cape_dark"),
-        ("cape_tatter_1", (-5, 0, 3), (-3, 4, 4), "cape_dark"),
-        ("cape_tatter_2", (-1, -1, 3), (0, 4, 4), "cape"),
-        ("cape_tatter_3", (2, 1, 3), (5, 5, 4), "cape_dark"),
-        ("cape_collar", (-5, 21, 2), (5, 25, 5), "fur_dark"),
+        ("cape_upper", (-5, 12, 4), (5, 22, 5), "cape"),
+        ("cape_fold_l", (-5, 13, 5), (-3, 21, 6), "cape_dark"),
+        ("cape_fold_r", (3, 13, 5), (5, 21, 6), "cape_dark"),
+        ("cape_shoulder", (-6, 21, 3), (6, 24, 5), "fur_dark"),
         ("cape_clasp", (-2, 22, 5), (2, 24, 6), "gold_dark"),
+    ])
+    cubes += _cubes("cape_lower", [
+        ("cape_lower_main", (-5, 5, 4), (5, 13, 5), "cape"),
+        ("cape_lower_fold_l", (-5, 6, 5), (-2, 12, 6), "cape_dark"),
+        ("cape_lower_fold_r", (2, 6, 5), (5, 12, 6), "cape_dark"),
+        ("cape_tatter_1", (-5, 1, 4), (-3, 5, 5), "cape_dark"),
+        ("cape_tatter_2", (-1, 1, 4), (0, 5, 5), "cape"),
+        ("cape_tatter_3", (2, 2, 4), (5, 6, 5), "cape_dark"),
     ])
     cubes += _cubes("weapon", [
         ("great_pommel", (-6, 2, -1), (-4, 4, 1), "gold_dark"),
@@ -636,7 +649,8 @@ def squelette_general_spec():
     ])
     bones = _base_bones() + [
         ("weapon", "hand_r", [-5, 9, 0]),
-        ("cape", "chest", [0, 21, 3]),
+        ("cape", "chest", [0, 24, 4]),
+        ("cape_lower", "cape", [0, 13, 4]),
     ]
     return _spec(bones, cubes)
 

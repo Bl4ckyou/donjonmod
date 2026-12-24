@@ -41,7 +41,7 @@ class SkeletonAssetsTest {
             new String[]{"idle", "walk", "shoot", "death"}),
         new Model("geo/squelette_general.geo.json", "animations/squelette_general.animation.json",
             "textures/entity/squelette_general.png", "textures/entity/squelette_general_glowmask.png",
-            new String[]{"idle", "walk", "smash", "slam", "death"}),
+            new String[]{"idle", "walk", "smash", "slam", "sweep", "death"}),
     };
 
     private static JsonObject parse(Path p) throws IOException {

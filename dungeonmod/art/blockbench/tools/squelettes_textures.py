@@ -51,7 +51,10 @@ MAT = {
     "barrel_top": ((88, 60, 34), (130, 88, 50), (50, 32, 16)),
     "rope": ((128, 106, 70), (174, 148, 102), (76, 60, 36)),
     "string": ((168, 158, 132), (212, 202, 176), (108, 98, 80)),
-    "arrow_feather": ((142, 130, 112), (192, 180, 158), (88, 78, 64)),
+    "arrow_feather": ((142, 130, 112), (198, 186, 162), (88, 78, 64)),
+    "bow_wood": ((132, 94, 52), (188, 142, 84), (78, 52, 28)),
+    "arrow_shaft": ((166, 144, 102), (212, 194, 150), (100, 82, 56)),
+    "string_bright": ((212, 204, 184), (248, 242, 226), (146, 138, 118)),
     "gem_red": ((126, 20, 32), (222, 66, 70), (64, 8, 14)),
     "rune_glow": ((82, 198, 184), (192, 250, 240), (26, 92, 88)),
     "fuse_ember": ((236, 128, 36), (255, 228, 144), (150, 52, 12)),
@@ -296,7 +299,7 @@ def paint_rect(px, gpx, x0, y0, w, h, mat, face, seed):
                 if yy == h - 1:
                     col = mix(col, dark, 0.36)
                 col = _bevel(col, xx, yy, w, h, light, dark)
-            elif mat in ("wood", "barrel_wood", "barrel_top", "shield_wood"):
+            elif mat in ("wood", "bow_wood", "arrow_shaft", "barrel_wood", "barrel_top", "shield_wood"):
                 col = _wood_pixel(xx, yy, w, h, base, light, dark, seed,
                                   vertical=(mat in ("barrel_wood", "wood")),
                                   shield=(mat == "shield_wood"), face=face)
@@ -326,7 +329,7 @@ def paint_rect(px, gpx, x0, y0, w, h, mat, face, seed):
             elif mat == "rope":
                 col = mix(dark, light, 0.28 + 0.40 * (((xx + yy * 2 + seed) % 4) / 3.0))
                 col = _bevel(col, xx, yy, w, h, light, dark)
-            elif mat == "string":
+            elif mat in ("string", "string_bright"):
                 col = mix(base, light, 0.55 if (yy + seed) % 4 != 0 else 0.20)
                 col = _bevel(col, xx, yy, w, h, light, dark)
             elif mat == "arrow_feather":

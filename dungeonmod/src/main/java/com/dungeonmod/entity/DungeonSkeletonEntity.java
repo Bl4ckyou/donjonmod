@@ -160,6 +160,7 @@ public class DungeonSkeletonEntity extends PathAwareEntity implements GeoEntity 
     private static final int ANIM_DISARM = 5;
     private static final int ANIM_FUSE = 6;
     private static final int ANIM_SLAM = 8;
+    private static final int ANIM_SWEEP = 9;
     private static final int ANIM_DEATH = 10;
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
@@ -177,6 +178,7 @@ public class DungeonSkeletonEntity extends PathAwareEntity implements GeoEntity 
     private long lastShieldHit = -1000L;
     private UUID shieldPlayer;
     private int slamCooldown = 0;
+    private int sweepCooldown = 0;
     private int attackCounter = 0;
     private ServerBossBar bossBar;
 
@@ -271,6 +273,7 @@ public class DungeonSkeletonEntity extends PathAwareEntity implements GeoEntity 
         }
         if (attackCooldown > 0) attackCooldown--;
         if (slamCooldown > 0) slamCooldown--;
+        if (sweepCooldown > 0) sweepCooldown--;
         tickShield(world);
         tickFuse(world);
         tickWindup(world);
@@ -337,7 +340,11 @@ public class DungeonSkeletonEntity extends PathAwareEntity implements GeoEntity 
         if (attackCooldown > 0) return;
         if (variant == Variant.GENERAL) {
             attackCounter++;
-            if (slamCooldown <= 0 && d2 <= 4.3 * 4.3 && attackCounter >= 2) {
+            if (sweepCooldown <= 0 && attackCounter % 4 == 0 && d2 <= 5.0 * 5.0) {
+                startWindup(world, ANIM_SWEEP, 8, target);
+                sweepCooldown = 85;
+                attackCooldown = 26;
+            } else if (slamCooldown <= 0 && d2 <= 4.3 * 4.3 && attackCounter % 3 == 0) {
                 startWindup(world, ANIM_SLAM, 11, target);
                 slamCooldown = 62;
                 attackCooldown = 30;
@@ -446,6 +453,28 @@ public class DungeonSkeletonEntity extends PathAwareEntity implements GeoEntity 
                         p.takeKnockback(0.7, push.x, push.z);
                     }
                 }
+            }
+            case ANIM_SWEEP -> {
+                Vec3d look = getRotationVec(1.0f);
+                Vec3d flatLook = new Vec3d(look.x, 0.0, look.z);
+                if (flatLook.lengthSquared() < 1e-4) flatLook = new Vec3d(0, 0, -1);
+                flatLook = flatLook.normalize();
+                Vec3d origin = new Vec3d(getX(), getY() + 1.2, getZ());
+                world.playSound(null, getX(), getY() + 1.0, getZ(), SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP,
+                    SoundCategory.HOSTILE, 1.5f, 0.65f);
+                world.spawnParticles(ParticleTypes.SWEEP_ATTACK, getX() + flatLook.x * 3.0,
+                    getY() + 1.2, getZ() + flatLook.z * 3.0, 3, 1.4, 0.2, 1.4, 0.02);
+                for (PlayerEntity p : world.getPlayers()) {
+                    if (!validTarget(p)) continue;
+                    Vec3d to = new Vec3d(p.getX() - getX(), 0.0, p.getZ() - getZ());
+                    double d = to.length();
+                    if (d > 5.0 || d < 0.01) continue;
+                    if (flatLook.dotProduct(to.multiply(1.0 / d)) < -0.35) continue;
+                    p.damage(world, getDamageSources().mobAttack(this), 7.0f);
+                    Vec3d push = to.multiply(1.0 / d);
+                    p.takeKnockback(0.85, push.x, push.z);
+                }
+                world.spawnParticles(ParticleTypes.CLOUD, origin.x, origin.y, origin.z, 8, 1.2, 0.3, 1.2, 0.04);
             }
             default -> {}
         }
@@ -591,6 +620,7 @@ public class DungeonSkeletonEntity extends PathAwareEntity implements GeoEntity 
             case ANIM_DISARM -> "disarm";
             case ANIM_FUSE -> "fuse";
             case ANIM_SLAM -> "slam";
+            case ANIM_SWEEP -> "sweep";
             case ANIM_DEATH -> "death";
             default -> null;
         };
