@@ -484,7 +484,7 @@ def squelette_archer_spec():
         ("jerkin_buckle", (-2, 18, -4), (0, 20, -3), "bronze_dark"),
         ("cowl_back", (-4, 22, 2), (4, 25, 4), "cloth_moss_dark"),
         ("cowl_shoulder", (-5, 21, -2), (5, 24, 3), "cloth_moss"),
-        ("quiver_strap", (2, 16, -3), (4, 23, 3), "leather"),
+        ("quiver_strap", (-4, 16, -3), (-2, 23, 3), "leather"),
     ])
     cubes += _cubes("body", [
         ("pouch_belt", (-4, 11, -3), (-2, 14, -2), "leather_dark"),
@@ -510,13 +510,13 @@ def squelette_archer_spec():
             (f"archer_bracer_rim_{side}", (ax0, 12, -2), (ax1, 13, 2), "cloth_moss_dark"),
         ])
     cubes += _cubes("quiver", [
-        ("quiver_bag", (2, 15, 3), (5, 23, 5), "leather_dark"),
-        ("quiver_rim", (2, 22, 3), (5, 24, 5), "leather"),
-        ("quiver_band", (2, 18, 3), (5, 19, 5), "cloth_moss"),
-        ("arrow_1", (2, 24, 3), (3, 29, 4), "wood"),
-        ("arrow_2", (4, 24, 4), (5, 28, 5), "wood"),
-        ("fletch_1", (2, 27, 3), (3, 30, 4), "arrow_feather"),
-        ("fletch_2", (4, 26, 4), (5, 29, 5), "arrow_feather"),
+        ("quiver_bag", (-5, 15, 3), (-2, 23, 5), "leather_dark"),
+        ("quiver_rim", (-5, 22, 3), (-2, 24, 5), "leather"),
+        ("quiver_band", (-5, 18, 3), (-2, 19, 5), "cloth_moss"),
+        ("arrow_1", (-3, 24, 3), (-2, 29, 4), "wood"),
+        ("arrow_2", (-5, 24, 4), (-4, 28, 5), "wood"),
+        ("fletch_1", (-3, 27, 3), (-2, 30, 4), "arrow_feather"),
+        ("fletch_2", (-5, 26, 4), (-4, 29, 5), "arrow_feather"),
     ])
     cubes += _cubes("bow", [
         ("bow_grip", (4, 7, -2), (6, 10, 0), "leather_dark"),
@@ -536,7 +536,7 @@ def squelette_archer_spec():
         ("arrow_fletch", (5, 8, -3), (6, 11, -1), "arrow_feather"),
     ])
     bones = _base_bones() + [
-        ("quiver", "chest", [2, 20, 4]),
+        ("quiver", "chest", [-2, 20, 4]),
         ("bow", "hand_l", [5, 9, 0]),
         ("arrow", "chest", [5, 9, 0]),
     ]
