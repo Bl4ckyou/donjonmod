@@ -60,7 +60,9 @@ final class MiscItems extends ItemRegistrar {
             },
             "§7Un anneau ensanglante.", "§7Augmente les degats de 150%.", "§7Mais vous prenez 2x plus de degats.");
         registerModeled("dent_de_loup", "§7Dent de loup", Items.STICK,
-            "§7Une dent de loup.", "§7Révèle la protection et la force du porteur.", "§7Les ennemis affaiblis (< 40%) sont soulignés.");
+            "§7Une dent de loup.", "§7Révèle la protection et la force du porteur.",
+            "§7À 20% de vie ou moins : +50% de force.",
+            "§7Les ennemis affaiblis (< 40%) sont soulignés.");
         registerModeled("conseil", "§aConseil", Items.PAPER,
             "§7Un précieux conseil de Gaspard.");
         registerModeled("carte_du_donjon", "§6Carte du donjon", Items.FILLED_MAP,

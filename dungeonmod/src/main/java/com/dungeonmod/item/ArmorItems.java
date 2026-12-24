@@ -150,7 +150,9 @@ final class ArmorItems extends ItemRegistrar {
         register("jambiere_voyageur", "§9Jambière du voyageur", Items.LEATHER_LEGGINGS,
             stack -> stack.set(DataComponentTypes.ATTRIBUTE_MODIFIERS,
                 new AttrBuilder().armor("jambiere_voyageur_armor", 13.0, AttributeModifierSlot.LEGS).build()),
-            "§7Des jambières légères.", "§7Accélèrent quand la vie est basse.", "§7Protection: 13%, Attaque: +65%");
+            "§7Des jambières légères.", "§7Accélèrent quand la vie est basse.",
+            "§7À 20% de vie ou moins : +50% de force.",
+            "§7Protection: 13%, Attaque: +65%");
         registerAttackBonus("jambiere_voyageur", 0.65f);
         register("jambiere_chasseur", "§9Jambière du chasseur", Items.CHAINMAIL_LEGGINGS,
             stack -> stack.set(DataComponentTypes.ATTRIBUTE_MODIFIERS,

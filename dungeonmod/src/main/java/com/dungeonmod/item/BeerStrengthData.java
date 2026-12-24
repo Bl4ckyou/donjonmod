@@ -79,9 +79,16 @@ public class BeerStrengthData {
             Float bonus = matchBonus(stack);
             if (bonus != null) total += bonus;
         }
-        // Base 100 % : seuls les bonus d'attaque explicites des objets équipés
-        // (armures, bières, potions) s'ajoutent. La Dent de loup ne donne aucune
-        // force cachée : elle ne fait que révéler les stats du porteur.
+        // Bonus conditionnel documenté (description des items) : sous 20 % de vie,
+        // la Jambière du voyageur et la Dent de loup tenue donnent +50 % de force.
+        boolean lowHealth = player.getHealth() <= player.getMaxHealth() * 0.2f;
+        if (lowHealth) {
+            var legs = player.getEquippedStack(net.minecraft.entity.EquipmentSlot.LEGS);
+            if (CustomItemName.is(legs, "jambiere_voyageur")) total += 0.5f;
+            boolean hasDent = CustomItemName.is(player.getMainHandStack(), "dent_de_loup")
+                || CustomItemName.is(player.getOffHandStack(), "dent_de_loup");
+            if (hasDent) total += 0.5f;
+        }
         return total;
     }
 
