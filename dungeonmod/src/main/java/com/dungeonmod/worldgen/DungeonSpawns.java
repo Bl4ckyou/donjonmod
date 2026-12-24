@@ -62,7 +62,7 @@ final class DungeonSpawns {
                 } else if (isP2 && p2KeyRooms.containsKey(roomCorner)) {
                     lootKey = p2KeyRooms.get(roomCorner);
                 }
-                RoomRewardManager.registerRoom(world, roomCorner, lootKey);
+                RoomRewardManager.registerRoom(world, roomCorner, lootKey, CELL, CELL, "M5".equals(rc.typeKey));
             }
 
             if ("Fin1".equals(rc.typeKey) || "Fin2".equals(rc.typeKey)) {

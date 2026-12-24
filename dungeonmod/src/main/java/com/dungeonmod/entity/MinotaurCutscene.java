@@ -201,7 +201,8 @@ public final class MinotaurCutscene {
                 }
             }
             if (elapsed == DEATH_CHEST_TICK && !chestSpawned) {
-                spawnRewardChest(createRewardStack(), 1.0f, 1.0f, 24, 14);
+                spawnRewardChest(com.dungeonmod.block.RewardChests.COFFRE_MINOTAURE,
+                    createRewardStack(), 1.05f, 0.9f, 24, 14, true);
             }
             if (elapsed == DEATH_GATE_OPEN_TICK && !gateOpened) openGate();
             if (elapsed >= DEATH_DURATION) finish();

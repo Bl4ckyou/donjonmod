@@ -1,10 +1,13 @@
 package com.dungeonmod.entity.boss;
 
+import com.dungeonmod.block.RewardChestBlockEntity;
+import com.dungeonmod.block.RewardChests;
 import com.dungeonmod.network.BossCutscenePayload;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.entity.ChestBlockEntity;
+import net.minecraft.block.Block;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityType;
+import net.minecraft.entity.decoration.DisplayEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -12,6 +15,7 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 
 import java.util.ArrayList;
@@ -38,6 +42,17 @@ public abstract class BossCutsceneBase<T extends Entity> {
     protected Vec3d gateCenter = Vec3d.ZERO;
     protected BlockPos chestPos;
     protected boolean gateClosed, gateOpened, chestSpawned;
+
+    // Chute cinématique des coffres de boss (BlockDisplay -> vrai coffre à l'atterrissage)
+    private static final int CHEST_FALL_HEIGHT = 8;
+    private static final int CHEST_FALL_TICKS = 26;
+    private UUID chestDisplayId;
+    private Block pendingChestBlock;
+    private ItemStack pendingChestReward;
+    private Direction pendingChestFacing = Direction.NORTH;
+    private int chestFallTicks;
+    private float chestSoundVolume = 1f, chestSoundPitch = 1f;
+    private int chestCloudCount, chestPoofCount;
 
     // ---------- Utilitaires partagés (Cyclope, Minotaure, Roi Gobelin) ----------
 
@@ -84,6 +99,7 @@ public abstract class BossCutsceneBase<T extends Entity> {
     /** Envoie stop aux joueurs, vide l'état et libère les références au monde. */
     protected void resetRuntime() {
         stopAll(players);
+        removeChestDisplay();
         mode = null;
         elapsed = 0;
         boss = null;
@@ -93,6 +109,19 @@ public abstract class BossCutsceneBase<T extends Entity> {
         gateCenter = Vec3d.ZERO;
         chestPos = null;
         gateClosed = gateOpened = chestSpawned = false;
+        pendingChestBlock = null;
+        pendingChestReward = null;
+        chestFallTicks = 0;
+    }
+
+    private void removeChestDisplay() {
+        if (world == null || chestDisplayId == null) {
+            chestDisplayId = null;
+            return;
+        }
+        Entity display = world.getEntity(chestDisplayId);
+        if (display != null) display.discard();
+        chestDisplayId = null;
     }
 
     protected void begin(ServerWorld sw, T boss, Mode mode) {
@@ -112,6 +141,7 @@ public abstract class BossCutsceneBase<T extends Entity> {
         elapsed++;
         players.removeIf(ServerPlayerEntity::isRemoved);
         lockPlayers(players);
+        tickFallingChest();
     }
 
     /** Envoie la caméra de cinématique à tous les joueurs rassemblés. */
@@ -125,27 +155,111 @@ public abstract class BossCutsceneBase<T extends Entity> {
         }
     }
 
-    protected void spawnRewardChest(ItemStack reward, float soundVolume, float soundPitch,
-                                    int cloudCount, int poofCount) {
+    protected Direction chestFacingTowardPlayers() {
+        if (players.isEmpty()) return Direction.NORTH;
+        ServerPlayerEntity nearest = null;
+        double best = Double.MAX_VALUE;
+        for (ServerPlayerEntity p : players) {
+            if (p.isRemoved()) continue;
+            double d = p.squaredDistanceTo(chestPos.getX() + 0.5, chestPos.getY() + 0.5, chestPos.getZ() + 0.5);
+            if (d < best) { best = d; nearest = p; }
+        }
+        if (nearest == null) return Direction.NORTH;
+        double dx = nearest.getX() - (chestPos.getX() + 0.5);
+        double dz = nearest.getZ() - (chestPos.getZ() + 0.5);
+        if (Math.abs(dx) > Math.abs(dz)) return dx > 0 ? Direction.EAST : Direction.WEST;
+        return dz > 0 ? Direction.SOUTH : Direction.NORTH;
+    }
+
+    /**
+     * Fait apparaître le coffre de récompense. Avec {@code dropFromSky}, une
+     * BlockDisplay (modèle statique du coffre) tombe du plafond puis laisse
+     * place au vrai coffre GeckoLib ouvrable à l'atterrissage.
+     */
+    protected void spawnRewardChest(Block chestBlock, ItemStack reward, float soundVolume, float soundPitch,
+                                    int cloudCount, int poofCount, boolean dropFromSky) {
         chestSpawned = true;
         if (chestPos == null || world == null) return;
-        world.setBlockState(chestPos, Blocks.CHEST.getDefaultState(), 3);
-        if (world.getBlockEntity(chestPos) instanceof ChestBlockEntity chest) {
+        Direction facing = chestFacingTowardPlayers();
+        this.chestSoundVolume = soundVolume;
+        this.chestSoundPitch = soundPitch;
+        this.chestCloudCount = cloudCount;
+        this.chestPoofCount = poofCount;
+        if (!dropFromSky) {
+            placeRewardChest(chestBlock, reward, facing);
+            return;
+        }
+        pendingChestBlock = chestBlock;
+        pendingChestReward = reward;
+        pendingChestFacing = facing;
+        chestFallTicks = 0;
+        DisplayEntity.BlockDisplayEntity display = new DisplayEntity.BlockDisplayEntity(EntityType.BLOCK_DISPLAY, world);
+        display.setBlockState(RewardChests.state(chestBlock, facing, true));
+        display.setInvulnerable(true);
+        display.setNoGravity(true);
+        display.refreshPositionAndAngles(chestPos.getX(), chestPos.getY() + CHEST_FALL_HEIGHT, chestPos.getZ(), 0f, 0f);
+        world.spawnEntity(display);
+        chestDisplayId = display.getUuid();
+    }
+
+    private void tickFallingChest() {
+        if (pendingChestBlock == null || chestPos == null || world == null) return;
+        chestFallTicks++;
+        double t = MathHelperClamp(chestFallTicks / (double) CHEST_FALL_TICKS);
+        double y = chestPos.getY() + CHEST_FALL_HEIGHT * (1.0 - t * t);
+        if (chestDisplayId != null) {
+            Entity display = world.getEntity(chestDisplayId);
+            if (display != null) {
+                display.refreshPositionAndAngles(chestPos.getX(), y, chestPos.getZ(), 0f, 0f);
+                display.setVelocity(Vec3d.ZERO);
+                display.velocityModified = true;
+            }
+        }
+        if (chestFallTicks >= CHEST_FALL_TICKS) completeFallingChest();
+    }
+
+    private static double MathHelperClamp(double t) {
+        return t < 0.0 ? 0.0 : Math.min(1.0, t);
+    }
+
+    private void completeFallingChest() {
+        if (pendingChestBlock == null || world == null || chestPos == null) return;
+        Block block = pendingChestBlock;
+        ItemStack reward = pendingChestReward;
+        Direction facing = pendingChestFacing;
+        removeChestDisplay();
+        pendingChestBlock = null;
+        pendingChestReward = null;
+        placeRewardChest(block, reward, facing);
+        if (world != null && chestPos != null) {
+            world.playSound(null, chestPos.getX() + 0.5, chestPos.getY(), chestPos.getZ() + 0.5,
+                SoundEvents.BLOCK_ANVIL_LAND, SoundCategory.BLOCKS, 0.85f, 0.72f);
+            world.spawnParticles(ParticleTypes.CLOUD,
+                chestPos.getX() + 0.5, chestPos.getY() + 0.2, chestPos.getZ() + 0.5,
+                10, 0.9, 0.15, 0.9, 0.04);
+        }
+    }
+
+    private void placeRewardChest(Block block, ItemStack reward, Direction facing) {
+        if (chestPos == null || world == null) return;
+        world.setBlockState(chestPos, RewardChests.state(block, facing, false), 3);
+        if (world.getBlockEntity(chestPos) instanceof RewardChestBlockEntity chest) {
             chest.clear();
             chest.setStack(13, reward);
             chest.markDirty();
         }
-        world.playSound(null, chestPos, SoundEvents.ENTITY_PLAYER_LEVELUP,
-            SoundCategory.BLOCKS, soundVolume, soundPitch);
+        world.playSound(null, chestPos.getX() + 0.5, chestPos.getY() + 0.4, chestPos.getZ() + 0.5,
+            SoundEvents.ENTITY_PLAYER_LEVELUP, SoundCategory.BLOCKS, chestSoundVolume, chestSoundPitch);
         world.spawnParticles(ParticleTypes.CLOUD,
             chestPos.getX() + 0.5, chestPos.getY() + 0.6, chestPos.getZ() + 0.5,
-            cloudCount, 0.9, 0.5, 0.9, 0.03);
+            chestCloudCount, 0.9, 0.5, 0.9, 0.03);
         world.spawnParticles(ParticleTypes.POOF,
             chestPos.getX() + 0.5, chestPos.getY() + 0.5, chestPos.getZ() + 0.5,
-            poofCount, 0.7, 0.4, 0.7, 0.02);
+            chestPoofCount, 0.7, 0.4, 0.7, 0.02);
     }
 
     protected void finish() {
+        if (pendingChestBlock != null) completeFallingChest();
         resetRuntime();
     }
 

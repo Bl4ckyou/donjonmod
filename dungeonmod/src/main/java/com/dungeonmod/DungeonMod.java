@@ -76,9 +76,8 @@ public class DungeonMod implements ModInitializer {
 
     @Override
     public void onInitialize() {
-        // Enregistre le TrackedData de texture gobelin avant toute création de zombie.
-        com.dungeonmod.util.GoblinSkins.init();
-
+        // Blocs/BlockEntity des coffres de récompense (avant gel des registries).
+        com.dungeonmod.block.RewardChests.init();
         // Force l'initialisation des classes qui enregistrent des EntityType/Items en static :
         // sinon leur <clinit> s'exécute au premier usage (pendant un tick) alors que les
         // registries sont déjà gelés -> "This registry can't create intrusive holders".

@@ -4,7 +4,7 @@ import com.dungeonmod.DungeonMod;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentTarget;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
-import net.minecraft.block.Blocks;
+import com.dungeonmod.block.RewardChests;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtList;
 import net.minecraft.server.world.ServerWorld;
@@ -32,6 +32,7 @@ public final class RoomRewardManager {
         final Map<BlockPos, String> roomLootKeys = new HashMap<>();
         final Map<BlockPos, int[]> roomSizes = new HashMap<>();
         final Set<BlockPos> rewardedRooms = new HashSet<>();
+        final Set<BlockPos> minibossRooms = new HashSet<>();
 
         void clear() {
             roomMobs.clear();
@@ -40,6 +41,7 @@ public final class RoomRewardManager {
             roomLootKeys.clear();
             roomSizes.clear();
             rewardedRooms.clear();
+            minibossRooms.clear();
         }
     }
 
@@ -64,9 +66,16 @@ public final class RoomRewardManager {
 
     /** Enregistre une salle de recompense de dimensions explicites (grandes salles). */
     public static void registerRoom(ServerWorld world, BlockPos roomCorner, String lootKey, int width, int depth) {
+        registerRoom(world, roomCorner, lootKey, width, depth, false);
+    }
+
+    /** Enregistre une salle de recompense ; {@code miniboss} choisit le coffre haut de gamme. */
+    public static void registerRoom(ServerWorld world, BlockPos roomCorner, String lootKey, int width, int depth,
+                                    boolean miniboss) {
         State st = state(world);
         st.roomLootKeys.put(roomCorner, lootKey);
         st.roomSizes.put(roomCorner, new int[]{Math.max(1, width), Math.max(1, depth)});
+        if (miniboss) st.minibossRooms.add(roomCorner);
     }
 
     public static void registerMob(ServerWorld world, BlockPos roomCorner, UUID mobUuid, BlockPos mobPos) {
@@ -87,6 +96,7 @@ public final class RoomRewardManager {
                 it.remove();
                 state.roomLootKeys.remove(room);
                 state.roomSizes.remove(room);
+                state.minibossRooms.remove(room);
                 continue;
             }
             Set<UUID> mobs = e.getValue();
@@ -99,6 +109,7 @@ public final class RoomRewardManager {
                     it.remove();
                     state.roomLootKeys.remove(room);
                     state.roomSizes.remove(room);
+                    state.minibossRooms.remove(room);
                 }
             }
         }
@@ -139,11 +150,21 @@ public final class RoomRewardManager {
             System.out.println("[RoomReward] ECHEC findChestSpot dans la salle " + roomCorner);
             return false;
         }
-        world.setBlockState(chestPos, Blocks.CHEST.getDefaultState(), 3);
+        boolean miniboss = state.minibossRooms.contains(roomCorner);
+        var chestBlock = miniboss ? RewardChests.COFFRE_MINIBOSS : RewardChests.COFFRE_MONSTRE;
+        net.minecraft.util.math.Direction[] horizontals = {
+            net.minecraft.util.math.Direction.NORTH, net.minecraft.util.math.Direction.EAST,
+            net.minecraft.util.math.Direction.SOUTH, net.minecraft.util.math.Direction.WEST
+        };
+        var facing = horizontals[world.random.nextInt(horizontals.length)];
+        world.setBlockState(chestPos, RewardChests.state(chestBlock, facing, false), 3);
         String lootKey = state.roomLootKeys.getOrDefault(roomCorner, "M");
         DungeonLoot.fillChest(world, chestPos, new java.util.Random(), lootKey, roomCorner.getY());
         world.playSound(null, chestPos, net.minecraft.sound.SoundEvents.ENTITY_PLAYER_LEVELUP,
-            net.minecraft.sound.SoundCategory.BLOCKS, 1.0f, 1.0f);
+            net.minecraft.sound.SoundCategory.BLOCKS, miniboss ? 1.15f : 1.0f, miniboss ? 0.85f : 1.0f);
+        world.spawnParticles(net.minecraft.particle.ParticleTypes.POOF,
+            chestPos.getX() + 0.5, chestPos.getY() + 0.6, chestPos.getZ() + 0.5,
+            miniboss ? 20 : 12, 0.7, 0.45, 0.7, 0.025);
         state.rewardedRooms.add(roomCorner);
         System.out.println("[RoomReward] Coffre place a " + chestPos + " (salle " + roomCorner + ")");
         return true;
@@ -193,5 +214,6 @@ public final class RoomRewardManager {
         state.missingTicks.clear();
         state.roomLootKeys.clear();
         state.roomSizes.clear();
+        state.minibossRooms.clear();
     }
 }

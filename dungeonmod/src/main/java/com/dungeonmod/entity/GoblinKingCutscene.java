@@ -215,7 +215,8 @@ public final class GoblinKingCutscene {
                 }
             }
             if (!chestSpawned && elapsed >= DEATH_CHEST_TICK) {
-                spawnRewardChest(createCrownStack(), 1.1f, 0.9f, 26, 16);
+                spawnRewardChest(com.dungeonmod.block.RewardChests.COFFRE_ROI_GOBELIN,
+                    createCrownStack(), 1.1f, 0.9f, 26, 16, true);
             }
             if (!gateOpened && elapsed >= DEATH_GATE_OPEN_TICK) openGate();
             if (elapsed >= DEATH_DURATION) finish();

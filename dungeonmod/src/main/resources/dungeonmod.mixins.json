@@ -74,8 +74,6 @@
     "DoubleJumpMixin",
     "LanceTridentModelMixin",
     "InGameHudMixin",
-    "ZombieEntityRenderStateMixin",
-    "ZombieBaseEntityRendererMixin",
     "AbstractZombieModelMixin",
     "LivingEntityRendererMixin",
     "InventoryScreenMixin",
@@ -83,6 +81,7 @@
     "KeyboardInputMixin",
     "MerchantScreenMixin",
     "MinecraftClientMixin",
-    "MusicTrackerMixin"
+    "MusicTrackerMixin",
+    "NoChristmasChestMixin"
   ]
 }

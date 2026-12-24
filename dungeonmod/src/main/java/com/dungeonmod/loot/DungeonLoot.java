@@ -347,7 +347,7 @@ public class DungeonLoot {
 
     private static void fillChestInternal(ServerWorld world, BlockPos pos, Random rand, String roomType) {
         var be = world.getBlockEntity(pos);
-        if (!(be instanceof ChestBlockEntity chest)) return;
+        if (!(be instanceof Inventory chest)) return;
 
         // 1. Loot spécifique à la pièce en PRIORITAIRE
         var items = new ArrayList<ItemStack>();
@@ -358,10 +358,10 @@ public class DungeonLoot {
         items.addAll(rollLoot(CHEST_LOOT, rand));
         if (items.isEmpty()) return;
 
-        // Récupère l'inventaire (gère les coffres simples de 27 slots ainsi que les coffres doubles de 54 slots)
+        // Récupère l'inventaire (coffres vanilla simples/doubles comme nos coffres custom).
         var state = world.getBlockState(pos);
-        Inventory inv = (state.getBlock() instanceof ChestBlock chestBlock) 
-            ? ChestBlock.getInventory(chestBlock, state, world, pos, true) 
+        Inventory inv = (state.getBlock() instanceof ChestBlock chestBlock)
+            ? ChestBlock.getInventory(chestBlock, state, world, pos, true)
             : chest;
 
         if (inv == null) inv = chest;
@@ -375,6 +375,6 @@ public class DungeonLoot {
         for (int i = 0; i < Math.min(items.size(), size); i++) {
             inv.setStack(slots.get(i), items.get(i));
         }
-        chest.markDirty();
+        inv.markDirty();
     }
 }

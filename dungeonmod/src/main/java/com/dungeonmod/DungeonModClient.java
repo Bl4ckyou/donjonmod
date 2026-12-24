@@ -35,6 +35,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.minecraft.client.gui.screen.ingame.HandledScreens;
+import net.minecraft.client.render.block.entity.BlockEntityRendererFactories;
 
 public class DungeonModClient implements ClientModInitializer {
     @Override
@@ -68,6 +69,9 @@ public class DungeonModClient implements ClientModInitializer {
         EntityRendererRegistry.register(com.dungeonmod.entity.BarmanEntity.TYPE, com.dungeonmod.client.render.BarmanRenderer::new);
         EntityRendererRegistry.register(com.dungeonmod.entity.GaspardEntity.TYPE, com.dungeonmod.client.render.GaspardRenderer::new);
         EntityRendererRegistry.register(com.dungeonmod.entity.EliasEntity.TYPE, com.dungeonmod.client.render.EliasRenderer::new);
+        // Coffres de récompense : rendu GeckoLib (couvercle animé à l'ouverture/fermeture).
+        BlockEntityRendererFactories.register(com.dungeonmod.block.RewardChests.BLOCK_ENTITY_TYPE,
+            ctx -> new com.dungeonmod.client.render.RewardChestRenderer());
 
 
 

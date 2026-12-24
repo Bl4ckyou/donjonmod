@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "display=false,facing=north": {
+      "model": "dungeonmod:block/coffre_roi_gobelin_display"
+    },
+    "display=false,facing=east": {
+      "model": "dungeonmod:block/coffre_roi_gobelin_display",
+      "y": 90
+    },
+    "display=false,facing=south": {
+      "model": "dungeonmod:block/coffre_roi_gobelin_display",
+      "y": 180
+    },
+    "display=false,facing=west": {
+      "model": "dungeonmod:block/coffre_roi_gobelin_display",
+      "y": 270
+    },
+    "display=true,facing=north": {
+      "model": "dungeonmod:block/coffre_roi_gobelin_display"
+    },
+    "display=true,facing=east": {
+      "model": "dungeonmod:block/coffre_roi_gobelin_display",
+      "y": 90
+    },
+    "display=true,facing=south": {
+      "model": "dungeonmod:block/coffre_roi_gobelin_display",
+      "y": 180
+    },
+    "display=true,facing=west": {
+      "model": "dungeonmod:block/coffre_roi_gobelin_display",
+      "y": 270
+    }
+  }
+}
