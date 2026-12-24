@@ -21,22 +21,26 @@ class SkeletonAssetsTest {
 
     private static final Path ASSETS = Path.of("src/main/resources/assets/dungeonmod");
 
-    private record Model(String geo, String anim, String texture, String[] animations) {}
+    private record Model(String geo, String anim, String texture, String glow, String[] animations) {}
 
     private static final Model[] MODELS = {
         new Model("geo/squelette.geo.json", "animations/squelette.animation.json",
-            "textures/entity/squelette.png", new String[]{"idle", "walk", "attack", "death"}),
+            "textures/entity/squelette.png", "textures/entity/squelette_glowmask.png",
+            new String[]{"idle", "walk", "attack", "death"}),
         new Model("geo/squelette_mini.geo.json", "animations/squelette_mini.animation.json",
-            "textures/entity/squelette_mini.png", new String[]{"idle", "walk", "fuse", "death"}),
+            "textures/entity/squelette_mini.png", "textures/entity/squelette_mini_glowmask.png",
+            new String[]{"idle", "walk", "fuse", "death"}),
         new Model("geo/squelette_lieutenant.geo.json", "animations/squelette_lieutenant.animation.json",
-            "textures/entity/squelette_lieutenant.png",
+            "textures/entity/squelette_lieutenant.png", "textures/entity/squelette_lieutenant_glowmask.png",
             new String[]{"idle", "walk", "attack", "parry", "disarm", "disarmed", "death"}),
         new Model("geo/squelette_lancier.geo.json", "animations/squelette_lancier.animation.json",
-            "textures/entity/squelette_lancier.png", new String[]{"idle", "walk", "thrust", "death"}),
+            "textures/entity/squelette_lancier.png", "textures/entity/squelette_lancier_glowmask.png",
+            new String[]{"idle", "walk", "thrust", "death"}),
         new Model("geo/squelette_archer.geo.json", "animations/squelette_archer.animation.json",
-            "textures/entity/squelette_archer.png", new String[]{"idle", "walk", "shoot", "death"}),
+            "textures/entity/squelette_archer.png", "textures/entity/squelette_archer_glowmask.png",
+            new String[]{"idle", "walk", "shoot", "death"}),
         new Model("geo/squelette_general.geo.json", "animations/squelette_general.animation.json",
-            "textures/entity/squelette_general.png",
+            "textures/entity/squelette_general.png", "textures/entity/squelette_general_glowmask.png",
             new String[]{"idle", "walk", "smash", "slam", "death"}),
     };
 
@@ -69,6 +73,73 @@ class SkeletonAssetsTest {
             assertNotNull(img);
             assertEquals(256, img.getWidth());
             assertEquals(256, img.getHeight());
+            Path glowPath = ASSETS.resolve(m.glow());
+            assertTrue(Files.exists(glowPath), "glowmask absente : " + m.glow());
+            BufferedImage glow = ImageIO.read(glowPath.toFile());
+            assertNotNull(glow);
+            int lit = 0;
+            for (int y = 0; y < glow.getHeight(); y++) {
+                for (int x = 0; x < glow.getWidth(); x++) {
+                    if ((glow.getRGB(x, y) >>> 24) > 0) lit++;
+                }
+            }
+            assertTrue(lit > 0, "glowmask vide : " + m.glow());
+        }
+    }
+
+    @Test
+    void skeletonModelsHaveNoVisibleCoplanarZfighting() throws IOException {
+        for (Model m : MODELS) {
+            JsonObject geo = parse(ASSETS.resolve(m.geo()));
+            var geoObj = geo.getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject();
+            java.util.List<String> names = new java.util.ArrayList<>();
+            java.util.List<double[]> boxes = new java.util.ArrayList<>();
+            for (var b : geoObj.getAsJsonArray("bones")) {
+                var bone = b.getAsJsonObject();
+                if (!bone.has("cubes")) continue;
+                for (var c : bone.getAsJsonArray("cubes")) {
+                    var cube = c.getAsJsonObject();
+                    var o = cube.getAsJsonArray("origin");
+                    var sz = cube.getAsJsonArray("size");
+                    names.add(bone.get("name").getAsString() + "/" + cube.get("name").getAsString());
+                    boxes.add(new double[]{o.get(0).getAsDouble(), o.get(1).getAsDouble(), o.get(2).getAsDouble(),
+                        sz.get(0).getAsDouble(), sz.get(1).getAsDouble(), sz.get(2).getAsDouble()});
+                }
+            }
+            assertFalse(boxes.isEmpty());
+            for (int a = 0; a < boxes.size(); a++) {
+                double[] ba = boxes.get(a);
+                for (int b = a + 1; b < boxes.size(); b++) {
+                    double[] bb = boxes.get(b);
+                    for (int axis = 0; axis < 3; axis++) {
+                        int o1 = (axis + 1) % 3, o2 = (axis + 2) % 3;
+                        double lo1 = Math.max(ba[o1], bb[o1]);
+                        double hi1 = Math.min(ba[o1] + ba[o1 + 3], bb[o1] + bb[o1 + 3]);
+                        double lo2 = Math.max(ba[o2], bb[o2]);
+                        double hi2 = Math.min(ba[o2] + ba[o2 + 3], bb[o2] + bb[o2 + 3]);
+                        if (lo1 + 1e-6 >= hi1 || lo2 + 1e-6 >= hi2) continue;
+                        double aMin = ba[axis], aMax = ba[axis] + ba[axis + 3];
+                        double bMin = bb[axis], bMax = bb[axis] + bb[axis + 3];
+                        for (double plane : new double[]{aMin, aMax}) {
+                            if (Math.abs(plane - bMin) > 1e-6 && Math.abs(plane - bMax) > 1e-6) continue;
+                            boolean hidden = false;
+                            for (int c = 0; c < boxes.size(); c++) {
+                                if (c == a || c == b) continue;
+                                double[] bc = boxes.get(c);
+                                double cMin = bc[axis], cMax = bc[axis] + bc[axis + 3];
+                                if (cMin < plane - 1e-6 && plane < cMax - 1e-6
+                                        && bc[o1] <= lo1 + 1e-6 && bc[o1] + bc[o1 + 3] >= hi1 - 1e-6
+                                        && bc[o2] <= lo2 + 1e-6 && bc[o2] + bc[o2 + 3] >= hi2 - 1e-6) {
+                                    hidden = true;
+                                    break;
+                                }
+                            }
+                            assertTrue(hidden, m.geo() + " : faces coplanaires visibles entre "
+                                + names.get(a) + " et " + names.get(b) + " (axe " + axis + ", plan " + plane + ")");
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -82,7 +153,7 @@ class SkeletonAssetsTest {
             for (var c : b.getAsJsonObject().getAsJsonArray("cubes")) {
                 String name = c.getAsJsonObject().get("name").getAsString();
                 assertFalse(name.toLowerCase().contains("crown"), "le général ne porte pas de couronne");
-                if (name.contains("helm_plume")) plume = true;
+                if (name.contains("plume")) plume = true;
             }
         }
         assertTrue(plume, "le général porte un casque à plumet");

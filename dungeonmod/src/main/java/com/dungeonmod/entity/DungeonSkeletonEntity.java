@@ -338,18 +338,18 @@ public class DungeonSkeletonEntity extends PathAwareEntity implements GeoEntity 
         if (variant == Variant.GENERAL) {
             attackCounter++;
             if (slamCooldown <= 0 && d2 <= 4.3 * 4.3 && attackCounter >= 2) {
-                startWindup(world, ANIM_SLAM, 18, target);
+                startWindup(world, ANIM_SLAM, 11, target);
                 slamCooldown = 62;
                 attackCooldown = 30;
             } else {
-                startWindup(world, ANIM_ATTACK, 10, target);
+                startWindup(world, ANIM_ATTACK, 9, target);
                 attackCooldown = variant.attackCooldown;
             }
         } else if (variant == Variant.SPEARMAN) {
-            startWindup(world, ANIM_THRUST, 9, target);
+            startWindup(world, ANIM_THRUST, 8, target);
             attackCooldown = variant.attackCooldown;
         } else {
-            startWindup(world, ANIM_ATTACK, 8, target);
+            startWindup(world, ANIM_ATTACK, 7, target);
             attackCooldown = variant.attackCooldown;
         }
     }
@@ -363,9 +363,9 @@ public class DungeonSkeletonEntity extends PathAwareEntity implements GeoEntity 
         if (d2 <= variant.reach * variant.reach) {
             getNavigation().stop();
             if (attackCooldown <= 0) {
-                fuseTicks = 12;
+                fuseTicks = 10;
                 attackCooldown = 30;
-                startAnim(ANIM_FUSE, 11);
+                startAnim(ANIM_FUSE, 10);
                 world.playSound(null, getX(), getY() + 0.5, getZ(),
                     SoundEvents.BLOCK_BARREL_OPEN, SoundCategory.HOSTILE, 0.9f, 1.4f);
             }
@@ -383,7 +383,7 @@ public class DungeonSkeletonEntity extends PathAwareEntity implements GeoEntity 
         double d2 = squaredDistanceTo(target);
         if (d2 > variant.reach * variant.reach || d2 < 2.0 * 2.0) return;
         if (!canSee(target)) return;
-        startWindup(world, ANIM_SHOOT, 12, target);
+        startWindup(world, ANIM_SHOOT, 9, target);
         attackCooldown = variant.attackCooldown;
     }
 

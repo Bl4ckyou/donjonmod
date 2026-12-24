@@ -18,7 +18,7 @@ sys.path.insert(0, str(TOOLS))
 from bb_mcp import call_tool  # noqa: E402
 from bb_pipeline import attach_texture, build_model, export_assets, install_animations  # noqa: E402
 from squelettes_animations import ANIMATIONS  # noqa: E402
-from squelettes_models import SPECS  # noqa: E402
+from squelettes_models import SPECS, resolve_coplanar, coplanar_conflicts  # noqa: E402
 from squelettes_textures import TEX_SIZE, MAT, paint_from_layout  # noqa: E402
 
 RES = MODULE / "src/main/resources/assets/dungeonmod"
@@ -26,11 +26,11 @@ ART = MODULE / "art/blockbench"
 
 CONFIGS = {
     "squelette": ("Squelette", "squelette", (2, 2, (0, 1, 0))),
-    "squelette_mini": ("SqueletteMini", "squelette_mini", (1.5, 1.5, (0, 0.5, 0))),
-    "squelette_lieutenant": ("SqueletteLieutenant", "squelette_lieutenant", (2.5, 2.2, (0, 1.1, 0))),
-    "squelette_lancier": ("SqueletteLancier", "squelette_lancier", (2.2, 2.6, (0, 1.3, 0))),
-    "squelette_archer": ("SqueletteArcher", "squelette_archer", (2, 2, (0, 1, 0))),
-    "squelette_general": ("SqueletteGeneral", "squelette_general", (3.2, 3.0, (0, 1.5, 0))),
+    "squelette_mini": ("SqueletteMini", "squelette_mini", (1.6, 1.5, (0, 0.5, 0))),
+    "squelette_lieutenant": ("SqueletteLieutenant", "squelette_lieutenant", (2.8, 2.4, (0, 1.2, 0))),
+    "squelette_lancier": ("SqueletteLancier", "squelette_lancier", (2.4, 3.0, (0, 1.5, 0))),
+    "squelette_archer": ("SqueletteArcher", "squelette_archer", (2.2, 2.2, (0, 1.1, 0))),
+    "squelette_general": ("SqueletteGeneral", "squelette_general", (3.6, 3.2, (0, 1.6, 0))),
 }
 
 
@@ -51,7 +51,7 @@ def validate(name, spec):
 
 def generate(name):
     project, geo_id, bounds = CONFIGS[name]
-    spec = SPECS[name]()
+    spec = resolve_coplanar(SPECS[name]())
     validate(name, spec)
     print(f"=== {name} : projet Blockbench « {project} » ===")
     created = call_tool("create_project", {"name": project, "format": "bedrock"})
@@ -65,8 +65,9 @@ def generate(name):
         raise RuntimeError(f"atlas {TEX_SIZE} trop petit pour {name}: maxY={result['maxY']}")
 
     tex_path = RES / f"textures/entity/{name}.png"
-    paint_from_layout(layout, tex_path, TEX_SIZE)
-    print(f"  texture : {tex_path.relative_to(MODULE)}")
+    glow_path = RES / f"textures/entity/{name}_glowmask.png"
+    paint_from_layout(layout, tex_path, glow_path, TEX_SIZE)
+    print(f"  textures : {tex_path.relative_to(MODULE)} + glowmask")
 
     attach_texture(name, tex_path, TEX_SIZE, TEX_SIZE)
     install_animations(ANIMATIONS[name]())

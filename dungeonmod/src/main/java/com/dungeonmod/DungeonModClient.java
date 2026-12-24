@@ -67,22 +67,22 @@ public class DungeonModClient implements ClientModInitializer {
         // Squelettes du donjon P3 : modèles Blockbench dédiés, échelles = hauteur cible / hauteur modèle.
         EntityRendererRegistry.register(com.dungeonmod.entity.DungeonSkeletonEntity.TYPE, ctx -> new GoblinRenderer<>(ctx,
             new GoblinModel<>("geo/squelette.geo.json", "textures/entity/squelette.png",
-                "animations/squelette.animation.json"), 24f / 29f, 0.35f, false));
+                "animations/squelette.animation.json"), 24f / 30f, 0.35f, true));
         EntityRendererRegistry.register(com.dungeonmod.entity.DungeonSkeletonEntity.MINI_TYPE, ctx -> new GoblinRenderer<>(ctx,
             new GoblinModel<>("geo/squelette_mini.geo.json", "textures/entity/squelette_mini.png",
-                "animations/squelette_mini.animation.json"), 16f / 22f, 0.3f, false));
+                "animations/squelette_mini.animation.json"), 16f / 22f, 0.3f, true));
         EntityRendererRegistry.register(com.dungeonmod.entity.DungeonSkeletonEntity.LIEUTENANT_TYPE, ctx -> new GoblinRenderer<>(ctx,
             new GoblinModel<>("geo/squelette_lieutenant.geo.json", "textures/entity/squelette_lieutenant.png",
-                "animations/squelette_lieutenant.animation.json"), 24f / 32f, 0.4f, false));
+                "animations/squelette_lieutenant.animation.json"), 24f / 34f, 0.4f, true));
         EntityRendererRegistry.register(com.dungeonmod.entity.DungeonSkeletonEntity.SPEARMAN_TYPE, ctx -> new GoblinRenderer<>(ctx,
             new GoblinModel<>("geo/squelette_lancier.geo.json", "textures/entity/squelette_lancier.png",
-                "animations/squelette_lancier.animation.json"), 32f / 29f, 0.4f, false));
+                "animations/squelette_lancier.animation.json"), 32f / 34f, 0.4f, true));
         EntityRendererRegistry.register(com.dungeonmod.entity.DungeonSkeletonEntity.ARCHER_TYPE, ctx -> new GoblinRenderer<>(ctx,
             new GoblinModel<>("geo/squelette_archer.geo.json", "textures/entity/squelette_archer.png",
-                "animations/squelette_archer.animation.json"), 24f / 31f, 0.35f, false));
+                "animations/squelette_archer.animation.json"), 24f / 34f, 0.35f, true));
         EntityRendererRegistry.register(com.dungeonmod.entity.DungeonSkeletonEntity.GENERAL_TYPE, ctx -> new GoblinRenderer<>(ctx,
             new GoblinModel<>("geo/squelette_general.geo.json", "textures/entity/squelette_general.png",
-                "animations/squelette_general.animation.json"), 40f / 36f, 0.7f, false));
+                "animations/squelette_general.animation.json"), 40f / 38f, 0.7f, true));
         EntityRendererRegistry.register(com.dungeonmod.entity.OgreEntity.TYPE, com.dungeonmod.client.render.OgreRenderer::new);
         EntityRendererRegistry.register(com.dungeonmod.entity.MinotaurEntity.TYPE, com.dungeonmod.client.render.MinotaurRenderer::new);
         EntityRendererRegistry.register(com.dungeonmod.entity.BarmanEntity.TYPE, com.dungeonmod.client.render.BarmanRenderer::new);
