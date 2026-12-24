@@ -21,9 +21,29 @@ public class DungeonLoot {
 
     public record QuantityDist(int amount, int weight) {}
 
-    public record LootEntry(ItemStack item, int spawnChance, List<QuantityDist> quantities, boolean oneTime) {
-        public LootEntry(ItemStack item, int spawnChance, List<QuantityDist> quantities) { 
-            this(item, spawnChance, quantities, false); 
+    public record LootEntry(ItemStack item, int spawnChance, List<QuantityDist> quantities, boolean oneTime,
+                            List<ItemStack> alternatives) {
+        public LootEntry(ItemStack item, int spawnChance, List<QuantityDist> quantities) {
+            this(item, spawnChance, quantities, false, List.of());
+        }
+
+        public LootEntry(ItemStack item, int spawnChance, List<QuantityDist> quantities, boolean oneTime) {
+            this(item, spawnChance, quantities, oneTime, List.of());
+        }
+
+        /** Entrée qui tire au hasard un des items proposés (même chance globale). */
+        public static LootEntry randomChoice(List<ItemStack> choices, int spawnChance, List<QuantityDist> quantities) {
+            if (choices == null || choices.isEmpty()) throw new IllegalArgumentException("choices vide");
+            return new LootEntry(choices.get(0), spawnChance, quantities, false, List.copyOf(choices));
+        }
+
+        public ItemStack pickItem(Random rand) {
+            if (alternatives.isEmpty()) return item;
+            return alternatives.get(rand.nextInt(alternatives.size()));
+        }
+
+        public ItemStack primaryItem() {
+            return alternatives.isEmpty() ? item : alternatives.get(0);
         }
 
         public int getRandomQuantity(Random rand) {
@@ -44,6 +64,8 @@ public class DungeonLoot {
     private static final List<LootEntry> CHEST_LOOT = new ArrayList<>();
     private static final List<LootEntry> MOB_LOOT = new ArrayList<>();
     private static final Map<String, List<LootEntry>> ROOM_CHEST_LOOT = new HashMap<>();
+    private static final Map<com.dungeonmod.entity.DungeonSkeletonEntity.Variant, List<LootEntry>> SKELETON_LOOT =
+        new EnumMap<>(com.dungeonmod.entity.DungeonSkeletonEntity.Variant.class);
 
     public static void registerRoomChest(String roomType, LootEntry entry) {
         ROOM_CHEST_LOOT.computeIfAbsent(roomType, k -> new ArrayList<>()).add(entry);
@@ -74,50 +96,69 @@ public class DungeonLoot {
     }
 
     /**
-     * Butin des squelettes par variante :
-     * tous (sauf le général) : os (80 % 1 + 25 % un second) et 1-3 poussières ;
-     * lancier 30 % lance ; archer 80 % flèche (+50 % une 2e) et 15 % arc du héros ;
-     * lieutenant 30 % bouclier et 10 % une pièce d'armure lourde au hasard ;
-     * général : rien.
+     * Butin des squelettes par variante, défini comme les autres mobs par des
+     * entrées LootEntry (même moteur de probabilités pondérées) :
+     * tous sauf le général : os (80 % 1 + 25 % un second), 1-3 poussières et
+     * 20 % un cœur (comme les gobelins) ; lancier 30 % lance ; archer 80 %
+     * flèche (+50 % une 2e) et 15 % arc du héros ; lieutenant 30 % bouclier et
+     * 10 % une pièce d'armure lourde au hasard ; général : rien.
      */
     public static List<ItemStack> rollSkeletonLoot(com.dungeonmod.entity.DungeonSkeletonEntity.Variant variant,
                                                    Random rand) {
-        List<ItemStack> out = new ArrayList<>();
-        if (variant == com.dungeonmod.entity.DungeonSkeletonEntity.Variant.GENERAL) return out;
+        return rollLoot(SKELETON_LOOT.getOrDefault(variant, List.of()), rand);
+    }
+
+    private static void initSkeletonLoot() {
+        var V = com.dungeonmod.entity.DungeonSkeletonEntity.Variant.class;
+        List<LootEntry> common = new ArrayList<>();
         ItemStack bone = customStack("os");
         if (bone != null) {
-            if (rand.nextFloat() < 0.80f) out.add(bone.copy());
-            if (rand.nextFloat() < 0.25f) out.add(bone.copy());
+            common.add(new LootEntry(bone, 80, List.of(new QuantityDist(1, 100))));
+            common.add(new LootEntry(bone, 25, List.of(new QuantityDist(1, 100))));
         }
         ItemStack dust = customStack("poussiere_de_pierre");
         if (dust != null) {
-            int count = 1 + rand.nextInt(3);
-            for (int i = 0; i < count; i++) out.add(dust.copy());
+            common.add(new LootEntry(dust, 100,
+                List.of(new QuantityDist(1, 40), new QuantityDist(2, 30), new QuantityDist(3, 30))));
         }
-        switch (variant) {
-            case SPEARMAN -> {
-                if (rand.nextFloat() < 0.30f) addIfPresent(out, "lance");
+        ItemStack heart = customStack("coeur");
+        if (heart != null) {
+            common.add(new LootEntry(heart, 20, List.of(new QuantityDist(1, 100))));
+        }
+        for (var variant : com.dungeonmod.entity.DungeonSkeletonEntity.Variant.values()) {
+            List<LootEntry> pool = new ArrayList<>();
+            if (variant == com.dungeonmod.entity.DungeonSkeletonEntity.Variant.GENERAL) {
+                SKELETON_LOOT.put(variant, pool);
+                continue;
             }
-            case ARCHER -> {
-                if (rand.nextFloat() < 0.80f) addIfPresent(out, "fleche");
-                if (rand.nextFloat() < 0.50f) addIfPresent(out, "fleche");
-                if (rand.nextFloat() < 0.15f) addIfPresent(out, "arc_heros");
-            }
-            case LIEUTENANT -> {
-                if (rand.nextFloat() < 0.30f) addIfPresent(out, "bouclier");
-                if (rand.nextFloat() < 0.10f) {
-                    String[] heavy = {"casque_lourd", "plastron_lourd", "jambiere_lourde", "bottes_lourdes"};
-                    addIfPresent(out, heavy[rand.nextInt(heavy.length)]);
+            pool.addAll(common);
+            switch (variant) {
+                case SPEARMAN -> addSkeletonEntry(pool, "lance", 30);
+                case ARCHER -> {
+                    addSkeletonEntry(pool, "fleche", 80);
+                    addSkeletonEntry(pool, "fleche", 50);
+                    addSkeletonEntry(pool, "arc_heros", 15);
                 }
+                case LIEUTENANT -> {
+                    addSkeletonEntry(pool, "bouclier", 30);
+                    List<ItemStack> heavy = new ArrayList<>();
+                    for (String id : new String[]{"casque_lourd", "plastron_lourd", "jambiere_lourde", "bottes_lourdes"}) {
+                        ItemStack piece = customStack(id);
+                        if (piece != null) heavy.add(piece);
+                    }
+                    if (!heavy.isEmpty()) {
+                        pool.add(LootEntry.randomChoice(heavy, 10, List.of(new QuantityDist(1, 100))));
+                    }
+                }
+                default -> { }
             }
-            default -> { }
+            SKELETON_LOOT.put(variant, pool);
         }
-        return out;
     }
 
-    private static void addIfPresent(List<ItemStack> out, String id) {
-        ItemStack stack = customStack(id);
-        if (stack != null) out.add(stack);
+    private static void addSkeletonEntry(List<LootEntry> pool, String itemId, int chance) {
+        ItemStack stack = customStack(itemId);
+        if (stack != null) pool.add(new LootEntry(stack, chance, List.of(new QuantityDist(1, 100))));
     }
 
     static {
@@ -342,6 +383,7 @@ public class DungeonLoot {
             MOB_LOOT.add(new LootEntry(coeurGob.createStack(), 20,
                 List.of(new QuantityDist(1, 100))));
         }
+        initSkeletonLoot();
     }
 
     public static void addEntry(LootEntry entry) {
@@ -361,9 +403,10 @@ public class DungeonLoot {
         for (var entry : pool) {
             // Clé unique basée sur l'identité custom (sinon deux items custom partageant
             // le même item vanilla, ex. montre/sablier = CLOCK, se bloquaient entre eux).
-            net.minecraft.util.Identifier customId = entry.item().get(com.dungeonmod.item.CustomItemComponents.CUSTOM_ITEM_ID);
+            ItemStack primary = entry.primaryItem();
+            net.minecraft.util.Identifier customId = primary.get(com.dungeonmod.item.CustomItemComponents.CUSTOM_ITEM_ID);
             String itemKey = customId != null ? customId.toString()
-                : Registries.ITEM.getId(entry.item().getItem()).toString();
+                : Registries.ITEM.getId(primary.getItem()).toString();
 
             if (entry.oneTime() && ONE_TIME_PLACED.contains(itemKey)) {
                 continue; // L'objet a déjà été placé dans ce donjon, on le passe
@@ -371,8 +414,9 @@ public class DungeonLoot {
 
             if (rand.nextInt(100) < entry.spawnChance()) {
                 int qty = entry.getRandomQuantity(rand);
+                ItemStack chosen = entry.pickItem(rand);
                 for (int q = 0; q < qty; q++) {
-                    var stack = entry.item().copy();
+                    var stack = chosen.copy();
                     stack.setCount(1);
                     inv.add(stack);
 

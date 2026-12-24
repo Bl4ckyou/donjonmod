@@ -40,6 +40,47 @@ class ItemLogicTest {
     }
 
     @Test
+    void skeletonLootFollowsSharedLootEntryRules() {
+        java.util.Random rand = new java.util.Random(20261224L);
+        var V = com.dungeonmod.entity.DungeonSkeletonEntity.Variant.class;
+        assertTrue(com.dungeonmod.loot.DungeonLoot.rollSkeletonLoot(
+            com.dungeonmod.entity.DungeonSkeletonEntity.Variant.GENERAL, rand).isEmpty(),
+            "le général squelette ne lâche rien");
+        java.util.Set<String> normalIds = new java.util.HashSet<>();
+        boolean heart = false, shield = false, lance = false, arrow = false, bow = false, heavy = false;
+        for (int i = 0; i < 6000; i++) {
+            var normal = com.dungeonmod.loot.DungeonLoot.rollSkeletonLoot(
+                com.dungeonmod.entity.DungeonSkeletonEntity.Variant.NORMAL, rand);
+            for (var st : normal) {
+                String id = CustomItemName.idOf(st) == null ? null : CustomItemName.idOf(st).getPath();
+                assertNotNull(id);
+                normalIds.add(id);
+                if ("coeur".equals(id)) heart = true;
+            }
+            for (var st : com.dungeonmod.loot.DungeonLoot.rollSkeletonLoot(
+                    com.dungeonmod.entity.DungeonSkeletonEntity.Variant.LIEUTENANT, rand)) {
+                String id = CustomItemName.idOf(st) == null ? null : CustomItemName.idOf(st).getPath();
+                if ("bouclier".equals(id)) shield = true;
+                if (id != null && java.util.Set.of("casque_lourd", "plastron_lourd", "jambiere_lourde", "bottes_lourdes").contains(id)) heavy = true;
+            }
+            for (var st : com.dungeonmod.loot.DungeonLoot.rollSkeletonLoot(
+                    com.dungeonmod.entity.DungeonSkeletonEntity.Variant.SPEARMAN, rand)) {
+                if ("lance".equals(CustomItemName.idOf(st) == null ? "" : CustomItemName.idOf(st).getPath())) lance = true;
+            }
+            for (var st : com.dungeonmod.loot.DungeonLoot.rollSkeletonLoot(
+                    com.dungeonmod.entity.DungeonSkeletonEntity.Variant.ARCHER, rand)) {
+                String id = CustomItemName.idOf(st) == null ? "" : CustomItemName.idOf(st).getPath();
+                if ("fleche".equals(id)) arrow = true;
+                if ("arc_heros".equals(id)) bow = true;
+            }
+        }
+        assertTrue(normalIds.contains("os"));
+        assertTrue(normalIds.contains("poussiere_de_pierre"));
+        assertTrue(heart, "les squelettes peuvent lâcher un cœur (hors général)");
+        assertTrue(shield && heavy && lance && arrow && bow);
+    }
+
+    @Test
     void legacyStacksWithoutComponentStillMatchByName() {
         CustomItem dague = ModItems.get("dague");
         ItemStack old = new ItemStack(dague.vanillaItem);

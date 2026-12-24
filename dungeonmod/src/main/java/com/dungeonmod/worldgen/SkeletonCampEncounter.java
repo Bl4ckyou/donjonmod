@@ -70,6 +70,18 @@ public final class SkeletonCampEncounter {
         DungeonSkeletonEntity.Variant.MINI
     };
 
+    /** Emplacements intérieurs précis du campement (coordonnées locales des NBT Ca1..Ca4). */
+    private record CampSpawn(String roomKey, int lx, int ly, int lz, DungeonSkeletonEntity.Variant variant) {}
+    private static final CampSpawn[] CAMP_SPAWNS = {
+        new CampSpawn("Ca1", 4, 1, 4, DungeonSkeletonEntity.Variant.NORMAL),
+        new CampSpawn("Ca2", 4, 1, 6, DungeonSkeletonEntity.Variant.NORMAL),
+        new CampSpawn("Ca3", 4, 1, 4, DungeonSkeletonEntity.Variant.LIEUTENANT),
+        new CampSpawn("Ca3", 3, 1, 3, DungeonSkeletonEntity.Variant.ARCHER),
+        new CampSpawn("Ca3", 6, 1, 4, DungeonSkeletonEntity.Variant.NORMAL),
+        new CampSpawn("Ca3", 3, 1, 5, DungeonSkeletonEntity.Variant.MINI),
+        new CampSpawn("Ca4", 4, 1, 6, DungeonSkeletonEntity.Variant.MINI)
+    };
+
     private static final class Rect {
         final int minX, minZ, maxX, maxZ, y, width, depth;
         Rect(int minX, int minZ, int maxX, int maxZ, int y) {
@@ -95,6 +107,7 @@ public final class SkeletonCampEncounter {
         final List<UUID> mobs = new ArrayList<>();
         final List<UUID> presentationOrder = new ArrayList<>();
         final List<UUID> participants = new ArrayList<>();
+        final List<BlockPos> usedSpawnSpots = new ArrayList<>();
         boolean cutsceneOpen = true;
         boolean gatesOpened = false;
         int nextPresentation = 0;
@@ -112,14 +125,17 @@ public final class SkeletonCampEncounter {
     private static BlockPos lastCompletedRewardCorner = null;
     private static boolean centralTourDone = false;
     private static final List<UUID> tourParticipants = new ArrayList<>();
+    private static final List<UUID> tourFrozenMobs = new ArrayList<>();
     private static ServerWorld tourWorld = null;
     private static long tourEndTime = 0L;
 
     public static void clear() {
+        if (tourWorld != null) endCentralTour(tourWorld, false);
         active = null;
         lastCompletedRewardCorner = null;
         centralTourDone = false;
         tourParticipants.clear();
+        tourFrozenMobs.clear();
         tourWorld = null;
         tourEndTime = 0L;
     }
@@ -315,8 +331,26 @@ public final class SkeletonCampEncounter {
                 adoptMob(world, state, rewardCorner, e);
             }
         } else {
-            for (DungeonSkeletonEntity.Variant variant : CAMP_SPAWN_VARIANTS) {
-                spawnCampMob(world, state, anchor, rewardCorner, leash, variant);
+            Map<String, RoomEntry> byKey = new HashMap<>();
+            for (RoomEntry r : caRooms) byKey.put(r.typeKey(), r);
+            for (CampSpawn spawn : CAMP_SPAWNS) {
+                RoomEntry room = byKey.getOrDefault(spawn.roomKey(), ca1);
+                BlockPos spot = resolveCampSpot(world, room, spawn.lx(), spawn.ly(), spawn.lz(), state.usedSpawnSpots);
+                if (spot == null) continue;
+                state.usedSpawnSpots.add(spot);
+                double x = spot.getX() + 0.5, z = spot.getZ() + 0.5;
+                float yaw = (float) (Math.toDegrees(Math.atan2(rect.centerZ() - z, rect.centerX() - x)) - 90.0);
+                UUID id = DungeonSpawns.spawnSkeleton(world, spawn.variant(), x, spot.getY(), z,
+                    anchor, rewardCorner, leash);
+                Entity entity = world.getEntity(id);
+                if (entity instanceof DungeonSkeletonEntity skeleton) {
+                    skeleton.setYaw(yaw);
+                    skeleton.setBodyYaw(yaw);
+                    skeleton.setHeadYaw(yaw);
+                    skeleton.setLeashRadius(leash);
+                    state.mobs.add(id);
+                    freeze(skeleton);
+                }
             }
         }
         if (state.mobs.isEmpty()) return;
@@ -367,39 +401,38 @@ public final class SkeletonCampEncounter {
         }
     }
 
-    private static void spawnCampMob(ServerWorld world, CampState state, BlockPos anchor, BlockPos rewardCorner,
-                                     int leash, DungeonSkeletonEntity.Variant variant) {
-        // Campement : pas de plateforme dans les Ca, l'archer reste au sol dans
-        // l'enceinte du campement (jamais sur le toit de la structure).
-        BlockPos spot = null;
-        for (int attempt = 0; attempt < 16 && spot == null; attempt++) {
-            BlockPos candidate = DungeonSpawns.findSkeletonGroundSpot(world, state.rect.minX, state.rect.minZ,
-                state.rect.y, state.rect.width, state.rect.depth, 3);
-            if (candidate == null) break;
-            boolean nearOther = false;
-            for (UUID id : state.mobs) {
-                Entity other = world.getEntity(id);
-                if (other != null && other.squaredDistanceTo(candidate.getX() + 0.5, candidate.getY(),
-                        candidate.getZ() + 0.5) < 2.2 * 2.2) {
-                    nearOther = true;
-                    break;
-                }
+    private static BlockPos resolveCampSpot(ServerWorld world, RoomEntry room, int lx, int ly, int lz,
+                                            List<BlockPos> used) {
+        int c = cell();
+        BlockPos preferred = campLocal(room, lx, ly, lz, c);
+        if (isFreeCampSpot(world, preferred, used)) return preferred;
+        // Repli : uniquement l'intérieur de la salle (marge 2 blocs), jamais la
+        // porte d'entrée où se place la grille.
+        List<BlockPos> candidates = new ArrayList<>();
+        for (int z = 2; z <= c - 3; z++) {
+            for (int x = 2; x <= c - 3; x++) {
+                BlockPos p = campLocal(room, x, 1, z, c);
+                if (isFreeCampSpot(world, p, used)) candidates.add(p);
             }
-            if (!nearOther) spot = candidate;
         }
-        if (spot == null) return;
-        double x = spot.getX() + 0.5, z = spot.getZ() + 0.5;
-        float yaw = (float) (Math.toDegrees(Math.atan2(state.rect.centerZ() - z, state.rect.centerX() - x)) - 90.0);
-        UUID id = DungeonSpawns.spawnSkeleton(world, variant, x, spot.getY(), z, anchor, rewardCorner, leash);
-        Entity entity = world.getEntity(id);
-        if (entity instanceof DungeonSkeletonEntity skeleton) {
-            skeleton.setYaw(yaw);
-            skeleton.setBodyYaw(yaw);
-            skeleton.setHeadYaw(yaw);
-            skeleton.setLeashRadius(leash);
-            state.mobs.add(id);
-            freeze(skeleton);
-        }
+        if (candidates.isEmpty()) return null;
+        return candidates.get(world.random.nextInt(candidates.size()));
+    }
+
+    private static BlockPos campLocal(RoomEntry room, int lx, int ly, int lz, int cell) {
+        int rx = StructureLibrary.rotateX(lx, lz, room.rot(), cell, cell);
+        int rz = StructureLibrary.rotateZ(lx, lz, room.rot(), cell, cell);
+        return new BlockPos(room.worldX() + rx, room.worldY() + ly, room.worldZ() + rz);
+    }
+
+    private static boolean isFreeCampSpot(ServerWorld world, BlockPos p, List<BlockPos> used) {
+        if (!world.getBlockState(p).isAir() || !world.getBlockState(p.up()).isAir()
+                || !world.getBlockState(p.up(2)).isAir()) return false;
+        BlockPos below = p.down();
+        var shape = world.getBlockState(below).getCollisionShape(world, below);
+        if (shape.isEmpty() || shape.getMax(net.minecraft.util.math.Direction.Axis.Y) < 0.4) return false;
+        for (BlockPos u : used) if (u.getSquaredDistance(p) < 2.0 * 2.0) return false;
+        return true;
     }
 
     private static void freeze(DungeonSkeletonEntity skeleton) {
@@ -519,16 +552,25 @@ public final class SkeletonCampEncounter {
     // Camp central (CC1..CC4) : visite caméra unique, sans verrouillage
     // ------------------------------------------------------------------
 
-    private static void tickCampCentralTour(ServerWorld world) {
-        if (tourWorld == world && !tourParticipants.isEmpty()) {
-            if (world.getTime() >= tourEndTime) {
-                for (UUID id : tourParticipants) {
-                    ServerPlayerEntity p = serverPlayer(world, id);
-                    if (p != null) ServerPlayNetworking.send(p, BossCutscenePayload.stop());
-                }
-                tourParticipants.clear();
-                tourWorld = null;
+    private static void endCentralTour(ServerWorld world, boolean notify) {
+        if (notify) {
+            for (UUID id : tourParticipants) {
+                ServerPlayerEntity p = serverPlayer(world, id);
+                if (p != null) ServerPlayNetworking.send(p, BossCutscenePayload.stop());
             }
+        }
+        for (UUID id : tourFrozenMobs) {
+            Entity e = world.getEntity(id);
+            if (e instanceof DungeonSkeletonEntity sk) unfreeze(sk);
+        }
+        tourFrozenMobs.clear();
+        tourParticipants.clear();
+        tourWorld = null;
+    }
+
+    private static void tickCampCentralTour(ServerWorld world) {
+        if (tourWorld == world && !tourParticipants.isEmpty() && world.getTime() >= tourEndTime) {
+            endCentralTour(world, true);
         }
         if (centralTourDone) return;
         List<RoomEntry> ccRooms = findRooms("CC");
@@ -539,6 +581,15 @@ public final class SkeletonCampEncounter {
         centralTourDone = true;
         tourWorld = world;
         tourParticipants.clear();
+        tourFrozenMobs.clear();
+        // Les monstres du Camp central restent sages pendant la visite caméra.
+        Box box = new Box(rect.minX, rect.y, rect.minZ, rect.maxX, rect.y + 8, rect.maxZ);
+        for (DungeonSkeletonEntity sk : world.getEntitiesByClass(DungeonSkeletonEntity.class, box,
+                e -> !e.isRemoved())) {
+            sk.setTarget(null);
+            freeze(sk);
+            tourFrozenMobs.add(sk.getUuid());
+        }
         for (ServerPlayerEntity p : world.getPlayers()) {
             if (!p.isSpectator() && p.isAlive() && rect.contains(p.getX(), p.getY(), p.getZ())) {
                 tourParticipants.add(p.getUuid());
