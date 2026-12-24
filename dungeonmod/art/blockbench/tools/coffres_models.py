@@ -2,14 +2,14 @@
 
 Repère GeckoLib/Blockbench : Y haut, avant = -Z, 16 unités = 1 block.
 Chaque coffre a deux os : `base` (corps fixe) et `lid` (couvercle articulé à
-l'arrière, animé open/close). Les modèles sont volontairement riches (pieds
-massifs, plinthe, panneaux encadrés, sangles, coins renforcés, poignées,
-plaque de serrure à plusieurs niveaux, dôme étagé, emblème, charnières) avec
-une identité propre par palier :
-  coffre_monstre     : chêne sombre + fer forgé, anneau de portage
-  coffre_miniboss    : noyer + fer sombre + laiton, crête et coins renforcés
+l'arrière, animé open/close). La silhouette reste celle d'un coffre Minecraft
+(corps 14x14, couvercle légèrement débordant, toit à peine galbé) : seules
+quelques fioritures sont ajoutées, par palier, pour ne pas dépayser à côté des
+coffres, tonneaux et autres blocs vanilla :
+  coffre_monstre     : chêne sombre + fer forgé, sangles, coins et serrure
+  coffre_miniboss    : noyer + fer sombre + laiton, écusson et crête
   coffre_minotaure   : chêne sombre + bronze + os, cornes et gemme rouge
-  coffre_roi_gobelin : chêne royal + or + velours pourpre, couronne et émeraude
+  coffre_roi_gobelin : chêne royal + or + velours, couronne et émeraude
 
 Les faces coplanaires visibles (z-fighting, deux textures superposées) sont
 supprimées par `resolve_coplanar()` : le petit cube fautif est décalé de
@@ -39,198 +39,143 @@ def _cubes(bone, rows):
 # sangle, coin, poignée et emblème est un cube distinct.
 # ---------------------------------------------------------------------------
 
-def _base_common(m, corner=True, handles=True):
-    """Pieds, plinthe, corps, panneaux, sangles, coins, poignées, serrure."""
+def _chest_core(m, base_corners=True, lid_corners=False, emblem=True, bands=True):
+    """Silhouette de coffre Minecraft (corps 14x14, couvercle légèrement
+    débordant) et fioritures communes : sangles, coins, plaque, serrure,
+    loquet et toit légèrement galbé."""
     cubes = []
-    # Pieds massifs aux quatre coins
     cubes += _cubes("base", [
-        ("pied_av_g", (-8, 0, -7), (-5, 3, -4), m["feet"]),
-        ("pied_av_d", (5, 0, -7), (8, 3, -4), m["feet"]),
-        ("pied_ar_g", (-8, 0, 4), (-5, 3, 7), m["feet"]),
-        ("pied_ar_d", (5, 0, 4), (8, 3, 7), m["feet"]),
-        ("plinthe", (-7, 2, -6), (7, 4, 6), m["plinth"]),
-        ("corps", (-6, 3, -5), (6, 10, 5), m["wood"]),
-        # panneaux de bois encadrés devant et derrière
-        ("panneau_av", (-4, 4, -6), (4, 9, -4), m["panel"]),
-        ("panneau_ar", (-4, 4, 4), (4, 9, 6), m["panel"]),
-        # sangles métalliques verticales fines
-        ("sangle_av_g", (-6, 2, -7), (-5, 10, -3), m["band"]),
-        ("sangle_av_d", (5, 2, -7), (6, 10, -3), m["band"]),
-        ("sangle_ar_g", (-6, 2, 3), (-5, 10, 7), m["band"]),
-        ("sangle_ar_d", (5, 2, 3), (6, 10, 7), m["band"]),
-        # plaque et serrure centrales (plusieurs niveaux de relief)
-        ("plaque_serrure", (-3, 4, -7), (3, 9, -3), m["plate"]),
-        ("serrure", (-2, 5, -8), (2, 8, -4), m["lock"]),
+        ("corps", (-7, 0, -7), (7, 9, 7), m["wood"]),
+        ("plaque_serrure", (-2, 4, -8), (2, 7, -6), m["plate"]),
+        ("serrure", (-1, 4, -8.5), (1, 7, -6.5), m["lock"]),
     ])
-    if corner:
+    if bands:
         cubes += _cubes("base", [
-            ("coin_av_g", (-7, 8, -6), (-5, 10, -4), m["corner"]),
-            ("coin_av_d", (5, 8, -6), (7, 10, -4), m["corner"]),
-            ("coin_ar_g", (-7, 8, 4), (-5, 10, 6), m["corner"]),
-            ("coin_ar_d", (5, 8, 4), (7, 10, 6), m["corner"]),
+            ("sangle_av_g", (-6, 0, -8), (-5, 8, -6), m["band"]),
+            ("sangle_av_d", (5, 0, -8), (6, 8, -6), m["band"]),
+            ("sangle_ar_g", (-6, 0, 6), (-5, 8, 8), m["band"]),
+            ("sangle_ar_d", (5, 0, 6), (6, 8, 8), m["band"]),
         ])
-    if handles:
+    if base_corners:
         cubes += _cubes("base", [
-            ("poignee_g", (-8, 5, -2), (-7, 7, 2), m["handle"]),
-            ("attache_hg", (-7, 4, -3), (-5, 6, -1), m["corner"]),
-            ("attache_bg", (-7, 4, 1), (-5, 6, 3), m["corner"]),
-            ("poignee_d", (7, 5, -2), (8, 7, 2), m["handle"]),
-            ("attache_hd", (5, 4, -3), (7, 6, -1), m["corner"]),
-            ("attache_bd", (5, 4, 1), (7, 6, 3), m["corner"]),
+            ("coin_ag", (-7.5, 0, -7.5), (-4.5, 2, -4.5), m["corner"]),
+            ("coin_ad", (4.5, 0, -7.5), (7.5, 2, -4.5), m["corner"]),
+            ("coin_rg", (-7.5, 0, 4.5), (-4.5, 2, 7.5), m["corner"]),
+            ("coin_rd", (4.5, 0, 4.5), (7.5, 2, 7.5), m["corner"]),
         ])
-    return cubes
 
-def _lid_common(m, emblem=True, dome2_top=16, corner=True):
-    """Couvercle, liseré, sangles, dôme étagé, emblème, loquet, charnières."""
-    cubes = _cubes("lid", [
-        ("couvercle", (-7, 9, -6), (7, 14, 6), m["lidwood"]),
-        ("dome1", (-6, 13, -5), (6, 15, 5), m["roof1"]),
-        ("dome2", (-4, 12, -3), (4, dome2_top, 3), m["roof2"]),
-        # liseré métallique à la base du couvercle
-        ("liseret_av", (-7, 9, -7), (7, 10, -4), m["band"]),
-        ("liseret_ar", (-7, 9, 4), (7, 10, 7), m["band"]),
-        ("liseret_g", (-8, 9, -4), (-7, 10, 4), m["band"]),
-        ("liseret_d", (7, 9, -4), (8, 10, 4), m["band"]),
-        # sangles du couvercle
-        ("sangle_l_av_g", (-6, 8, -8), (-5, 13, -3), m["band"]),
-        ("sangle_l_av_d", (5, 8, -8), (6, 13, -3), m["band"]),
-        ("sangle_l_ar_g", (-6, 8, 3), (-5, 13, 8), m["band"]),
-        ("sangle_l_ar_d", (5, 8, 3), (6, 13, 8), m["band"]),
-        # loquet suspendu devant la serrure
-        ("loquet", (-1, 7, -9), (1, 10, -5), m["latch"]),
-        # charnières à l'arrière
-        ("charniere_g", (-5, 9, 5), (-3, 12, 8), m["corner"]),
-        ("charniere_d", (3, 9, 5), (5, 12, 8), m["corner"]),
+    cubes += _cubes("lid", [
+        ("couvercle", (-7.5, 8, -7.5), (7.5, 14, 7.5), m["lidwood"]),
+        ("toit", (-6, 13, -6), (6, 15, 6), m["top"]),
+        ("loquet", (-1, 7, -9), (1, 10, -6.5), m["latch"]),
     ])
+    if bands:
+        cubes += _cubes("lid", [
+            ("sangle_l_av_g", (-6, 8, -8), (-5, 14, -6), m["band"]),
+            ("sangle_l_av_d", (5, 8, -8), (6, 14, -6), m["band"]),
+            ("sangle_l_ar_g", (-6, 8, 6), (-5, 14, 8), m["band"]),
+            ("sangle_l_ar_d", (5, 8, 6), (6, 14, 8), m["band"]),
+        ])
+    if lid_corners:
+        cubes += _cubes("lid", [
+            ("coin_l_ag", (-8, 11, -8), (-5, 14, -5), m["corner"]),
+            ("coin_l_ad", (5, 11, -8), (8, 14, -5), m["corner"]),
+            ("coin_l_rg", (-8, 11, 5), (-5, 14, 8), m["corner"]),
+            ("coin_l_rd", (5, 11, 5), (8, 14, 8), m["corner"]),
+        ])
     if emblem:
         cubes += _cubes("lid", [
-            ("embleme", (-4, 10, -8), (4, 14, -4), m["emblem"]),
-        ])
-    else:
-        cubes += _cubes("lid", [
-            ("plaque_lid", (-2, 11, -7), (2, 14, -4), m["plate"]),
-        ])
-    if corner:
-        cubes += _cubes("lid", [
-            ("coin_l_av_g", (-8, 10, -7), (-6, 14, -5), m["corner"]),
-            ("coin_l_av_d", (6, 10, -7), (8, 14, -5), m["corner"]),
-            ("coin_l_ar_g", (-8, 10, 5), (-6, 14, 7), m["corner"]),
-            ("coin_l_ar_d", (6, 10, 5), (8, 14, 7), m["corner"]),
+            ("embleme", (-4, 9, -8), (4, 13, -5), m["emblem"]),
         ])
     return cubes
 
 # ---------------------------------------------------------------------------
-# Coffre de salle monstre : chêne sombre + fer forgé, anneau de portage
+# Coffre de salle monstre : chêne sombre + fer forgé, sobre mais renforcé
 # ---------------------------------------------------------------------------
 def coffre_monstre_spec():
     m = {
-        "feet": "fer_sombre", "plinth": "fer_sombre", "wood": "bois_sombre",
-        "panel": "bois_clair", "band": "fer", "plate": "fer_sombre",
-        "lock": "serrure_fer", "corner": "fer_sombre", "handle": "fer",
-        "lidwood": "bois_clair", "roof1": "bois_sombre", "roof2": "fer_sombre",
-        "emblem": "fer", "latch": "fer",
+        "wood": "bois_sombre", "lidwood": "bois_sombre", "top": "bois_sombre",
+        "band": "fer", "plate": "fer_sombre", "lock": "serrure_fer",
+        "corner": "fer_sombre", "latch": "fer", "emblem": "fer",
     }
-    cubes = _base_common(m, corner=False, handles=True)
-    cubes += _lid_common(m, emblem=False, dome2_top=16, corner=False)
+    cubes = _chest_core(m, base_corners=True, lid_corners=False, emblem=False)
     cubes += _cubes("lid", [
-        ("anneau", (-3, 16, -2), (3, 18, 2), "fer_sombre"),
-        ("rivet_anneau_g", (-2, 15, -1), (-1, 16, 1), "fer"),
-        ("rivet_anneau_d", (1, 15, -1), (2, 16, 1), "fer"),
+        ("bande_toit", (-1, 15, -6), (1, 16, 6), "fer_sombre"),
     ])
     return _spec([
         ["base", "root", (0, 0, 0)],
-        ["lid", "root", (0, 10, 6)],
+        ["lid", "root", (0, 9, 7.5)],
     ], cubes)
 
 # ---------------------------------------------------------------------------
-# Coffre miniboss : noyer, fer sombre, laiton, crête et coins renforcés
+# Coffre miniboss : noyer + fer sombre + laiton, écusson et crête
 # ---------------------------------------------------------------------------
 def coffre_miniboss_spec():
     m = {
-        "feet": "fer_sombre", "plinth": "fer_sombre", "wood": "bois_noyer",
-        "panel": "bois_noyer_clair", "band": "laiton", "plate": "fer_sombre",
-        "lock": "serrure_laiton", "corner": "fer_sombre", "handle": "laiton",
-        "lidwood": "bois_noyer_clair", "roof1": "fer_sombre", "roof2": "bois_noyer_clair",
-        "emblem": "embleme_miniboss", "latch": "laiton",
+        "wood": "bois_noyer", "lidwood": "bois_noyer_clair", "top": "bois_noyer_clair",
+        "band": "laiton", "plate": "fer_sombre", "lock": "serrure_laiton",
+        "corner": "fer_sombre", "latch": "laiton", "emblem": "embleme_miniboss",
     }
-    cubes = _base_common(m)
-    cubes += _lid_common(m, emblem=True, dome2_top=16)
+    cubes = _chest_core(m, base_corners=True, lid_corners=True, emblem=True)
     cubes += _cubes("lid", [
-        ("crete", (-4, 16, -2), (4, 18, 2), "laiton"),
-        ("finial", (-2, 17, -1), (2, 19, 1), "laiton_sombre"),
-        ("stud_ag", (-7, 14, -6), (-5, 15, -4), "laiton"),
-        ("stud_ad", (5, 14, -6), (7, 15, -4), "laiton"),
-        ("stud_rg", (-7, 14, 4), (-5, 15, 6), "laiton"),
-        ("stud_rd", (5, 14, 4), (7, 15, 6), "laiton"),
+        ("crete", (-3, 15, -2), (3, 16, 2), "laiton"),
+        ("finial", (-1, 16, -1), (1, 17, 1), "laiton_sombre"),
     ])
     return _spec([
         ["base", "root", (0, 0, 0)],
-        ["lid", "root", (0, 10, 6)],
+        ["lid", "root", (0, 9, 7.5)],
     ], cubes)
 
 # ---------------------------------------------------------------------------
-# Coffre du Minotaure : bronze, os, cornes, gemme rouge
+# Coffre du Minotaure : chêne sombre + bronze, cornes d'os et gemme rouge
 # ---------------------------------------------------------------------------
 def coffre_minotaure_spec():
     m = {
-        "feet": "bronze_sombre", "plinth": "bronze_sombre", "wood": "bois_sombre",
-        "panel": "bois_sombre_clair", "band": "bronze", "plate": "bronze_sombre",
-        "lock": "serrure_bronze", "corner": "bronze", "handle": "bronze",
-        "lidwood": "bois_sombre_clair", "roof1": "bronze", "roof2": "bronze_sombre",
-        "emblem": "embleme_minotaure", "latch": "bronze",
+        "wood": "bois_sombre", "lidwood": "bois_sombre_clair", "top": "bois_sombre_clair",
+        "band": "bronze", "plate": "bronze_sombre", "lock": "serrure_bronze",
+        "corner": "bronze_sombre", "latch": "bronze", "emblem": "embleme_minotaure",
     }
-    cubes = _base_common(m)
-    cubes += _lid_common(m, emblem=True, dome2_top=16)
+    cubes = _chest_core(m, base_corners=True, lid_corners=True, emblem=True)
     cubes += _cubes("lid", [
-        # cornes d'os recourbées
-        ("corne_g1", (-7, 13, -6), (-5, 16, -4), "os"),
-        ("corne_g2", (-8, 16, -7), (-6, 18, -5), "os"),
-        ("corne_d1", (5, 13, -6), (7, 16, -4), "os"),
-        ("corne_d2", (6, 16, -7), (8, 18, -5), "os"),
-        # petits ergots de bronze sur le dôme
-        ("ergot_ag", (-5, 15, -4), (-4, 16, -3), "bronze"),
-        ("ergot_ad", (4, 15, -4), (5, 16, -3), "bronze"),
-        ("ergot_rg", (-5, 15, 3), (-4, 16, 4), "bronze"),
-        ("ergot_rd", (4, 15, 3), (5, 16, 4), "bronze"),
+        # deux petites cornes d'os recourbées sur les coins avant du toit
+        ("corne_g1", (-4, 14, -5), (-2, 16, -3), "os"),
+        ("corne_g2", (-5, 16, -6), (-3, 18, -4), "os"),
+        ("corne_d1", (2, 14, -5), (4, 16, -3), "os"),
+        ("corne_d2", (3, 16, -6), (5, 18, -4), "os"),
+        ("ergot_g", (-5, 15, 1), (-4, 16, 2), "bronze"),
+        ("ergot_d", (4, 15, 1), (5, 16, 2), "bronze"),
     ])
     return _spec([
         ["base", "root", (0, 0, 0)],
-        ["lid", "root", (0, 10, 6)],
+        ["lid", "root", (0, 9, 7.5)],
     ], cubes)
 
 # ---------------------------------------------------------------------------
-# Coffre du Roi Gobelin : or, velours rouge, couronne et émeraude
+# Coffre du Roi Gobelin : chêne royal + or, velours, couronne et émeraude
 # ---------------------------------------------------------------------------
 def coffre_roi_gobelin_spec():
     m = {
-        "feet": "or_sombre", "plinth": "or_sombre", "wood": "bois_royal",
-        "panel": "bois_royal_clair", "band": "or", "plate": "or_sombre",
-        "lock": "serrure_or", "corner": "or", "handle": "or",
-        "lidwood": "bois_royal_clair", "roof1": "or", "roof2": "or_sombre",
-        "emblem": "embleme_roi", "latch": "or",
+        "wood": "bois_royal", "lidwood": "bois_royal_clair", "top": "bois_royal_clair",
+        "band": "or", "plate": "or_sombre", "lock": "serrure_or",
+        "corner": "or_sombre", "latch": "or", "emblem": "embleme_roi",
     }
-    cubes = _base_common(m)
-    cubes += _lid_common(m, emblem=True, dome2_top=15)
+    cubes = _chest_core(m, base_corners=True, lid_corners=True, emblem=True)
     cubes += _cubes("lid", [
-        # velours pourpre : coussin du dessus et retombées latérales
-        ("coussin", (-4, 14, -3), (4, 17, 3), "tissu_rouge"),
-        ("drap_g", (-8, 9, -4), (-7, 13, 4), "tissu_rouge"),
-        ("drap_d", (7, 9, -4), (8, 13, 4), "tissu_rouge"),
-        # couronne d'or autour du coussin
-        ("couronne_av", (-4, 17, -3), (4, 18, -2), "or"),
-        ("couronne_ar", (-4, 17, 2), (4, 18, 3), "or"),
-        ("couronne_g", (-4, 17, -2), (-3, 18, 2), "or"),
-        ("couronne_d", (3, 17, -2), (4, 18, 2), "or"),
-        # pointes de la couronne
-        ("pointe_g", (-3, 18, -3), (-2, 19, -2), "or"),
-        ("pointe_c", (-1, 18, -3), (1, 20, -2), "or_sombre"),
-        ("pointe_d", (2, 18, -3), (3, 19, -2), "or"),
-        # émeraude de la couronne
-        ("gemme_couronne", (-1, 17, -4), (1, 19, -3), "gemme_verte"),
+        ("coussin", (-2, 15, -1), (2, 16, 1), "tissu_rouge"),
+        ("couronne_av", (-3, 15, -2), (3, 16, -1), "or"),
+        ("couronne_ar", (-3, 15, 1), (3, 16, 2), "or"),
+        ("couronne_g", (-3, 15, -1), (-2, 16, 1), "or"),
+        ("couronne_d", (2, 15, -1), (3, 16, 1), "or"),
+        ("pointe_avg", (-3, 16, -2), (-2, 18, -1), "or"),
+        ("pointe_avc", (-1, 16, -2), (1, 19, -1), "or_sombre"),
+        ("pointe_avd", (2, 16, -2), (3, 18, -1), "or"),
+        ("pointe_arg", (-3, 16, 1), (-2, 18, 2), "or"),
+        ("pointe_arc", (-1, 16, 1), (1, 19, 2), "or_sombre"),
+        ("pointe_ard", (2, 16, 1), (3, 18, 2), "or"),
     ])
     return _spec([
         ["base", "root", (0, 0, 0)],
-        ["lid", "root", (0, 10, 6)],
+        ["lid", "root", (0, 9, 7.5)],
     ], cubes)
 
 SPECS = {
