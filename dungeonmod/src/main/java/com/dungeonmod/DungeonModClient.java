@@ -64,6 +64,25 @@ public class DungeonModClient implements ClientModInitializer {
         EntityRendererRegistry.register(GoblinKingEntity.TYPE, ctx -> new GoblinBruteRenderer<>(ctx,
             new GoblinBruteModel<>("geo/goblin_king.geo.json", "textures/entity/goblin_king.png",
                 "animations/goblin_king.animation.json"), 64f / 57f, 1.4f));
+        // Squelettes du donjon P3 : modèles Blockbench dédiés, échelles = hauteur cible / hauteur modèle.
+        EntityRendererRegistry.register(com.dungeonmod.entity.DungeonSkeletonEntity.TYPE, ctx -> new GoblinRenderer<>(ctx,
+            new GoblinModel<>("geo/squelette.geo.json", "textures/entity/squelette.png",
+                "animations/squelette.animation.json"), 24f / 29f, 0.35f, false));
+        EntityRendererRegistry.register(com.dungeonmod.entity.DungeonSkeletonEntity.MINI_TYPE, ctx -> new GoblinRenderer<>(ctx,
+            new GoblinModel<>("geo/squelette_mini.geo.json", "textures/entity/squelette_mini.png",
+                "animations/squelette_mini.animation.json"), 16f / 22f, 0.3f, false));
+        EntityRendererRegistry.register(com.dungeonmod.entity.DungeonSkeletonEntity.LIEUTENANT_TYPE, ctx -> new GoblinRenderer<>(ctx,
+            new GoblinModel<>("geo/squelette_lieutenant.geo.json", "textures/entity/squelette_lieutenant.png",
+                "animations/squelette_lieutenant.animation.json"), 24f / 32f, 0.4f, false));
+        EntityRendererRegistry.register(com.dungeonmod.entity.DungeonSkeletonEntity.SPEARMAN_TYPE, ctx -> new GoblinRenderer<>(ctx,
+            new GoblinModel<>("geo/squelette_lancier.geo.json", "textures/entity/squelette_lancier.png",
+                "animations/squelette_lancier.animation.json"), 32f / 29f, 0.4f, false));
+        EntityRendererRegistry.register(com.dungeonmod.entity.DungeonSkeletonEntity.ARCHER_TYPE, ctx -> new GoblinRenderer<>(ctx,
+            new GoblinModel<>("geo/squelette_archer.geo.json", "textures/entity/squelette_archer.png",
+                "animations/squelette_archer.animation.json"), 24f / 31f, 0.35f, false));
+        EntityRendererRegistry.register(com.dungeonmod.entity.DungeonSkeletonEntity.GENERAL_TYPE, ctx -> new GoblinRenderer<>(ctx,
+            new GoblinModel<>("geo/squelette_general.geo.json", "textures/entity/squelette_general.png",
+                "animations/squelette_general.animation.json"), 40f / 36f, 0.7f, false));
         EntityRendererRegistry.register(com.dungeonmod.entity.OgreEntity.TYPE, com.dungeonmod.client.render.OgreRenderer::new);
         EntityRendererRegistry.register(com.dungeonmod.entity.MinotaurEntity.TYPE, com.dungeonmod.client.render.MinotaurRenderer::new);
         EntityRendererRegistry.register(com.dungeonmod.entity.BarmanEntity.TYPE, com.dungeonmod.client.render.BarmanRenderer::new);
@@ -112,6 +131,11 @@ public class DungeonModClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(com.dungeonmod.network.SabreSlashPayload.ID, (payload, context) -> {
             context.client().execute(() -> {
                 if (context.client().player != null) SabreAnimationClient.play(context.client().player.getUuid());
+            });
+        });
+        ClientPlayNetworking.registerGlobalReceiver(com.dungeonmod.network.DisarmPayload.ID, (payload, context) -> {
+            context.client().execute(() -> {
+                if (context.client().player != null) SabreAnimationClient.playDisarm(context.client().player.getUuid());
             });
         });
         ClientPlayNetworking.registerGlobalReceiver(com.dungeonmod.network.CombatStatePayload.ID, (payload, context) -> {

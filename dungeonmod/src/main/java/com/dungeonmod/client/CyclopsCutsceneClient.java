@@ -100,6 +100,7 @@ public final class CyclopsCutsceneClient {
             case BossCutscenePayload.SCENE_CYCLOPS_INTRO -> sampleCyclopsIntro(tickDelta);
             case BossCutscenePayload.SCENE_GOBLIN_KING_INTRO -> sampleGoblinKingIntro(tickDelta);
             case BossCutscenePayload.SCENE_GOBLIN_KING_DEATH -> sampleGoblinKingDeath(tickDelta);
+            case BossCutscenePayload.SCENE_SKELETON_CAMP -> sampleSkeletonCamp(tickDelta);
             default -> sampleCyclopsCamera(tickDelta);
         };
         MinecraftClient client = MinecraftClient.getInstance();
@@ -107,7 +108,8 @@ public final class CyclopsCutsceneClient {
             && (scene == BossCutscenePayload.SCENE_MINOTAUR_INTRO || scene == BossCutscenePayload.SCENE_MINOTAUR_DEATH
                 || scene == BossCutscenePayload.SCENE_CYCLOPS_INTRO
                 || scene == BossCutscenePayload.SCENE_GOBLIN_KING_INTRO
-                || scene == BossCutscenePayload.SCENE_GOBLIN_KING_DEATH)
+                || scene == BossCutscenePayload.SCENE_GOBLIN_KING_DEATH
+                || scene == BossCutscenePayload.SCENE_SKELETON_CAMP)
             && frame.pos().squaredDistanceTo(client.player.getEyePos()) > 0.8 * 0.8;
         return frame;
     }
@@ -244,6 +246,25 @@ public final class CyclopsCutsceneClient {
             len = 1.0;
         }
         return dir.multiply(1.0 / len);
+    }
+
+    /** Caméra de la salle Campement : panoramique bas sur le campement des squelettes. */
+    private static CameraFrame sampleSkeletonCamp(float tickDelta) {
+        float tick = elapsed + tickDelta;
+        float p = MathHelper.clamp(tick / (float) duration, 0.0f, 1.0f);
+        double baseAngle = Math.toRadians(doorYaw + 180.0);
+        double angle = baseAngle + Math.toRadians(-38.0 + 76.0 * p);
+        double dist = 4.6 - 0.9 * p;
+        Vec3d camPos = new Vec3d(
+            center.x + Math.cos(angle) * dist,
+            center.y + 2.5 - 0.25 * p,
+            center.z + Math.sin(angle) * dist);
+        float[] look = lookAt(camPos, new Vec3d(center.x, center.y + 1.3, center.z));
+        Vec3d start = playerStartPos();
+        float[] startLook = new float[]{startYaw, startPitch};
+        if (p < 0.12f) return blendFrame(start, startLook, camPos, look, p / 0.12f);
+        if (p < 0.88f) return new CameraFrame(camPos, look[0], look[1]);
+        return blendFrame(camPos, look, start, startLook, (p - 0.88f) / 0.12f);
     }
 
     private static CameraFrame sampleGoblinKingIntro(float tickDelta) {
@@ -509,6 +530,62 @@ public final class CyclopsCutsceneClient {
                     net.minecraft.text.Text.literal(caption).formatted(net.minecraft.util.Formatting.ITALIC),
                     width / 2, y, alpha | 0xE6E6E6);
             }
+        }
+        if (scene == BossCutscenePayload.SCENE_SKELETON_CAMP) {
+            renderSkeletonCampOverlay(context, client, width, height);
+        }
+    }
+
+    private static final String[] CAMP_PORTRAITS = {
+        "squelette_portrait_lieutenant", "squelette_portrait_mini", "squelette_portrait_archer"
+    };
+    private static final String[] CAMP_NAMES = {
+        "Lieutenant squelette", "Squelette mineur", "Squelette archer"
+    };
+    private static final String[] CAMP_HINTS = {
+        "Bouclier : 3 coups|ou passer dans le dos",
+        "Tonneau explosif :|4 cœurs au contact",
+        "Posté en hauteur,|tire à l'arc"
+    };
+
+    private static void renderSkeletonCampOverlay(DrawContext context, MinecraftClient client, int width, int height) {
+        float p = MathHelper.clamp(elapsed / (float) duration, 0.0f, 1.0f);
+        String header = "Un nouveau danger rôde dans le donjon...";
+        int headerAlpha = (int) (0.85f * 255.0f) << 24;
+        context.drawCenteredTextWithShadow(client.textRenderer,
+            net.minecraft.text.Text.literal(header).formatted(net.minecraft.util.Formatting.GOLD),
+            width / 2, height / 2 - 108, headerAlpha | 0xF7D774);
+        int index = p < 0.44f ? 0 : (p < 0.70f ? 1 : 2);
+        float infos = p < 0.44f ? (p - 0.16f) / 0.28f
+            : p < 0.70f ? (p - 0.44f) / 0.26f : (p - 0.70f) / 0.26f;
+        if (infos < 0.0f || infos > 1.0f) return;
+        float fade = Math.min(MathHelper.clamp(infos / 0.14f, 0.0f, 1.0f),
+            MathHelper.clamp((1.0f - infos) / 0.14f, 0.0f, 1.0f));
+        if (fade < 0.02f) return;
+        int alpha = (int) (fade * 190.0f) << 24;
+        int cardW = 190, cardH = 132;
+        int x = width / 2 - cardW / 2, y = height / 2 - 74;
+        context.fill(x, y, x + cardW, y + cardH, alpha | 0x120E12);
+        context.fill(x, y, x + cardW, y + 1, alpha | 0xC9A24B);
+        context.fill(x, y + cardH - 1, x + cardW, y + cardH, alpha | 0xC9A24B);
+        var tex = net.minecraft.util.Identifier.of("dungeonmod",
+            "textures/gui/" + CAMP_PORTRAITS[index] + ".png");
+        int ia = (int) (fade * 255.0f) << 24;
+        context.drawTexture(net.minecraft.client.render.RenderLayer::getGuiTextured, tex,
+            x + 10, y + 10, 0f, 0f, 96, 96, 96, 96);
+        context.drawTextWithShadow(client.textRenderer,
+            net.minecraft.text.Text.literal(CAMP_NAMES[index]).formatted(net.minecraft.util.Formatting.YELLOW),
+            x + 112, y + 22, ia | 0xFFE08A);
+        String[] hintLines = CAMP_HINTS[index].split("\\|");
+        for (int line = 0; line < hintLines.length; line++) {
+            context.drawTextWithShadow(client.textRenderer,
+                net.minecraft.text.Text.literal(hintLines[line]).formatted(net.minecraft.util.Formatting.GRAY),
+                x + 112, y + 46 + line * 11, ia | 0xCCCCCC);
+        }
+        for (int i = 0; i < 3; i++) {
+            int dotX = width / 2 - 12 + i * 10;
+            context.fill(dotX, y + cardH + 8, dotX + 6, y + cardH + 12,
+                ia | (i == index ? 0xE0C060 : 0x55504A));
         }
     }
 

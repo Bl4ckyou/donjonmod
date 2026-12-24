@@ -1,6 +1,7 @@
 package com.dungeonmod.worldgen;
 
 import com.dungeonmod.DungeonMod;
+import com.dungeonmod.entity.DungeonSkeletonEntity;
 import com.dungeonmod.entity.GoblinEntity;
 import com.dungeonmod.entity.GoblinKingEntity;
 import com.dungeonmod.entity.GoblinMinibossEntity;
@@ -13,6 +14,7 @@ import com.dungeonmod.worldgen.DungeonGenerator.Point;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.SlabBlock;
+import net.minecraft.entity.EntityType;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.mob.ZombieEntity;
 import net.minecraft.registry.tag.BlockTags;
@@ -44,6 +46,24 @@ final class DungeonSpawns {
         Map<BlockPos, String> p2KeyRooms = pickP2KeyRooms(world, cells, ox, oy, oz, startX, startY, p2MonsterCells);
         Map<String, RoomCell> cellByKey = new HashMap<>();
         for (RoomCell c : cells) cellByKey.put(c.cx + "," + c.cz + "," + c.level, c);
+
+        // Camp central P3 : les 4 salles CC forment un seul ensemble (3 généraux + escorte).
+        List<RoomCell> ccCells = new ArrayList<>();
+        for (RoomCell c : cells) if (c.typeKey != null && c.typeKey.startsWith("CC")) ccCells.add(c);
+        BlockPos ccCorner = null;
+        int ccWidth = CELL, ccDepth = CELL;
+        if (!ccCells.isEmpty()) {
+            int minCx = Integer.MAX_VALUE, maxCx = Integer.MIN_VALUE;
+            int minCz = Integer.MAX_VALUE, maxCz = Integer.MIN_VALUE;
+            for (RoomCell c : ccCells) {
+                minCx = Math.min(minCx, c.cx); maxCx = Math.max(maxCx, c.cx);
+                minCz = Math.min(minCz, c.cz); maxCz = Math.max(maxCz, c.cz);
+            }
+            ccCorner = new BlockPos(ox + minCx * CELL, oy, oz + minCz * CELL);
+            ccWidth = (maxCx - minCx + 1) * CELL;
+            ccDepth = (maxCz - minCz + 1) * CELL;
+            RoomRewardManager.registerRoom(world, ccCorner, "M", ccWidth, ccDepth, true);
+        }
 
         for (RoomCell rc : cells) {
             int wx = ox + rc.cx * CELL;
@@ -90,6 +110,10 @@ final class DungeonSpawns {
                 int throwers = 2 + (isP2 ? 1 : 0);
                 for (int i = 0; i < normals; i++) spawnNormalAt(world, wx, wz, wy, roomCorner);
                 for (int i = 0; i < throwers; i++) spawnThrowerOnPlatform(world, wx, wz, wy, roomCorner);
+            } else if (rc.typeKey.startsWith("MJ")) {
+                spawnDonjonSkeletonRoom(world, rc, wx, wz, wy, roomCorner);
+            } else if (rc.typeKey.startsWith("CC")) {
+                spawnCampCentralSkeletonRoom(world, rc, wx, wz, wy, ccCorner, ccWidth, ccDepth);
             } else if (rc.typeKey.equals("MG1") || rc.typeKey.equals("MG2") || rc.typeKey.equals("MG3")) {
                 // Maisons gobelines = salles monstres du royaume : 3 ou 4 gobelins.
                 int count = 3 + world.random.nextInt(2);
@@ -116,7 +140,8 @@ final class DungeonSpawns {
 
     private static boolean isMonsterRoom(String typeKey) {
         return "M1".equals(typeKey) || "M2".equals(typeKey) || "M3".equals(typeKey)
-            || "M4".equals(typeKey) || "M5".equals(typeKey);
+            || "M4".equals(typeKey) || "M5".equals(typeKey)
+            || (typeKey != null && typeKey.startsWith("MJ"));
     }
 
     /** Tirage P2 : deux salles M distinctes reçoivent chacune une clé. */
@@ -542,6 +567,153 @@ final class DungeonSpawns {
         double x = spot.getX() + 0.5, y = spot.getY(), z = spot.getZ() + 0.5;
         if (thrower) spawnStoneThrower(world, x, y, z, false);
         else spawnNormalGoblin(world, x, y, z);
+    }
+
+    // ------------------------------------------------------------------
+    // Squelettes du donjon P3 (MJ1..MJ5) et du Camp central (CC1..CC4)
+    // ------------------------------------------------------------------
+
+    private static void spawnDonjonSkeletonRoom(ServerWorld world, RoomCell rc, int wx, int wz, int oy,
+                                                BlockPos roomCorner) {
+        BlockPos anchor = new BlockPos(wx + CELL / 2, oy + 1, wz + CELL / 2);
+        boolean leaf = "MJ1".equals(rc.typeKey) || "MJ3".equals(rc.typeKey) || "MJ5".equals(rc.typeKey);
+        spawnGroundSkeletons(world, DungeonSkeletonEntity.Variant.NORMAL, 2, wx, wz, oy, anchor, roomCorner, 14);
+        spawnGroundSkeletons(world, DungeonSkeletonEntity.Variant.MINI, 2, wx, wz, oy, anchor, roomCorner, 14);
+        if (leaf) {
+            spawnGroundSkeletons(world, DungeonSkeletonEntity.Variant.LIEUTENANT, 1, wx, wz, oy, anchor, roomCorner, 14);
+        } else {
+            spawnGroundSkeletons(world, DungeonSkeletonEntity.Variant.SPEARMAN, 1, wx, wz, oy, anchor, roomCorner, 14);
+        }
+        BlockPos high = findSkeletonHighSpot(world, wx, wz, oy, CELL, CELL);
+        if (high != null) {
+            DungeonSkeletonEntity.Variant v = DungeonSkeletonEntity.Variant.ARCHER;
+            spawnSkeleton(world, v, high.getX() + 0.5, high.getY(), high.getZ() + 0.5,
+                high, roomCorner, 14);
+        } else {
+            spawnGroundSkeletons(world, DungeonSkeletonEntity.Variant.ARCHER, 1, wx, wz, oy, anchor, roomCorner, 14);
+        }
+    }
+
+    private static void spawnCampCentralSkeletonRoom(ServerWorld world, RoomCell rc, int wx, int wz, int oy,
+                                                     BlockPos ccCorner, int ccWidth, int ccDepth) {
+        if (ccCorner == null) return;
+        BlockPos anchor = new BlockPos(wx + CELL / 2, oy + 1, wz + CELL / 2);
+        int leash = Math.max(ccWidth, ccDepth) + 2;
+        switch (rc.typeKey) {
+            case "CC1" -> {
+                spawnGroundSkeletons(world, DungeonSkeletonEntity.Variant.GENERAL, 1, wx, wz, oy, anchor, ccCorner, leash);
+                spawnGroundSkeletons(world, DungeonSkeletonEntity.Variant.NORMAL, 2, wx, wz, oy, anchor, ccCorner, leash);
+                spawnArcher(world, wx, wz, oy, ccCorner, leash);
+            }
+            case "CC2" -> {
+                spawnGroundSkeletons(world, DungeonSkeletonEntity.Variant.GENERAL, 1, wx, wz, oy, anchor, ccCorner, leash);
+                spawnGroundSkeletons(world, DungeonSkeletonEntity.Variant.MINI, 2, wx, wz, oy, anchor, ccCorner, leash);
+                spawnGroundSkeletons(world, DungeonSkeletonEntity.Variant.SPEARMAN, 1, wx, wz, oy, anchor, ccCorner, leash);
+            }
+            case "CC3" -> {
+                spawnGroundSkeletons(world, DungeonSkeletonEntity.Variant.GENERAL, 1, wx, wz, oy, anchor, ccCorner, leash);
+                spawnGroundSkeletons(world, DungeonSkeletonEntity.Variant.LIEUTENANT, 1, wx, wz, oy, anchor, ccCorner, leash);
+                spawnGroundSkeletons(world, DungeonSkeletonEntity.Variant.NORMAL, 1, wx, wz, oy, anchor, ccCorner, leash);
+                spawnArcher(world, wx, wz, oy, ccCorner, leash);
+            }
+            default -> {
+                spawnGroundSkeletons(world, DungeonSkeletonEntity.Variant.LIEUTENANT, 1, wx, wz, oy, anchor, ccCorner, leash);
+                spawnGroundSkeletons(world, DungeonSkeletonEntity.Variant.MINI, 2, wx, wz, oy, anchor, ccCorner, leash);
+                spawnGroundSkeletons(world, DungeonSkeletonEntity.Variant.SPEARMAN, 1, wx, wz, oy, anchor, ccCorner, leash);
+            }
+        }
+    }
+
+    private static void spawnArcher(ServerWorld world, int wx, int wz, int oy, BlockPos roomCorner, int leash) {
+        BlockPos high = findSkeletonHighSpot(world, wx, wz, oy, CELL, CELL);
+        if (high == null) {
+            BlockPos anchor = new BlockPos(wx + CELL / 2, oy + 1, wz + CELL / 2);
+            spawnGroundSkeletons(world, DungeonSkeletonEntity.Variant.ARCHER, 1, wx, wz, oy, anchor, roomCorner, leash);
+        } else {
+            spawnSkeleton(world, DungeonSkeletonEntity.Variant.ARCHER,
+                high.getX() + 0.5, high.getY(), high.getZ() + 0.5, high, roomCorner, leash);
+        }
+    }
+
+    private static void spawnGroundSkeletons(ServerWorld world, DungeonSkeletonEntity.Variant variant, int count,
+                                             int wx, int wz, int oy, BlockPos anchor, BlockPos roomCorner, int leash) {
+        for (int i = 0; i < count; i++) {
+            BlockPos spot = findSkeletonGroundSpot(world, wx, wz, oy, CELL, CELL, 3);
+            if (spot == null) continue;
+            spawnSkeleton(world, variant, spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5,
+                anchor, roomCorner, leash);
+        }
+    }
+
+    static UUID spawnSkeleton(ServerWorld world, DungeonSkeletonEntity.Variant variant,
+                              double x, double y, double z, BlockPos anchor, BlockPos roomCorner, int leash) {
+        EntityType<DungeonSkeletonEntity> type = switch (variant) {
+            case NORMAL -> DungeonSkeletonEntity.TYPE;
+            case MINI -> DungeonSkeletonEntity.MINI_TYPE;
+            case LIEUTENANT -> DungeonSkeletonEntity.LIEUTENANT_TYPE;
+            case SPEARMAN -> DungeonSkeletonEntity.SPEARMAN_TYPE;
+            case ARCHER -> DungeonSkeletonEntity.ARCHER_TYPE;
+            case GENERAL -> DungeonSkeletonEntity.GENERAL_TYPE;
+        };
+        var skeleton = new DungeonSkeletonEntity(type, world, variant);
+        skeleton.setPosition(x, y, z);
+        skeleton.prepareSpawn(anchor, leash);
+        world.spawnEntity(skeleton);
+        if (roomCorner != null) {
+            RoomRewardManager.registerMob(world, roomCorner, skeleton.getUuid(),
+                new BlockPos((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z)));
+        }
+        return skeleton.getUuid();
+    }
+
+    static BlockPos findSkeletonGroundSpot(ServerWorld world, int wx, int wz, int oy,
+                                           int width, int depth, int minAir) {
+        for (int attempt = 0; attempt < 160; attempt++) {
+            int rx = wx + world.random.nextInt(width);
+            int rz = wz + world.random.nextInt(depth);
+            BlockPos p = new BlockPos(rx, oy + 1, rz);
+            if (!world.getBlockState(p.down()).isSideSolidFullSquare(world, p.down(),
+                    net.minecraft.util.math.Direction.UP)) continue;
+            if (!world.getBlockState(p).isAir()) continue;
+            boolean clear = true;
+            for (int dy = 0; dy < minAir; dy++) {
+                if (!world.getBlockState(p.up(dy)).isAir()) { clear = false; break; }
+            }
+            if (clear) return p;
+        }
+        // Repli déterministe : première colonne libre intérieure.
+        for (int rx = 1; rx < width - 1; rx++) {
+            for (int rz = 1; rz < depth - 1; rz++) {
+                BlockPos p = new BlockPos(wx + rx, oy + 1, wz + rz);
+                if (!world.getBlockState(p).isAir()) continue;
+                if (!world.getBlockState(p.down()).isSideSolidFullSquare(world, p.down(),
+                        net.minecraft.util.math.Direction.UP)) continue;
+                return p;
+            }
+        }
+        return null;
+    }
+
+    /** Spot en hauteur (plateforme, balcon, passerelle) : air stable à oy+2 minimum. */
+    static BlockPos findSkeletonHighSpot(ServerWorld world, int wx, int wz, int oy, int width, int depth) {
+        List<BlockPos> best = new ArrayList<>();
+        int bestY = -1;
+        for (int lx = 1; lx < width - 1; lx++) {
+            for (int lz = 1; lz < depth - 1; lz++) {
+                for (int ly = oy + 2; ly <= oy + 7; ly++) {
+                    BlockPos p = new BlockPos(wx + lx, ly, wz + lz);
+                    if (!world.getBlockState(p).isAir()) continue;
+                    if (!world.getBlockState(p.up()).isAir() || !world.getBlockState(p.up(2)).isAir()) continue;
+                    BlockPos below = p.down();
+                    if (!world.getBlockState(below).isSideSolidFullSquare(world, below,
+                            net.minecraft.util.math.Direction.UP)) continue;
+                    if (ly > bestY) { bestY = ly; best.clear(); }
+                    if (ly == bestY) best.add(p);
+                }
+            }
+        }
+        if (best.isEmpty()) return null;
+        return best.get(world.random.nextInt(best.size()));
     }
 
     private static void registerGoblin(net.minecraft.entity.mob.ZombieEntity zombie,

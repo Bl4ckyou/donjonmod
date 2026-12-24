@@ -91,6 +91,12 @@ public class DungeonMod implements ModInitializer {
             com.dungeonmod.entity.GoblinMinibossEntity.TYPE,
             com.dungeonmod.entity.GoblinKingEntity.TYPE,
             com.dungeonmod.entity.StoneThrowerGoblinEntity.THROWER_TYPE,
+            com.dungeonmod.entity.DungeonSkeletonEntity.TYPE,
+            com.dungeonmod.entity.DungeonSkeletonEntity.MINI_TYPE,
+            com.dungeonmod.entity.DungeonSkeletonEntity.LIEUTENANT_TYPE,
+            com.dungeonmod.entity.DungeonSkeletonEntity.SPEARMAN_TYPE,
+            com.dungeonmod.entity.DungeonSkeletonEntity.ARCHER_TYPE,
+            com.dungeonmod.entity.DungeonSkeletonEntity.GENERAL_TYPE,
         };
 
         ModItems.addToCreativeTabs();
@@ -121,6 +127,7 @@ public class DungeonMod implements ModInitializer {
         com.dungeonmod.entity.GoblinMinibossEntity.registerAttributes();
         com.dungeonmod.entity.GoblinKingEntity.registerAttributes();
         com.dungeonmod.entity.MinotaurEntity.registerAttributes();
+        com.dungeonmod.entity.DungeonSkeletonEntity.registerAttributes();
         BOUT_TISSU = net.minecraft.registry.Registry.register(
             net.minecraft.registry.Registries.ITEM,
             net.minecraft.util.Identifier.of("dungeonmod", "bout_tissu"),
@@ -153,6 +160,8 @@ public class DungeonMod implements ModInitializer {
             com.dungeonmod.network.EpeeCooldownPayload.ID, com.dungeonmod.network.EpeeCooldownPayload.CODEC);
         net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C().register(
             com.dungeonmod.network.CombatStatePayload.ID, com.dungeonmod.network.CombatStatePayload.CODEC);
+        net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C().register(
+            com.dungeonmod.network.DisarmPayload.ID, com.dungeonmod.network.DisarmPayload.CODEC);
         net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C().register(
             com.dungeonmod.network.DungeonZonePayload.ID, com.dungeonmod.network.DungeonZonePayload.CODEC);
         net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C().register(
@@ -691,6 +700,7 @@ public class DungeonMod implements ModInitializer {
             com.dungeonmod.entity.boss.CyclopsCutscene.tick(server);
             com.dungeonmod.entity.MinotaurCutscene.tick(server);
             com.dungeonmod.entity.GoblinKingCutscene.tick(server);
+            com.dungeonmod.worldgen.SkeletonCampEncounter.tick(server);
             com.dungeonmod.gameplay.CombatStateTracker.tick(server);
             com.dungeonmod.gameplay.DungeonZoneTracker.tick(server);
         });
@@ -740,6 +750,7 @@ public class DungeonMod implements ModInitializer {
         com.dungeonmod.entity.boss.CyclopsCutscene.clear();
         com.dungeonmod.entity.MinotaurCutscene.clear();
         com.dungeonmod.entity.GoblinKingCutscene.clear();
+        com.dungeonmod.worldgen.SkeletonCampEncounter.clear();
         lastDepartPos = null;
     }
 
@@ -759,6 +770,7 @@ public class DungeonMod implements ModInitializer {
         com.dungeonmod.entity.boss.CyclopsCutscene.clear();
         com.dungeonmod.entity.MinotaurCutscene.clear();
         com.dungeonmod.entity.GoblinKingCutscene.clear();
+        com.dungeonmod.worldgen.SkeletonCampEncounter.clear();
         DungeonPlacer.clearActiveDungeonState();
     }
 

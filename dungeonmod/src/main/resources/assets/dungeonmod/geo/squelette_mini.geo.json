@@ -1,0 +1,2172 @@
+{
+  "format_version": "1.12.0",
+  "minecraft:geometry": [
+    {
+      "description": {
+        "identifier": "geometry.squelette_mini",
+        "texture_width": 256,
+        "texture_height": 256,
+        "visible_bounds_width": 1.5,
+        "visible_bounds_height": 1.5,
+        "visible_bounds_offset": [
+          0,
+          0.5,
+          0
+        ]
+      },
+      "bones": [
+        {
+          "name": "body",
+          "pivot": [
+            0,
+            8,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -3,
+                7,
+                -2
+              ],
+              "size": [
+                6,
+                2,
+                4
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    5,
+                    1
+                  ],
+                  "uv_size": [
+                    6,
+                    4
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    11,
+                    1
+                  ],
+                  "uv_size": [
+                    6,
+                    -4
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    1,
+                    5
+                  ],
+                  "uv_size": [
+                    4,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    5,
+                    5
+                  ],
+                  "uv_size": [
+                    6,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    11,
+                    5
+                  ],
+                  "uv_size": [
+                    4,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    15,
+                    5
+                  ],
+                  "uv_size": [
+                    6,
+                    2
+                  ]
+                }
+              },
+              "name": "pelvis",
+              "material_instance": "bone_dark"
+            },
+            {
+              "origin": [
+                -2,
+                4,
+                -3
+              ],
+              "size": [
+                4,
+                4,
+                1
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    23,
+                    1
+                  ],
+                  "uv_size": [
+                    4,
+                    1
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    27,
+                    1
+                  ],
+                  "uv_size": [
+                    4,
+                    -1
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    22,
+                    2
+                  ],
+                  "uv_size": [
+                    1,
+                    4
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    23,
+                    2
+                  ],
+                  "uv_size": [
+                    4,
+                    4
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    27,
+                    2
+                  ],
+                  "uv_size": [
+                    1,
+                    4
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    28,
+                    2
+                  ],
+                  "uv_size": [
+                    4,
+                    4
+                  ]
+                }
+              },
+              "name": "cloth_mini",
+              "material_instance": "cloth_dark"
+            }
+          ]
+        },
+        {
+          "name": "chest",
+          "parent": "body",
+          "pivot": [
+            0,
+            9,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -1,
+                9,
+                -1
+              ],
+              "size": [
+                2,
+                6,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    35,
+                    1
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    37,
+                    1
+                  ],
+                  "uv_size": [
+                    2,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    33,
+                    3
+                  ],
+                  "uv_size": [
+                    2,
+                    6
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    35,
+                    3
+                  ],
+                  "uv_size": [
+                    2,
+                    6
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    37,
+                    3
+                  ],
+                  "uv_size": [
+                    2,
+                    6
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    39,
+                    3
+                  ],
+                  "uv_size": [
+                    2,
+                    6
+                  ]
+                }
+              },
+              "name": "spine",
+              "material_instance": "bone_dark"
+            },
+            {
+              "origin": [
+                1,
+                10,
+                -2
+              ],
+              "size": [
+                2,
+                1,
+                4
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    46,
+                    1
+                  ],
+                  "uv_size": [
+                    2,
+                    4
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    48,
+                    1
+                  ],
+                  "uv_size": [
+                    2,
+                    -4
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    42,
+                    5
+                  ],
+                  "uv_size": [
+                    4,
+                    1
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    46,
+                    5
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    48,
+                    5
+                  ],
+                  "uv_size": [
+                    4,
+                    1
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    52,
+                    5
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                }
+              },
+              "name": "rib_l1",
+              "material_instance": "bone"
+            },
+            {
+              "origin": [
+                1,
+                13,
+                -2
+              ],
+              "size": [
+                2,
+                1,
+                4
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    59,
+                    1
+                  ],
+                  "uv_size": [
+                    2,
+                    4
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    61,
+                    1
+                  ],
+                  "uv_size": [
+                    2,
+                    -4
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    55,
+                    5
+                  ],
+                  "uv_size": [
+                    4,
+                    1
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    59,
+                    5
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    61,
+                    5
+                  ],
+                  "uv_size": [
+                    4,
+                    1
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    65,
+                    5
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                }
+              },
+              "name": "rib_l2",
+              "material_instance": "bone"
+            },
+            {
+              "origin": [
+                -3,
+                10,
+                -2
+              ],
+              "size": [
+                2,
+                1,
+                4
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    72,
+                    1
+                  ],
+                  "uv_size": [
+                    2,
+                    4
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    74,
+                    1
+                  ],
+                  "uv_size": [
+                    2,
+                    -4
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    68,
+                    5
+                  ],
+                  "uv_size": [
+                    4,
+                    1
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    72,
+                    5
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    74,
+                    5
+                  ],
+                  "uv_size": [
+                    4,
+                    1
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    78,
+                    5
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                }
+              },
+              "name": "rib_r1",
+              "material_instance": "bone"
+            },
+            {
+              "origin": [
+                -3,
+                13,
+                -2
+              ],
+              "size": [
+                2,
+                1,
+                4
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    85,
+                    1
+                  ],
+                  "uv_size": [
+                    2,
+                    4
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    87,
+                    1
+                  ],
+                  "uv_size": [
+                    2,
+                    -4
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    81,
+                    5
+                  ],
+                  "uv_size": [
+                    4,
+                    1
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    85,
+                    5
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    87,
+                    5
+                  ],
+                  "uv_size": [
+                    4,
+                    1
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    91,
+                    5
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                }
+              },
+              "name": "rib_r2",
+              "material_instance": "bone"
+            }
+          ]
+        },
+        {
+          "name": "head",
+          "parent": "chest",
+          "pivot": [
+            0,
+            15,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -1,
+                14,
+                -1
+              ],
+              "size": [
+                2,
+                2,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    96,
+                    1
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    98,
+                    1
+                  ],
+                  "uv_size": [
+                    2,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    94,
+                    3
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    96,
+                    3
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    98,
+                    3
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    100,
+                    3
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                }
+              },
+              "name": "neck",
+              "material_instance": "bone_dark"
+            },
+            {
+              "origin": [
+                -4,
+                15,
+                -4
+              ],
+              "size": [
+                8,
+                7,
+                8
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    111,
+                    1
+                  ],
+                  "uv_size": [
+                    8,
+                    8
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    119,
+                    1
+                  ],
+                  "uv_size": [
+                    8,
+                    -8
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    103,
+                    9
+                  ],
+                  "uv_size": [
+                    8,
+                    7
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    111,
+                    9
+                  ],
+                  "uv_size": [
+                    8,
+                    7
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    119,
+                    9
+                  ],
+                  "uv_size": [
+                    8,
+                    7
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    127,
+                    9
+                  ],
+                  "uv_size": [
+                    8,
+                    7
+                  ]
+                }
+              },
+              "name": "skull_big",
+              "material_instance": "skull"
+            },
+            {
+              "origin": [
+                -3,
+                13,
+                -4
+              ],
+              "size": [
+                6,
+                2,
+                5
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    141,
+                    1
+                  ],
+                  "uv_size": [
+                    6,
+                    5
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    147,
+                    1
+                  ],
+                  "uv_size": [
+                    6,
+                    -5
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    136,
+                    6
+                  ],
+                  "uv_size": [
+                    5,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    141,
+                    6
+                  ],
+                  "uv_size": [
+                    6,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    147,
+                    6
+                  ],
+                  "uv_size": [
+                    5,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    152,
+                    6
+                  ],
+                  "uv_size": [
+                    6,
+                    2
+                  ]
+                }
+              },
+              "name": "jaw_big",
+              "material_instance": "bone"
+            }
+          ]
+        },
+        {
+          "name": "arm_l",
+          "parent": "chest",
+          "pivot": [
+            4,
+            15,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                3,
+                10,
+                -1
+              ],
+              "size": [
+                2,
+                5,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    161,
+                    1
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    163,
+                    1
+                  ],
+                  "uv_size": [
+                    2,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    159,
+                    3
+                  ],
+                  "uv_size": [
+                    2,
+                    5
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    161,
+                    3
+                  ],
+                  "uv_size": [
+                    2,
+                    5
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    163,
+                    3
+                  ],
+                  "uv_size": [
+                    2,
+                    5
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    165,
+                    3
+                  ],
+                  "uv_size": [
+                    2,
+                    5
+                  ]
+                }
+              },
+              "name": "upper_arm_l",
+              "material_instance": "bone"
+            }
+          ]
+        },
+        {
+          "name": "forearm_l",
+          "parent": "arm_l",
+          "pivot": [
+            4,
+            10,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                3,
+                6,
+                -1
+              ],
+              "size": [
+                2,
+                4,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    170,
+                    1
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    172,
+                    1
+                  ],
+                  "uv_size": [
+                    2,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    168,
+                    3
+                  ],
+                  "uv_size": [
+                    2,
+                    4
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    170,
+                    3
+                  ],
+                  "uv_size": [
+                    2,
+                    4
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    172,
+                    3
+                  ],
+                  "uv_size": [
+                    2,
+                    4
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    174,
+                    3
+                  ],
+                  "uv_size": [
+                    2,
+                    4
+                  ]
+                }
+              },
+              "name": "forearm_l",
+              "material_instance": "bone"
+            }
+          ]
+        },
+        {
+          "name": "hand_l",
+          "parent": "forearm_l",
+          "pivot": [
+            4,
+            6,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                3,
+                4,
+                -1
+              ],
+              "size": [
+                2,
+                2,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    179,
+                    1
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    181,
+                    1
+                  ],
+                  "uv_size": [
+                    2,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    177,
+                    3
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    179,
+                    3
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    181,
+                    3
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    183,
+                    3
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                }
+              },
+              "name": "hand_l",
+              "material_instance": "bone_dark"
+            }
+          ]
+        },
+        {
+          "name": "arm_r",
+          "parent": "chest",
+          "pivot": [
+            -4,
+            15,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -5,
+                10,
+                -1
+              ],
+              "size": [
+                2,
+                5,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    227,
+                    1
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    229,
+                    1
+                  ],
+                  "uv_size": [
+                    2,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    225,
+                    3
+                  ],
+                  "uv_size": [
+                    2,
+                    5
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    227,
+                    3
+                  ],
+                  "uv_size": [
+                    2,
+                    5
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    229,
+                    3
+                  ],
+                  "uv_size": [
+                    2,
+                    5
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    231,
+                    3
+                  ],
+                  "uv_size": [
+                    2,
+                    5
+                  ]
+                }
+              },
+              "name": "upper_arm_r",
+              "material_instance": "bone"
+            }
+          ]
+        },
+        {
+          "name": "forearm_r",
+          "parent": "arm_r",
+          "pivot": [
+            -4,
+            10,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -5,
+                6,
+                -1
+              ],
+              "size": [
+                2,
+                4,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    236,
+                    1
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    238,
+                    1
+                  ],
+                  "uv_size": [
+                    2,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    234,
+                    3
+                  ],
+                  "uv_size": [
+                    2,
+                    4
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    236,
+                    3
+                  ],
+                  "uv_size": [
+                    2,
+                    4
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    238,
+                    3
+                  ],
+                  "uv_size": [
+                    2,
+                    4
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    240,
+                    3
+                  ],
+                  "uv_size": [
+                    2,
+                    4
+                  ]
+                }
+              },
+              "name": "forearm_r",
+              "material_instance": "bone"
+            }
+          ]
+        },
+        {
+          "name": "hand_r",
+          "parent": "forearm_r",
+          "pivot": [
+            -4,
+            6,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -5,
+                4,
+                -1
+              ],
+              "size": [
+                2,
+                2,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    245,
+                    1
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    247,
+                    1
+                  ],
+                  "uv_size": [
+                    2,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    243,
+                    3
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    245,
+                    3
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    247,
+                    3
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    249,
+                    3
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                }
+              },
+              "name": "hand_r",
+              "material_instance": "bone_dark"
+            }
+          ]
+        },
+        {
+          "name": "leg_l",
+          "parent": "body",
+          "pivot": [
+            1.5,
+            8,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                0,
+                4,
+                -1
+              ],
+              "size": [
+                3,
+                4,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    188,
+                    1
+                  ],
+                  "uv_size": [
+                    3,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    191,
+                    1
+                  ],
+                  "uv_size": [
+                    3,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    186,
+                    3
+                  ],
+                  "uv_size": [
+                    2,
+                    4
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    188,
+                    3
+                  ],
+                  "uv_size": [
+                    3,
+                    4
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    191,
+                    3
+                  ],
+                  "uv_size": [
+                    2,
+                    4
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    193,
+                    3
+                  ],
+                  "uv_size": [
+                    3,
+                    4
+                  ]
+                }
+              },
+              "name": "thigh_l",
+              "material_instance": "bone"
+            }
+          ]
+        },
+        {
+          "name": "shin_l",
+          "parent": "leg_l",
+          "pivot": [
+            1.5,
+            4,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                0,
+                1,
+                -1
+              ],
+              "size": [
+                3,
+                3,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    199,
+                    1
+                  ],
+                  "uv_size": [
+                    3,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    202,
+                    1
+                  ],
+                  "uv_size": [
+                    3,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    197,
+                    3
+                  ],
+                  "uv_size": [
+                    2,
+                    3
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    199,
+                    3
+                  ],
+                  "uv_size": [
+                    3,
+                    3
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    202,
+                    3
+                  ],
+                  "uv_size": [
+                    2,
+                    3
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    204,
+                    3
+                  ],
+                  "uv_size": [
+                    3,
+                    3
+                  ]
+                }
+              },
+              "name": "shin_l",
+              "material_instance": "bone_dark"
+            }
+          ]
+        },
+        {
+          "name": "foot_l",
+          "parent": "shin_l",
+          "pivot": [
+            1.5,
+            1,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                0,
+                0,
+                -3
+              ],
+              "size": [
+                3,
+                1,
+                5
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    213,
+                    1
+                  ],
+                  "uv_size": [
+                    3,
+                    5
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    216,
+                    1
+                  ],
+                  "uv_size": [
+                    3,
+                    -5
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    208,
+                    6
+                  ],
+                  "uv_size": [
+                    5,
+                    1
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    213,
+                    6
+                  ],
+                  "uv_size": [
+                    3,
+                    1
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    216,
+                    6
+                  ],
+                  "uv_size": [
+                    5,
+                    1
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    221,
+                    6
+                  ],
+                  "uv_size": [
+                    3,
+                    1
+                  ]
+                }
+              },
+              "name": "foot_l",
+              "material_instance": "bone_dark"
+            }
+          ]
+        },
+        {
+          "name": "leg_r",
+          "parent": "body",
+          "pivot": [
+            -1.5,
+            8,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -3,
+                4,
+                -1
+              ],
+              "size": [
+                3,
+                4,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    3,
+                    17
+                  ],
+                  "uv_size": [
+                    3,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    6,
+                    17
+                  ],
+                  "uv_size": [
+                    3,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    1,
+                    19
+                  ],
+                  "uv_size": [
+                    2,
+                    4
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    3,
+                    19
+                  ],
+                  "uv_size": [
+                    3,
+                    4
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    6,
+                    19
+                  ],
+                  "uv_size": [
+                    2,
+                    4
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    8,
+                    19
+                  ],
+                  "uv_size": [
+                    3,
+                    4
+                  ]
+                }
+              },
+              "name": "thigh_r",
+              "material_instance": "bone"
+            }
+          ]
+        },
+        {
+          "name": "shin_r",
+          "parent": "leg_r",
+          "pivot": [
+            -1.5,
+            4,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -3,
+                1,
+                -1
+              ],
+              "size": [
+                3,
+                3,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    14,
+                    17
+                  ],
+                  "uv_size": [
+                    3,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    17,
+                    17
+                  ],
+                  "uv_size": [
+                    3,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    12,
+                    19
+                  ],
+                  "uv_size": [
+                    2,
+                    3
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    14,
+                    19
+                  ],
+                  "uv_size": [
+                    3,
+                    3
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    17,
+                    19
+                  ],
+                  "uv_size": [
+                    2,
+                    3
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    19,
+                    19
+                  ],
+                  "uv_size": [
+                    3,
+                    3
+                  ]
+                }
+              },
+              "name": "shin_r",
+              "material_instance": "bone_dark"
+            }
+          ]
+        },
+        {
+          "name": "foot_r",
+          "parent": "shin_r",
+          "pivot": [
+            -1.5,
+            1,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -3,
+                0,
+                -3
+              ],
+              "size": [
+                3,
+                1,
+                5
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    28,
+                    17
+                  ],
+                  "uv_size": [
+                    3,
+                    5
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    31,
+                    17
+                  ],
+                  "uv_size": [
+                    3,
+                    -5
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    23,
+                    22
+                  ],
+                  "uv_size": [
+                    5,
+                    1
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    28,
+                    22
+                  ],
+                  "uv_size": [
+                    3,
+                    1
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    31,
+                    22
+                  ],
+                  "uv_size": [
+                    5,
+                    1
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    36,
+                    22
+                  ],
+                  "uv_size": [
+                    3,
+                    1
+                  ]
+                }
+              },
+              "name": "foot_r",
+              "material_instance": "bone_dark"
+            }
+          ]
+        },
+        {
+          "name": "barrel",
+          "parent": "chest",
+          "pivot": [
+            0,
+            10,
+            -4
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -4,
+                4,
+                -9
+              ],
+              "size": [
+                8,
+                6,
+                4
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    44,
+                    17
+                  ],
+                  "uv_size": [
+                    8,
+                    4
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    52,
+                    17
+                  ],
+                  "uv_size": [
+                    8,
+                    -4
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    40,
+                    21
+                  ],
+                  "uv_size": [
+                    4,
+                    6
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    44,
+                    21
+                  ],
+                  "uv_size": [
+                    8,
+                    6
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    52,
+                    21
+                  ],
+                  "uv_size": [
+                    4,
+                    6
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    56,
+                    21
+                  ],
+                  "uv_size": [
+                    8,
+                    6
+                  ]
+                }
+              },
+              "name": "barrel_body",
+              "material_instance": "barrel_wood"
+            },
+            {
+              "origin": [
+                -5,
+                8,
+                -10
+              ],
+              "size": [
+                10,
+                2,
+                6
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    71,
+                    17
+                  ],
+                  "uv_size": [
+                    10,
+                    6
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    81,
+                    17
+                  ],
+                  "uv_size": [
+                    10,
+                    -6
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    65,
+                    23
+                  ],
+                  "uv_size": [
+                    6,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    71,
+                    23
+                  ],
+                  "uv_size": [
+                    10,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    81,
+                    23
+                  ],
+                  "uv_size": [
+                    6,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    87,
+                    23
+                  ],
+                  "uv_size": [
+                    10,
+                    2
+                  ]
+                }
+              },
+              "name": "barrel_hoop_top",
+              "material_instance": "barrel_hoop"
+            },
+            {
+              "origin": [
+                -5,
+                4,
+                -10
+              ],
+              "size": [
+                10,
+                2,
+                6
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    104,
+                    17
+                  ],
+                  "uv_size": [
+                    10,
+                    6
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    114,
+                    17
+                  ],
+                  "uv_size": [
+                    10,
+                    -6
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    98,
+                    23
+                  ],
+                  "uv_size": [
+                    6,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    104,
+                    23
+                  ],
+                  "uv_size": [
+                    10,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    114,
+                    23
+                  ],
+                  "uv_size": [
+                    6,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    120,
+                    23
+                  ],
+                  "uv_size": [
+                    10,
+                    2
+                  ]
+                }
+              },
+              "name": "barrel_hoop_bot",
+              "material_instance": "barrel_hoop"
+            },
+            {
+              "origin": [
+                -3,
+                10,
+                -8
+              ],
+              "size": [
+                6,
+                1,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    133,
+                    17
+                  ],
+                  "uv_size": [
+                    6,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    139,
+                    17
+                  ],
+                  "uv_size": [
+                    6,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    131,
+                    19
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    133,
+                    19
+                  ],
+                  "uv_size": [
+                    6,
+                    1
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    139,
+                    19
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    141,
+                    19
+                  ],
+                  "uv_size": [
+                    6,
+                    1
+                  ]
+                }
+              },
+              "name": "barrel_lid",
+              "material_instance": "barrel_hoop"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

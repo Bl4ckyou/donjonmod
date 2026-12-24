@@ -241,6 +241,13 @@ public class DungeonLoot {
                 List.of(new QuantityDist(1, 80), new QuantityDist(2, 20))));
         }
 
+        // Coffre de miniboss du Campement (première rencontre avec les squelettes)
+        var osCamp = com.dungeonmod.ModItems.get("os");
+        if (osCamp != null) {
+            registerRoomChest("Ca3", new LootEntry(osCamp.createStack(), 100,
+                List.of(new QuantityDist(2, 100))));
+        }
+
         // ==========================================
         // MOB LOOT : gobelins (normaux + lanceurs)
         // ==========================================

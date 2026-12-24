@@ -29,16 +29,26 @@ public final class SabreAnimationClient {
     }
 
     public static void play(UUID playerId) {
+        playAnimation(playerId, Identifier.of(DungeonMod.MOD_ID, "animation.sabre.slash"));
+    }
+
+    /** Petite animation de désarmement quand le joueur brise le bouclier d'un lieutenant. */
+    public static void playDisarm(UUID playerId) {
+        playAnimation(playerId, Identifier.of(DungeonMod.MOD_ID, "animation.squelette.disarm"));
+    }
+
+    private static void playAnimation(UUID playerId, Identifier animationId) {
         ModifierLayer<IAnimation> layer = LAYERS.get(playerId);
         if (layer == null) return;
-        var anim = PlayerAnimationRegistry.getAnimation(Identifier.of(DungeonMod.MOD_ID, "animation.sabre.slash"));
+        var anim = PlayerAnimationRegistry.getAnimation(animationId);
         if (anim == null) return;
         layer.replaceAnimationWithFade(
             AbstractFadeModifier.standardFadeIn(2, Ease.LINEAR),
             anim.playAnimation()
                 .setFirstPersonMode(FirstPersonMode.THIRD_PERSON_MODEL)
                 .setFirstPersonConfiguration(new FirstPersonConfiguration()
-                    .setShowRightItem(true).setShowRightArm(true))
+                    .setShowRightItem(true).setShowRightArm(true)
+                    .setShowLeftItem(true).setShowLeftArm(true))
         );
     }
 }
