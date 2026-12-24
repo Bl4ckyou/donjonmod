@@ -2,6 +2,7 @@ package com.dungeonmod.worldgen;
 
 import com.dungeonmod.entity.DungeonSkeletonEntity;
 import com.dungeonmod.entity.boss.BossGate;
+import com.dungeonmod.entity.boss.BossRoom;
 import com.dungeonmod.loot.RoomRewardManager;
 import com.dungeonmod.network.BossCutscenePayload;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -13,7 +14,6 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
-import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
@@ -46,9 +46,11 @@ public final class SkeletonCampEncounter {
     private SkeletonCampEncounter() {}
 
     public static final int INTRO_TICKS = 12;
+    public static final int GATE_TICKS = 26;
+    public static final int GATE_CLOSE_DELAY = 4;
     public static final int SHOT_TICKS = 24;
     public static final int OUTRO_TICKS = 10;
-    public static final int CUTSCENE_TICKS = INTRO_TICKS + 4 * SHOT_TICKS + OUTRO_TICKS;
+    public static final int CUTSCENE_TICKS = INTRO_TICKS + GATE_TICKS + 4 * SHOT_TICKS + OUTRO_TICKS;
     public static final int CAMP_CENTRAL_TOUR_TICKS = 150;
 
     /** Toute la troupe du campement (7 squelettes) qui doit être vaincue. */
@@ -74,7 +76,7 @@ public final class SkeletonCampEncounter {
     private record CampSpawn(String roomKey, int lx, int ly, int lz, DungeonSkeletonEntity.Variant variant) {}
     private static final CampSpawn[] CAMP_SPAWNS = {
         new CampSpawn("Ca1", 4, 1, 4, DungeonSkeletonEntity.Variant.NORMAL),
-        new CampSpawn("Ca2", 4, 1, 6, DungeonSkeletonEntity.Variant.NORMAL),
+        new CampSpawn("Ca2", 8, 1, 1, DungeonSkeletonEntity.Variant.NORMAL),
         new CampSpawn("Ca3", 4, 1, 4, DungeonSkeletonEntity.Variant.LIEUTENANT),
         new CampSpawn("Ca3", 3, 1, 3, DungeonSkeletonEntity.Variant.ARCHER),
         new CampSpawn("Ca3", 6, 1, 4, DungeonSkeletonEntity.Variant.NORMAL),
@@ -110,8 +112,8 @@ public final class SkeletonCampEncounter {
         final List<BlockPos> usedSpawnSpots = new ArrayList<>();
         boolean cutsceneOpen = true;
         boolean gatesOpened = false;
+        boolean entranceGateClosed = false;
         int nextPresentation = 0;
-        long lastBoundaryWarn = -100L;
 
         CampState(ServerWorld world, Rect rect, RoomEntry ca1, RoomEntry rewardRoom, long startTime) {
             this.world = world; this.rect = rect; this.ca1 = ca1; this.rewardRoom = rewardRoom;
@@ -226,6 +228,11 @@ public final class SkeletonCampEncounter {
                 }
             }
             if (visitor == null) return;
+            // Comme pour les autres boss : on attend que tous les joueurs du
+            // donjon soient rassemblés dans le campement avant de lancer la
+            // cinématique et le combat.
+            BossRoom campRoom = new BossRoom(rect.minX, rect.maxX, rect.minZ, rect.maxZ, 0f);
+            if (!BossGate.allInside(world, campRoom, rect.y, 8.0)) return;
             start(world, rect, ca1, ca3, rewardRoom, rewardCorner, caRooms);
             return;
         }
@@ -235,7 +242,9 @@ public final class SkeletonCampEncounter {
     private static List<BlockPos> boundaryDoorBlocks(ServerWorld world, RoomEntry room, int dir) {
         List<BlockPos> out = new ArrayList<>();
         int c = cell();
-        for (int ly = 1; ly <= 3; ly++) {
+        // On balaie toute la hauteur de l'ouverture (y compris le haut de
+        // l'arche) pour que la grille ferme complètement et touche le plafond.
+        for (int ly = 1; ly <= 5; ly++) {
             int y = room.worldY() + ly;
             if (dir == 0 || dir == 2) { // E / W
                 int x = dir == 0 ? room.worldX() + c - 1 : room.worldX();
@@ -356,16 +365,11 @@ public final class SkeletonCampEncounter {
         if (state.mobs.isEmpty()) return;
         buildPresentationOrder(world, state);
 
-        // Grille refermée derrière le joueur, à l'entrée du campement.
-        if (!state.entranceGate.isEmpty()) {
-            BossGate.placeBars(world, state.entranceGate);
-            Vec3d gc = centerOf(state.entranceGate);
-            world.playSound(null, gc.x, gc.y, gc.z, SoundEvents.BLOCK_IRON_DOOR_CLOSE,
-                SoundCategory.BLOCKS, 1.3f, 0.7f);
-            world.spawnParticles(ParticleTypes.CLOUD, gc.x, gc.y, gc.z, 14, 0.7, 0.9, 0.7, 0.03);
-        }
-
+        // La grille sera refermée pendant le plan caméra qui la vise.
         double cx = rect.centerX(), cz = rect.centerZ();
+        Vec3d gc = state.entranceGate.isEmpty()
+            ? new Vec3d(ca1.worldX() + cell() / 2.0, rect.y + 2.0, ca1.worldZ() + cell() / 2.0)
+            : centerOf(state.entranceGate);
         int[] focusIds = state.presentationOrder.stream().mapToInt(u -> {
             Entity e = world.getEntity(u);
             return e != null ? e.getId() : -1;
@@ -376,7 +380,7 @@ public final class SkeletonCampEncounter {
             if (p == null) continue;
             ServerPlayNetworking.send(p, BossCutscenePayload.startWithFocus(
                 BossCutscenePayload.SCENE_SKELETON_CAMP, 0,
-                cx, rect.y + 1.5, cz, yaw, cx, rect.y + 1.5, cz, yaw,
+                cx, rect.y + 1.5, cz, yaw, gc.x, gc.y, gc.z, yaw,
                 CUTSCENE_TICKS, focusIds));
         }
         active = state;
@@ -453,8 +457,13 @@ public final class SkeletonCampEncounter {
         int elapsed = (int) (world.getTime() - state.startTime);
 
         if (state.cutsceneOpen) {
+            if (!state.entranceGateClosed && !state.entranceGate.isEmpty()
+                    && elapsed >= INTRO_TICKS + GATE_CLOSE_DELAY) {
+                closeEntranceGate(state);
+            }
+            int shotsStart = INTRO_TICKS + GATE_TICKS;
             while (state.nextPresentation < state.presentationOrder.size()
-                    && elapsed >= INTRO_TICKS + state.nextPresentation * SHOT_TICKS + 2) {
+                    && elapsed >= shotsStart + state.nextPresentation * SHOT_TICKS + 2) {
                 Entity e = world.getEntity(state.presentationOrder.get(state.nextPresentation));
                 if (e instanceof DungeonSkeletonEntity sk && sk.isAlive()) sk.playPresentationAttack();
                 state.nextPresentation++;
@@ -504,15 +513,21 @@ public final class SkeletonCampEncounter {
             openGateFx(world, state.exitGate);
             for (UUID id : state.participants) {
                 ServerPlayerEntity p = serverPlayer(world, id);
-                if (p != null) {
-                    ServerPlayNetworking.send(p, BossCutscenePayload.stop());
-                    p.sendMessage(Text.literal("§aLes squelettes du campement sont vaincus ! La sortie vers le donjon s'ouvre."), false);
-                }
+                if (p != null) ServerPlayNetworking.send(p, BossCutscenePayload.stop());
             }
             lastCompletedRewardCorner = new BlockPos(state.rewardRoom.worldX(), state.rewardRoom.worldY(),
                 state.rewardRoom.worldZ());
             active = null;
         }
+    }
+
+    private static void closeEntranceGate(CampState state) {
+        state.entranceGateClosed = true;
+        BossGate.placeBars(state.world, state.entranceGate);
+        Vec3d gc = centerOf(state.entranceGate);
+        state.world.playSound(null, gc.x, gc.y, gc.z, SoundEvents.BLOCK_IRON_DOOR_CLOSE,
+            SoundCategory.BLOCKS, 1.3f, 0.7f);
+        state.world.spawnParticles(ParticleTypes.CLOUD, gc.x, gc.y, gc.z, 14, 0.7, 0.9, 0.7, 0.03);
     }
 
     private static void openGateFx(ServerWorld world, List<BlockPos> blocks) {
@@ -542,10 +557,6 @@ public final class SkeletonCampEncounter {
         double y = Math.max(r.y, Math.min(r.y + 6.0, p.getY()));
         p.teleportTo(new TeleportTarget(state.world, new Vec3d(x, y, z), Vec3d.ZERO,
             p.getYaw(), p.getPitch(), TeleportTarget.NO_OP));
-        if (state.world.getTime() - state.lastBoundaryWarn > 40) {
-            state.lastBoundaryWarn = state.world.getTime();
-            p.sendMessage(Text.literal("§cImpossible de quitter le campement tant que les squelettes sont là !"), true);
-        }
     }
 
     // ------------------------------------------------------------------

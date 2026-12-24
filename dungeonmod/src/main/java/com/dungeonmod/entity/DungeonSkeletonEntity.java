@@ -187,6 +187,8 @@ public class DungeonSkeletonEntity extends PathAwareEntity implements GeoEntity 
     private int idleWanderCooldown = 0;
     private int wanderTicks = 0;
     private Vec3d wanderTarget;
+    /** Archer posté sur une plateforme : reste sur place (mais tire même au sol). */
+    private boolean platformArcher = false;
 
     public DungeonSkeletonEntity(EntityType<? extends PathAwareEntity> type, World world, Variant variant) {
         super(type, world);
@@ -198,6 +200,8 @@ public class DungeonSkeletonEntity extends PathAwareEntity implements GeoEntity 
     public void setHomeAnchor(BlockPos pos) { this.homeAnchor = pos; }
     public void setLeashRadius(int radius) { this.leashRadius = radius; }
     public BlockPos getHomeAnchor() { return homeAnchor; }
+    public void setPlatformArcher(boolean platform) { this.platformArcher = platform; }
+    public boolean isPlatformArcher() { return platformArcher; }
 
     /** Prépare l'entité après apparition (nom, ancre, PV pleins). */
     public void prepareSpawn(BlockPos anchor, int leashRadius) {
@@ -333,8 +337,7 @@ public class DungeonSkeletonEntity extends PathAwareEntity implements GeoEntity 
         }
 
         if (variant == Variant.ARCHER) {
-            getNavigation().stop();
-            if (target != null) tickArcher(world, target);
+            tickArcher(world, target);
         } else if (variant == Variant.MINI) {
             tickMini(world, target);
         } else {
@@ -424,13 +427,33 @@ public class DungeonSkeletonEntity extends PathAwareEntity implements GeoEntity 
 
     private void tickArcher(ServerWorld world, LivingEntity target) {
         if (target == null) {
-            idleRoam(world, false);
+            idleRoam(world, !platformArcher);
             return;
         }
-        if (attackCooldown > 0) return;
         double d2 = squaredDistanceTo(target);
-        if (d2 > variant.reach * variant.reach || d2 < 2.0 * 2.0) return;
-        if (!canSee(target)) return;
+        boolean inRange = d2 <= variant.reach * variant.reach;
+        boolean tooClose = d2 < 2.0 * 2.0;
+        boolean los = canSee(target);
+        boolean repositioning = false;
+        // Un archer au sol (campement, salles sans plateforme) ne reste pas
+        // planté : il avance s'il est trop loin ou sans ligne de vue, et recule
+        // s'il est collé au joueur. Un archer sur plateforme reste à son poste.
+        if (!platformArcher) {
+            if (!inRange || !los) {
+                moveToward(target, 1.0);
+                repositioning = true;
+            } else if (tooClose) {
+                Vec3d away = new Vec3d(getX() - target.getX(), 0.0, getZ() - target.getZ());
+                double len = away.horizontalLength();
+                if (len > 0.01) {
+                    moveToward(getX() + away.x / len * 3.0, getY(), getZ() + away.z / len * 3.0, 1.0);
+                    repositioning = true;
+                }
+            }
+        }
+        if (!repositioning) getNavigation().stop();
+        if (attackCooldown > 0) return;
+        if (!inRange || tooClose || !los) return;
         startWindup(world, ANIM_SHOOT, 14, target);
         attackCooldown = variant.attackCooldown;
     }
@@ -468,7 +491,7 @@ public class DungeonSkeletonEntity extends PathAwareEntity implements GeoEntity 
 
     /** Déambulation calme dans la salle quand aucun joueur n'est à portée. */
     private void idleRoam(ServerWorld world, boolean allowMove) {
-        if (!allowMove || variant == Variant.ARCHER || homeAnchor == null) {
+        if (!allowMove || homeAnchor == null) {
             getNavigation().stop();
             return;
         }
@@ -751,6 +774,7 @@ public class DungeonSkeletonEntity extends PathAwareEntity implements GeoEntity 
         }
         nbt.putInt("LeashRadius", leashRadius);
         nbt.putString("SkeletonVariant", variant.id);
+        if (platformArcher) nbt.putBoolean("PlatformArcher", true);
         if (room != null) {
             nbt.putInt("BossRoomMinX", room.minX());
             nbt.putInt("BossRoomMaxX", room.maxX());
@@ -767,6 +791,7 @@ public class DungeonSkeletonEntity extends PathAwareEntity implements GeoEntity 
             homeAnchor = new BlockPos(nbt.getInt("HomeX"), nbt.getInt("HomeY"), nbt.getInt("HomeZ"));
         }
         if (nbt.contains("LeashRadius")) leashRadius = nbt.getInt("LeashRadius");
+        if (nbt.contains("PlatformArcher")) platformArcher = nbt.getBoolean("PlatformArcher");
         if (nbt.contains("BossRoomMinX")) {
             room = new BossRoom(nbt.getInt("BossRoomMinX"), nbt.getInt("BossRoomMaxX"),
                 nbt.getInt("BossRoomMinZ"), nbt.getInt("BossRoomMaxZ"), nbt.getFloat("BossRoomYaw"));

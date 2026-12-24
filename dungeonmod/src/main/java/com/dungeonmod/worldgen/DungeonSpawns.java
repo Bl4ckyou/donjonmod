@@ -633,8 +633,9 @@ final class DungeonSpawns {
                                      BlockPos anchor, BlockPos roomCorner, int leash, int count) {
         List<BlockPos> platforms = findSkeletonPlatformSpots(world, rc.typeKey, wx, wz, oy, rc.rot, count);
         for (BlockPos platform : platforms) {
-            spawnSkeleton(world, DungeonSkeletonEntity.Variant.ARCHER,
+            UUID id = spawnSkeleton(world, DungeonSkeletonEntity.Variant.ARCHER,
                 platform.getX() + 0.5, platform.getY(), platform.getZ() + 0.5, platform, roomCorner, leash);
+            if (world.getEntity(id) instanceof DungeonSkeletonEntity archer) archer.setPlatformArcher(true);
         }
         int remaining = count - platforms.size();
         if (remaining > 0) {

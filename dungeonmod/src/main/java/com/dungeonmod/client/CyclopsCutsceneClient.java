@@ -253,6 +253,7 @@ public final class CyclopsCutsceneClient {
     }
 
     private static final int CAMP_INTRO_TICKS = 12;
+    private static final int CAMP_GATE_TICKS = 26;
     private static final int CAMP_OUTRO_TICKS = 10;
     private static final int CAMP_TRANSITION_TICKS = 4;
 
@@ -290,40 +291,75 @@ public final class CyclopsCutsceneClient {
         return new CameraFrame(camPos, look[0], look[1]);
     }
 
-    /** Présentation des squelettes du Campement : un plan par monstre, chacun joue son attaque. */
+    /**
+     * Plan sur l'entrée du Campement, depuis l'intérieur de Ca1 : la caméra
+     * recule légèrement pendant que la grille se referme derrière le joueur.
+     */
+    private static CameraFrame campGateCamera(float tickDelta, float u) {
+        Vec3d gate = new Vec3d(entrance.x, entrance.y, entrance.z);
+        Vec3d inward = new Vec3d(center.x - gate.x, 0.0, center.z - gate.z);
+        if (inward.horizontalLength() < 0.05) {
+            double rad = Math.toRadians(doorYaw + 180.0);
+            inward = new Vec3d(-Math.sin(rad), 0.0, Math.cos(rad));
+        }
+        inward = inward.normalize();
+        Vec3d side = new Vec3d(-inward.z, 0.0, inward.x);
+        double dist = 3.5 - 0.55 * u;
+        Vec3d camPos = new Vec3d(
+            gate.x + inward.x * dist + side.x * 0.75,
+            gate.y + 0.55 + 0.12 * u,
+            gate.z + inward.z * dist + side.z * 0.75);
+        Vec3d focus = new Vec3d(gate.x, gate.y - 0.1, gate.z);
+        float[] look = lookAt(camPos, focus);
+        return new CameraFrame(camPos, look[0], look[1]);
+    }
+
+    /** Campement : plan sur la grille qui se referme, puis un plan par monstre. */
     private static CameraFrame sampleSkeletonCamp(float tickDelta) {
         float tick = elapsed + tickDelta;
         Vec3d start = playerStartPos();
         float[] startLook = new float[]{startYaw, startPitch};
         int n = Math.max(1, focusIds.length);
         int intro = CAMP_INTRO_TICKS;
+        int gateStart = intro;
+        int shotsStart = intro + CAMP_GATE_TICKS;
         int outro = CAMP_OUTRO_TICKS;
         int shotTicks = 24;
-        int shotsEnd = intro + n * shotTicks;
+        int shotsEnd = shotsStart + n * shotTicks;
 
-        if (tick < intro) {
-            CameraFrame first = campShotCamera(0, tickDelta, 0.0f);
-            return blendFrame(start, startLook, first.pos(), new float[]{first.yaw(), first.pitch()},
-                tick / (float) intro);
+        if (tick < gateStart) {
+            CameraFrame gate = campGateCamera(0.0f, 0.0f);
+            return blendFrame(start, startLook, gate.pos(), new float[]{gate.yaw(), gate.pitch()},
+                tick / (float) gateStart);
         }
-        if (tick >= shotsEnd) {
-            CameraFrame last = campShotCamera(n - 1, tickDelta, 1.0f);
-            float t = MathHelper.clamp((tick - shotsEnd) / (float) outro, 0.0f, 1.0f);
-            if (tick >= duration) return new CameraFrame(start, startYaw, startPitch);
-            return blendFrame(last.pos(), new float[]{last.yaw(), last.pitch()}, start, startLook, t);
+        if (tick < shotsStart) {
+            float u = MathHelper.clamp((tick - gateStart) / (float) CAMP_GATE_TICKS, 0.0f, 1.0f);
+            return campGateCamera(tickDelta, u);
         }
-        float local = tick - intro;
-        int index = MathHelper.clamp((int) (local / shotTicks), 0, n - 1);
-        float localInShot = local - index * shotTicks;
-        float u = MathHelper.clamp(localInShot / shotTicks, 0.0f, 1.0f);
-        CameraFrame cur = campShotCamera(index, tickDelta, u);
-        if (index > 0 && localInShot < CAMP_TRANSITION_TICKS) {
-            CameraFrame prev = campShotCamera(index - 1, tickDelta, 1.0f);
-            return blendFrame(prev.pos(), new float[]{prev.yaw(), prev.pitch()},
-                cur.pos(), new float[]{cur.yaw(), cur.pitch()},
-                localInShot / (float) CAMP_TRANSITION_TICKS);
+        if (tick < shotsEnd) {
+            float local = tick - shotsStart;
+            int index = MathHelper.clamp((int) (local / shotTicks), 0, n - 1);
+            float localInShot = local - index * shotTicks;
+            float u = MathHelper.clamp(localInShot / shotTicks, 0.0f, 1.0f);
+            CameraFrame cur = campShotCamera(index, tickDelta, u);
+            if (index == 0 && localInShot < CAMP_TRANSITION_TICKS) {
+                CameraFrame gate = campGateCamera(tickDelta, 1.0f);
+                return blendFrame(gate.pos(), new float[]{gate.yaw(), gate.pitch()},
+                    cur.pos(), new float[]{cur.yaw(), cur.pitch()},
+                    localInShot / (float) CAMP_TRANSITION_TICKS);
+            }
+            if (index > 0 && localInShot < CAMP_TRANSITION_TICKS) {
+                CameraFrame prev = campShotCamera(index - 1, tickDelta, 1.0f);
+                return blendFrame(prev.pos(), new float[]{prev.yaw(), prev.pitch()},
+                    cur.pos(), new float[]{cur.yaw(), cur.pitch()},
+                    localInShot / (float) CAMP_TRANSITION_TICKS);
+            }
+            return cur;
         }
-        return cur;
+        CameraFrame last = campShotCamera(n - 1, tickDelta, 1.0f);
+        float t = MathHelper.clamp((tick - shotsEnd) / (float) outro, 0.0f, 1.0f);
+        if (tick >= duration) return new CameraFrame(start, startYaw, startPitch);
+        return blendFrame(last.pos(), new float[]{last.yaw(), last.pitch()}, start, startLook, t);
     }
 
     /** Petit tour aérien du Camp central (une seule fois, sans verrouiller le joueur). */
