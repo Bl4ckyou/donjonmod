@@ -78,6 +78,7 @@ public final class PlayerModState {
     public boolean dagueParry;
     public long dagueLastToggle;
     public final com.dungeonmod.item.EpeeBlockData epeeBlockData = new com.dungeonmod.item.EpeeBlockData();
+    public int bouclierBlockedHits;
     public final com.dungeonmod.item.FlecheComboData flecheCombo = new com.dungeonmod.item.FlecheComboData();
     public Integer glaiveStage;
     public long glaiveLastHit;

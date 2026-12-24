@@ -74,4 +74,32 @@ public class InGameHudMixin {
     private void hideExperienceBar(DrawContext context, int x, CallbackInfo ci) {
         if (shouldHideHud()) ci.cancel();
     }
+
+    /** Le bouclier de squelette masque fortement la vision quand on le porte / bloque. */
+    @Inject(method = "render", at = @At("TAIL"))
+    private void renderBouclierOverlay(DrawContext context, RenderTickCounter tickCounter, CallbackInfo ci) {
+        if (shouldHideHud()) return;
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.player == null) return;
+        var player = client.player;
+        boolean held = com.dungeonmod.item.BouclierHelper.isBouclier(player.getMainHandStack())
+            || com.dungeonmod.item.BouclierHelper.isBouclier(player.getOffHandStack());
+        if (!held) return;
+        boolean guarding = player.isUsingItem()
+            && com.dungeonmod.item.BouclierHelper.isBouclier(player.getActiveItem());
+        int w = client.getWindow().getScaledWidth();
+        int h = client.getWindow().getScaledHeight();
+        float cover = guarding ? 1.0f : 0.62f;
+        int edge = 0xCC1A1410;
+        int top = (int) (h * 0.22f * cover);
+        int side = (int) (w * 0.16f * cover);
+        context.fill(0, 0, w, top, edge);
+        context.fill(0, h - top, w, h, edge);
+        context.fill(0, 0, side, h, edge);
+        context.fill(w - side, 0, w, h, edge);
+        context.fill(0, 0, w, h, guarding ? 0x52120E0A : 0x2A120E0A);
+        if (guarding) {
+            context.fill(w / 2 - (int) (w * 0.20f), 0, w / 2 + (int) (w * 0.20f), (int) (h * 0.07f), 0xB02A2A30);
+        }
+    }
 }

@@ -660,7 +660,13 @@ public class DungeonSkeletonEntity extends PathAwareEntity implements GeoEntity 
                 p.damage(world, getDamageSources().explosion(this, this), MINI_EXPLOSION_DAMAGE);
             }
         }
+        dropSkeletonLoot(world);
         discard();
+    }
+
+    private void dropSkeletonLoot(ServerWorld world) {
+        var items = com.dungeonmod.loot.DungeonLoot.rollSkeletonLoot(variant, new java.util.Random(world.random.nextLong()));
+        com.dungeonmod.loot.DungeonLoot.dropItems(world, getPos(), items);
     }
 
     private void tickShield(ServerWorld world) {
@@ -728,6 +734,7 @@ public class DungeonSkeletonEntity extends PathAwareEntity implements GeoEntity 
     @Override
     public void onDeath(DamageSource source) {
         if (!getWorld().isClient) {
+            if (getWorld() instanceof ServerWorld sw) dropSkeletonLoot(sw);
             dataTracker.set(ANIM_STATE, ANIM_DEATH);
             animTicks = 20;
         }

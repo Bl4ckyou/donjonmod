@@ -1,5 +1,7 @@
 package com.dungeonmod.mixin;
 
+import com.dungeonmod.item.BouclierHelper;
+import com.dungeonmod.item.EpeeBlockData;
 import com.dungeonmod.item.EpeeHelper;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
@@ -13,12 +15,13 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+/** Blocage manuel au clic droit partagé par l'Épée et le Bouclier. */
 @Mixin(Item.class)
-public class EpeeMixin {
+public class HandBlockMixin {
 
     @Inject(method = "getMaxUseTime", at = @At("HEAD"), cancellable = true)
     private void getMaxUseTime(ItemStack stack, LivingEntity entity, CallbackInfoReturnable<Integer> cir) {
-        if (EpeeHelper.isEpee(stack)) {
+        if (EpeeHelper.isEpee(stack) || BouclierHelper.isBouclier(stack)) {
             cir.setReturnValue(72000);
         }
     }
@@ -27,10 +30,13 @@ public class EpeeMixin {
     private void onUse(World world, PlayerEntity user, Hand hand, CallbackInfoReturnable<ActionResult> cir) {
         ItemStack stack = user.getStackInHand(hand);
         if (EpeeHelper.isEpee(stack)) {
-            if (com.dungeonmod.item.EpeeBlockData.get(user).isOnCooldown()) {
+            if (EpeeBlockData.get(user).isOnCooldown()) {
                 cir.setReturnValue(ActionResult.FAIL);
                 return;
             }
+            user.setCurrentHand(hand);
+            cir.setReturnValue(ActionResult.SUCCESS);
+        } else if (BouclierHelper.isBouclier(stack)) {
             user.setCurrentHand(hand);
             cir.setReturnValue(ActionResult.SUCCESS);
         }

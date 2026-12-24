@@ -42,14 +42,8 @@ public class ZombieGoblinLootMixin {
             var items = DungeonLoot.rollMobLoot(new java.util.Random());
             if (items.isEmpty()) return;
             Vec3d pos = zombie.getPos();
-            for (ItemStack stack : items) {
-                ItemEntity item = new ItemEntity(zombie.getWorld(),
-                    pos.x, pos.y + 0.5, pos.z, stack);
-                item.setVelocity(
-                    (zombie.getWorld().random.nextDouble() - 0.5) * 0.2,
-                    0.2,
-                    (zombie.getWorld().random.nextDouble() - 0.5) * 0.2);
-                zombie.getWorld().spawnEntity(item);
+            if (zombie.getWorld() instanceof net.minecraft.server.world.ServerWorld sw) {
+                DungeonLoot.dropItems(sw, pos, items);
             }
         }
     }

@@ -5,6 +5,8 @@ import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentTarget;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import com.dungeonmod.block.RewardChests;
+import com.dungeonmod.entity.boss.BossCutsceneBase;
+import com.dungeonmod.entity.boss.BossRoom;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtList;
 import net.minecraft.server.world.ServerWorld;
@@ -31,6 +33,7 @@ public final class RoomRewardManager {
         final Map<UUID, Integer> missingTicks = new HashMap<>();
         final Map<BlockPos, String> roomLootKeys = new HashMap<>();
         final Map<BlockPos, int[]> roomSizes = new HashMap<>();
+        final Map<BlockPos, double[]> chestCenters = new HashMap<>();
         final Set<BlockPos> rewardedRooms = new HashSet<>();
         final Set<BlockPos> minibossRooms = new HashSet<>();
 
@@ -40,6 +43,7 @@ public final class RoomRewardManager {
             missingTicks.clear();
             roomLootKeys.clear();
             roomSizes.clear();
+            chestCenters.clear();
             rewardedRooms.clear();
             minibossRooms.clear();
         }
@@ -78,6 +82,11 @@ public final class RoomRewardManager {
         if (miniboss) st.minibossRooms.add(roomCorner);
     }
 
+    /** Force le coffre de cette salle à apparaître au plus près d'un centre donné. */
+    public static void registerChestCenter(ServerWorld world, BlockPos roomCorner, double x, double y, double z) {
+        state(world).chestCenters.put(roomCorner, new double[]{x, y, z});
+    }
+
     public static boolean isRewarded(ServerWorld world, BlockPos roomCorner) {
         return state(world).rewardedRooms.contains(roomCorner);
     }
@@ -100,6 +109,7 @@ public final class RoomRewardManager {
                 it.remove();
                 state.roomLootKeys.remove(room);
                 state.roomSizes.remove(room);
+                state.chestCenters.remove(room);
                 state.minibossRooms.remove(room);
                 continue;
             }
@@ -113,6 +123,7 @@ public final class RoomRewardManager {
                     it.remove();
                     state.roomLootKeys.remove(room);
                     state.roomSizes.remove(room);
+                    state.chestCenters.remove(room);
                     state.minibossRooms.remove(room);
                 }
             }
@@ -149,7 +160,14 @@ public final class RoomRewardManager {
 
     private static boolean spawnRewardChest(ServerWorld world, State state, BlockPos roomCorner) {
         int[] sz = state.roomSizes.getOrDefault(roomCorner, new int[]{ROOM_SIZE, ROOM_SIZE});
-        BlockPos chestPos = findChestSpot(world, roomCorner, sz[0], sz[1]);
+        BlockPos chestPos = null;
+        double[] center = state.chestCenters.get(roomCorner);
+        if (center != null) {
+            BossRoom bounds = new BossRoom(roomCorner.getX(), roomCorner.getX() + sz[0],
+                roomCorner.getZ(), roomCorner.getZ() + sz[1], 0f);
+            chestPos = BossCutsceneBase.findChestPos(world, bounds, center[0], center[1], center[2], true, 4);
+        }
+        if (chestPos == null) chestPos = findChestSpot(world, roomCorner, sz[0], sz[1]);
         if (chestPos == null) {
             System.out.println("[RoomReward] ECHEC findChestSpot dans la salle " + roomCorner);
             return false;
@@ -218,6 +236,7 @@ public final class RoomRewardManager {
         state.missingTicks.clear();
         state.roomLootKeys.clear();
         state.roomSizes.clear();
+        state.chestCenters.clear();
         state.minibossRooms.clear();
     }
 }

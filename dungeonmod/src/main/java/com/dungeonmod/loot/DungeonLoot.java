@@ -6,6 +6,9 @@ import net.minecraft.block.entity.ChestBlockEntity;
 import net.minecraft.inventory.Inventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
+import net.minecraft.entity.ItemEntity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.registry.Registries;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
@@ -49,6 +52,72 @@ public class DungeonLoot {
     /** Loot des gobelins (normaux + lanceurs) quand ils meurent. */
     public static List<ItemStack> rollMobLoot(Random rand) {
         return rollLoot(MOB_LOOT, rand);
+    }
+
+    /** Fait tomber une liste de butins au sol (indépendant du game rule doEntityDrops). */
+    public static void dropItems(ServerWorld world, Vec3d pos, List<ItemStack> items) {
+        if (items == null || items.isEmpty()) return;
+        for (ItemStack stack : items) {
+            if (stack == null || stack.isEmpty()) continue;
+            ItemEntity item = new ItemEntity(world, pos.x, pos.y + 0.5, pos.z, stack.copy());
+            item.setVelocity(
+                (world.random.nextDouble() - 0.5) * 0.2,
+                0.2,
+                (world.random.nextDouble() - 0.5) * 0.2);
+            world.spawnEntity(item);
+        }
+    }
+
+    private static ItemStack customStack(String id) {
+        var item = com.dungeonmod.ModItems.get(id);
+        return item != null ? item.createStack() : null;
+    }
+
+    /**
+     * Butin des squelettes par variante :
+     * tous (sauf le général) : os (80 % 1 + 25 % un second) et 1-3 poussières ;
+     * lancier 30 % lance ; archer 80 % flèche (+50 % une 2e) et 15 % arc du héros ;
+     * lieutenant 30 % bouclier et 10 % une pièce d'armure lourde au hasard ;
+     * général : rien.
+     */
+    public static List<ItemStack> rollSkeletonLoot(com.dungeonmod.entity.DungeonSkeletonEntity.Variant variant,
+                                                   Random rand) {
+        List<ItemStack> out = new ArrayList<>();
+        if (variant == com.dungeonmod.entity.DungeonSkeletonEntity.Variant.GENERAL) return out;
+        ItemStack bone = customStack("os");
+        if (bone != null) {
+            if (rand.nextFloat() < 0.80f) out.add(bone.copy());
+            if (rand.nextFloat() < 0.25f) out.add(bone.copy());
+        }
+        ItemStack dust = customStack("poussiere_de_pierre");
+        if (dust != null) {
+            int count = 1 + rand.nextInt(3);
+            for (int i = 0; i < count; i++) out.add(dust.copy());
+        }
+        switch (variant) {
+            case SPEARMAN -> {
+                if (rand.nextFloat() < 0.30f) addIfPresent(out, "lance");
+            }
+            case ARCHER -> {
+                if (rand.nextFloat() < 0.80f) addIfPresent(out, "fleche");
+                if (rand.nextFloat() < 0.50f) addIfPresent(out, "fleche");
+                if (rand.nextFloat() < 0.15f) addIfPresent(out, "arc_heros");
+            }
+            case LIEUTENANT -> {
+                if (rand.nextFloat() < 0.30f) addIfPresent(out, "bouclier");
+                if (rand.nextFloat() < 0.10f) {
+                    String[] heavy = {"casque_lourd", "plastron_lourd", "jambiere_lourde", "bottes_lourdes"};
+                    addIfPresent(out, heavy[rand.nextInt(heavy.length)]);
+                }
+            }
+            default -> { }
+        }
+        return out;
+    }
+
+    private static void addIfPresent(List<ItemStack> out, String id) {
+        ItemStack stack = customStack(id);
+        if (stack != null) out.add(stack);
     }
 
     static {
@@ -365,7 +434,8 @@ public class DungeonLoot {
         }
         // 2. Loot générique en complément
         items.addAll(rollLoot(CHEST_LOOT, rand));
-        if (items.isEmpty()) return;
+        ItemStack centerReward = centerRewardFor(roomType);
+        if (items.isEmpty() && centerReward == null) return;
 
         // Récupère l'inventaire (coffres vanilla simples/doubles comme nos coffres custom).
         var state = world.getBlockState(pos);
@@ -384,10 +454,22 @@ public class DungeonLoot {
         for (int i = 0; i < Math.min(items.size(), size); i++) {
             inv.setStack(slots.get(i), items.get(i));
         }
-        if ("CAMP".equals(roomType) && size > 13) {
-            var epee = com.dungeonmod.ModItems.get("epee");
-            inv.setStack(13, epee != null ? epee.createStack() : new ItemStack(Items.STONE_SWORD));
+        if (centerReward != null && size > 13) {
+            inv.setStack(13, centerReward);
         }
         inv.markDirty();
+    }
+
+    /** Récompense unique placée au centre exact (slot 13) des coffres de miniboss. */
+    private static ItemStack centerRewardFor(String roomType) {
+        if ("CAMP".equals(roomType)) {
+            ItemStack epee = customStack("epee");
+            return epee != null ? epee : new ItemStack(Items.STONE_SWORD);
+        }
+        if ("CAMP_CENTRAL".equals(roomType)) {
+            ItemStack wand = customStack("baguette_feu");
+            return wand != null ? wand : null;
+        }
+        return null;
     }
 }

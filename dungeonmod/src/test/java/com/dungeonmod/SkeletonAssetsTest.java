@@ -175,7 +175,7 @@ class SkeletonAssetsTest {
             assertTrue(v.maxHealth > 10.0, v.id + " doit avoir plus de PV qu'un gobelin P1");
             assertTrue(v.attackDamage > 2.0f, v.id + " doit frapper plus fort qu'un gobelin P1");
         }
-        var camp = com.dungeonmod.worldgen.SkeletonCampEncounter.CAMP_PRESENTATION_VARIANTS;
+        var camp = com.dungeonmod.worldgen.SkeletonCampEncounter.CAMP_SPAWN_VARIANTS;
         assertEquals(7, camp.length, "campement : 1 lieutenant + 3 normaux + 1 archer + 2 minis");
         int lieutenants = 0, normals = 0, archers = 0, minis = 0;
         for (var v : camp) {
@@ -191,5 +191,12 @@ class SkeletonAssetsTest {
         assertEquals(3, normals);
         assertEquals(1, archers);
         assertEquals(2, minis);
+        // La présentation ne montre qu'un seul représentant de chaque type.
+        var present = com.dungeonmod.worldgen.SkeletonCampEncounter.CAMP_PRESENTATION_VARIANTS;
+        assertEquals(4, present.length, "présentation : 1 lieutenant, 1 normal, 1 archer, 1 mini");
+        assertEquals(com.dungeonmod.entity.DungeonSkeletonEntity.Variant.LIEUTENANT, present[0]);
+        assertEquals(com.dungeonmod.entity.DungeonSkeletonEntity.Variant.NORMAL, present[1]);
+        assertEquals(com.dungeonmod.entity.DungeonSkeletonEntity.Variant.ARCHER, present[2]);
+        assertEquals(com.dungeonmod.entity.DungeonSkeletonEntity.Variant.MINI, present[3]);
     }
 }

@@ -87,6 +87,17 @@ final class WeaponItems extends ItemRegistrar {
                         .build());
             },
             "§7Une flèche simple.", "§7Utilisable comme poignard ou projectile.");
+        registerModeled("bouclier", "§9Bouclier", Items.STONE_SWORD,
+            stack -> {
+                stack.set(DataComponentTypes.FOOD, new net.minecraft.component.type.FoodComponent.Builder()
+                    .nutrition(0).saturationModifier(0).alwaysEdible().build());
+                stack.set(DataComponentTypes.ATTRIBUTE_MODIFIERS,
+                    new AttrBuilder()
+                        .speedMult("bouclier_speed", -0.65,
+                            net.minecraft.component.type.AttributeModifierSlot.HAND)
+                        .build());
+            },
+            "§7Un bouclier de squelette en bois et fer.", "§7Clic droit : bloque les coups (3 parades avant rupture).", "§7Très lent et masque la vision.");
         registerModeled("arc_heros", "§eArc du héros", Items.BOW,
             stack -> {
                 stack.set(DataComponentTypes.ATTRIBUTE_MODIFIERS,

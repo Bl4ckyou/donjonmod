@@ -298,7 +298,7 @@ public final class CyclopsCutsceneClient {
         int n = Math.max(1, focusIds.length);
         int intro = CAMP_INTRO_TICKS;
         int outro = CAMP_OUTRO_TICKS;
-        int shotTicks = Math.max(8, (duration - intro - outro) / n);
+        int shotTicks = 24;
         int shotsEnd = intro + n * shotTicks;
 
         if (tick < intro) {

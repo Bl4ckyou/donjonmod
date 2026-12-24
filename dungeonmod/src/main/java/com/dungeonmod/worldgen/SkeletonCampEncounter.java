@@ -48,17 +48,25 @@ public final class SkeletonCampEncounter {
     public static final int INTRO_TICKS = 12;
     public static final int SHOT_TICKS = 24;
     public static final int OUTRO_TICKS = 10;
-    public static final int CUTSCENE_TICKS = INTRO_TICKS + 7 * SHOT_TICKS + OUTRO_TICKS;
+    public static final int CUTSCENE_TICKS = INTRO_TICKS + 4 * SHOT_TICKS + OUTRO_TICKS;
     public static final int CAMP_CENTRAL_TOUR_TICKS = 150;
 
-    /** Composition exacte du campement, dans l'ordre de la présentation. */
-    public static final DungeonSkeletonEntity.Variant[] CAMP_PRESENTATION_VARIANTS = {
+    /** Toute la troupe du campement (7 squelettes) qui doit être vaincue. */
+    public static final DungeonSkeletonEntity.Variant[] CAMP_SPAWN_VARIANTS = {
         DungeonSkeletonEntity.Variant.LIEUTENANT,
         DungeonSkeletonEntity.Variant.NORMAL,
         DungeonSkeletonEntity.Variant.NORMAL,
         DungeonSkeletonEntity.Variant.NORMAL,
         DungeonSkeletonEntity.Variant.ARCHER,
         DungeonSkeletonEntity.Variant.MINI,
+        DungeonSkeletonEntity.Variant.MINI
+    };
+
+    /** Présentation : un seul représentant de chaque type (4 plans). */
+    public static final DungeonSkeletonEntity.Variant[] CAMP_PRESENTATION_VARIANTS = {
+        DungeonSkeletonEntity.Variant.LIEUTENANT,
+        DungeonSkeletonEntity.Variant.NORMAL,
+        DungeonSkeletonEntity.Variant.ARCHER,
         DungeonSkeletonEntity.Variant.MINI
     };
 
@@ -307,11 +315,12 @@ public final class SkeletonCampEncounter {
                 adoptMob(world, state, rewardCorner, e);
             }
         } else {
-            for (DungeonSkeletonEntity.Variant variant : CAMP_PRESENTATION_VARIANTS) {
+            for (DungeonSkeletonEntity.Variant variant : CAMP_SPAWN_VARIANTS) {
                 spawnCampMob(world, state, anchor, rewardCorner, leash, variant);
             }
         }
         if (state.mobs.isEmpty()) return;
+        buildPresentationOrder(world, state);
 
         // Grille refermée derrière le joueur, à l'entrée du campement.
         if (!state.entranceGate.isEmpty()) {
@@ -341,34 +350,42 @@ public final class SkeletonCampEncounter {
 
     private static void adoptMob(ServerWorld world, CampState state, BlockPos rewardCorner, DungeonSkeletonEntity skeleton) {
         state.mobs.add(skeleton.getUuid());
-        state.presentationOrder.add(skeleton.getUuid());
         RoomRewardManager.registerMob(world, rewardCorner, skeleton.getUuid(), skeleton.getBlockPos());
         freeze(skeleton);
     }
 
+    private static void buildPresentationOrder(ServerWorld world, CampState state) {
+        state.presentationOrder.clear();
+        for (DungeonSkeletonEntity.Variant wanted : CAMP_PRESENTATION_VARIANTS) {
+            for (UUID id : state.mobs) {
+                Entity e = world.getEntity(id);
+                if (e instanceof DungeonSkeletonEntity sk && sk.getVariant() == wanted) {
+                    state.presentationOrder.add(id);
+                    break;
+                }
+            }
+        }
+    }
+
     private static void spawnCampMob(ServerWorld world, CampState state, BlockPos anchor, BlockPos rewardCorner,
                                      int leash, DungeonSkeletonEntity.Variant variant) {
+        // Campement : pas de plateforme dans les Ca, l'archer reste au sol dans
+        // l'enceinte du campement (jamais sur le toit de la structure).
         BlockPos spot = null;
-        if (variant == DungeonSkeletonEntity.Variant.ARCHER) {
-            spot = DungeonSpawns.findSkeletonHighSpot(world, state.rect.minX, state.rect.minZ, state.rect.y,
-                state.rect.width, state.rect.depth);
-        }
-        if (spot == null) {
-            for (int attempt = 0; attempt < 16 && spot == null; attempt++) {
-                BlockPos candidate = DungeonSpawns.findSkeletonGroundSpot(world, state.rect.minX, state.rect.minZ,
-                    state.rect.y, state.rect.width, state.rect.depth, 3);
-                if (candidate == null) break;
-                boolean nearOther = false;
-                for (UUID id : state.mobs) {
-                    Entity other = world.getEntity(id);
-                    if (other != null && other.squaredDistanceTo(candidate.getX() + 0.5, candidate.getY(),
-                            candidate.getZ() + 0.5) < 2.2 * 2.2) {
-                        nearOther = true;
-                        break;
-                    }
+        for (int attempt = 0; attempt < 16 && spot == null; attempt++) {
+            BlockPos candidate = DungeonSpawns.findSkeletonGroundSpot(world, state.rect.minX, state.rect.minZ,
+                state.rect.y, state.rect.width, state.rect.depth, 3);
+            if (candidate == null) break;
+            boolean nearOther = false;
+            for (UUID id : state.mobs) {
+                Entity other = world.getEntity(id);
+                if (other != null && other.squaredDistanceTo(candidate.getX() + 0.5, candidate.getY(),
+                        candidate.getZ() + 0.5) < 2.2 * 2.2) {
+                    nearOther = true;
+                    break;
                 }
-                if (!nearOther) spot = candidate;
             }
+            if (!nearOther) spot = candidate;
         }
         if (spot == null) return;
         double x = spot.getX() + 0.5, z = spot.getZ() + 0.5;
@@ -381,7 +398,6 @@ public final class SkeletonCampEncounter {
             skeleton.setHeadYaw(yaw);
             skeleton.setLeashRadius(leash);
             state.mobs.add(id);
-            state.presentationOrder.add(id);
             freeze(skeleton);
         }
     }
