@@ -343,8 +343,8 @@ def squelette_lieutenant_spec():
         ("shield_rim_low_r", (8, 4, -6), (10, 8, -2), "iron_dark"),
         ("shield_rim_tip", (4, 1, -6), (8, 4, -2), "iron_dark"),
         ("shield_boss", (5, 8, -6), (7, 11, -4), "bronze_dark"),
-        ("shield_rune_v", (5, 11, -6), (7, 15, -5), "rune_glow"),
-        ("shield_rune_h", (4, 12, -6), (8, 13, -5), "rune_glow"),
+        ("shield_rune_v", (5, 11, -6), (7, 15, -5), "bronze"),
+        ("shield_rune_h", (4, 12, -6), (8, 13, -5), "bronze"),
         ("shield_strap_top", (4, 11, -3), (8, 12, 0), "leather_dark"),
         ("shield_strap_bot", (4, 7, -3), (8, 8, 0), "leather_dark"),
     ])
@@ -531,14 +531,14 @@ def squelette_archer_spec():
         ("bow_wrap_bot", (4, 4, -4), (6, 5, -2), "gold_dark"),
     ])
     cubes += _cubes("arrow", [
-        ("arrow_shaft", (5, 9, -20), (6, 10, -1), "arrow_shaft"),
-        ("arrow_head", (5, 9, -24), (6, 10, -20), "blade_edge"),
+        ("arrow_shaft", (5, 9, -15), (6, 10, -1), "arrow_shaft"),
+        ("arrow_head", (5, 9, -18), (6, 10, -15), "blade_edge"),
         ("arrow_fletch", (5, 8, -3), (6, 11, -1), "arrow_feather"),
     ])
     bones = _base_bones() + [
         ("quiver", "chest", [2, 20, 4]),
         ("bow", "hand_l", [5, 9, 0]),
-        ("arrow", "bow", [5, 9, 0]),
+        ("arrow", "chest", [5, 9, 0]),
     ]
     return _spec(bones, cubes)
 

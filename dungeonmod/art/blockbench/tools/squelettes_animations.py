@@ -103,7 +103,7 @@ _BONE_ANCESTORS = {
     "weapon": ("chest", "arm_r", "forearm_r", "hand_r"),
     "shield": ("chest", "arm_l", "forearm_l", "hand_l"),
     "bow": ("chest", "arm_l", "forearm_l", "hand_l"),
-    "arrow": ("chest", "arm_l", "forearm_l", "hand_l", "bow"),
+    "arrow": ("chest",),
 }
 
 
@@ -120,6 +120,75 @@ def _sample_rot(channel, time):
             a = (time - t0) / (t1 - t0) if t1 > t0 else 0.0
             return tuple(v0[i] + (v1[i] - v0[i]) * a for i in range(3))
     return tuple(keys[-1][1])
+
+
+def _sample_vec(channel, time):
+    keys = channel.get("position") if channel else None
+    if not keys:
+        return (0.0, 0.0, 0.0)
+    if time <= keys[0][0]:
+        return tuple(keys[0][1])
+    if time >= keys[-1][0]:
+        return tuple(keys[-1][1])
+    for (t0, v0), (t1, v1) in zip(keys, keys[1:]):
+        if t0 <= time <= t1:
+            a = (time - t0) / (t1 - t0) if t1 > t0 else 0.0
+            return tuple(v0[i] + (v1[i] - v0[i]) * a for i in range(3))
+    return tuple(keys[-1][1])
+
+
+def _rot_point(rot, point, pivot):
+    m = _euler(*rot)
+    d = [point[i] - pivot[i] for i in range(3)]
+    out = [sum(m[i][j] * d[j] for j in range(3)) for i in range(3)]
+    return [out[i] + pivot[i] for i in range(3)]
+
+
+# Pivots (repère modèle) pour placer la flèche de l'archer dans la main droite.
+_ARCHER_PIVOTS = {
+    "body": (0.0, 13.0, 0.0),
+    "chest": (0.0, 15.0, 0.0),
+    "arm_r": (-5.0, 22.0, 0.0),
+    "forearm_r": (-5.0, 15.0, 0.0),
+    "hand_r": (-5.0, 9.0, 0.0),
+    "arrow": (5.0, 9.0, 0.0),
+}
+
+
+def _archer_hand_point(bones, time):
+    x = list(_ARCHER_PIVOTS["hand_r"])
+    for bn in ("hand_r", "forearm_r", "arm_r", "chest", "body"):
+        x = _rot_point(_sample_rot(bones.get(bn), time), x, _ARCHER_PIVOTS[bn])
+        pos = _sample_vec(bones.get(bn), time)
+        if any(pos):
+            x = [x[i] + pos[i] for i in range(3)]
+    return x
+
+
+def _place_arrow(bones, times, des_rx, des_ry=None, des_rz=None):
+    """Place l'os `arrow` (enfant de `chest`) entre les mains, avec une
+    orientation monde voulue : la flèche suit la main droite qui l'attrape,
+    la porte à l'arc, l'encoche et la bande."""
+    n = len(times)
+    des_ry = des_ry or [0] * n
+    des_rz = des_rz or [0] * n
+    rots = []
+    poss = []
+    for i, t in enumerate(times):
+        chest_rot = _sample_rot(bones.get("chest"), t)
+        rc = _euler(*chest_rot)
+        bpos = _sample_vec(bones.get("body"), t)
+        base = _rot_point(chest_rot, _ARCHER_PIVOTS["arrow"], _ARCHER_PIVOTS["chest"])
+        base = [base[k] + bpos[k] for k in range(3)]
+        target = _archer_hand_point(bones, t)
+        delta = [target[k] - base[k] for k in range(3)]
+        off = [sum(rc[j][k] * delta[j] for j in range(3)) for k in range(3)]
+        desired = _euler(des_rx[i], des_ry[i], des_rz[i])
+        local = _mm(_mt(rc), desired)
+        rx, ry, rz = _decompose(local)
+        rots.append((float(t), [round(rx, 2), round(ry, 2), round(rz, 2)]))
+        poss.append((float(t), [round(v, 2) for v in off]))
+    return B(rot=rots, pos=poss)
 
 
 def _comp_bone(bones, target, times, des_rx, des_ry=None, des_rz=None):
@@ -597,37 +666,47 @@ def _thrust_lancier():
 
 
 def _shoot_archer():
-    """Tir : arc vertical ramené au centre devant, main droite bande puis lâche."""
+    """Tir : main droite au carquois, flèche portée à l'arc centré, encoche,
+    bande la corde puis lâche (flèche masquée hors de l'encoche)."""
     L = 0.8
-    t = [0.0, 0.16, 0.34, 0.46, 0.8]
-    crx = [-2, -3, -4, -2, -2]; cry = [0, 4, 6, 2, 0]; crz = [0] * 5
-    al = [10, 78, 82, 78, 10]; al_ry = [4, 18, 20, 16, 4]; al_rz = [-5, -4, -4, -4, -5]
-    fl = [22, 8, 6, 8, 22]; fl_ry = [2, 2, 2, 2, 2]
-    ar = [10, 72, 70, 50, 10]; ar_ry = [0, -24, -40, -26, 0]; ar_rz = [5, 8, 8, 8, 5]
-    fr = [18, 78, 100, 118, 18]
+    t = [0.0, 0.14, 0.26, 0.38, 0.48, 0.58, 0.70, 0.80]
+    crx = [-2, 2, 0, -4, -4, -4, -2, -2]
+    cry = [0, 10, 6, 6, 6, 6, 4, 0]
+    crz = [0] * 8
+    hrx = [2, 0, 0, 0, 0, 0, 1, 2]
+    hry = [0, -8, -6, -6, -6, -6, -4, 0]
+    al = [10, 30, 62, 82, 82, 82, 78, 10]
+    al_ry = [4, 8, 14, 20, 20, 20, 16, 4]
+    al_rz = [-5, -5, -4, -4, -4, -4, -4, -5]
+    fl = [22, 18, 10, 6, 6, 6, 8, 22]
+    fl_ry = [2] * 8
+    ar = [10, -168, 75, 58, 42, 40, 45, 10]
+    ar_ry = [0, 38, -20, -30, -32, -34, -35, 0]
+    ar_rz = [5, -25, 8, 8, 8, 8, 0, 5]
+    fr = [18, 68, 90, 48, 92, 96, 140, 18]
     bones = {
-        "body": B(pos=[(t[i], [0, -0.1 if i % 2 == 0 else 0.0, 0]) for i in range(5)]),
+        "body": B(pos=[(0.0, [0, 0, 0]), (0.14, [0, 0, 0]), (0.26, [0, 0, 0]), (0.38, [0, 0, 0]),
+                       (0.48, [0, 0, 0]), (0.58, [0, 0, 0]), (0.70, [0, 0, 0]), (0.8, [0, 0, 0])]),
         "chest": B(rot=_rot(t, crx, cry, crz)),
-        "head": B(rot=_rot(t, [2, 0, 0, 1, 2], [0, -4, -6, -2, 0])),
+        "head": B(rot=_rot(t, hrx, hry)),
         "arm_l": _bone(t, al, al_ry, al_rz),
         "forearm_l": _bone(t, fl, fl_ry),
         "arm_r": _bone(t, ar, ar_ry, ar_rz),
         "forearm_r": _bone(t, fr),
-        "leg_l": B(rot=_rot(t, [0, -2, -3, -2, 0], [0] * 5, [-6, -8, -8, -8, -6])),
-        "shin_l": B(rot=_rot(t, [0, 2, 4, 2, 0])),
-        "foot_l": B(rot=_rot(t, [0] * 5)),
-        "leg_r": B(rot=_rot(t, [0, 2, 3, 2, 0], [0] * 5, [6, 8, 8, 8, 6])),
-        "shin_r": B(rot=_rot(t, [0, 2, 4, 2, 0])),
-        "foot_r": B(rot=_rot(t, [0] * 5)),
-        "cloth_front": B(rot=_rot(t, [1, 2, 1, 2, 1], [0] * 5, [1] * 5)),
-        "cloth_back": B(rot=_rot(t, [-1, -4, -5, -3, -1], [0] * 5, [-1] * 5)),
-        "quiver": B(rot=_rot(t, [1, -2, -4, 3, 1], [0, 1, 2, -1, 0])),
+        "leg_l": B(rot=_rot(t, [0, 0, -2, -3, -3, -3, -2, 0], [0] * 8, [-6, -6, -7, -8, -8, -8, -6, -6])),
+        "shin_l": B(rot=_rot(t, [0, 0, 2, 4, 4, 4, 2, 0])),
+        "foot_l": B(rot=_rot(t, [0] * 8)),
+        "leg_r": B(rot=_rot(t, [0, 0, 2, 3, 3, 3, 2, 0], [0] * 8, [6, 6, 7, 8, 8, 8, 6, 6])),
+        "shin_r": B(rot=_rot(t, [0, 0, 2, 4, 4, 4, 2, 0])),
+        "foot_r": B(rot=_rot(t, [0] * 8)),
+        "cloth_front": B(rot=_rot(t, [1, 1, 2, 1, 2, 1, 2, 1], [0] * 8, [1] * 8)),
+        "cloth_back": B(rot=_rot(t, [-1, -2, -4, -5, -4, -5, -3, -1], [0] * 8, [-1] * 8)),
+        "quiver": B(rot=_rot(t, [1, 2, -2, -4, -3, -4, 3, 1], [0, -1, 1, 2, 2, 2, -1, 0])),
     }
-    bones["bow"] = _comp_bone(bones, "bow", t, [4, 0, 0, -2, 4])
-    bones["arrow"] = B(pos=[(0.0, [0, 0, 0]), (0.16, [0, 0, 4]), (0.34, [0, 0, 8]),
-                             (0.44, [0, 0, 8]), (0.46, [0, 0, 0]), (0.8, [0, 0, 0])],
-                        scale=[(0.0, [0, 0, 0]), (0.16, [1, 1, 1]), (0.44, [1, 1, 1]),
-                               (0.46, [0, 0, 0]), (0.8, [0, 0, 0])])
+    bones["bow"] = _comp_bone(bones, "bow", t, [4, 2, 0, 0, 0, 0, -2, 4])
+    bones["arrow"] = _place_arrow(bones, t, [0, -90, 55, 0, 0, 0, 0, 0])
+    bones["arrow"]["scale"] = [(0.0, [0, 0, 0]), (0.10, [0, 0, 0]), (0.14, [1, 1, 1]),
+                               (0.68, [1, 1, 1]), (0.70, [0, 0, 0]), (0.80, [0, 0, 0])]
     return A(L, False, bones)
 
 

@@ -390,7 +390,7 @@ public class DungeonSkeletonEntity extends PathAwareEntity implements GeoEntity 
         double d2 = squaredDistanceTo(target);
         if (d2 > variant.reach * variant.reach || d2 < 2.0 * 2.0) return;
         if (!canSee(target)) return;
-        startWindup(world, ANIM_SHOOT, 9, target);
+        startWindup(world, ANIM_SHOOT, 14, target);
         attackCooldown = variant.attackCooldown;
     }
 
