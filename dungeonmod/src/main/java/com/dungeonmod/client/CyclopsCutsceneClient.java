@@ -1,5 +1,6 @@
 package com.dungeonmod.client;
 
+import com.dungeonmod.entity.boss.BossCutsceneBase;
 import com.dungeonmod.network.BossCutscenePayload;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.MinecraftClient;
@@ -33,6 +34,9 @@ public final class CyclopsCutsceneClient {
     private static boolean renderPlayerBody = false;
     private static float startYaw = 0.0f;
     private static float startPitch = 0.0f;
+    private static Vec3d chestBase = null;
+    private static int chestStartTick = -1;
+    private static int chestFallTicks = 0;
 
     public static void init() {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
@@ -54,6 +58,10 @@ public final class CyclopsCutsceneClient {
         entrance = new Vec3d(payload.entranceX(), payload.entranceY(), payload.entranceZ());
         entranceYaw = payload.entranceYaw();
         caption = payload.caption() == null ? "" : payload.caption();
+        chestStartTick = payload.chestStartTick();
+        chestFallTicks = payload.chestFallTicks();
+        chestBase = (chestStartTick >= 0 && chestFallTicks > 0)
+            ? new Vec3d(payload.chestX(), payload.chestY(), payload.chestZ()) : null;
         SubtitleOverlay.stop();
 
         MinecraftClient client = MinecraftClient.getInstance();
@@ -297,9 +305,18 @@ public final class CyclopsCutsceneClient {
         return new CameraFrame(start, startYaw, startPitch);
     }
 
+    /** Centre du coffre de boss à l'instant donné (chute verticale t² identique au serveur). */
+    private static Vec3d chestCenterAt(float tick) {
+        Vec3d base = chestBase != null ? chestBase : new Vec3d(center.x, center.y + 0.5, center.z);
+        if (chestStartTick < 0 || chestFallTicks <= 0) return base;
+        double t = MathHelper.clamp((tick - chestStartTick) / (double) chestFallTicks, 0.0, 1.0);
+        return new Vec3d(base.x, base.y + BossCutsceneBase.CHEST_FALL_HEIGHT * (1.0 - t * t), base.z);
+    }
+
     private static CameraFrame sampleGoblinKingDeath(float tickDelta) {
         MinecraftClient client = MinecraftClient.getInstance();
-        float p = MathHelper.clamp((elapsed + tickDelta) / (float) duration, 0.0f, 1.0f);
+        float tick = elapsed + tickDelta;
+        float p = MathHelper.clamp(tick / (float) duration, 0.0f, 1.0f);
         Vec3d dir = horizontalDir(center, entrance, doorYaw);
         Vec3d side = new Vec3d(-dir.z, 0.0, dir.x);
         Vec3d start = playerStartPos();
@@ -308,30 +325,39 @@ public final class CyclopsCutsceneClient {
         Entity boss = client.world != null ? client.world.getEntityById(bossEntityId) : null;
         Vec3d bossPos = boss != null ? boss.getLerpedPos(tickDelta) : center;
 
-        float orbitP = MathHelper.clamp(p / 0.52f, 0.0f, 1.0f);
-        float oe = smooth(orbitP);
-        double angle = Math.toRadians(-20.0 + 42.0 * oe);
+        // 0.14–0.22 : orbite serrée pendant l'effondrement du Roi.
+        float orbitP = smooth(MathHelper.clamp((p - 0.14f) / 0.08f, 0.0f, 1.0f));
+        double angle = Math.toRadians(-20.0 + 42.0 * orbitP);
         double dist = 4.25;
         Vec3d orbitPos = new Vec3d(
             center.x + dir.x * Math.cos(angle) * dist + side.x * Math.sin(angle) * dist * 0.6,
-            center.y + 3.55 - 0.35 * oe,
+            center.y + 3.55 - 0.35 * orbitP,
             center.z + dir.z * Math.cos(angle) * dist + side.z * Math.sin(angle) * dist * 0.6);
-        Vec3d collapseFocus = new Vec3d(bossPos.x, center.y + 2.6 - 1.5 * oe, bossPos.z);
+        Vec3d collapseFocus = new Vec3d(bossPos.x, center.y + 2.6 - 1.5 * orbitP, bossPos.z);
         float[] orbitLook = lookAt(orbitPos, collapseFocus);
 
-        Vec3d chestCam = new Vec3d(
+        // Caméra basse qui lève les yeux vers le coffre et le suit jusqu'au sol.
+        Vec3d watchPos = new Vec3d(
             center.x + dir.x * 3.35 + side.x * 0.95,
-            center.y + 2.75,
+            center.y + 1.65,
             center.z + dir.z * 3.35 + side.z * 0.95);
-        Vec3d chestFocus = new Vec3d(center.x, center.y + 0.75, center.z);
-        float[] chestLook = lookAt(chestCam, chestFocus);
+        float[] skyLook = lookAt(watchPos, chestCenterAt(tick));
+        float[] orbitEndLook = lookAt(orbitPos, new Vec3d(center.x, center.y + 1.5, center.z));
+        float[] chestStartLook = lookAt(watchPos,
+            new Vec3d(chestBaseOrCenter().x, chestBaseOrCenter().y + BossCutsceneBase.CHEST_FALL_HEIGHT, chestBaseOrCenter().z));
 
-        if (p < 0.16f) return blendFrame(start, startLook, orbitPos, orbitLook, p / 0.16f);
-        if (p < 0.50f) return new CameraFrame(orbitPos, orbitLook[0], orbitLook[1]);
-        if (p < 0.62f) return blendFrame(orbitPos, lookAt(orbitPos, chestFocus), chestCam, chestLook, (p - 0.50f) / 0.12f);
-        if (p < 0.78f) return new CameraFrame(chestCam, chestLook[0], chestLook[1]);
-        if (p < 0.985f) return blendFrame(chestCam, chestLook, start, startLook, (p - 0.78f) / 0.205f);
+        if (p < 0.14f) return blendFrame(start, startLook, orbitPos, orbitLook, p / 0.14f);
+        if (p < 0.22f) return new CameraFrame(orbitPos, orbitLook[0], orbitLook[1]);
+        if (p < 0.29f) {
+            return blendFrame(orbitPos, orbitEndLook, watchPos, chestStartLook, (p - 0.22f) / 0.07f);
+        }
+        if (p < 0.74f) return new CameraFrame(watchPos, skyLook[0], skyLook[1]);
+        if (p < 0.985f) return blendFrame(watchPos, skyLook, start, startLook, (p - 0.74f) / 0.245f);
         return new CameraFrame(start, startYaw, startPitch);
+    }
+
+    private static Vec3d chestBaseOrCenter() {
+        return chestBase != null ? chestBase : new Vec3d(center.x, center.y + 0.5, center.z);
     }
 
     private static CameraFrame sampleMinotaurIntro(float tickDelta) {
@@ -382,7 +408,8 @@ public final class CyclopsCutsceneClient {
 
     private static CameraFrame sampleMinotaurDeath(float tickDelta) {
         MinecraftClient client = MinecraftClient.getInstance();
-        float p = MathHelper.clamp((elapsed + tickDelta) / (float) duration, 0.0f, 1.0f);
+        float tick = elapsed + tickDelta;
+        float p = MathHelper.clamp(tick / (float) duration, 0.0f, 1.0f);
         Vec3d dir = new Vec3d(entrance.x - center.x, 0.0, entrance.z - center.z);
         double len = dir.horizontalLength();
         if (len < 0.01) {
@@ -398,8 +425,8 @@ public final class CyclopsCutsceneClient {
         Entity boss = client.world != null ? client.world.getEntityById(bossEntityId) : null;
         Vec3d focus = boss != null ? boss.getLerpedPos(tickDelta).add(0.0, 1.1, 0.0)
             : new Vec3d(center.x, center.y + 1.1, center.z);
-        // Orbite compacte dans la chambre (rayon 2,7 : air garanti à 360°).
-        float orbitP = MathHelper.clamp(p / 0.46f, 0.0f, 1.0f);
+        // 0–0.44 : orbite compacte pendant l'effondrement / décomposition.
+        float orbitP = MathHelper.clamp(p / 0.44f, 0.0f, 1.0f);
         float orbitAngle = (float) Math.toRadians(-35.0 + 95.0 * orbitP);
         Vec3d orbitPos = new Vec3d(
             center.x + Math.cos(orbitAngle) * 2.7 * dir.x + Math.sin(orbitAngle) * 2.7 * side.x,
@@ -408,12 +435,16 @@ public final class CyclopsCutsceneClient {
         float[] orbitLook = lookAt(orbitPos, focus);
         float[] orbitEndLook = lookAt(orbitPos, new Vec3d(center.x, center.y + 1.1, center.z));
 
-        Vec3d chestPos = new Vec3d(
+        // Caméra basse dédiée à la chute : elle vise le point d'apparition puis
+        // suit le coffre centimètre par centimètre jusqu'à l'atterrissage.
+        Vec3d watchPos = new Vec3d(
             center.x + dir.x * -1.5 + side.x * 2.2,
-            center.y + 3.0,
+            center.y + 1.65,
             center.z + dir.z * -1.5 + side.z * 2.2);
-        Vec3d chestFocus = new Vec3d(center.x, center.y + 0.8, center.z);
-        float[] chestLook = lookAt(chestPos, chestFocus);
+        float[] skyLook = lookAt(watchPos, chestCenterAt(tick));
+        Vec3d baseChest = chestBaseOrCenter();
+        float[] chestStartLook = lookAt(watchPos,
+            new Vec3d(baseChest.x, baseChest.y + BossCutsceneBase.CHEST_FALL_HEIGHT, baseChest.z));
 
         Vec3d gatePos = new Vec3d(
             center.x + dir.x * -2.0 + side.x * -1.0,
@@ -424,12 +455,14 @@ public final class CyclopsCutsceneClient {
             center.z + dir.z * (len * 0.45));
         float[] gateLook = lookAt(gatePos, gateFocus);
 
-        if (p < 0.46f) return new CameraFrame(orbitPos, orbitLook[0], orbitLook[1]);
-        if (p < 0.56f) return blendFrame(orbitPos, orbitEndLook, chestPos, chestLook, (p - 0.46f) / 0.10f);
-        if (p < 0.74f) return new CameraFrame(chestPos, chestLook[0], chestLook[1]);
-        if (p < 0.82f) return blendFrame(chestPos, chestLook, gatePos, gateLook, (p - 0.74f) / 0.08f);
-        if (p < 0.91f) return new CameraFrame(gatePos, gateLook[0], gateLook[1]);
-        if (p < 0.985f) return blendFrame(gatePos, gateLook, start, startLook, (p - 0.91f) / 0.075f);
+        if (p < 0.44f) return new CameraFrame(orbitPos, orbitLook[0], orbitLook[1]);
+        if (p < 0.50f) {
+            return blendFrame(orbitPos, orbitEndLook, watchPos, chestStartLook, (p - 0.44f) / 0.06f);
+        }
+        if (p < 0.76f) return new CameraFrame(watchPos, skyLook[0], skyLook[1]);
+        if (p < 0.84f) return blendFrame(watchPos, skyLook, gatePos, gateLook, (p - 0.76f) / 0.08f);
+        if (p < 0.92f) return new CameraFrame(gatePos, gateLook[0], gateLook[1]);
+        if (p < 0.985f) return blendFrame(gatePos, gateLook, start, startLook, (p - 0.92f) / 0.065f);
         return new CameraFrame(start, startYaw, startPitch);
     }
 

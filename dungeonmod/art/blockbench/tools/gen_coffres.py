@@ -18,7 +18,7 @@ sys.path.insert(0, str(HERE))
 
 from bb_mcp import call_tool  # noqa: E402
 from bb_pipeline import attach_texture, build_model, export_assets, install_animations  # noqa: E402
-from coffres_models import SPECS, TEX_SIZE, coffre_animations  # noqa: E402
+from coffres_models import SPECS, TEX_SIZE, coffre_animations, coplanar_conflicts, resolve_coplanar  # noqa: E402
 from coffres_textures import paint_atlas  # noqa: E402
 
 ROOT = HERE.parents[3]  # dépôt (dossier contenant dungeonmod/)
@@ -68,7 +68,10 @@ def _java_display_model(spec, layout, tex_id, tex_size):
 
 
 def generate(name):
-    spec = SPECS[name]()
+    spec = resolve_coplanar(SPECS[name]())
+    conflicts = coplanar_conflicts(spec)
+    if conflicts:
+        raise RuntimeError(f"{name}: faces coplanaires visibles (z-fighting): {conflicts[:8]}")
     print(f"=== {name} : projet Blockbench « {name} » ===")
     created = call_tool("create_project", {"name": name, "format": "bedrock"})
     if created.get("isError"):

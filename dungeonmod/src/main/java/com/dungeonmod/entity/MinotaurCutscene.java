@@ -33,7 +33,7 @@ public final class MinotaurCutscene {
     public static final int INTRO_GATE_CLOSE_TICK = 56;
     public static final int DEATH_DECOMPOSE_START = 46;
     public static final int DEATH_DECOMPOSE_END = 92;
-    public static final int DEATH_CHEST_TICK = 112;
+    public static final int DEATH_CHEST_TICK = 92;
     public static final int DEATH_GATE_OPEN_TICK = 154;
     public static final int DEATH_DURATION = 185;
 
@@ -159,7 +159,9 @@ public final class MinotaurCutscene {
             savedMaxY = savedMinY + 20;
             chestPos = findChestPos(sw, null, sceneCenter.x, sceneCenter.y, sceneCenter.z, false, 4);
             collectPlayers(sw, m);
-            sendCutscene(BossCutscenePayload.SCENE_MINOTAUR_DEATH, sceneCenter, doorYaw, entrance, DEATH_DURATION);
+            dropChestFromSky = true;
+            sendCutscene(BossCutscenePayload.SCENE_MINOTAUR_DEATH, sceneCenter, doorYaw, entrance,
+                DEATH_DURATION, DEATH_CHEST_TICK);
         }
 
         void tick(MinecraftServer server) {

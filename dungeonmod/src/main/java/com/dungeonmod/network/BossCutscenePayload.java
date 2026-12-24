@@ -15,7 +15,9 @@ public record BossCutscenePayload(
     double entranceX, double entranceY, double entranceZ,
     float entranceYaw,
     int durationTicks,
-    String caption
+    String caption,
+    double chestX, double chestY, double chestZ,
+    int chestStartTick, int chestFallTicks
 ) implements CustomPayload {
     public static final int SCENE_CYCLOPS = 0;
     public static final int SCENE_MINOTAUR_INTRO = 1;
@@ -38,12 +40,26 @@ public record BossCutscenePayload(
                                             double centerX, double centerY, double centerZ,
                                             float doorYaw, double entranceX, double entranceY, double entranceZ,
                                             float entranceYaw, int durationTicks, String caption) {
+        return start(scene, bossEntityId, centerX, centerY, centerZ, doorYaw,
+            entranceX, entranceY, entranceZ, entranceYaw, durationTicks, caption,
+            0.0, 0.0, 0.0, -1, 0);
+    }
+
+    /** Variante avec coffre de boss qui tombe du ciel (position du coffre posé + timings). */
+    public static BossCutscenePayload start(int scene, int bossEntityId,
+                                            double centerX, double centerY, double centerZ,
+                                            float doorYaw, double entranceX, double entranceY, double entranceZ,
+                                            float entranceYaw, int durationTicks, String caption,
+                                            double chestX, double chestY, double chestZ,
+                                            int chestStartTick, int chestFallTicks) {
         return new BossCutscenePayload(true, scene, bossEntityId, centerX, centerY, centerZ, doorYaw,
-            entranceX, entranceY, entranceZ, entranceYaw, durationTicks, caption == null ? "" : caption);
+            entranceX, entranceY, entranceZ, entranceYaw, durationTicks,
+            caption == null ? "" : caption, chestX, chestY, chestZ, chestStartTick, chestFallTicks);
     }
 
     public static BossCutscenePayload stop() {
-        return new BossCutscenePayload(false, SCENE_CYCLOPS, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "");
+        return new BossCutscenePayload(false, SCENE_CYCLOPS, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "",
+            0.0, 0.0, 0.0, -1, 0);
     }
 
     public static final PacketCodec<PacketByteBuf, BossCutscenePayload> CODEC = PacketCodec.of(
@@ -58,6 +74,9 @@ public record BossCutscenePayload(
             buf.writeFloat(value.entranceYaw);
             buf.writeVarInt(value.durationTicks);
             buf.writeString(value.caption);
+            buf.writeDouble(value.chestX); buf.writeDouble(value.chestY); buf.writeDouble(value.chestZ);
+            buf.writeVarInt(value.chestStartTick);
+            buf.writeVarInt(value.chestFallTicks);
         },
         buf -> {
             if (!buf.readBoolean()) return stop();
@@ -69,7 +88,11 @@ public record BossCutscenePayload(
             float entranceYaw = buf.readFloat();
             int duration = buf.readVarInt();
             String caption = buf.readString();
-            return new BossCutscenePayload(true, scene, bossId, cx, cy, cz, doorYaw, ex, ey, ez, entranceYaw, duration, caption);
+            double chx = buf.readDouble(), chy = buf.readDouble(), chz = buf.readDouble();
+            int chestStart = buf.readVarInt();
+            int chestFall = buf.readVarInt();
+            return new BossCutscenePayload(true, scene, bossId, cx, cy, cz, doorYaw, ex, ey, ez,
+                entranceYaw, duration, caption, chx, chy, chz, chestStart, chestFall);
         }
     );
 

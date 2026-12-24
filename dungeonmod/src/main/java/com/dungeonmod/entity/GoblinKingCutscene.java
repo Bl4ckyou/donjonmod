@@ -41,7 +41,7 @@ public final class GoblinKingCutscene {
 
     public static final int DEATH_DURATION = 104;
     public static final int DEATH_DISCARD_TICK = 26;
-    public static final int DEATH_CHEST_TICK = 44;
+    public static final int DEATH_CHEST_TICK = 30;
     public static final int DEATH_GATE_OPEN_TICK = 74;
 
     private static final Impl IMPL = new Impl();
@@ -171,8 +171,9 @@ public final class GoblinKingCutscene {
             gateCenter = king.getThroneGateCenter();
             collectPlayers(sw, king);
             chestPos = findChestPos(sw, hall, king.getX(), king.getY(), king.getZ(), true, 5);
+            dropChestFromSky = true;
             sendCutscene(BossCutscenePayload.SCENE_GOBLIN_KING_DEATH,
-                king.getPos(), king.getThroneYaw(), gateCenter, DEATH_DURATION);
+                king.getPos(), king.getThroneYaw(), gateCenter, DEATH_DURATION, DEATH_CHEST_TICK);
         }
 
         void tick(MinecraftServer server) {

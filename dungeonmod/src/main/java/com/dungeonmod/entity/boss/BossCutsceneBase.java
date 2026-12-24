@@ -44,8 +44,8 @@ public abstract class BossCutsceneBase<T extends Entity> {
     protected boolean gateClosed, gateOpened, chestSpawned;
 
     // Chute cinématique des coffres de boss (BlockDisplay -> vrai coffre à l'atterrissage)
-    private static final int CHEST_FALL_HEIGHT = 8;
-    private static final int CHEST_FALL_TICKS = 26;
+    public static final int CHEST_FALL_HEIGHT = 8;
+    public static final int CHEST_FALL_TICKS = 26;
     private UUID chestDisplayId;
     private Block pendingChestBlock;
     private ItemStack pendingChestReward;
@@ -112,6 +112,7 @@ public abstract class BossCutsceneBase<T extends Entity> {
         pendingChestBlock = null;
         pendingChestReward = null;
         chestFallTicks = 0;
+        dropChestFromSky = false;
     }
 
     private void removeChestDisplay() {
@@ -146,14 +147,27 @@ public abstract class BossCutsceneBase<T extends Entity> {
 
     /** Envoie la caméra de cinématique à tous les joueurs rassemblés. */
     protected void sendCutscene(int scene, Vec3d center, float facingYaw, Vec3d entrance, int durationTicks) {
+        sendCutscene(scene, center, facingYaw, entrance, durationTicks, -1);
+    }
+
+    /** Variante avec les timings du coffre de boss qui tombe du ciel. */
+    protected void sendCutscene(int scene, Vec3d center, float facingYaw, Vec3d entrance,
+                                int durationTicks, int chestStartTick) {
         if (boss == null) return;
+        double cx = chestPos != null ? chestPos.getX() + 0.5 : center.x;
+        double cy = chestPos != null ? chestPos.getY() + 0.5 : center.y;
+        double cz = chestPos != null ? chestPos.getZ() + 0.5 : center.z;
+        int fall = chestStartTick >= 0 && dropChestFromSky ? CHEST_FALL_TICKS : 0;
         for (ServerPlayerEntity p : players) {
             ServerPlayNetworking.send(p, BossCutscenePayload.start(
                 scene, boss.getId(), center.x, center.y, center.z, facingYaw,
                 entrance.x, entrance.y, entrance.z, facingYaw + 180.0f,
-                durationTicks, ""));
+                durationTicks, "", cx, cy, cz, chestStartTick, fall));
         }
     }
+
+    /** Indique si le coffre de cette cinématique tombera du ciel (renseigné par la sous-classe). */
+    protected boolean dropChestFromSky = false;
 
     protected Direction chestFacingTowardPlayers() {
         if (players.isEmpty()) return Direction.NORTH;
@@ -197,7 +211,8 @@ public abstract class BossCutsceneBase<T extends Entity> {
         display.setBlockState(RewardChests.state(chestBlock, facing, true));
         display.setInvulnerable(true);
         display.setNoGravity(true);
-        display.refreshPositionAndAngles(chestPos.getX(), chestPos.getY() + CHEST_FALL_HEIGHT, chestPos.getZ(), 0f, 0f);
+        display.refreshPositionAndAngles(chestPos.getX() + 0.5, chestPos.getY() + 0.5 + CHEST_FALL_HEIGHT,
+            chestPos.getZ() + 0.5, 0f, 0f);
         world.spawnEntity(display);
         chestDisplayId = display.getUuid();
     }
@@ -206,11 +221,11 @@ public abstract class BossCutsceneBase<T extends Entity> {
         if (pendingChestBlock == null || chestPos == null || world == null) return;
         chestFallTicks++;
         double t = MathHelperClamp(chestFallTicks / (double) CHEST_FALL_TICKS);
-        double y = chestPos.getY() + CHEST_FALL_HEIGHT * (1.0 - t * t);
+        double y = chestPos.getY() + 0.5 + CHEST_FALL_HEIGHT * (1.0 - t * t);
         if (chestDisplayId != null) {
             Entity display = world.getEntity(chestDisplayId);
             if (display != null) {
-                display.refreshPositionAndAngles(chestPos.getX(), y, chestPos.getZ(), 0f, 0f);
+                display.refreshPositionAndAngles(chestPos.getX() + 0.5, y, chestPos.getZ() + 0.5, 0f, 0f);
                 display.setVelocity(Vec3d.ZERO);
                 display.velocityModified = true;
             }
