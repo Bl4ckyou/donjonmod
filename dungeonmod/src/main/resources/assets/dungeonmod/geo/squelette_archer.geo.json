@@ -7896,7 +7896,18 @@
               },
               "name": "bow_wrap_bot",
               "material_instance": "gold_dark"
-            },
+            }
+          ]
+        },
+        {
+          "name": "arrow",
+          "parent": "bow",
+          "pivot": [
+            5,
+            9,
+            0
+          ],
+          "cubes": [
             {
               "origin": [
                 5.0198,
@@ -8125,15 +8136,6 @@
               "name": "arrow_fletch",
               "material_instance": "arrow_feather"
             }
-          ]
-        },
-        {
-          "name": "arrow",
-          "parent": "bow",
-          "pivot": [
-            5,
-            9,
-            0
           ]
         }
       ]

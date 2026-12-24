@@ -529,6 +529,8 @@ def squelette_archer_spec():
         ("bow_string", (5, 0, 0), (6, 18, 1), "string_bright"),
         ("bow_wrap_top", (4, 9, -4), (6, 10, -2), "gold_dark"),
         ("bow_wrap_bot", (4, 4, -4), (6, 5, -2), "gold_dark"),
+    ])
+    cubes += _cubes("arrow", [
         ("arrow_shaft", (5, 9, -20), (6, 10, -1), "arrow_shaft"),
         ("arrow_head", (5, 9, -24), (6, 10, -20), "blade_edge"),
         ("arrow_fletch", (5, 8, -3), (6, 11, -1), "arrow_feather"),

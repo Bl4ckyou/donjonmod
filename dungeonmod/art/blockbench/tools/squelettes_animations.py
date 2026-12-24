@@ -52,7 +52,9 @@ def _scale_keys(times, vals):
             for i in range(len(times))]
 
 
-# ---- matrices de rotation (convention Blockbench/GeckoLib X puis Y puis Z) ----
+# ---- matrices de rotation (convention Blockbench/GeckoLib : ordre ZYX) ----
+# Blockbench applique les os avec THREE.Euler order 'ZYX' et GeckoLib fait de
+# même (R = Rz * Ry * Rx) : on compose donc exactement dans cet ordre.
 def _m_rx(d):
     r = math.radians(d); c, s = math.cos(r), math.sin(r)
     return ((1, 0, 0), (0, c, -s), (0, s, c))
@@ -77,40 +79,69 @@ def _mt(a):
 
 
 def _euler(rx, ry, rz):
-    return _mm(_m_rx(rx), _mm(_m_ry(ry), _m_rz(rz)))
+    return _mm(_m_rz(rz), _mm(_m_ry(ry), _m_rx(rx)))
 
 
 def _decompose(m):
-    sy = max(-1.0, min(1.0, m[0][2]))
+    """Euler ZYX (rx, ry, rz) tel que m == Rz(rz) * Ry(ry) * Rx(rx)."""
+    sy = max(-1.0, min(1.0, -m[2][0]))
     ry = math.degrees(math.asin(sy))
     cy = math.cos(math.radians(ry))
     if abs(cy) > 1e-5:
-        rx = math.degrees(math.atan2(-m[1][2], m[2][2]))
-        rz = math.degrees(math.atan2(-m[0][1], m[0][0]))
+        rx = math.degrees(math.atan2(m[2][1], m[2][2]))
+        rz = math.degrees(math.atan2(m[1][0], m[0][0]))
     else:
-        rx = math.degrees(math.atan2(m[2][1], m[1][1]))
+        rx = math.degrees(math.atan2(-m[1][2], m[1][1]))
         rz = 0.0
     return rx, ry, rz
 
 
-def _comp(times, parents, des_rx, des_ry=None, des_rz=None):
-    """Oriente l'os dans le repère monde malgré la chaîne parente.
+# Chaîne d'ancêtres (du plus haut au parent direct) de chaque os porteur
+# d'équipement. Les rotations sont lues directement dans les canaux déjà
+# définis dans le dict `bones` : aucune recopie manuelle à maintenir.
+_BONE_ANCESTORS = {
+    "weapon": ("chest", "arm_r", "forearm_r", "hand_r"),
+    "shield": ("chest", "arm_l", "forearm_l", "hand_l"),
+    "bow": ("chest", "arm_l", "forearm_l", "hand_l"),
+    "arrow": ("chest", "arm_l", "forearm_l", "hand_l", "bow"),
+}
 
-    parents : liste d'os parents (du plus haut au plus proche), chacun décrit
-    par (rx_list, ry_list, rz_list). des_* : orientation monde voulue.
+
+def _sample_rot(channel, time):
+    keys = channel.get("rotation") if channel else None
+    if not keys:
+        return (0.0, 0.0, 0.0)
+    if time <= keys[0][0]:
+        return tuple(keys[0][1])
+    if time >= keys[-1][0]:
+        return tuple(keys[-1][1])
+    for (t0, v0), (t1, v1) in zip(keys, keys[1:]):
+        if t0 <= time <= t1:
+            a = (time - t0) / (t1 - t0) if t1 > t0 else 0.0
+            return tuple(v0[i] + (v1[i] - v0[i]) * a for i in range(3))
+    return tuple(keys[-1][1])
+
+
+def _comp_bone(bones, target, times, des_rx, des_ry=None, des_rz=None):
+    """Oriente `target` dans le repère monde malgré les rotations parentes.
+
+    Calcule la rotation locale exacte (ordre ZYX) à partir des canaux de
+    rotation réellement présents dans `bones` pour la chaîne d'ancêtres.
     """
     n = len(times)
     des_ry = des_ry or [0] * n
     des_rz = des_rz or [0] * n
+    ancestors = _BONE_ANCESTORS[target]
     out = []
     for i, t in enumerate(times):
         chain = ((1, 0, 0), (0, 1, 0), (0, 0, 1))
-        for (prx, pry, prz) in parents:
-            chain = _mm(chain, _euler(prx[i], pry[i] if pry else 0, prz[i] if prz else 0))
-        desired = _euler(des_rx[i], des_ry[i], des_rz[i])
+        for anc in ancestors:
+            prx, pry, prz = _sample_rot(bones.get(anc), t)
+            chain = _mm(chain, _euler(prx, pry, prz))
+        desired = _euler(des_rx[i], des_ry[i] if des_ry else 0, des_rz[i] if des_rz else 0)
         local = _mm(_mt(chain), desired)
         rx, ry, rz = _decompose(local)
-        out.append((t, [rx, ry, rz]))
+        out.append((float(t), [round(rx, 2), round(ry, 2), round(rz, 2)]))
     return B(rot=out)
 
 
@@ -145,8 +176,7 @@ def _idle_normal():
         "arm_l": _bone(t, ar_l, [0] * 5, [-5] * 5),
         "forearm_l": _bone(t, fr_l),
     }
-    bones["weapon"] = _comp(t, [(crx, cry, crz), (ar_r, None, None), (fr_r, None, None), (h_r, None, None)],
-                           [-20, -19, -21, -19, -20], [8, 7, 9, 7, 8])
+    bones["weapon"] = _comp_bone(bones, "weapon", t, [-20, -19, -21, -19, -20], [8, 7, 9, 7, 8])
     return A(2.4, True, bones)
 
 
@@ -169,10 +199,8 @@ def _idle_lt():
         "arm_r": _bone(t, ar_r, [0] * 5, [5] * 5),
         "forearm_r": _bone(t, fr_r),
     }
-    bones["shield"] = _comp(t, [(crx, cry, crz), (ar_l, al_ry, al_rz), (fr_l, fl_ry, None), (h_l, None, None)],
-                            [0, 1, 0, 1, 0])
-    bones["weapon"] = _comp(t, [(crx, cry, crz), (ar_r, None, None), (fr_r, None, None), (h_r, None, None)],
-                            [-20, -19, -21, -19, -20], [8, 7, 9, 7, 8])
+    bones["shield"] = _comp_bone(bones, "shield", t, [0, 1, 0, 1, 0])
+    bones["weapon"] = _comp_bone(bones, "weapon", t, [-20, -19, -21, -19, -20], [8, 7, 9, 7, 8])
     return A(2.4, True, bones)
 
 
@@ -194,8 +222,7 @@ def _idle_lancier():
         "arm_l": _bone(t, ar_l, [0] * 5, [-5] * 5),
         "forearm_l": _bone(t, fr_l),
     }
-    bones["weapon"] = _comp(t, [(crx, cry, crz), (ar_r, None, None), (fr_r, None, None), (h_r, None, None)],
-                            [-6, -5, -7, -5, -6])
+    bones["weapon"] = _comp_bone(bones, "weapon", t, [-6, -5, -7, -5, -6])
     return A(2.4, True, bones)
 
 
@@ -219,8 +246,7 @@ def _idle_archer():
         "forearm_r": _bone(t, fr_r),
         "quiver": B(rot=_rot(t, [1, 0, 1, 0, 1], [0, 1, 0, -1, 0])),
     }
-    bones["bow"] = _comp(t, [(crx, cry, crz), (ar_l, al_ry, al_rz), (fr_l, fl_ry, None), (h_l, None, None)],
-                         [4, 3, 5, 3, 4])
+    bones["bow"] = _comp_bone(bones, "bow", t, [4, 3, 5, 3, 4])
     bones["arrow"] = B(scale=[(0.0, [0, 0, 0]), (2.4, [0, 0, 0])])
     return A(2.4, True, bones)
 
@@ -244,8 +270,7 @@ def _idle_general():
         "forearm_l": _bone(t, fr_l),
     }
     bones.update(_cape_idle(t))
-    bones["weapon"] = _comp(t, [(crx, cry, crz), (ar_r, None, None), (fr_r, None, None), (h_r, None, None)],
-                            [-28, -26, -29, -26, -28], [8, 7, 9, 7, 8])
+    bones["weapon"] = _comp_bone(bones, "weapon", t, [-28, -26, -29, -26, -28], [8, 7, 9, 7, 8])
     return A(2.4, True, bones)
 
 
@@ -306,8 +331,7 @@ def _walk_normal():
     bones["forearm_r"] = _bone(t, fr_r)
     bones["arm_l"] = _bone(t, ar_l, [0] * 5, [-5] * 5)
     bones["forearm_l"] = _bone(t, fr_l)
-    bones["weapon"] = _comp(t, [chest, (ar_r, None, None), (fr_r, None, None), ([0] * 5, None, None)],
-                            [-20, -24, -20, -16, -20], [6, 4, 8, 4, 6])
+    bones["weapon"] = _comp_bone(bones, "weapon", t, [-20, -24, -20, -16, -20], [6, 4, 8, 4, 6])
     return A(0.8, True, bones)
 
 
@@ -321,10 +345,8 @@ def _walk_lieutenant():
     bones["forearm_l"] = _bone(t, fl, flry)
     bones["arm_r"] = _bone(t, ar, [0] * 5, [5] * 5)
     bones["forearm_r"] = _bone(t, fr)
-    bones["shield"] = _comp(t, [chest, (al, alry, alrz), (fl, flry, None), ([0] * 5, None, None)],
-                            [0, 2, 0, 2, 0])
-    bones["weapon"] = _comp(t, [chest, (ar, None, None), (fr, None, None), ([0] * 5, None, None)],
-                            [-20, -24, -20, -16, -20], [4, 4, 6, 4, 4])
+    bones["shield"] = _comp_bone(bones, "shield", t, [0, 2, 0, 2, 0])
+    bones["weapon"] = _comp_bone(bones, "weapon", t, [-20, -24, -20, -16, -20], [4, 4, 6, 4, 4])
     return A(0.8, True, bones)
 
 
@@ -337,8 +359,7 @@ def _walk_lancier():
     bones["forearm_r"] = _bone(t, fr)
     bones["arm_l"] = _bone(t, al, [0] * 5, [-5] * 5)
     bones["forearm_l"] = _bone(t, fl)
-    bones["weapon"] = _comp(t, [chest, (ar, None, None), (fr, None, None), ([0] * 5, None, None)],
-                            [-6, -3, -6, -9, -6])
+    bones["weapon"] = _comp_bone(bones, "weapon", t, [-6, -3, -6, -9, -6])
     return A(0.85, True, bones)
 
 
@@ -352,8 +373,7 @@ def _walk_archer():
     bones["forearm_l"] = _bone(t, fl, flry)
     bones["arm_r"] = _bone(t, ar, [0] * 5, [5] * 5)
     bones["forearm_r"] = _bone(t, fr)
-    bones["bow"] = _comp(t, [chest, (al, alry, alrz), (fl, flry, None), ([0] * 5, None, None)],
-                         [2, 4, 2, 4, 2])
+    bones["bow"] = _comp_bone(bones, "bow", t, [2, 4, 2, 4, 2])
     bones["arrow"] = B(scale=[(0.0, [0, 0, 0]), (0.8, [0, 0, 0])])
     bones["quiver"] = B(rot=_rot(t, [2, -2, 2, -2, 2], [0, 2, 0, -2, 0], [0, 1, 0, -1, 0]))
     return A(0.8, True, bones)
@@ -368,8 +388,7 @@ def _walk_general():
     bones["forearm_r"] = _bone(t, fr)
     bones["arm_l"] = _bone(t, al, [0] * 5, [-6] * 5)
     bones["forearm_l"] = _bone(t, fl)
-    bones["weapon"] = _comp(t, [chest, (ar, None, None), (fr, None, None), ([0] * 5, None, None)],
-                            [-30, -26, -30, -34, -30], [6, 4, 8, 4, 6])
+    bones["weapon"] = _comp_bone(bones, "weapon", t, [-30, -26, -30, -34, -30], [6, 4, 8, 4, 6])
     bones["cape"] = B(rot=_rot(t, [-12, -18, -12, -18, -12], [0, 4, 0, -4, 0], [0, 2, 0, -2, 0]))
     bones["cape_lower"] = B(rot=_rot(t, [-20, -30, -20, -30, -20], [0, 7, 0, -7, 0], [0, 2, 0, -2, 0]))
     return A(0.95, True, bones)
@@ -393,319 +412,324 @@ def _walk_mini():
 # Attaques distinctes
 # ---------------------------------------------------------------------------
 def _attack_normal():
-    """Taille rapide en diagonale (de droite à gauche), jambe gauche en appui."""
+    """Taille rapide en diagonale : lame levée à droite, fend vers la gauche."""
     L = 0.62
     t = [0.0, 0.18, 0.35, 0.48, 0.62]
-    crx = [-2, 5, -12, -8, -2]; cry = [0, 22, -24, -16, 0]; crz = [0, 2, -2, -1, 0]
-    ar_r = [10, -24, 84, 66, 10]; ar_ry = [0, -10, 8, 4, 0]; ar_rz = [5, 8, 6, 4, 5]
-    fr_r = [22, 58, 14, 24, 22]; h_r = [0] * 5
-    ar_l = [8, -10, -22, -16, 8]; fr_l = [18, 26, 22, 24, 18]; h_l = [0] * 5
+    crx = [-2, 6, -14, -10, -2]; cry = [0, 26, -26, -18, 0]; crz = [0, 4, -4, -2, 0]
+    hrx = [2, -3, 7, 5, 2]; hry = [0, -18, 16, 11, 0]
+    ar_r = [10, -15, 80, 45, 10]; ar_ry = [0, 0, 0, 0, 0]; ar_rz = [5, -40, 4, 4, 5]
+    fr_r = [22, 90, 18, 30, 22]
+    ar_l = [8, 12, 18, 14, 8]; ar_l_ry = [0, 0, 0, 0, 0]; ar_l_rz = [-5, -8, -10, -8, -5]
+    fr_l = [18, 25, 20, 22, 18]
     bones = {
-        "body": B(pos=[(t[i], [0, [0, 0.12, -0.15, -0.1, 0][i], [0, 0.3, -0.45, -0.25, 0][i]]) for i in range(5)]),
+        "body": B(pos=[(t[i], [0, [0, 0.15, -0.35, -0.2, 0][i], [0, 0.05, -0.12, -0.08, 0][i]])
+                       for i in range(5)]),
         "chest": B(rot=_rot(t, crx, cry, crz)),
-        "head": B(rot=_rot(t, [2] * 5, [0, -10, 12, 8, 0])),
+        "head": B(rot=_rot(t, hrx, hry)),
         "arm_r": _bone(t, ar_r, ar_ry, ar_rz),
         "forearm_r": _bone(t, fr_r),
-        "arm_l": _bone(t, ar_l, [0] * 5, [-5] * 5),
+        "arm_l": _bone(t, ar_l, ar_l_ry, ar_l_rz),
         "forearm_l": _bone(t, fr_l),
-        "leg_l": B(rot=_rot(t, [0, -4, 14, 10, 0], [0] * 5, [-3] * 5)),
-        "shin_l": B(rot=_rot(t, [0, -4, -16, -12, 0])),
+        "leg_l": B(rot=_rot(t, [0, -4, 8, 5, 0] if False else [0, -4, 8, 5, 0], [0] * 5, [-3] * 5)),
+        "shin_l": B(rot=_rot(t, [0, -2, -10, -8, 0])),
         "foot_l": B(rot=_rot(t, [0, 0, 2, 2, 0])),
-        "leg_r": B(rot=_rot(t, [0, 4, -12, -8, 0], [0] * 5, [3] * 5)),
-        "shin_r": B(rot=_rot(t, [0, -4, -8, -6, 0])),
-        "foot_r": B(rot=_rot(t, [0, 2, 18, 12, 2])),
-        "cloth_front": B(rot=_rot(t, [2, 4, 2, 3, 2], [0] * 5, [1] * 5)),
-        "cloth_back": B(rot=_rot(t, [-2, -8, 8, 3, -2], [0] * 5, [-1] * 5)),
+        "leg_r": B(rot=_rot(t, [0, 4, -8, -5, 0], [0] * 5, [3] * 5)),
+        "shin_r": B(rot=_rot(t, [0, -2, -6, -4, 0])),
+        "foot_r": B(rot=_rot(t, [0, 0, 10, 6, 0])),
+        "cloth_front": B(rot=_rot(t, [2, 5, 6, 4, 2], [0] * 5, [1] * 5)),
+        "cloth_back": B(rot=_rot(t, [-2, -8, 10, 5, -2], [0] * 5, [-1] * 5)),
     }
-    bones["weapon"] = _comp(t, [(crx, cry, crz), (ar_r, ar_ry, ar_rz), (fr_r, None, None), (h_r, None, None)],
-                            [-20, 25, -100, -82, -20], [5, 58, -58, -36, 5])
+    bones["weapon"] = _comp_bone(bones, "weapon", t,
+                                 [-20, 35, -125, -145, -20], [8, 0, 0, 0, 8], [0, 40, 35, 45, 0])
     return A(L, False, bones)
 
 
 def _attack_lieutenant():
-    """Coup de bouclier : le pavois part de la garde et percute de face."""
+    """Coup de bouclier : pavois ramené puis poussé droit devant, épaules dedans."""
     L = 0.65
     t = [0.0, 0.16, 0.32, 0.46, 0.65]
-    crx = [-2, 4, -18, -12, -2]; cry = [0, -20, 26, 18, 0]; crz = [0, -3, 3, 2, 0]
-    al = [22, 10, 42, 34, 22]; al_ry = [8, 0, 34, 26, 8]; al_rz = [-6, -10, -2, -4, -6]
-    fl = [54, 42, 64, 58, 54]; fl_ry = [4, 4, 10, 6, 4]; h_l = [0] * 5
-    ar = [10, 4, 18, 14, 10]; ar_ry = [0, 6, -4, 0, 0]; ar_rz = [5, 10, -14, -10, 5]
-    fr = [22, 32, 22, 24, 22]; h_r = [0] * 5
+    crx = [-2, 4, -16, -12, -2]; cry = [0, -16, 22, 16, 0]; crz = [0, -2, 3, 2, 0]
+    al = [22, 16, 72, 60, 22]; al_ry = [8, 8, 0, 4, 8]; al_rz = [-6, -6, -8, -8, -6]
+    fl = [54, 58, 14, 20, 54]; fl_ry = [4, 4, 0, 2, 4]
+    ar = [10, 18, 28, 20, 10]; ar_ry = [0] * 5; ar_rz = [5, 12, 8, 6, 5]
+    fr = [22, 26, 32, 24, 22]
     bones = {
-        "body": B(pos=[(t[i], [0, [0, 0.05, -0.25, -0.15, 0][i], [0, 0.45, -0.95, -0.6, 0][i]]) for i in range(5)]),
+        "body": B(pos=[(t[i], [0, [0, 0.25, -0.75, -0.5, 0][i], [0, 0.05, -0.2, -0.12, 0][i]])
+                       for i in range(5)]),
         "chest": B(rot=_rot(t, crx, cry, crz)),
-        "head": B(rot=_rot(t, [2, 0, 4, 2, 2], [0, 10, -10, -6, 0])),
+        "head": B(rot=_rot(t, [2, 0, 4, 2, 2], [0, 10, -12, -8, 0])),
         "arm_l": _bone(t, al, al_ry, al_rz),
         "forearm_l": _bone(t, fl, fl_ry),
         "arm_r": _bone(t, ar, ar_ry, ar_rz),
         "forearm_r": _bone(t, fr),
-        "leg_l": B(rot=_rot(t, [0, -4, 20, 14, 0], [0] * 5, [-3] * 5)),
-        "shin_l": B(rot=_rot(t, [0, -4, -24, -18, 0])),
-        "foot_l": B(rot=_rot(t, [0, 0, 4, 4, 0])),
-        "leg_r": B(rot=_rot(t, [0, 4, -16, -12, 0], [0] * 5, [3] * 5)),
-        "shin_r": B(rot=_rot(t, [0, -2, -10, -8, 0])),
-        "foot_r": B(rot=_rot(t, [0, 2, 20, 14, 2])),
-        "cloth_front": B(rot=_rot(t, [2, 4, 2, 3, 2], [0] * 5, [1] * 5)),
-        "cloth_back": B(rot=_rot(t, [-2, -8, 10, 4, -2], [0] * 5, [-1] * 5)),
+        "leg_l": B(rot=_rot(t, [0, -6, 26, 18, 0], [0] * 5, [-3] * 5)),
+        "shin_l": B(rot=_rot(t, [0, -2, -20, -14, 0])),
+        "foot_l": B(rot=_rot(t, [0, 2, 4, 2, 0])),
+        "leg_r": B(rot=_rot(t, [0, 6, -20, -14, 0], [0] * 5, [3] * 5)),
+        "shin_r": B(rot=_rot(t, [0, -2, -6, -4, 0])),
+        "foot_r": B(rot=_rot(t, [0, 0, 16, 10, 0])),
+        "cloth_front": B(rot=_rot(t, [2, 4, 4, 3, 2], [0] * 5, [1] * 5)),
+        "cloth_back": B(rot=_rot(t, [-2, -8, 10, 5, -2], [0] * 5, [-1] * 5)),
     }
-    bones["shield"] = _comp(t, [(crx, cry, crz), (al, al_ry, al_rz), (fl, fl_ry, None), (h_l, None, None)],
-                            [-2, 4, -12, -6, -2])
-    bones["weapon"] = _comp(t, [(crx, cry, crz), (ar, ar_ry, ar_rz), (fr, None, None), (h_r, None, None)],
-                            [-20, 14, -5, -12, -20], [8, 24, 14, 10, 8])
+    bones["shield"] = _comp_bone(bones, "shield", t, [-2, -4, -10, -6, -2])
+    bones["weapon"] = _comp_bone(bones, "weapon", t, [-20, -16, -14, -14, -20], [8] * 5)
     return A(L, False, bones)
 
 
 def _parry_lieutenant():
-    """Parade : le bouclier est planté devant soi, le corps gainé derrière."""
+    """Parade : le pavois monte se planter au centre devant, corps derrière."""
     L = 0.42
     t = [0.0, 0.12, 0.24, 0.42]
-    crx = [-2, 4, -14, -10]; cry = [0, 10, 22, 18]; crz = [0, -1, -2, -2]
-    al = [22, 30, 42, 38]; al_ry = [8, 24, 38, 34]; al_rz = [-6, -4, 0, 0]
-    fl = [54, 58, 66, 62]; fl_ry = [4, 6, 10, 8]
-    ar = [10, 4, 14, 12]; ar_ry = [0, 4, 0, 0]; ar_rz = [5, -10, -18, -16]
-    fr = [22, 38, 30, 26]
+    crx = [-2, 4, 2, -2]; cry = [0, -6, -2, 0]; crz = [0, 2, 1, 0]
+    al = [22, 56, 62, 22]; al_ry = [8, 18, 20, 8]; al_rz = [-6, -10, -10, -6]
+    fl = [54, 32, 28, 54]; fl_ry = [4, 4, 4, 4]
+    ar = [10, 6, 8, 10]; ar_ry = [0] * 4; ar_rz = [5, 8, 6, 5]
+    fr = [22, 28, 26, 22]
     bones = {
-        "body": B(pos=[(0, [0, 0, 0]), (0.12, [0, -0.12, 0.1]), (0.24, [0, -0.4, -0.5]),
-                       (0.42, [0, -0.3, -0.4])]),
+        "body": B(pos=[(0, [0, 0, 0]), (0.12, [0, 0.15, -0.08]), (0.24, [0, 0.08, -0.05]),
+                       (0.42, [0, 0, 0])]),
         "chest": B(rot=_rot(t, crx, cry, crz)),
-        "head": B(rot=_rot(t, [2, 0, -6, -4], [0, -2, 4, 2])),
+        "head": B(rot=_rot(t, [2, -2, 0, 2], [0, 4, 2, 0])),
         "arm_l": _bone(t, al, al_ry, al_rz),
         "forearm_l": _bone(t, fl, fl_ry),
         "arm_r": _bone(t, ar, ar_ry, ar_rz),
         "forearm_r": _bone(t, fr),
-        "leg_l": B(rot=_rot(t, [0, -8, -14, -12], [0] * 4, [-6, -10, -14, -12])),
-        "shin_l": B(rot=_rot(t, [-2, -8, -18, -16])),
-        "foot_l": B(rot=_rot(t, [0, 4, 10, 9], [0] * 4, [3, 5, 6, 5])),
-        "leg_r": B(rot=_rot(t, [0, -8, -14, -12], [0] * 4, [6, 10, 14, 12])),
-        "shin_r": B(rot=_rot(t, [-2, -8, -18, -16])),
-        "foot_r": B(rot=_rot(t, [0, 4, 10, 9], [0] * 4, [-3, -5, -6, -5])),
+        "leg_l": B(rot=_rot(t, [0, -4, -4, 0], [0] * 4, [-4] * 4)),
+        "shin_l": B(rot=_rot(t, [0, -4, -4, -2])),
+        "foot_l": B(rot=_rot(t, [0, 2, 2, 0])),
+        "leg_r": B(rot=_rot(t, [0, -4, -4, 0], [0] * 4, [4] * 4)),
+        "shin_r": B(rot=_rot(t, [0, -4, -4, -2])),
+        "foot_r": B(rot=_rot(t, [0, 2, 2, 0])),
         "cloth_front": B(rot=_rot(t, [2, 4, 2, 2], [0] * 4, [1] * 4)),
-        "cloth_back": B(rot=_rot(t, [-2, -5, -7, -5], [0] * 4, [-1] * 4)),
+        "cloth_back": B(rot=_rot(t, [-2, -5, -3, -2], [0] * 4, [-1] * 4)),
     }
-    bones["shield"] = _comp(t, [(crx, cry, crz), (al, al_ry, al_rz), (fl, fl_ry, None), ([0] * 4, None, None)],
-                            [0, -6, -12, -10])
-    bones["weapon"] = _comp(t, [(crx, cry, crz), (ar, ar_ry, ar_rz), (fr, None, None), ([0] * 4, None, None)],
-                            [-20, 6, -8, -14], [0, 22, 10, 6])
+    bones["shield"] = _comp_bone(bones, "shield", t, [-2, 10, 6, -2])
+    bones["weapon"] = _comp_bone(bones, "weapon", t, [-20, -22, -20, -20], [8] * 4)
     return A(L, False, bones)
 
 
 def _disarm_lieutenant():
-    """Le bouclier est rabattu sur le côté, l'épée retombe le long du corps."""
+    """Bouclier et épée écartés puis rabattus le long du corps (garde basse)."""
     L = 0.65
     t = [0.0, 0.16, 0.36, 0.65]
-    crx = [-2, 12, 5, 2]; cry = [0, 14, 6, 0]; crz = [0, 4, 1, 0]
-    al = [22, -10, 20, 4]; al_ry = [8, 10, 2, 0]; al_rz = [-6, -18, 0, 22]
-    fl = [54, 24, 18, 8]; fl_ry = [4, 2, 0, 0]
-    ar = [10, -24, 30, 4]; ar_ry = [0, 8, 4, 0]; ar_rz = [5, 16, 0, -22]
-    fr = [22, 18, 24, 8]
+    crx = [-2, 10, 6, 4]; cry = [0, 12, 4, 0]; crz = [0, 3, 1, 0]
+    al = [22, -18, 14, 6]; al_ry = [8, 0, 4, 0]; al_rz = [-6, 28, 22, 18]
+    fl = [54, 20, 14, 12]; fl_ry = [4, 0, 0, 0]
+    ar = [10, -24, 18, 4]; ar_ry = [0, 0, 0, 0]; ar_rz = [5, -32, -24, -18]
+    fr = [22, 16, 12, 10]
     bones = {
-        "body": B(pos=[(0, [0, 0, 0]), (0.16, [0, 0.05, 0.4]), (0.36, [0, -0.05, 0.25]), (0.65, [0, -0.15, 0])]),
+        "body": B(pos=[(0, [0, 0, 0]), (0.16, [0, 0.35, 0.05]), (0.36, [0, 0.2, -0.1]),
+                       (0.65, [0, 0, -0.15])]),
         "chest": B(rot=_rot(t, crx, cry, crz)),
-        "head": B(rot=_rot(t, [2, -14, 4, 8], [0, 12, 4, 0])),
+        "head": B(rot=_rot(t, [2, -6, 4, 8], [0, 8, 2, 0])),
         "arm_l": _bone(t, al, al_ry, al_rz),
         "forearm_l": _bone(t, fl, fl_ry),
         "arm_r": _bone(t, ar, ar_ry, ar_rz),
         "forearm_r": _bone(t, fr),
-        "leg_l": B(rot=_rot(t, [0, -8, -4, 0], [0] * 4, [-3] * 4)),
-        "shin_l": B(rot=_rot(t, [0, -6, -4, 0])),
-        "leg_r": B(rot=_rot(t, [0, 8, 4, 0], [0] * 4, [3] * 4)),
-        "shin_r": B(rot=_rot(t, [0, -4, -2, 0])),
+        "leg_l": B(rot=_rot(t, [0, -8, 4, 0], [0] * 4, [-3] * 4)),
+        "shin_l": B(rot=_rot(t, [0, -4, 0, 0])),
+        "foot_l": B(rot=_rot(t, [0, 0, 0, 0])),
+        "leg_r": B(rot=_rot(t, [0, 8, -4, 0], [0] * 4, [3] * 4)),
+        "shin_r": B(rot=_rot(t, [0, -4, 0, 0])),
+        "foot_r": B(rot=_rot(t, [0, 0, 0, 0])),
         "cloth_front": B(rot=_rot(t, [2, 8, 4, 2], [0] * 4, [1] * 4)),
         "cloth_back": B(rot=_rot(t, [-2, -8, -4, -2], [0] * 4, [-1] * 4)),
     }
-    bones["shield"] = _comp(t, [(crx, cry, crz), (al, al_ry, al_rz), (fl, fl_ry, None), ([0] * 4, None, None)],
-                            [0, 15, 0, -5], [0, -10, -30, -50], [0, 4, 0, -8])
-    bones["weapon"] = _comp(t, [(crx, cry, crz), (ar, ar_ry, ar_rz), (fr, None, None), ([0] * 4, None, None)],
-                            [-20, 35, -60, -120], [0, 20, 20, 20], [0, 0, -4, 0])
+    bones["shield"] = _comp_bone(bones, "shield", t,
+                                 [-2, -25, -10, -4], [-8, -35, -14, -10], [-4, -15, -8, -6])
+    bones["weapon"] = _comp_bone(bones, "weapon", t,
+                                 [-20, 25, -95, -130], [8, 4, 0, 0], [0, -45, -22, -12])
     return A(L, False, bones)
 
 
 def _disarmed_lieutenant():
     t = [0.0, 0.6, 1.2]
-    crx = [3, 5, 3]; cry = [0, 2, 0]
-    al = [4, 3, 4]; al_ry = [0, 0, 0]; al_rz = [22, 23, 22]
-    fl = [8, 10, 8]
-    ar = [4, 3, 4]; ar_ry = [0, 0, 0]; ar_rz = [-22, -23, -22]
-    fr = [8, 10, 8]
     bones = {
-        "body": B(pos=[(0, [0, -0.1, 0]), (0.6, [0, -0.25, 0]), (1.2, [0, -0.1, 0])]),
-        "chest": B(rot=_rot(t, crx, cry)),
-        "head": B(rot=_rot(t, [6, 10, 6], [0, -4, 0])),
-        "cloth_front": B(rot=_rot(t, [3, 5, 3], [0] * 3, [1] * 3)),
-        "cloth_back": B(rot=_rot(t, [-3, -5, -3], [0] * 3, [-1] * 3)),
-        "arm_l": _bone(t, al, al_ry, al_rz),
-        "forearm_l": _bone(t, fl),
-        "arm_r": _bone(t, ar, ar_ry, ar_rz),
-        "forearm_r": _bone(t, fr),
+        "body": B(pos=[(0, [0, -0.15, 0]), (0.6, [0, -0.2, 0]), (1.2, [0, -0.15, 0])]),
+        "chest": B(rot=_rot(t, [4, 6, 4], [0, 2, 0], [0, 1, 0])),
+        "head": B(rot=_rot(t, [8, 10, 8], [0, 1, 0])),
+        "arm_l": _bone(t, [6, 8, 6], [0, 0, 0], [18, 20, 18]),
+        "forearm_l": _bone(t, [12, 14, 12]),
+        "arm_r": _bone(t, [4, 6, 4], [0, 0, 0], [-18, -20, -18]),
+        "forearm_r": _bone(t, [10, 12, 10]),
         "leg_l": B(rot=_rot(t, [0] * 3, [0] * 3, [-3] * 3)),
         "leg_r": B(rot=_rot(t, [0] * 3, [0] * 3, [3] * 3)),
+        "cloth_front": B(rot=_rot(t, [3, 5, 3], [0] * 3, [1] * 3)),
+        "cloth_back": B(rot=_rot(t, [-3, -5, -3], [0] * 3, [-1] * 3)),
     }
-    bones["shield"] = _comp(t, [(crx, cry, [0] * 3), (al, al_ry, al_rz), (fl, None, None), ([0] * 3, None, None)],
-                            [-5, -4, -5], [-50, -48, -50], [-8, -7, -8])
-    bones["weapon"] = _comp(t, [(crx, cry, [0] * 3), (ar, ar_ry, ar_rz), (fr, None, None), ([0] * 3, None, None)],
-                            [-120, -122, -120], [20, 20, 20], [0, 0, 0])
+    bones["shield"] = _comp_bone(bones, "shield", t,
+                                 [-4, -3, -4], [-10, -12, -10], [-6, -8, -6])
+    bones["weapon"] = _comp_bone(bones, "weapon", t,
+                                 [-130, -127, -130], [0, 0, 0], [-12, -14, -12])
     return A(1.2, True, bones)
 
 
 def _thrust_lancier():
-    """Estoc à deux mains : jambe gauche fléchie devant, droite tendue derrière."""
+    """Estoc à deux mains : fente jambe gauche devant, droite tendue derrière."""
     L = 0.65
     t = [0.0, 0.18, 0.38, 0.50, 0.65]
-    crx = [-2, 8, -18, -14, -2]; cry = [0, -16, 14, 10, 0]; crz = [0, 1, -2, -1, 0]
-    ar = [6, -34, 82, 70, 6]; ar_ry = [0, -6, 4, 2, 0]; ar_rz = [5, 10, 2, 4, 5]
-    fr = [15, 72, 8, 18, 15]
-    al = [8, -28, 62, 52, 8]; al_ry = [0, -8, -8, -6, 0]; al_rz = [-5, -8, 6, 4, -5]
-    fl = [18, 60, 12, 20, 18]
+    crx = [-2, 6, -18, -12, -2]; cry = [0, -14, 10, 6, 0]; crz = [0] * 5
+    ar = [6, -25, 76, 64, 6]; ar_ry = [5, -10, -24, -18, 5]; ar_rz = [5, 8, 2, 4, 5]
+    fr = [16, 72, 22, 26, 16]
+    al = [8, 18, 86, 74, 8]; al_ry = [-5, 4, 8, 10, -5]; al_rz = [-5, -8, -6, -6, -5]
+    fl = [18, 62, 4, 12, 18]
     bones = {
-        "body": B(pos=[(t[i], [0, [0, -0.1, -0.45, -0.4, 0][i], [0, 0.5, -1.0, -0.85, 0][i]]) for i in range(5)]),
+        "body": B(pos=[(t[i], [0, [0, 0.25, -0.8, -0.55, 0][i], [0, 0.0, -0.45, -0.35, 0][i]])
+                       for i in range(5)]),
         "chest": B(rot=_rot(t, crx, cry, crz)),
-        "head": B(rot=_rot(t, [2, 0, 8, 4, 2], [0, 8, -6, -4, 0])),
+        "head": B(rot=_rot(t, [2, 0, 6, 4, 2], [0, 10, -6, -4, 0])),
         "arm_r": _bone(t, ar, ar_ry, ar_rz),
         "forearm_r": _bone(t, fr),
         "arm_l": _bone(t, al, al_ry, al_rz),
         "forearm_l": _bone(t, fl),
-        "leg_l": B(rot=_rot(t, [0, -8, 32, 28, 0], [0] * 5, [-4] * 5)),
-        "shin_l": B(rot=_rot(t, [0, -18, -30, -26, 0])),
-        "foot_l": B(rot=_rot(t, [0, 10, -4, -2, 0])),
-        "leg_r": B(rot=_rot(t, [0, 12, -22, -18, 0], [0] * 5, [4] * 5)),
-        "shin_r": B(rot=_rot(t, [0, -6, -6, -6, 0])),
-        "foot_r": B(rot=_rot(t, [0, -8, 22, 18, 0])),
-        "cloth_front": B(rot=_rot(t, [2, 4, 6, 4, 2], [0] * 5, [1] * 5)),
+        "leg_l": B(rot=_rot(t, [0, -6, 28, 22, 0], [0] * 5, [-4] * 5)),
+        "shin_l": B(rot=_rot(t, [0, -8, -32, -26, 0])),
+        "foot_l": B(rot=_rot(t, [0, 4, 4, 4, 0])),
+        "leg_r": B(rot=_rot(t, [0, 8, -24, -18, 0], [0] * 5, [4] * 5)),
+        "shin_r": B(rot=_rot(t, [0, -4, -8, -6, 0])),
+        "foot_r": B(rot=_rot(t, [0, 0, 26, 20, 0])),
+        "cloth_front": B(rot=_rot(t, [2, 4, 4, 3, 2], [0] * 5, [1] * 5)),
         "cloth_back": B(rot=_rot(t, [-2, -8, 10, 6, -2], [0] * 5, [-1] * 5)),
     }
-    bones["weapon"] = _comp(t, [(crx, cry, crz), (ar, ar_ry, ar_rz), (fr, None, None), ([0] * 5, None, None)],
-                            [-6, 4, -88, -86, -6])
+    bones["weapon"] = _comp_bone(bones, "weapon", t,
+                                 [-6, 10, -88, -86, -6])
     return A(L, False, bones)
 
 
 def _shoot_archer():
-    """Tir : l'arc vient au centre devant la poitrine, la main droite bande puis lâche."""
+    """Tir : arc vertical ramené au centre devant, main droite bande puis lâche."""
     L = 0.8
     t = [0.0, 0.16, 0.34, 0.46, 0.8]
-    crx = [-2, -3, -4, -2, -2]; cry = [0, 14, 16, 10, 0]; crz = [0] * 5
-    al = [8, 80, 82, 80, 8]; al_ry = [4, 34, 40, 34, 4]; al_rz = [-5, 0, 2, 0, -5]
-    fl = [22, 10, 8, 10, 22]; fl_ry = [2, 8, 10, 8, 2]
-    ar = [10, 72, 88, 58, 10]; ar_ry = [0, -34, -44, -24, 0]; ar_rz = [5, 12, 14, 8, 5]
-    fr = [22, 86, 94, 42, 22]; fr_ry = [0, 10, 14, 6, 0]
+    crx = [-2, -3, -4, -2, -2]; cry = [0, 4, 6, 2, 0]; crz = [0] * 5
+    al = [10, 78, 82, 78, 10]; al_ry = [4, 18, 20, 16, 4]; al_rz = [-5, -4, -4, -4, -5]
+    fl = [22, 8, 6, 8, 22]; fl_ry = [2, 2, 2, 2, 2]
+    ar = [10, 72, 70, 50, 10]; ar_ry = [0, -24, -40, -26, 0]; ar_rz = [5, 8, 8, 8, 5]
+    fr = [18, 78, 100, 118, 18]
     bones = {
         "body": B(pos=[(t[i], [0, -0.1 if i % 2 == 0 else 0.0, 0]) for i in range(5)]),
         "chest": B(rot=_rot(t, crx, cry, crz)),
-        "head": B(rot=_rot(t, [2, 0, 0, 1, 2], [0, -10, -12, -6, 0])),
+        "head": B(rot=_rot(t, [2, 0, 0, 1, 2], [0, -4, -6, -2, 0])),
         "arm_l": _bone(t, al, al_ry, al_rz),
         "forearm_l": _bone(t, fl, fl_ry),
         "arm_r": _bone(t, ar, ar_ry, ar_rz),
-        "forearm_r": _bone(t, fr, fr_ry),
-        "leg_l": B(rot=_rot(t, [0, 0, -2, -2, 0], [0] * 5, [-6, -8, -8, -8, -6])),
-        "shin_l": B(rot=_rot(t, [0, -2, -6, -4, 0])),
-        "leg_r": B(rot=_rot(t, [0, 0, 2, 2, 0], [0] * 5, [6, 8, 8, 8, 6])),
-        "shin_r": B(rot=_rot(t, [0, -2, -6, -4, 0])),
+        "forearm_r": _bone(t, fr),
+        "leg_l": B(rot=_rot(t, [0, -2, -3, -2, 0], [0] * 5, [-6, -8, -8, -8, -6])),
+        "shin_l": B(rot=_rot(t, [0, 2, 4, 2, 0])),
+        "foot_l": B(rot=_rot(t, [0] * 5)),
+        "leg_r": B(rot=_rot(t, [0, 2, 3, 2, 0], [0] * 5, [6, 8, 8, 8, 6])),
+        "shin_r": B(rot=_rot(t, [0, 2, 4, 2, 0])),
+        "foot_r": B(rot=_rot(t, [0] * 5)),
         "cloth_front": B(rot=_rot(t, [1, 2, 1, 2, 1], [0] * 5, [1] * 5)),
         "cloth_back": B(rot=_rot(t, [-1, -4, -5, -3, -1], [0] * 5, [-1] * 5)),
         "quiver": B(rot=_rot(t, [1, -2, -4, 3, 1], [0, 1, 2, -1, 0])),
     }
-    bones["bow"] = _comp(t, [(crx, cry, crz), (al, al_ry, al_rz), (fl, fl_ry, None), ([0] * 5, None, None)],
-                         [4, 0, 0, -2, 4])
-    bones["arrow"] = B(scale=[(0.0, [0, 0, 0]), (0.16, [1, 1, 1]), (0.44, [1, 1, 1]),
-                              (0.46, [0, 0, 0]), (0.8, [0, 0, 0])])
+    bones["bow"] = _comp_bone(bones, "bow", t, [4, 0, 0, -2, 4])
+    bones["arrow"] = B(pos=[(0.0, [0, 0, 0]), (0.16, [0, 0, 4]), (0.34, [0, 0, 8]),
+                             (0.44, [0, 0, 8]), (0.46, [0, 0, 0]), (0.8, [0, 0, 0])],
+                        scale=[(0.0, [0, 0, 0]), (0.16, [1, 1, 1]), (0.44, [1, 1, 1]),
+                               (0.46, [0, 0, 0]), (0.8, [0, 0, 0])])
     return A(L, False, bones)
 
 
 def _smash_general():
-    """Fendoir vertical lourd à une main, prise de recul puis abattage."""
+    """Fendoir vertical lourd : grand espadon levé puis abattu devant."""
     L = 0.85
     t = [0.0, 0.24, 0.44, 0.58, 0.85]
-    crx = [-2, 10, -20, -14, -2]; cry = [0, 15, -18, -12, 0]; crz = [0, 2, -2, -1, 0]
-    ar = [14, -35, 100, 74, 14]; ar_ry = [0, -6, 6, 4, 0]; ar_rz = [5, 12, 5, 5, 5]
-    fr = [30, 78, 16, 28, 30]
-    al = [10, -10, 40, 28, 10]; al_ry = [0, 10, -8, -4, 0]; al_rz = [-6, -18, -12, -8, -6]
-    fl = [24, 40, 30, 26, 24]
+    crx = [-2, 10, -22, -16, -2]; cry = [0, 16, -14, -10, 0]; crz = [0, 3, -3, -2, 0]
+    ar = [14, 150, 58, 40, 14]; ar_ry = [6, 0, 0, 0, 6]; ar_rz = [6, 8, 4, 4, 6]
+    fr = [30, 10, 24, 28, 30]
+    al = [10, 26, 20, 16, 10]; al_ry = [0] * 5; al_rz = [-6, -20, -24, -18, -6]
+    fl = [24, 34, 28, 26, 24]
     bones = {
-        "body": B(pos=[(t[i], [0, [0, 0.2, -0.35, -0.2, 0][i], [0, 0.35, -0.5, -0.3, 0][i]]) for i in range(5)]),
+        "body": B(pos=[(t[i], [0, [0, 0.2, -0.4, -0.25, 0][i], [0, 0.12, -0.35, -0.2, 0][i]])
+                       for i in range(5)]),
         "chest": B(rot=_rot(t, crx, cry, crz)),
-        "head": B(rot=_rot(t, [2, -4, 8, 4, 2], [0, -10, 10, 6, 0])),
+        "head": B(rot=_rot(t, [2, -4, 8, 5, 2], [0, -12, 10, 6, 0])),
         "arm_r": _bone(t, ar, ar_ry, ar_rz),
         "forearm_r": _bone(t, fr),
         "arm_l": _bone(t, al, al_ry, al_rz),
         "forearm_l": _bone(t, fl),
         "leg_l": B(rot=_rot(t, [0, -6, 20, 14, 0], [0] * 5, [-4] * 5)),
-        "shin_l": B(rot=_rot(t, [0, -4, -22, -16, 0])),
+        "shin_l": B(rot=_rot(t, [0, -4, -16, -12, 0])),
         "foot_l": B(rot=_rot(t, [0, 2, 4, 4, 2])),
-        "leg_r": B(rot=_rot(t, [0, 4, -16, -10, 0], [0] * 5, [4] * 5)),
+        "leg_r": B(rot=_rot(t, [0, 6, -16, -12, 0], [0] * 5, [4] * 5)),
         "shin_r": B(rot=_rot(t, [0, -2, -8, -6, 0])),
-        "foot_r": B(rot=_rot(t, [0, 0, 20, 14, 0])),
+        "foot_r": B(rot=_rot(t, [0, 0, 18, 12, 0])),
         "cloth_front": B(rot=_rot(t, [2, 5, 2, 2, 2], [0] * 5, [1] * 5)),
         "cloth_back": B(rot=_rot(t, [-2, -10, 10, 4, -2], [0] * 5, [-1] * 5)),
         "cape": B(rot=_rot(t, [-4, -14, -28, -18, -4], [0, 4, -3, -2, 0], [0, 2, -2, -1, 0])),
         "cape_lower": B(rot=_rot(t, [-6, -22, -42, -28, -6], [0, 6, -5, -3, 0], [0, 3, -3, -2, 0])),
     }
-    bones["weapon"] = _comp(t, [(crx, cry, crz), (ar, ar_ry, ar_rz), (fr, None, None), ([0] * 5, None, None)],
-                            [-28, 38, -110, -90, -28], [8, 35, -20, -12, 8])
+    bones["weapon"] = _comp_bone(bones, "weapon", t,
+                                 [-28, 25, -118, -130, -28], [8, 0, 0, 0, 8], [0, 25, 10, 15, 0])
     return A(L, False, bones)
 
 
 def _slam_general():
-    """Écrasement à deux mains : montée bras levés puis impact au sol."""
+    """Écrasement à deux mains : montée bras levés puis impact au sol devant."""
     L = 1.0
     t = [0.0, 0.26, 0.52, 0.68, 1.0]
-    crx = [-2, 16, -34, -24, -2]; cry = [0, 0, 0, 0, 0]; crz = [0] * 5
-    al = [10, 148, 70, 64, 10]; al_ry = [0, 18, 32, 26, 0]; al_rz = [-6, -6, 6, 4, -6]
-    fl = [24, -8, 10, 18, 24]; fl_ry = [0, 4, 10, 6, 0]
-    ar = [14, 150, 90, 78, 14]; ar_ry = [0] * 5; ar_rz = [6, 8, 10, 8, 6]
-    fr = [30, -12, 10, 24, 30]
+    crx = [-2, 14, -34, -24, -2]; cry = [0] * 5; crz = [0] * 5
+    al = [10, 150, 70, 60, 10]; al_ry = [0, 20, 30, 24, 0]; al_rz = [-6, 40, -10, -8, -6]
+    fl = [24, 0, 5, 12, 24]
+    ar = [14, 152, 66, 58, 14]; ar_ry = [0] * 5; ar_rz = [6, 8, -4, -4, 6]
+    fr = [30, -12, 18, 24, 30]
     bones = {
-        "body": B(pos=[(t[i], [0, [0, 1.1, -0.5, -0.35, 0][i], [0, 0.1, -0.2, 0, 0][i]]) for i in range(5)]),
+        "body": B(pos=[(t[i], [0, [0, 1.0, -0.55, -0.4, 0][i], [0, 0.1, -0.15, 0, 0][i]])
+                       for i in range(5)]),
         "chest": B(rot=_rot(t, crx, cry, crz)),
         "head": B(rot=_rot(t, [2, 10, -12, -6, 2])),
         "arm_l": _bone(t, al, al_ry, al_rz),
-        "forearm_l": _bone(t, fl, fl_ry),
+        "forearm_l": _bone(t, fl),
         "arm_r": _bone(t, ar, ar_ry, ar_rz),
         "forearm_r": _bone(t, fr),
         "leg_l": B(rot=_rot(t, [0, 6, 18, 12, 0], [0] * 5, [-4] * 5)),
-        "shin_l": B(rot=_rot(t, [0, -10, -30, -20, 0])),
+        "shin_l": B(rot=_rot(t, [0, -10, -26, -18, 0])),
         "foot_l": B(rot=_rot(t, [0, 4, 14, 8, 0])),
         "leg_r": B(rot=_rot(t, [0, 6, 18, 12, 0], [0] * 5, [4] * 5)),
-        "shin_r": B(rot=_rot(t, [0, -10, -30, -20, 0])),
+        "shin_r": B(rot=_rot(t, [0, -10, -26, -18, 0])),
         "foot_r": B(rot=_rot(t, [0, 4, 14, 8, 0])),
         "cloth_front": B(rot=_rot(t, [2, -2, 4, 3, 2], [0] * 5, [1] * 5)),
         "cloth_back": B(rot=_rot(t, [-2, 6, -12, -6, -2], [0] * 5, [-1] * 5)),
         "cape": B(rot=_rot(t, [-4, -18, -34, -20, -4], [0, 3, 0, -2, 0], [0, 1, -1, -1, 0])),
         "cape_lower": B(rot=_rot(t, [-6, -28, -48, -32, -6], [0, 5, 0, -3, 0], [0, 2, -2, -1, 0])),
     }
-    bones["weapon"] = _comp(t, [(crx, cry, crz), (ar, ar_ry, ar_rz), (fr, None, None), ([0] * 5, None, None)],
-                            [-28, 0, -112, -94, -28], [8, 0, 0, 0, 8])
+    bones["weapon"] = _comp_bone(bones, "weapon", t,
+                                 [-28, 20, -112, -118, -28], [8, 0, 0, 0, 8], [0, 5, 0, 0, 0])
     return A(L, False, bones)
 
 
 def _sweep_general():
-    """Grand balayage horizontal : la lame part à droite et fauche vers la gauche."""
+    """Grand balayage horizontal : lame parties à droite puis fauchant à gauche."""
     L = 0.8
     t = [0.0, 0.22, 0.40, 0.54, 0.8]
-    crx = [-2, 4, -10, -8, -2]; cry = [0, 34, -38, -26, 0]; crz = [0, 3, -2, -1, 0]
-    ar = [14, 88, 86, 80, 14]; ar_ry = [0, -10, 8, 4, 0]; ar_rz = [5, 14, 4, 5, 5]
-    fr = [30, 18, 12, 24, 30]
-    al = [10, 30, 20, 16, 10]; al_ry = [0, 20, -20, -10, 0]; al_rz = [-6, -25, -20, -12, -6]
-    fl = [24, 35, 25, 25, 24]
+    crx = [-2, 4, -12, -8, -2]; cry = [0, 28, -28, -20, 0]; crz = [0, 3, -3, -2, 0]
+    ar = [14, 35, 78, 60, 14]; ar_ry = [6, 0, 0, 0, 6]; ar_rz = [6, 22, 4, 4, 6]
+    fr = [30, 50, 18, 24, 30]
+    al = [10, 26, 18, 16, 10]; al_ry = [0] * 5; al_rz = [-6, -24, -20, -14, -6]
+    fl = [24, 32, 26, 24, 24]
     bones = {
-        "body": B(pos=[(t[i], [0, [0, 0.1, -0.2, -0.12, 0][i], [0, 0.2, -0.35, -0.2, 0][i]]) for i in range(5)]),
+        "body": B(pos=[(t[i], [0, [0, 0.1, -0.25, -0.15, 0][i], [0, 0.15, -0.3, -0.2, 0][i]])
+                       for i in range(5)]),
         "chest": B(rot=_rot(t, crx, cry, crz)),
-        "head": B(rot=_rot(t, [2] * 5, [0, -20, 24, 16, 0])),
+        "head": B(rot=_rot(t, [2] * 5, [0, -20, 20, 14, 0])),
         "arm_r": _bone(t, ar, ar_ry, ar_rz),
         "forearm_r": _bone(t, fr),
         "arm_l": _bone(t, al, al_ry, al_rz),
         "forearm_l": _bone(t, fl),
         "leg_l": B(rot=_rot(t, [0, -4, 10, 6, 0], [0] * 5, [-6, -8, -12, -10, -6])),
-        "shin_l": B(rot=_rot(t, [0, -4, -14, -10, 0])),
+        "shin_l": B(rot=_rot(t, [0, -4, -12, -8, 0])),
         "foot_l": B(rot=_rot(t, [0, 2, 8, 6, 0], [0] * 5, [4, 5, 6, 5, 4])),
         "leg_r": B(rot=_rot(t, [0, 4, -6, -4, 0], [0] * 5, [6, 10, 14, 12, 6])),
-        "shin_r": B(rot=_rot(t, [0, -4, -10, -8, 0])),
+        "shin_r": B(rot=_rot(t, [0, -4, -8, -6, 0])),
         "foot_r": B(rot=_rot(t, [0, 2, 8, 6, 0], [0] * 5, [-4, -5, -6, -5, -4])),
         "cloth_front": B(rot=_rot(t, [2, 5, 2, 2, 2], [0] * 5, [1] * 5)),
         "cloth_back": B(rot=_rot(t, [-2, -10, 12, 5, -2], [0] * 5, [-1] * 5)),
         "cape": B(rot=_rot(t, [-4, -14, -22, -16, -4], [0, -12, 18, 10, 0], [0, 2, -2, -1, 0])),
         "cape_lower": B(rot=_rot(t, [-6, -20, -34, -24, -6], [0, -20, 30, 18, 0], [0, 3, -3, -2, 0])),
     }
-    bones["weapon"] = _comp(t, [(crx, cry, crz), (ar, ar_ry, ar_rz), (fr, None, None), ([0] * 5, None, None)],
-                            [-28, -88, -94, -88, -28], [8, 65, -65, -45, 8])
+    bones["weapon"] = _comp_bone(bones, "weapon", t,
+                                 [-28, -88, -88, -86, -28], [8, 85, -55, -95, 8], [0, 0, 0, 0, 0])
     return A(L, False, bones)
 
 
@@ -754,14 +778,11 @@ def _death_skeleton(weapon=False, shield=False, bow=False, cape=False, mini=Fals
         bones["cloth_front"] = B(rot=_rot(t, [2, 8, 12, 16], [0] * 4, [1] * 4))
         bones["cloth_back"] = B(rot=_rot(t, [-2, -8, -14, -18], [0] * 4, [-1] * 4))
     if weapon:
-        bones["weapon"] = _comp(t, [(crx, cry, crz), (ar_r, ar_ry, ar_rz), (fr_r, None, None), ([0] * 4, None, None)],
-                                [-20, 12, -55, -118], [5, 10, 8, 6], [0, 0, -4, -6])
+        bones["weapon"] = _comp_bone(bones, "weapon", t, [-20, 12, -55, -118], [5, 10, 8, 6], [0, 0, -4, -6])
     if shield:
-        bones["shield"] = _comp(t, [(crx, cry, crz), (ar_l, ar_ry, ar_rz), (fr_l, None, None), ([0] * 4, None, None)],
-                                [0, 15, 35, 55], [0, 6, 8, 10], [0, 0, -4, -6])
+        bones["shield"] = _comp_bone(bones, "shield", t, [0, 15, 35, 55], [0, 6, 8, 10], [0, 0, -4, -6])
     if bow:
-        bones["bow"] = _comp(t, [(crx, cry, crz), (ar_l, ar_ry, ar_rz), (fr_l, None, None), ([0] * 4, None, None)],
-                             [4, 20, 45, 70])
+        bones["bow"] = _comp_bone(bones, "bow", t, [4, 20, 45, 70])
         bones["arrow"] = B(scale=[(0.0, [0, 0, 0]), (L, [0, 0, 0])])
     if cape:
         bones["cape"] = B(rot=_rot(t, [-4, -18, -30, -38], [0, 4, 8, 10], [0, 2, 4, 5]))
