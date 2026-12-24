@@ -5,6 +5,7 @@ import net.minecraft.block.entity.BarrelBlockEntity;
 import net.minecraft.block.entity.ChestBlockEntity;
 import net.minecraft.inventory.Inventory;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
 import net.minecraft.registry.Registries;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
@@ -241,10 +242,11 @@ public class DungeonLoot {
                 List.of(new QuantityDist(1, 80), new QuantityDist(2, 20))));
         }
 
-        // Coffre de miniboss du Campement (première rencontre avec les squelettes)
+        // Coffre de miniboss du Campement (première rencontre avec les squelettes).
+        // L'Épée du mod est en plus placée au centre exact du coffre (slot 13).
         var osCamp = com.dungeonmod.ModItems.get("os");
         if (osCamp != null) {
-            registerRoomChest("Ca3", new LootEntry(osCamp.createStack(), 100,
+            registerRoomChest("CAMP", new LootEntry(osCamp.createStack(), 100,
                 List.of(new QuantityDist(2, 100))));
         }
 
@@ -381,6 +383,10 @@ public class DungeonLoot {
 
         for (int i = 0; i < Math.min(items.size(), size); i++) {
             inv.setStack(slots.get(i), items.get(i));
+        }
+        if ("CAMP".equals(roomType) && size > 13) {
+            var epee = com.dungeonmod.ModItems.get("epee");
+            inv.setStack(13, epee != null ? epee.createStack() : new ItemStack(Items.STONE_SWORD));
         }
         inv.markDirty();
     }

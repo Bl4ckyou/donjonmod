@@ -16,7 +16,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Cohérence des six squelettes (modèles, textures 256 px, animations, portraits, règles). */
+/** Cohérence des six squelettes (modèles, textures 256 px, animations, composition du campement, règles). */
 class SkeletonAssetsTest {
 
     private static final Path ASSETS = Path.of("src/main/resources/assets/dungeonmod");
@@ -175,9 +175,21 @@ class SkeletonAssetsTest {
             assertTrue(v.maxHealth > 10.0, v.id + " doit avoir plus de PV qu'un gobelin P1");
             assertTrue(v.attackDamage > 2.0f, v.id + " doit frapper plus fort qu'un gobelin P1");
         }
-        assertEquals(3, com.dungeonmod.worldgen.SkeletonCampEncounter.CAMP_PORTRAIT_VARIANTS.length);
-        for (String name : new String[]{"lieutenant", "mini", "archer"}) {
-            assertTrue(Files.exists(ASSETS.resolve("textures/gui/squelette_portrait_" + name + ".png")));
+        var camp = com.dungeonmod.worldgen.SkeletonCampEncounter.CAMP_PRESENTATION_VARIANTS;
+        assertEquals(7, camp.length, "campement : 1 lieutenant + 3 normaux + 1 archer + 2 minis");
+        int lieutenants = 0, normals = 0, archers = 0, minis = 0;
+        for (var v : camp) {
+            switch (v) {
+                case LIEUTENANT -> lieutenants++;
+                case NORMAL -> normals++;
+                case ARCHER -> archers++;
+                case MINI -> minis++;
+                default -> fail("variante inattendue dans le campement : " + v);
+            }
         }
+        assertEquals(1, lieutenants);
+        assertEquals(3, normals);
+        assertEquals(1, archers);
+        assertEquals(2, minis);
     }
 }

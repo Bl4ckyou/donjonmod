@@ -1,5 +1,7 @@
 package com.dungeonmod.entity;
 
+import com.dungeonmod.entity.boss.BossGate;
+import com.dungeonmod.entity.boss.BossRoom;
 import com.dungeonmod.network.DisarmPayload;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.entity.Entity;
@@ -180,7 +182,11 @@ public class DungeonSkeletonEntity extends PathAwareEntity implements GeoEntity 
     private int slamCooldown = 0;
     private int sweepCooldown = 0;
     private int attackCounter = 0;
+    private BossRoom room;
     private ServerBossBar bossBar;
+    private int idleWanderCooldown = 0;
+    private int wanderTicks = 0;
+    private Vec3d wanderTarget;
 
     public DungeonSkeletonEntity(EntityType<? extends PathAwareEntity> type, World world, Variant variant) {
         super(type, world);
@@ -195,13 +201,21 @@ public class DungeonSkeletonEntity extends PathAwareEntity implements GeoEntity 
 
     /** Prépare l'entité après apparition (nom, ancre, PV pleins). */
     public void prepareSpawn(BlockPos anchor, int leashRadius) {
+        prepareSpawn(anchor, leashRadius, null);
+    }
+
+    /** Variante avec les limites de salle (bossbar de miniboss limitée à sa salle). */
+    public void prepareSpawn(BlockPos anchor, int leashRadius, BossRoom roomBounds) {
         setHomeAnchor(anchor);
         setLeashRadius(leashRadius);
+        this.room = roomBounds;
         setPersistent();
         setCustomName(Text.literal(variant.displayName));
         setCustomNameVisible(false);
         setHealth((float) variant.maxHealth);
     }
+
+    public BossRoom getRoomBounds() { return room; }
 
     @Override
     protected void initDataTracker(DataTracker.Builder builder) {
@@ -226,6 +240,7 @@ public class DungeonSkeletonEntity extends PathAwareEntity implements GeoEntity 
             bossBar = new ServerBossBar(Text.literal(variant.displayName), BossBar.Color.RED, BossBar.Style.PROGRESS);
             bossBar.setDarkenSky(false);
             bossBar.setThickenFog(false);
+            bossBar.setVisible(false);
         }
         bossBar.addPlayer(player);
     }
@@ -246,25 +261,51 @@ public class DungeonSkeletonEntity extends PathAwareEntity implements GeoEntity 
         if (bossBar == null) return;
         bossBar.setPercent(getMaxHealth() > 0 ? getHealth() / getMaxHealth() : 0f);
         boolean visible = false;
-        for (PlayerEntity p : getWorld().getPlayers()) {
-            if (p.isAlive() && !p.isSpectator() && p.squaredDistanceTo(this) <= 20.0 * 20.0) {
-                visible = true;
-                break;
+        if (isAlive() && !isDead() && !isRemoved()) {
+            BossRoom bounds = room != null && room.isDefined() ? room : fallbackRoom();
+            for (PlayerEntity p : getWorld().getPlayers()) {
+                if (!(p instanceof ServerPlayerEntity sp) || !sp.isAlive() || sp.isSpectator()) continue;
+                // Même logique de salle que les boss/miniboss existants : on
+                // n'affiche la barre que pour un joueur réellement dans la salle.
+                if (bounds != null && bounds.isDefined()
+                        && BossGate.inRoom(sp, bounds, getY(), 9.0)
+                        && sp.squaredDistanceTo(this) <= 16.0 * 16.0) {
+                    visible = true;
+                    break;
+                }
             }
         }
         bossBar.setVisible(visible);
         bossBar.setColor(getHealth() < getMaxHealth() * 0.5f ? BossBar.Color.PURPLE : BossBar.Color.RED);
     }
 
+    private BossRoom fallbackRoom() {
+        if (homeAnchor == null) return null;
+        int r = Math.max(5, Math.min(leashRadius, 10));
+        return new BossRoom(homeAnchor.getX() - r, homeAnchor.getX() + r + 1,
+            homeAnchor.getZ() - r, homeAnchor.getZ() + r + 1, getYaw());
+    }
+
     // ------------------------------------------------------------------
     // Tick serveur : laisse de salle + IA
     // ------------------------------------------------------------------
     @Override
+    public void tick() {
+        super.tick();
+        // Même quand l'IA est gelée (présentation du campement), les animations
+        // temporaires doivent pouvoir se terminer côté serveur.
+        if (!getWorld().isClient && isAiDisabled() && animTicks > 0) {
+            animTicks--;
+            if (animTicks == 0) dataTracker.set(ANIM_STATE, 0);
+        }
+    }
+
+    @Override
     protected void mobTick(ServerWorld world) {
         super.mobTick(world);
+        if (variant.isMiniboss()) updateBossBar();
         if (isAiDisabled()) return;
         if (homeAnchor == null) homeAnchor = getBlockPos();
-        if (variant.isMiniboss()) updateBossBar();
         if (isDead() || getHealth() <= 0f) return;
 
         if (animTicks > 0) {
@@ -327,13 +368,13 @@ public class DungeonSkeletonEntity extends PathAwareEntity implements GeoEntity 
 
     private void tickMelee(ServerWorld world, LivingEntity target) {
         if (target == null) {
-            goHome();
+            idleRoam(world, true);
             return;
         }
         double d2 = squaredDistanceTo(target);
         double reach = variant.reach;
         if (d2 > reach * reach) {
-            getNavigation().startMovingTo(target, 1.0);
+            moveToward(target, 1.0);
             return;
         }
         getNavigation().stop();
@@ -363,7 +404,7 @@ public class DungeonSkeletonEntity extends PathAwareEntity implements GeoEntity 
 
     private void tickMini(ServerWorld world, LivingEntity target) {
         if (target == null) {
-            goHome();
+            idleRoam(world, true);
             return;
         }
         double d2 = squaredDistanceTo(target);
@@ -377,13 +418,13 @@ public class DungeonSkeletonEntity extends PathAwareEntity implements GeoEntity 
                     SoundEvents.BLOCK_BARREL_OPEN, SoundCategory.HOSTILE, 0.9f, 1.4f);
             }
         } else {
-            getNavigation().startMovingTo(target, 1.0);
+            moveToward(target, 1.0);
         }
     }
 
     private void tickArcher(ServerWorld world, LivingEntity target) {
         if (target == null) {
-            goHome();
+            idleRoam(world, false);
             return;
         }
         if (attackCooldown > 0) return;
@@ -402,15 +443,118 @@ public class DungeonSkeletonEntity extends PathAwareEntity implements GeoEntity 
         double dx = getX() - (homeAnchor.getX() + 0.5);
         double dz = getZ() - (homeAnchor.getZ() + 0.5);
         if (dx * dx + dz * dz > 4.0) {
-            getNavigation().startMovingTo(homeAnchor.getX() + 0.5, homeAnchor.getY(), homeAnchor.getZ() + 0.5, 1.0);
+            moveToward(homeAnchor.getX() + 0.5, homeAnchor.getY(), homeAnchor.getZ() + 0.5, 1.0);
         } else {
             getNavigation().stop();
+        }
+    }
+
+    private boolean moveToward(double x, double y, double z, double speed) {
+        boolean ok = getNavigation().startMovingTo(x, y, z, speed);
+        if (!ok && getNavigation().isIdle()) {
+            // Filet de sécurité pour les petites salles : pilotage direct sans
+            // chemin (le MoveControl suit la cible même si le pathfinder échoue).
+            getMoveControl().moveTo(x, y, z, speed);
+        }
+        return ok;
+    }
+
+    private void moveToward(LivingEntity target, double speed) {
+        boolean ok = getNavigation().startMovingTo(target, speed);
+        if (!ok && getNavigation().isIdle()) {
+            getMoveControl().moveTo(target.getX(), target.getY(), target.getZ(), speed);
+        }
+    }
+
+    /** Déambulation calme dans la salle quand aucun joueur n'est à portée. */
+    private void idleRoam(ServerWorld world, boolean allowMove) {
+        if (!allowMove || variant == Variant.ARCHER || homeAnchor == null) {
+            getNavigation().stop();
+            return;
+        }
+        double ax = homeAnchor.getX() + 0.5;
+        double az = homeAnchor.getZ() + 0.5;
+        double fromAnchorSq = squaredDistanceTo(ax, homeAnchor.getY(), az);
+        if (fromAnchorSq > leashRadius * leashRadius) {
+            wanderTarget = null;
+            moveToward(ax, homeAnchor.getY(), az, 1.0);
+            return;
+        }
+        if (wanderTarget != null) {
+            double dx = wanderTarget.x - getX(), dz = wanderTarget.z - getZ();
+            if (dx * dx + dz * dz > 2.25 && wanderTicks < 120) {
+                wanderTicks++;
+                moveToward(wanderTarget.x, wanderTarget.y, wanderTarget.z, 0.85);
+                return;
+            }
+            wanderTarget = null;
+            wanderTicks = 0;
+            getNavigation().stop();
+        }
+        if (idleWanderCooldown > 0) {
+            idleWanderCooldown--;
+            if (idleWanderCooldown == 0) {
+                double radius = Math.min(4.0, Math.max(2.0, leashRadius * 0.35));
+                for (int attempt = 0; attempt < 8; attempt++) {
+                    double ang = world.random.nextDouble() * Math.PI * 2.0;
+                    double dist = 1.5 + world.random.nextDouble() * radius;
+                    int bx = (int) Math.floor(ax + Math.cos(ang) * dist);
+                    int bz = (int) Math.floor(az + Math.sin(ang) * dist);
+                    for (int dy = -1; dy <= 1; dy++) {
+                        BlockPos p = new BlockPos(bx, homeAnchor.getY() + dy, bz);
+                        if (!world.getBlockState(p).isAir() || !world.getBlockState(p.up()).isAir()) continue;
+                        if (!world.getBlockState(p.down()).isSideSolidFullSquare(world, p.down(),
+                                net.minecraft.util.math.Direction.UP)) continue;
+                        wanderTarget = new Vec3d(bx + 0.5, p.getY(), bz + 0.5);
+                        wanderTicks = 0;
+                        break;
+                    }
+                    if (wanderTarget != null) break;
+                }
+                idleWanderCooldown = 50 + world.random.nextInt(50);
+            }
+            getNavigation().stop();
+        } else {
+            getNavigation().stop();
+            idleWanderCooldown = 25 + world.random.nextInt(30);
         }
     }
 
     private void startAnim(int state, int ticks) {
         dataTracker.set(ANIM_STATE, state);
         animTicks = ticks;
+    }
+
+    /** Joue l'animation d'attaque de la variante pour la présentation du campement. */
+    public void playPresentationAttack() {
+        int state = switch (variant) {
+            case MINI -> ANIM_FUSE;
+            case ARCHER -> ANIM_SHOOT;
+            default -> ANIM_ATTACK;
+        };
+        int ticks = variant == Variant.MINI ? 10 : (variant == Variant.ARCHER ? 16 : 16);
+        getNavigation().stop();
+        startAnim(state, ticks);
+    }
+
+    /** Au cas où l'entité sort d'une présentation sans avoir fini son animation. */
+    public void clearPresentationAnim() {
+        windupTicks = 0;
+        windupTarget = null;
+        fuseTicks = -1;
+        animTicks = 0;
+        dataTracker.set(ANIM_STATE, 0);
+    }
+
+    /** Réveille le squelette après la présentation et le rend prêt au combat. */
+    public void wakeFromPresentation() {
+        clearPresentationAnim();
+        setAiDisabled(false);
+        setInvulnerable(false);
+        attackCooldown = 15;
+        wanderTarget = null;
+        idleWanderCooldown = 0;
+        getNavigation().stop();
     }
 
     private void startWindup(ServerWorld world, int kind, int ticks, LivingEntity target) {
@@ -600,6 +744,13 @@ public class DungeonSkeletonEntity extends PathAwareEntity implements GeoEntity 
         }
         nbt.putInt("LeashRadius", leashRadius);
         nbt.putString("SkeletonVariant", variant.id);
+        if (room != null) {
+            nbt.putInt("BossRoomMinX", room.minX());
+            nbt.putInt("BossRoomMaxX", room.maxX());
+            nbt.putInt("BossRoomMinZ", room.minZ());
+            nbt.putInt("BossRoomMaxZ", room.maxZ());
+            nbt.putFloat("BossRoomYaw", room.facingYaw());
+        }
     }
 
     @Override
@@ -609,6 +760,10 @@ public class DungeonSkeletonEntity extends PathAwareEntity implements GeoEntity 
             homeAnchor = new BlockPos(nbt.getInt("HomeX"), nbt.getInt("HomeY"), nbt.getInt("HomeZ"));
         }
         if (nbt.contains("LeashRadius")) leashRadius = nbt.getInt("LeashRadius");
+        if (nbt.contains("BossRoomMinX")) {
+            room = new BossRoom(nbt.getInt("BossRoomMinX"), nbt.getInt("BossRoomMaxX"),
+                nbt.getInt("BossRoomMinZ"), nbt.getInt("BossRoomMaxZ"), nbt.getFloat("BossRoomYaw"));
+        }
     }
 
     private String animationName(int state) {

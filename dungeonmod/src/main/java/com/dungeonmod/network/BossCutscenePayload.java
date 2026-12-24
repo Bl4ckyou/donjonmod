@@ -17,7 +17,8 @@ public record BossCutscenePayload(
     int durationTicks,
     String caption,
     double chestX, double chestY, double chestZ,
-    int chestStartTick, int chestFallTicks
+    int chestStartTick, int chestFallTicks,
+    int[] focusIds
 ) implements CustomPayload {
     public static final int SCENE_CYCLOPS = 0;
     public static final int SCENE_MINOTAUR_INTRO = 1;
@@ -26,6 +27,7 @@ public record BossCutscenePayload(
     public static final int SCENE_GOBLIN_KING_INTRO = 4;
     public static final int SCENE_GOBLIN_KING_DEATH = 5;
     public static final int SCENE_SKELETON_CAMP = 6;
+    public static final int SCENE_CAMP_CENTRAL = 7;
 
     public static final CustomPayload.Id<BossCutscenePayload> ID =
         new CustomPayload.Id<>(Identifier.of("dungeonmod", "boss_cutscene"));
@@ -55,12 +57,24 @@ public record BossCutscenePayload(
                                             int chestStartTick, int chestFallTicks) {
         return new BossCutscenePayload(true, scene, bossEntityId, centerX, centerY, centerZ, doorYaw,
             entranceX, entranceY, entranceZ, entranceYaw, durationTicks,
-            caption == null ? "" : caption, chestX, chestY, chestZ, chestStartTick, chestFallTicks);
+            caption == null ? "" : caption, chestX, chestY, chestZ, chestStartTick, chestFallTicks,
+            new int[0]);
+    }
+
+    /** Variante avec une liste d'entités à présenter (cinématique de présentation). */
+    public static BossCutscenePayload startWithFocus(int scene, int bossEntityId,
+                                                     double centerX, double centerY, double centerZ,
+                                                     float doorYaw, double entranceX, double entranceY,
+                                                     double entranceZ, float entranceYaw,
+                                                     int durationTicks, int[] focusIds) {
+        return new BossCutscenePayload(true, scene, bossEntityId, centerX, centerY, centerZ, doorYaw,
+            entranceX, entranceY, entranceZ, entranceYaw, durationTicks, "",
+            0.0, 0.0, 0.0, -1, 0, focusIds == null ? new int[0] : focusIds.clone());
     }
 
     public static BossCutscenePayload stop() {
         return new BossCutscenePayload(false, SCENE_CYCLOPS, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "",
-            0.0, 0.0, 0.0, -1, 0);
+            0.0, 0.0, 0.0, -1, 0, new int[0]);
     }
 
     public static final PacketCodec<PacketByteBuf, BossCutscenePayload> CODEC = PacketCodec.of(
@@ -78,6 +92,10 @@ public record BossCutscenePayload(
             buf.writeDouble(value.chestX); buf.writeDouble(value.chestY); buf.writeDouble(value.chestZ);
             buf.writeVarInt(value.chestStartTick);
             buf.writeVarInt(value.chestFallTicks);
+            buf.writeVarInt(value.focusIds == null ? 0 : value.focusIds.length);
+            if (value.focusIds != null) {
+                for (int id : value.focusIds) buf.writeVarInt(id);
+            }
         },
         buf -> {
             if (!buf.readBoolean()) return stop();
@@ -92,8 +110,11 @@ public record BossCutscenePayload(
             double chx = buf.readDouble(), chy = buf.readDouble(), chz = buf.readDouble();
             int chestStart = buf.readVarInt();
             int chestFall = buf.readVarInt();
+            int focusCount = buf.readVarInt();
+            int[] focusIds = new int[Math.max(0, focusCount)];
+            for (int i = 0; i < focusIds.length; i++) focusIds[i] = buf.readVarInt();
             return new BossCutscenePayload(true, scene, bossId, cx, cy, cz, doorYaw, ex, ey, ez,
-                entranceYaw, duration, caption, chx, chy, chz, chestStart, chestFall);
+                entranceYaw, duration, caption, chx, chy, chz, chestStart, chestFall, focusIds);
         }
     );
 

@@ -78,6 +78,10 @@ public final class RoomRewardManager {
         if (miniboss) st.minibossRooms.add(roomCorner);
     }
 
+    public static boolean isRewarded(ServerWorld world, BlockPos roomCorner) {
+        return state(world).rewardedRooms.contains(roomCorner);
+    }
+
     public static void registerMob(ServerWorld world, BlockPos roomCorner, UUID mobUuid, BlockPos mobPos) {
         State state = state(world);
         state.roomMobs.computeIfAbsent(roomCorner, k -> new HashSet<>()).add(mobUuid);

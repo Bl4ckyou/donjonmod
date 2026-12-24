@@ -599,19 +599,26 @@ final class DungeonSpawns {
         if (ccCorner == null) return;
         BlockPos anchor = new BlockPos(wx + CELL / 2, oy + 1, wz + CELL / 2);
         int leash = Math.max(ccWidth, ccDepth) + 2;
+        // Les 3 généraux partagent le Camp central : leur barre de vie n'est
+        // visible que pour les joueurs présents dans le composite CC1..CC4.
+        BossRoom campRoom = new BossRoom(ccCorner.getX(), ccCorner.getX() + ccWidth,
+            ccCorner.getZ(), ccCorner.getZ() + ccDepth, 0f);
         switch (rc.typeKey) {
             case "CC1" -> {
-                spawnGroundSkeletons(world, DungeonSkeletonEntity.Variant.GENERAL, 1, wx, wz, oy, anchor, ccCorner, leash);
+                spawnGroundSkeletons(world, DungeonSkeletonEntity.Variant.GENERAL, 1, wx, wz, oy, anchor, ccCorner, leash,
+                    campRoom);
                 spawnGroundSkeletons(world, DungeonSkeletonEntity.Variant.NORMAL, 2, wx, wz, oy, anchor, ccCorner, leash);
                 spawnArcher(world, wx, wz, oy, ccCorner, leash);
             }
             case "CC2" -> {
-                spawnGroundSkeletons(world, DungeonSkeletonEntity.Variant.GENERAL, 1, wx, wz, oy, anchor, ccCorner, leash);
+                spawnGroundSkeletons(world, DungeonSkeletonEntity.Variant.GENERAL, 1, wx, wz, oy, anchor, ccCorner, leash,
+                    campRoom);
                 spawnGroundSkeletons(world, DungeonSkeletonEntity.Variant.MINI, 2, wx, wz, oy, anchor, ccCorner, leash);
                 spawnGroundSkeletons(world, DungeonSkeletonEntity.Variant.SPEARMAN, 1, wx, wz, oy, anchor, ccCorner, leash);
             }
             case "CC3" -> {
-                spawnGroundSkeletons(world, DungeonSkeletonEntity.Variant.GENERAL, 1, wx, wz, oy, anchor, ccCorner, leash);
+                spawnGroundSkeletons(world, DungeonSkeletonEntity.Variant.GENERAL, 1, wx, wz, oy, anchor, ccCorner, leash,
+                    campRoom);
                 spawnGroundSkeletons(world, DungeonSkeletonEntity.Variant.LIEUTENANT, 1, wx, wz, oy, anchor, ccCorner, leash);
                 spawnGroundSkeletons(world, DungeonSkeletonEntity.Variant.NORMAL, 1, wx, wz, oy, anchor, ccCorner, leash);
                 spawnArcher(world, wx, wz, oy, ccCorner, leash);
@@ -637,16 +644,28 @@ final class DungeonSpawns {
 
     private static void spawnGroundSkeletons(ServerWorld world, DungeonSkeletonEntity.Variant variant, int count,
                                              int wx, int wz, int oy, BlockPos anchor, BlockPos roomCorner, int leash) {
+        spawnGroundSkeletons(world, variant, count, wx, wz, oy, anchor, roomCorner, leash, null);
+    }
+
+    private static void spawnGroundSkeletons(ServerWorld world, DungeonSkeletonEntity.Variant variant, int count,
+                                             int wx, int wz, int oy, BlockPos anchor, BlockPos roomCorner, int leash,
+                                             BossRoom roomBounds) {
         for (int i = 0; i < count; i++) {
             BlockPos spot = findSkeletonGroundSpot(world, wx, wz, oy, CELL, CELL, 3);
             if (spot == null) continue;
             spawnSkeleton(world, variant, spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5,
-                anchor, roomCorner, leash);
+                anchor, roomCorner, leash, roomBounds);
         }
     }
 
     static UUID spawnSkeleton(ServerWorld world, DungeonSkeletonEntity.Variant variant,
                               double x, double y, double z, BlockPos anchor, BlockPos roomCorner, int leash) {
+        return spawnSkeleton(world, variant, x, y, z, anchor, roomCorner, leash, null);
+    }
+
+    static UUID spawnSkeleton(ServerWorld world, DungeonSkeletonEntity.Variant variant,
+                              double x, double y, double z, BlockPos anchor, BlockPos roomCorner, int leash,
+                              BossRoom roomBounds) {
         EntityType<DungeonSkeletonEntity> type = switch (variant) {
             case NORMAL -> DungeonSkeletonEntity.TYPE;
             case MINI -> DungeonSkeletonEntity.MINI_TYPE;
@@ -657,7 +676,7 @@ final class DungeonSpawns {
         };
         var skeleton = new DungeonSkeletonEntity(type, world, variant);
         skeleton.setPosition(x, y, z);
-        skeleton.prepareSpawn(anchor, leash);
+        skeleton.prepareSpawn(anchor, leash, roomBounds);
         world.spawnEntity(skeleton);
         if (roomCorner != null) {
             RoomRewardManager.registerMob(world, roomCorner, skeleton.getUuid(),
