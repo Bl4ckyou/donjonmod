@@ -83,6 +83,9 @@ public class DungeonModClient implements ClientModInitializer {
         EntityRendererRegistry.register(com.dungeonmod.entity.DungeonSkeletonEntity.GENERAL_TYPE, ctx -> new GoblinRenderer<>(ctx,
             new GoblinModel<>("geo/squelette_general.geo.json", "textures/entity/squelette_general.png",
                 "animations/squelette_general.animation.json"), 40f / 38f, 0.7f, true));
+        EntityRendererRegistry.register(com.dungeonmod.entity.TerrifieurEntity.TYPE, ctx -> new GoblinRenderer<>(ctx,
+            new GoblinModel<>("geo/terrifieur.geo.json", "textures/entity/terrifieur.png",
+                "animations/terrifieur.animation.json"), 38f / 49f, 0.4f, true));
         EntityRendererRegistry.register(com.dungeonmod.entity.OgreEntity.TYPE, com.dungeonmod.client.render.OgreRenderer::new);
         EntityRendererRegistry.register(com.dungeonmod.entity.MinotaurEntity.TYPE, com.dungeonmod.client.render.MinotaurRenderer::new);
         EntityRendererRegistry.register(com.dungeonmod.entity.BarmanEntity.TYPE, com.dungeonmod.client.render.BarmanRenderer::new);

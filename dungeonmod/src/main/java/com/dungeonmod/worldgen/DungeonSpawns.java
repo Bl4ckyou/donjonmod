@@ -8,6 +8,7 @@ import com.dungeonmod.entity.GoblinMinibossEntity;
 import com.dungeonmod.entity.MinotaurEntity;
 import com.dungeonmod.entity.OgreEntity;
 import com.dungeonmod.entity.StoneThrowerGoblinEntity;
+import com.dungeonmod.entity.TerrifieurEntity;
 import com.dungeonmod.entity.boss.BossRoom;
 import com.dungeonmod.loot.RoomRewardManager;
 import com.dungeonmod.worldgen.DungeonGenerator.Point;
@@ -116,6 +117,10 @@ final class DungeonSpawns {
                 spawnDonjonSkeletonRoom(world, rc, wx, wz, wy, roomCorner);
             } else if (rc.typeKey.startsWith("CC")) {
                 spawnCampCentralSkeletonRoom(world, rc, wx, wz, wy, ccCorner, ccWidth, ccDepth);
+            } else if (isDungeonCorridor(rc.typeKey) && rc.level == 0) {
+                // Couloirs et intersections du donjon P3 : 25 % de chance qu'un
+                // Terrifieur y hante les lieux (jamais compté dans les récompenses).
+                if (world.random.nextDouble() < TerrifieurEntity.CORRIDOR_SPAWN_CHANCE) spawnTerrifieur(world, wx, wz, wy);
             } else if (rc.typeKey.equals("MG1") || rc.typeKey.equals("MG2") || rc.typeKey.equals("MG3")) {
                 // Maisons gobelines = salles monstres du royaume : 3 ou 4 gobelins.
                 int count = 3 + world.random.nextInt(2);
@@ -138,6 +143,26 @@ final class DungeonSpawns {
                 spawnVillageGoblinAt(world, wx, wz, wy, true);
             }
         }
+    }
+
+    /** Couloirs droits et intersections du donjon P3 (thème DJ). */
+    private static boolean isDungeonCorridor(String typeKey) {
+        return "CJ1".equals(typeKey) || "CJ2".equals(typeKey) || "CJ3".equals(typeKey)
+            || "IJ2".equals(typeKey) || "IJ3".equals(typeKey) || "IJ4".equals(typeKey);
+    }
+
+    /** Terrifieur : spectre flottant, sans nom, sans coffre ni butin. */
+    private static void spawnTerrifieur(ServerWorld world, int wx, int wz, int oy) {
+        BlockPos spot = findSkeletonGroundSpot(world, wx, wz, oy, CELL, CELL, 3);
+        if (spot == null) return;
+        var terrifier = new TerrifieurEntity(TerrifieurEntity.TYPE, world);
+        terrifier.setPosition(spot.getX() + 0.5, spot.getY() + TerrifieurEntity.HOVER_HEIGHT, spot.getZ() + 0.5);
+        float yaw = world.random.nextFloat() * 360.0f;
+        terrifier.setYaw(yaw);
+        terrifier.setBodyYaw(yaw);
+        terrifier.setHeadYaw(yaw);
+        terrifier.prepareSpawn(spot, 8);
+        world.spawnEntity(terrifier);
     }
 
     private static boolean isMonsterRoom(String typeKey) {

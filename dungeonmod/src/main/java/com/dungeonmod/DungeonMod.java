@@ -97,6 +97,7 @@ public class DungeonMod implements ModInitializer {
             com.dungeonmod.entity.DungeonSkeletonEntity.SPEARMAN_TYPE,
             com.dungeonmod.entity.DungeonSkeletonEntity.ARCHER_TYPE,
             com.dungeonmod.entity.DungeonSkeletonEntity.GENERAL_TYPE,
+            com.dungeonmod.entity.TerrifieurEntity.TYPE,
         };
 
         ModItems.addToCreativeTabs();
@@ -128,6 +129,7 @@ public class DungeonMod implements ModInitializer {
         com.dungeonmod.entity.GoblinKingEntity.registerAttributes();
         com.dungeonmod.entity.MinotaurEntity.registerAttributes();
         com.dungeonmod.entity.DungeonSkeletonEntity.registerAttributes();
+        com.dungeonmod.entity.TerrifieurEntity.registerAttributes();
         BOUT_TISSU = net.minecraft.registry.Registry.register(
             net.minecraft.registry.Registries.ITEM,
             net.minecraft.util.Identifier.of("dungeonmod", "bout_tissu"),
