@@ -29,7 +29,10 @@ public final class HeavyArmorEffects {
     }
 
 
-    /** Réinitialise l'absorption au montant total des pièces lourdes équipées. */
+    /**
+     * Réinitialise l'absorption au montant total des pièces lourdes équipées.
+     * Poser l'ancre réinitialise volontairement l'absorption des pièces lourdes portées.
+     */
     public static void resetHeavyAbsorption(ServerPlayerEntity player) {
         PlayerModState state = PlayerModState.of(player);
         state.heavyGiven.clear();
@@ -108,7 +111,8 @@ public final class HeavyArmorEffects {
             }
         }
 
-        // Pièces remises → restaurent leur stock (sans réinitialiser la valeur)
+        // Pièces remises → restaurent leur stock restant (sans recréer l'absorption perdue :
+        // retirer/rééquiper une pièce lourde ne recharge pas son absorption, c'est voulu).
         for (int i = 0; i < PIECES.size(); i++) {
             if (!(has[i] && !prev[i]) || !given.contains(PIECES.get(i).key)) continue;
             Piece piece = PIECES.get(i);

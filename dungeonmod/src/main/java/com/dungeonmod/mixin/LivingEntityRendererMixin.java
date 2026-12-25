@@ -18,6 +18,7 @@ import java.util.Locale;
 @Mixin(LivingEntityRenderer.class)
 public class LivingEntityRendererMixin {
 
+    // Portée d'affichage du casque du chasseur : 5 blocs, comme annoncé dans son lore.
     private static final double DISPLAY_RANGE_SQ = 5.0 * 5.0;
 
     /**

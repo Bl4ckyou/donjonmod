@@ -10,6 +10,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(LivingEntity.class)
 public class NoXpMixin {
+    // Aucune expérience n'est gagnée dans le mod : choix de jeu assumé.
 
     @Inject(method = "getExperienceToDrop", at = @At("HEAD"), cancellable = true)
     private void getExperienceToDrop(ServerWorld world, Entity killer, CallbackInfoReturnable<Integer> cir) {

@@ -7,6 +7,7 @@ import net.minecraft.item.Items;
 final class WeaponItems extends ItemRegistrar {
 
     static void registerArmes() {
+        // Bâton, os et flèche gardent volontairement l'apparence vanilla de leur item de base.
         registerModeled("tetralame_mort_subite", "§4Tétralame mort subite", Items.NETHERITE_SWORD,
             stack -> {
                 stack.set(DataComponentTypes.ATTRIBUTE_MODIFIERS,
@@ -16,7 +17,7 @@ final class WeaponItems extends ItemRegistrar {
                         .build());
             },
             "§4Attention: 0,5 coeur max tant qu'elle est en main.", "§7Inflige 20 coeurs de dégâts.", "§7Portée de 3,5 blocs.");
-        registerModeled("baton", "§9Bâton", Items.STICK,
+        register("baton", "§9Bâton", Items.STICK,
             stack -> stack.set(DataComponentTypes.ATTRIBUTE_MODIFIERS,
                 new AttrBuilder()
                     .damage("baton_attack", 1.0)
@@ -34,7 +35,7 @@ final class WeaponItems extends ItemRegistrar {
                         .build());
             },
             "§7Une dague légère.", "§7Inflige 1.5 coeurs (3 coeurs par derrière).");
-        registerModeled("os", "§aOs", Items.BONE,
+        register("os", "§aOs", Items.BONE,
             stack -> stack.set(DataComponentTypes.ATTRIBUTE_MODIFIERS,
                 new AttrBuilder()
                     .damage("os_attack", 4.0)
@@ -77,7 +78,7 @@ final class WeaponItems extends ItemRegistrar {
                         .build());
             },
             "§7Une lance en bois.", "§7Inflige 1.5 coeurs.", "§7Portée: 4.2 blocs.", "§7Clic droit pour lancer.");
-        registerModeled("fleche", "§9Flèche", Items.ARROW,
+        register("fleche", "§9Flèche", Items.ARROW,
             stack -> {
                 stack.set(DataComponentTypes.MAX_STACK_SIZE, 1);
                 stack.set(DataComponentTypes.ATTRIBUTE_MODIFIERS,

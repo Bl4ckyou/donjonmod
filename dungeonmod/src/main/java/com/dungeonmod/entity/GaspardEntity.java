@@ -153,7 +153,7 @@ public class GaspardEntity extends BaseNpcEntity implements NpcShopProvider {
             }
             int chosen = available.get(RANDOM.nextInt(available.size()));
             givenConseils.add(chosen);
-            // Le "Conseil" de Gaspard est le dialogue lui-même, pas un item à donner.
+            // Le "Conseil" de Gaspard est le dialogue lui-même : aucun item Conseil n'est donné.
             net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player, new com.dungeonmod.network.SubtitlePayload("§6Gaspard", conseils.get(chosen), false));
             player.closeHandledScreen();
         } else if (com.dungeonmod.ModItems.matches("biere_brune", soldStack)) {

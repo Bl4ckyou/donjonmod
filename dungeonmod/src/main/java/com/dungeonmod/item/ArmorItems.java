@@ -13,7 +13,7 @@ import net.minecraft.util.Identifier;
 final class ArmorItems extends ItemRegistrar {
 
     static void registerArmures() {
-        registerModeled("casque_chasseur", "§9Casque du chasseur", Items.CHAINMAIL_HELMET,
+        register("casque_chasseur", "§9Casque du chasseur", Items.CHAINMAIL_HELMET,
             stack -> {
                 stack.set(DataComponentTypes.ATTRIBUTE_MODIFIERS,
                     new AttrBuilder()
@@ -47,7 +47,7 @@ final class ArmorItems extends ItemRegistrar {
             },
             "§7Un crâne qui protège des regards.", "§7Protection: 6%, Attaque: +45%");
         registerAttackBonus("crane_squelette", 0.45f);
-        registerModeled("casque_lourd", "§9Casque lourd", Items.IRON_HELMET,
+        register("casque_lourd", "§9Casque lourd", Items.IRON_HELMET,
             stack -> {
                 stack.set(DataComponentTypes.ATTRIBUTE_MODIFIERS,
                     new AttrBuilder()
@@ -72,7 +72,7 @@ final class ArmorItems extends ItemRegistrar {
                     .build()),
             "§7Un casque qui éclaire les environs.", "§7Protection: 6%, Attaque: +25%");
         registerAttackBonus("casque_mineur", 0.25f);
-        registerModeled("plastron_lourd", "§9Plastron lourd", Items.IRON_CHESTPLATE,
+        register("plastron_lourd", "§9Plastron lourd", Items.IRON_CHESTPLATE,
             stack -> {
                 stack.set(DataComponentTypes.ATTRIBUTE_MODIFIERS, new AttrBuilder()
                     .armor("plastron_lourd_armor", 12.0, AttributeModifierSlot.CHEST)
@@ -83,7 +83,7 @@ final class ArmorItems extends ItemRegistrar {
                     .equipSound(SoundEvents.ITEM_ARMOR_EQUIP_IRON).swappable(true).build());
             },
             "§7Un plastron en fer très résistant.", "§7Ralentit le porteur mais augmente l'endurance.", "§7Protection: +12");
-        registerModeled("jambiere_lourde", "§9Jambière lourde", Items.IRON_LEGGINGS,
+        register("jambiere_lourde", "§9Jambière lourde", Items.IRON_LEGGINGS,
             stack -> {
                 stack.set(DataComponentTypes.ATTRIBUTE_MODIFIERS, new AttrBuilder()
                     .armor("jambiere_lourde_armor", 23.0, AttributeModifierSlot.LEGS)
@@ -95,7 +95,7 @@ final class ArmorItems extends ItemRegistrar {
             },
             "§7Des jambières en fer renforcées.", "§7Protection: 23%, Attaque: +95%");
         registerAttackBonus("jambiere_lourde", 0.95f);
-        registerModeled("bottes_lourdes", "§9Bottes lourdes", Items.IRON_BOOTS,
+        register("bottes_lourdes", "§9Bottes lourdes", Items.IRON_BOOTS,
             stack -> {
                 stack.set(DataComponentTypes.ATTRIBUTE_MODIFIERS, new AttrBuilder()
                     .armor("bottes_lourdes_armor", 14.0, AttributeModifierSlot.FEET)

@@ -38,6 +38,7 @@ public class InGameHudMixin {
      * ClientPlayerEntity.getArmor() dans renderStatusBars ne ciblait plus rien et
      * la barre réapparaissait (notamment après les combats de boss).
      */
+    // La barre d'armure vanilla est volontairement masquée (l'armure custom est expliquée ailleurs).
     @Inject(method = "renderArmor", at = @At("HEAD"), cancellable = true)
     private static void hideArmorBar(DrawContext context, net.minecraft.entity.player.PlayerEntity player,
                                      int x, int y, int width, int height, CallbackInfo ci) {
@@ -54,7 +55,7 @@ public class InGameHudMixin {
         if (shouldHideHud()) ci.cancel();
     }
 
-    /** Dans le donjon la faim est désactivée : on masque complètement la barre de nourriture. */
+    /** Dans le donjon la faim est désactivée (20/20) : la barre de nourriture est volontairement masquée. */
     @Inject(method = "renderFood", at = @At("HEAD"), cancellable = true)
     private void hideDungeonFoodBar(DrawContext context, net.minecraft.entity.player.PlayerEntity player,
                                     int top, int right, CallbackInfo ci) {

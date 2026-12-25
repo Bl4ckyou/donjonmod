@@ -20,8 +20,10 @@ public final class EntityEffects {
         Identifier.of(DungeonMod.MOD_ID, "dark_dot_until"));
     private static final AttachmentType<Long> DARK_LAST_DAMAGE = AttachmentRegistry.create(
         Identifier.of(DungeonMod.MOD_ID, "dark_last_damage"));
-    private static final AttachmentType<Boolean> STUNNED = AttachmentRegistry.create(
+    private static final AttachmentType<Long> STUNNED = AttachmentRegistry.create(
         Identifier.of(DungeonMod.MOD_ID, "stunned"));
+    /** Durée d'étourdissement (2 s), indépendante des autres sources de Slowness. */
+    public static final long STUN_DURATION_MS = 2000L;
     private static final AttachmentType<Long> ANCRE_IMMUNE_UNTIL = AttachmentRegistry.create(
         Identifier.of(DungeonMod.MOD_ID, "ancre_immune_until"));
 
@@ -49,8 +51,16 @@ public final class EntityEffects {
     public static void setDarkLastDamage(Entity e, long t) { set(e, DARK_LAST_DAMAGE, t); }
     public static void clearDarkDot(Entity e) { remove(e, DARK_DOT_UNTIL); remove(e, DARK_LAST_DAMAGE); }
 
-    public static boolean isStunned(Entity e) { return Boolean.TRUE.equals(get(e, STUNNED)); }
-    public static void setStunned(Entity e) { set(e, STUNNED, true); }
+    public static boolean isStunned(Entity e) {
+        Long until = get(e, STUNNED);
+        if (until == null) return false;
+        if (System.currentTimeMillis() >= until) {
+            remove(e, STUNNED);
+            return false;
+        }
+        return true;
+    }
+    public static void setStunned(Entity e) { set(e, STUNNED, System.currentTimeMillis() + STUN_DURATION_MS); }
     public static void clearStunned(Entity e) { remove(e, STUNNED); }
 
     public static boolean isImmuneTo(Entity attacker, long nowMs) {

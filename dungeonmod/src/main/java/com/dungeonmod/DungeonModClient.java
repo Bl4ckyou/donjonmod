@@ -165,7 +165,9 @@ public class DungeonModClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             var player = client.player;
             if (client.world == null || player == null) return;
-            if (SabreComboData.animRegistered) return;
+            // Ré-enregistre la couche après une mort/respawn (nouvelle instance de joueur client).
+            if (sabreAnimPlayer == player) return;
+            sabreAnimPlayer = player;
             SabreComboData.animRegistered = true;
             var animStack = PlayerAnimationAccess.getPlayerAnimLayer(player);
             ModifierLayer<IAnimation> layer = new ModifierLayer<>();
@@ -185,6 +187,7 @@ public class DungeonModClient implements ClientModInitializer {
     }
 
     private static boolean capeJumpSent = false;
+    private static net.minecraft.client.network.ClientPlayerEntity sabreAnimPlayer = null;
 
     /** Libère les couches d'animation et états HUD liés à l'ancienne session client. */
     private static void resetClientState() {
@@ -192,6 +195,7 @@ public class DungeonModClient implements ClientModInitializer {
         AmbientSoundController.reset();
         capeJumpSent = false;
         SabreComboData.animRegistered = false;
+        sabreAnimPlayer = null;
         SabreAnimationClient.clear();
         SpinCameraHandler.reset();
         SyrinxHandler.reset();

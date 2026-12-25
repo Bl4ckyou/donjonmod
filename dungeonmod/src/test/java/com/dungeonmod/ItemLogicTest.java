@@ -140,6 +140,18 @@ class ItemLogicTest {
     }
 
     @Test
+    void vanillaAppearanceItemsStayVanilla() {
+        // Ces items doivent garder l'apparence vanilla de leur item de base (pas de modèle custom).
+        for (String id : List.of("casque_chasseur", "casque_lourd", "plastron_lourd",
+                "jambiere_lourde", "bottes_lourdes", "baton", "os", "fleche")) {
+            ItemStack stack = ModItems.get(id).createStack();
+            var model = stack.get(DataComponentTypes.ITEM_MODEL);
+            assertTrue(model == null || !"dungeonmod".equals(model.getNamespace()),
+                id + " doit garder son modèle vanilla");
+        }
+    }
+
+    @Test
     void whiteKeyDoesNotOpenIronDoors() {
         ItemStack cle = ModItems.get("cle").createStack();
         ItemStack cleBlanche = ModItems.get("cle_blanche").createStack();

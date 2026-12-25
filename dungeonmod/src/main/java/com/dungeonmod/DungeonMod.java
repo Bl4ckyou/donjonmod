@@ -200,15 +200,6 @@ public class DungeonMod implements ModInitializer {
                 clearPlayerState(handler.player.getUuid());
             });
 
-        net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register(
-            (handler, sender, server) -> {
-                // Sac sauvegardé avant une mort puis déconnexion avant le respawn.
-                List<ItemStack> saved = sacBackup.remove(handler.player.getUuid());
-                if (saved != null) {
-                    for (ItemStack sac : saved) handler.player.getInventory().offerOrDrop(sac);
-                }
-            });
-
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> resetSessionState());
 
         net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.registerGlobalReceiver(
@@ -604,16 +595,27 @@ public class DungeonMod implements ModInitializer {
             if (isHeart(stack)) {
                 if (!world.isClient() && player instanceof ServerPlayerEntity sp) {
                     var state = com.dungeonmod.gameplay.PlayerModState.of(sp);
+                    boolean tetralame = com.dungeonmod.gameplay.ArmorEffects.hasTetralame(sp);
                     if (state.inDungeon && state.dungeonSavedMaxHealth != null) {
                         // Le bonus de cœur doit survivre à la sortie du donjon.
                         state.dungeonSavedMaxHealth += 2.0;
                     }
-                    var attr = sp.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.MAX_HEALTH);
-                    if (attr != null) {
-                        double current = attr.getBaseValue();
-                        attr.setBaseValue(current + 2.0);
+                    if (tetralame) {
+                        // Tétralame tenue : les PV max restent à 0,5 cœur ; le cœur mangé
+                        // augmente seulement le stock de PV max restitué quand on la range.
+                        if (state.tetralameSavedHealth == null) {
+                            state.tetralameSavedHealth = state.dungeonSavedMaxHealth != null
+                                ? state.dungeonSavedMaxHealth : 20.0;
+                        }
+                        state.tetralameSavedHealth += 2.0;
+                    } else {
+                        var attr = sp.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.MAX_HEALTH);
+                        if (attr != null) {
+                            double current = attr.getBaseValue();
+                            attr.setBaseValue(current + 2.0);
+                        }
+                        sp.setHealth(sp.getHealth() + 2.0f);
                     }
-                    sp.setHealth(sp.getHealth() + 2.0f);
                     if (!sp.isCreative()) stack.decrement(1);
                 }
                 return ActionResult.SUCCESS;
@@ -739,7 +741,8 @@ public class DungeonMod implements ModInitializer {
         com.dungeonmod.entity.MinotaurCutscene.removePlayer(uuid);
         com.dungeonmod.entity.GoblinKingCutscene.removePlayer(uuid);
         npcShopCache.remove(uuid);
-        // Ne pas supprimer sacBackup ici : il est restauré au respawn ou à la reconnexion.
+        // Pas de restauration du sac après une déconnexion : le backup en attente est abandonné.
+        sacBackup.remove(uuid);
     }
 
     /** Purge l'état runtime lié au donjon actif (entités, récompenses, timers, DOT). */

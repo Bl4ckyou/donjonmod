@@ -61,7 +61,8 @@ public class FouetHelper {
                 }
                 int slownessTicks = (int)(progress * 40);
                 if (slownessTicks > 0) {
-                    living.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, slownessTicks, 6, false, false, true));
+                    // Ralentissement extrême voulu pour le fouet (255), pas une valeur à "corriger".
+                    living.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, slownessTicks, 255, false, false, true));
                 }
                 hitEntities.add(living);
                 if (progress > 0.95f) {

@@ -27,9 +27,11 @@ public class RuneApplyMixin {
         // Rune dans le curseur → clic sur baguette dans l'inventaire
         String runeType = BaguetteData.getRuneType(cursorStack);
         if (runeType != null && BaguetteData.isBaguette(slotStack)) {
-            BaguetteData.appliquerRune(slotStack, runeType, player);
-            if (!player.isCreative()) cursorStack.decrement(1);
-            player.currentScreenHandler.setCursorStack(cursorStack.isEmpty() ? ItemStack.EMPTY : cursorStack);
+            if (BaguetteData.appliquerRune(slotStack, runeType, player)) {
+                if (!player.isCreative()) cursorStack.decrement(1);
+                player.currentScreenHandler.setCursorStack(cursorStack.isEmpty() ? ItemStack.EMPTY : cursorStack);
+            }
+            slot.markDirty();
             ci.cancel();
             return;
         }
@@ -37,9 +39,12 @@ public class RuneApplyMixin {
         // Rune dans l'inventaire → clic sur baguette dans le curseur
         runeType = BaguetteData.getRuneType(slotStack);
         if (runeType != null && BaguetteData.isBaguette(cursorStack)) {
-            BaguetteData.appliquerRune(cursorStack, runeType, player);
-            if (!player.isCreative()) slotStack.decrement(1);
-            slot.setStack(slotStack.isEmpty() ? ItemStack.EMPTY : slotStack);
+            if (BaguetteData.appliquerRune(cursorStack, runeType, player)) {
+                if (!player.isCreative()) slotStack.decrement(1);
+                slot.setStack(slotStack.isEmpty() ? ItemStack.EMPTY : slotStack);
+            }
+            slot.markDirty();
+            player.currentScreenHandler.setCursorStack(cursorStack.isEmpty() ? ItemStack.EMPTY : cursorStack);
             ci.cancel();
             return;
         }

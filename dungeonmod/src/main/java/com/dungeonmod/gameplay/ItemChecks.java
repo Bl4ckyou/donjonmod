@@ -82,7 +82,7 @@ public final class ItemChecks {
     }
 
     public static boolean isKey(ItemStack stack) {
-        // La clé blanche est réservée à la porte pale du jardin, pas aux portes en fer.
+        // La clé blanche est volontairement réservée à la porte pale du jardin, pas aux portes en fer.
         if (isWhiteKey(stack)) return false;
         return CustomItemName.is(stack, "cle")
             || CustomItemName.isNamed(stack, Items.TRIAL_KEY, "Clé");

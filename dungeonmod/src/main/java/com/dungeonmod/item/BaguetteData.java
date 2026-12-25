@@ -106,20 +106,24 @@ public class BaguetteData {
         return false;
     }
 
-    public static void appliquerRune(ItemStack wand, String runeType, PlayerEntity player) {
+    /** Applique une rune ; retourne false (sans consommer) si elle est déjà présente. */
+    public static boolean appliquerRune(ItemStack wand, String runeType, PlayerEntity player) {
+        if (hasRune(wand, runeType)) {
+            player.sendMessage(Text.literal("§eCette rune est déjà appliquée."), true);
+            return false;
+        }
         var comp = wand.get(DataComponentTypes.CUSTOM_DATA);
         net.minecraft.nbt.NbtCompound nbt = comp != null ? comp.copyNbt() : new net.minecraft.nbt.NbtCompound();
         String runes = nbt.getString("runes");
-        if (!runes.contains(runeType)) {
-            runes = runes.isEmpty() ? runeType : runes + "," + runeType;
-            nbt.putString("runes", runes);
-            wand.set(DataComponentTypes.CUSTOM_DATA, net.minecraft.component.type.NbtComponent.of(nbt));
-        }
+        runes = runes.isEmpty() ? runeType : runes + "," + runeType;
+        nbt.putString("runes", runes);
+        wand.set(DataComponentTypes.CUSTOM_DATA, net.minecraft.component.type.NbtComponent.of(nbt));
         // Transformation immédiate dans la forme correspondant à la rune
         String targetType = runeType.equals("dark") ? "sombre" : runeType.equals("ice") ? "glace" : "feu";
         setWandType(wand, targetType);
         setWandModel(wand, targetType);
         player.sendMessage(Text.literal("§aRune appliquée !"), true);
+        return true;
     }
 
     public static String getRuneType(ItemStack stack) {

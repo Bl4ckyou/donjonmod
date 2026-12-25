@@ -449,7 +449,7 @@ final class ShopSellTab {
             return true;
         }
 
-        // Laisser les clics non gérés (inventaire du joueur) passer au ScreenHandler.
+        // Seul le slot de dépôt est verrouillé par lockDeposit ; les clics d'inventaire restent autorisés.
         return false;
     }
 }

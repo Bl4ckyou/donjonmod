@@ -112,8 +112,8 @@ public final class ArmorEffects {
         Team redTeam = scoreboard.getTeam("red_glowing");
 
         if (!hasDent) {
-            // Dès que la Dent est rangée, retirer immédiatement les surlignages
-            // posés par CE joueur (sans toucher aux autres joueurs en multi).
+            // Dent de loup : suivi par joueur, retrait immédiat des surlignages posés par CE joueur
+            // (sans toucher aux auras des autres joueurs ni aux GLOWING d'autres sources).
             if (!state.dentGlowTargets.isEmpty()) {
                 for (UUID targetId : new HashSet<>(state.dentGlowTargets)) {
                     if (!isDentTargetOwnedByOther(world, player, targetId)) {
@@ -203,6 +203,8 @@ public final class ArmorEffects {
         if (attr == null) return;
 
         if (hasTetralame(player)) {
+            // Tétralame : 0,5 cœur max tant qu'elle est tenue ; les PV max normaux sont mémorisés
+            // et restitués quand on la range (les cœurs gagnés sont conservés dans ce stock).
             double cur = attr.getBaseValue();
             if (state.tetralameSavedHealth == null) {
                 state.tetralameSavedHealth = cur > 1.0 ? cur : 20.0;
@@ -400,9 +402,8 @@ public final class ArmorEffects {
         PlayerModState state = PlayerModState.of(player);
         if (inDungeon) {
             var hunger = player.getHungerManager();
-            // Dans le donjon, la faim est totalement désactivée : seule la vie compte.
-            // On maintient faim + saturation au maximum (la barre est masquée côté HUD)
-            // pour empêcher toute perte de faim ou famine.
+            // Faim désactivée dans le donjon : faim/saturation maintenues à 20 et barre masquée
+            // côté HUD (choix de jeu : seuls les cœurs comptent).
             if (hunger.getFoodLevel() != 20) hunger.setFoodLevel(20);
             if (hunger.getSaturationLevel() != 20.0f) hunger.setSaturationLevel(20.0f);
             if (!state.inDungeon) {

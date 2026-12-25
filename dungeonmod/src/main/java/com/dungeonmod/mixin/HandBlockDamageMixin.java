@@ -40,6 +40,7 @@ public class HandBlockDamageMixin {
 
         Entity attacker = source.getAttacker();
         if (attacker == null) {
+            // Dégâts sans attaquant (chute, feu, lave, noyade, vide) : la garde ne les bloque pas.
             if (source.getSource() == null) return amount;
             player.getWorld().playSound(null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.ITEM_SHIELD_BLOCK, SoundCategory.PLAYERS, 1.0f, 1.0f);

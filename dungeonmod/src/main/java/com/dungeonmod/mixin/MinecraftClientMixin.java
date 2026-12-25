@@ -32,14 +32,12 @@ public class MinecraftClientMixin {
         PlayerEntity player = client.player;
         if (player == null) return;
 
-        boolean aimingEntity = client.crosshairTarget != null
-            && client.crosshairTarget.getType() == HitResult.Type.ENTITY;
-        // Le cooldown ne bloque que les attaques d'entité, pas le minage des blocs.
-        if (aimingEntity && player.getAttackCooldownProgress(0.5f) < 1.0f) {
+        // Aucune attaque ni minage tant que le cooldown d'attaque n'est pas plein.
+        if (player.getAttackCooldownProgress(0.5f) < 1.0f) {
             cir.setReturnValue(false);
             return;
         }
-        // Sabre: coup dans le vide ou sur un bloc → charge combo (pas sur une entité)
+        // Sabre : coup dans le vide ou sur un bloc → charge le combo (pas sur une entité).
         var stack = player.getMainHandStack();
         if (CustomItemName.is(stack, "sabre")) {
             if (client.crosshairTarget == null || client.crosshairTarget.getType() != HitResult.Type.ENTITY) {

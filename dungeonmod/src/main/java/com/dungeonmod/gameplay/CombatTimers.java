@@ -275,6 +275,7 @@ public final class CombatTimers {
         if (expireAt == null) return;
         if (now >= expireAt) { clear.accept(living); return; }
         if (lastDmg != null && now - lastDmg < 1000) return;
+        // DOT glace/sombre : 0,5 cœur par seconde (1 PV/s), valeur voulue.
         living.damage(world, living.getDamageSources().magic(), 1.0f);
         setLast.accept(living, now);
         world.spawnParticles(particle, living.getX(), living.getY() + living.getHeight() * 0.8, living.getZ(),
@@ -287,11 +288,9 @@ public final class CombatTimers {
         for (ServerWorld world : server.getWorlds()) {
             for (net.minecraft.entity.Entity entity : world.iterateEntities()) {
                 if (!(entity instanceof LivingEntity living)) continue;
+                if (!living.isAlive()) continue;
+                // L'étourdissement a sa propre durée (2 s), même si une autre Slowness est active.
                 if (!com.dungeonmod.gameplay.EntityEffects.isStunned(living)) continue;
-                if (!living.isAlive() || !living.hasStatusEffect(StatusEffects.SLOWNESS)) {
-                    com.dungeonmod.gameplay.EntityEffects.clearStunned(living);
-                    continue;
-                }
                 var pos = entity.getPos();
                 double y = pos.y + entity.getHeight() + 0.5;
                 for (int i = 0; i < 4; i++) {
