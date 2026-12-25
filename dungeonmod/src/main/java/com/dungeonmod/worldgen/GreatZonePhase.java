@@ -312,7 +312,7 @@ final class GreatZonePhase {
             RoomType label = e.getValue();
             if (label == null) continue;
             Shape shape = DungeonLabels.shapeOf(adj.getOrDefault(e.getKey(), Set.of()));
-            if (label == RoomType.SHOP || label == RoomType.BLACK_MARKET || label == RoomType.GARDEN || label == RoomType.STATUE
+            if (label == RoomType.SHOP || label == RoomType.GARDEN || label == RoomType.STATUE
                     || label == RoomType.LOOT_DJ_1 || label == RoomType.LOOT_DJ_3
                     || label == RoomType.MONSTER_DJ_1 || label == RoomType.MONSTER_DJ_3 || label == RoomType.MONSTER_DJ_5) {
                 if (shape != Shape.DEAD_END) return false;
@@ -545,8 +545,9 @@ final class GreatZonePhase {
         // P3 donjon : les trois variantes de loot donjon sont toutes placées ici
         // (Lootdj1/3 sur des culs-de-sac, Lootdj2 sur un couloir droit).
         int targetM3 = 5 + rng.nextInt(2);
-        // 2 feuilles loot DJ + 3 feuilles speciales (Jardin, Statue, Marchand Noir).
-        int leafReserved = 5;
+        // 2 feuilles loot DJ + 2 feuilles speciales P3 (Jardin, Statue).
+        // Le Marchand Noir est désormais placé en P4.
+        int leafReserved = 4;
         if (leaves.size() < leafReserved || cjList.size() < 2) { DungeonGenerator.fail("P3:leavesNull"); return null; }
         int leafLoot = 2;
         int availLeafM = Math.max(0, leaves.size() - leafReserved);
@@ -579,10 +580,9 @@ final class GreatZonePhase {
             if (!labelState.hasSpecial(leaves.get(i))) restLeaves.add(leaves.get(i));
         }
         restLeaves.sort(Comparator.comparingInt(lp -> -Math.abs(lp.x() - campExit.x()) - Math.abs(lp.y() - campExit.y())));
-        if (restLeaves.size() < 3) { DungeonGenerator.fail("P3:restLeavesNull"); return null; }
+        if (restLeaves.size() < 2) { DungeonGenerator.fail("P3:restLeavesNull"); return null; }
         labelState.putSpecial(restLeaves.get(0), RoomType.GARDEN);
         labelState.putSpecial(restLeaves.get(1), RoomType.STATUE);
-        labelState.putSpecial(restLeaves.get(2), RoomType.BLACK_MARKET);
 
         Collections.shuffle(cjList, rng);
         int mjPlaced = 0; List<Point> remCJ = new ArrayList<>();

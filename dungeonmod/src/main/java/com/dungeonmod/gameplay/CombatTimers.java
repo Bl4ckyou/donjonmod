@@ -147,8 +147,8 @@ public final class CombatTimers {
             && zombie.getWorld().getPlayers().stream().anyMatch(p -> StealthEffects.hasSkull(p)
                 && Math.abs(p.getY() - spawn.getY()) <= 8.0
                 && Math.hypot(p.getX() - spawn.getX(), p.getZ() - spawn.getZ()) <= GOBLIN_ROOM_LEASH));
-        double idleRange = skullNearby ? StealthEffects.SKULL_IDLE_RANGE : 9.0;
-        double chaseRange = skull ? StealthEffects.SKULL_CHASE_RANGE : GOBLIN_ROOM_LEASH;
+        double idleRange = skullNearby ? StealthEffects.SKULL_IDLE_RANGE : StealthEffects.BASE_IDLE_RANGE;
+        double chaseRange = skull ? StealthEffects.SKULL_CHASE_RANGE : StealthEffects.BASE_CHASE_RANGE;
         double sx = spawn.getX() + 0.5, sy = spawn.getY(), sz = spawn.getZ() + 0.5;
         double homeDist = Math.hypot(zombie.getX() - sx, zombie.getZ() - sz);
         boolean thrower = zombie instanceof com.dungeonmod.entity.StoneThrowerGoblinEntity;

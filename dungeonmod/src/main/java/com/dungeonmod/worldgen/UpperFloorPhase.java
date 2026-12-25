@@ -449,7 +449,7 @@ final class UpperFloorPhase {
             if (!topLabels.containsValue(required)) { DungeonGenerator.fail("P4:monsters"); return false; }
         }
 
-        // Salle loot grotte sur un cul-de-sac libre (le Marchand Noir est en P3).
+        // Salle loot grotte + Marchand Noir sur des culs-de-sac libres en P4.
         List<Point> freeCuls = new ArrayList<>();
         for (var e : topLabels.entrySet()) {
             if (e.getValue() == RoomType.CUL && !goblinCells.contains(e.getKey())
@@ -458,8 +458,9 @@ final class UpperFloorPhase {
             }
         }
         Collections.shuffle(freeCuls, rng);
-        if (freeCuls.isEmpty()) { DungeonGenerator.fail("P4:noCul"); return false; }
+        if (freeCuls.size() < 2) { DungeonGenerator.fail("P4:noCul"); return false; }
         putSpecial(labelState, topLabels, freeCuls.get(0), RoomType.LOOT_1);
+        putSpecial(labelState, topLabels, freeCuls.get(1), RoomType.BLACK_MARKET);
 
         // Puits de la grotte sur un couloir caverne libre.
         Point wellKey = null;
@@ -485,6 +486,7 @@ final class UpperFloorPhase {
         boolean hc1 = topLabels.containsValue(RoomType.CHAPEL_1) && topLabels.containsValue(RoomType.CRYPT_1);
         boolean hpg = topLabels.containsValue(RoomType.GOBLIN_DOOR);
         boolean hlt = topLabels.containsValue(RoomType.LOOT_1);
+        boolean hmarche = topLabels.containsValue(RoomType.BLACK_MARKET);
         boolean hpuit = topLabels.containsValue(RoomType.WELL);
         int gbc = 0;
         for (RoomType v : topLabels.values()) {
@@ -495,7 +497,7 @@ final class UpperFloorPhase {
         boolean htrone = topLabels.containsValue(RoomType.GOBLIN_THRONE_1) && topLabels.containsValue(RoomType.GOBLIN_THRONE_2);
         boolean htree = topLabels.containsValue(RoomType.TREE);
         boolean htemple = topLabels.containsValue(RoomType.TEMPLE);
-        boolean ok = hc1 && hpg && hlt && hpuit && hmgCount >= 3 && htrone && htree && htemple
+        boolean ok = hc1 && hpg && hlt && hmarche && hpuit && hmgCount >= 3 && htrone && htree && htemple
                 && gbc == 4 && mjPlacedKeys.size() >= 5;
         if (!ok) DungeonGenerator.fail("P4:guarantees");
         return ok;

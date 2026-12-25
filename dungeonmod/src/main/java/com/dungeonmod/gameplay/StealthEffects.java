@@ -20,6 +20,9 @@ import net.minecraft.server.world.ServerWorld;
  */
 public final class StealthEffects {
 
+    /** Vision de base des monstres ordinaires : 7 blocs au repos, 16 en poursuite (-2 blocs). */
+    public static final double BASE_IDLE_RANGE = 7.0;
+    public static final double BASE_CHASE_RANGE = 16.0;
     public static final double SKULL_IDLE_RANGE = 5.0;
     public static final double SKULL_CHASE_RANGE = 12.0;
     /** Le Crâne réduit aussi la vision du Terrifieur (5 → 3 blocs). */
@@ -45,7 +48,6 @@ public final class StealthEffects {
     /** Nettoie les cibles des monstres ordinaires devenues invalides à cause de la discrétion. */
     public static void tick(MinecraftServer server) {
         if (server.getTicks() % 5 != 0) return;
-        double skullChaseSq = SKULL_CHASE_RANGE * SKULL_CHASE_RANGE;
         for (ServerWorld world : server.getWorlds()) {
             for (Entity entity : world.iterateEntities()) {
                 if (!(entity instanceof MobEntity mob) || isBossOrMiniboss(mob)) continue;
@@ -53,8 +55,9 @@ public final class StealthEffects {
                 if (!(target instanceof ServerPlayerEntity player)) continue;
 
                 boolean hidden = isHiddenFromMobs(player);
-                boolean skullTooFar = hasSkull(player) && mob.squaredDistanceTo(player) > skullChaseSq;
-                if (!hidden && !skullTooFar) continue;
+                double chaseRange = hasSkull(player) ? SKULL_CHASE_RANGE : BASE_CHASE_RANGE;
+                boolean tooFar = mob.squaredDistanceTo(player) > chaseRange * chaseRange;
+                if (!hidden && !tooFar) continue;
 
                 mob.setTarget(null);
                 if (mob instanceof PathAwareEntity path) path.getNavigation().stop();

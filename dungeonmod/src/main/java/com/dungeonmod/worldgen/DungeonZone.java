@@ -53,7 +53,7 @@ public enum DungeonZone {
             case "Orc", "PorteDonjon" -> CAVE;
 
             // Donjon de pierre (P3/P4 hors village gobelin)
-            case "CJ1", "CJ2", "CJ3", "IJ2", "IJ3", "IJ4", "culDJ", "MarchandNoir",
+            case "CJ1", "CJ2", "CJ3", "IJ2", "IJ3", "IJ4", "culDJ",
                  "MJ1", "MJ2", "MJ3", "MJ4", "MJ5",
                  "Lootdj1", "Lootdj2", "Lootdj3", "PuitDJ",
                  "Statue", "Centrale",
@@ -61,7 +61,7 @@ public enum DungeonZone {
 
             // Grottes (P1/P2 et salles communes)
             case "D", "porte", "porte2", "Loot1", "GardeManger",
-                 "M1", "M2", "M3", "M4", "M5", "puit", "fontaine", "Ogre",
+                 "M1", "M2", "M3", "M4", "M5", "puit", "fontaine", "Ogre", "MarchandNoir",
                  "C1", "C2", "C3", "I2", "I3", "I4", "cul" -> CAVE;
 
             default -> CAVE;

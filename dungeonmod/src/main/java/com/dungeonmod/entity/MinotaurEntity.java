@@ -254,7 +254,7 @@ public class MinotaurEntity extends BossEntity implements BossHasCombos<Minotaur
             animTimer = 0;
             setInvulnerable(false);
             nextAttackTime = age;
-            var p = getWorld().getClosestPlayer(this, 24.0);
+            var p = getWorld().getClosestPlayer(this, 22.0);
             combat.beginCombat(p);
         }
     }
@@ -338,7 +338,7 @@ public class MinotaurEntity extends BossEntity implements BossHasCombos<Minotaur
     @Override
     protected void tickCombat() {
         if (!enraged && !deadPermanent && getHealth() <= getMaxHealth() * 0.5f && combat.canStartBellow()) {
-            var p = getWorld().getClosestPlayer(this, 24.0);
+            var p = getWorld().getClosestPlayer(this, 22.0);
             if (p != null) combat.startBellow(p);
         }
         combat.tick();
@@ -451,7 +451,7 @@ public class MinotaurEntity extends BossEntity implements BossHasCombos<Minotaur
         private LivingEntity pickChaseTarget() {
             LivingEntity t = getTarget();
             if (t != null && t.isAlive() && !t.isSpectator() && squaredDistanceTo(t) <= 26.0 * 26.0) return t;
-            var p = getWorld().getClosestPlayer(MinotaurEntity.this, 26.0);
+            var p = getWorld().getClosestPlayer(MinotaurEntity.this, 24.0);
             if (p != null && p.isAlive() && !p.isSpectator()) {
                 setTarget(p);
                 return p;
@@ -467,7 +467,7 @@ public class MinotaurEntity extends BossEntity implements BossHasCombos<Minotaur
             if (!combat.canStartAttack()) return false;
             LivingEntity t = getTarget();
             if (t == null || !t.isAlive()) {
-                t = getWorld().getClosestPlayer(MinotaurEntity.this, 20.0);
+                t = getWorld().getClosestPlayer(MinotaurEntity.this, 18.0);
                 if (t != null) setTarget(t);
             }
             return t != null && t.isAlive() && !t.isSpectator() && squaredDistanceTo(t) <= 484.0;
@@ -582,7 +582,7 @@ public class MinotaurEntity extends BossEntity implements BossHasCombos<Minotaur
             PathAwareEntity.createMobAttributes()
                 .add(EntityAttributes.MAX_HEALTH, MAX_HEALTH)
                 .add(EntityAttributes.ATTACK_DAMAGE, 7.0)
-                .add(EntityAttributes.FOLLOW_RANGE, 24.0)
+                .add(EntityAttributes.FOLLOW_RANGE, 22.0)
                 .add(EntityAttributes.MOVEMENT_SPEED, 0.27)
                 .add(EntityAttributes.KNOCKBACK_RESISTANCE, 0.65)
                 .add(EntityAttributes.ARMOR, 4.0));

@@ -24,6 +24,12 @@ public class LivingEntityDamageMixin {
     private void onDamage(ServerWorld world, DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
         ServerPlayerEntity player = (ServerPlayerEntity) (Object) this;
 
+        // Aucune cinématique ne doit pouvoir blesser un joueur (boss, campement, camp central).
+        if (com.dungeonmod.gameplay.CutsceneGuard.isProtected(player)) {
+            cir.setReturnValue(false);
+            return;
+        }
+
         if (com.dungeonmod.gameplay.ArmorEffects.isHunterProne(player)) {
             cir.setReturnValue(false);
             return;

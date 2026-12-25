@@ -156,7 +156,7 @@ class TerrifieurAssetsTest {
         assertEquals(1.0f, TerrifieurEntity.DRAIN_DAMAGE_PER_SECOND, 1e-6);
         assertEquals(0.5f, TerrifieurEntity.DRAIN_HEARTS_PER_SECOND, 1e-6);
         assertEquals(20, TerrifieurEntity.DRAIN_INTERVAL_TICKS);
-        assertEquals(0.25, TerrifieurEntity.CORRIDOR_SPAWN_CHANCE, 1e-9);
+        assertEquals(0.05, TerrifieurEntity.CORRIDOR_SPAWN_CHANCE, 1e-9);
         assertTrue(TerrifieurEntity.PLAYER_LOOK_DOT > 0.8, "le joueur doit vraiment le regarder dans les yeux");
         assertTrue(TerrifieurEntity.HUNT_SPEED > TerrifieurEntity.FLY_SPEED * 3.0,
             "le Terrifieur doit foncer très vite sur le joueur repéré");

@@ -50,6 +50,7 @@ public final class GoblinKingCutscene {
     public static void startIntro(GoblinKingEntity king) { IMPL.startIntro(king); }
     public static void startDeath(GoblinKingEntity king) { IMPL.startDeath(king); }
     public static void tick(MinecraftServer server) { IMPL.tick(server); }
+    public static boolean isPlayerActive(ServerPlayerEntity player) { return IMPL.isPlayerActive(player); }
     public static void removePlayer(UUID playerId) { IMPL.removePlayer(playerId); }
     public static void clear() { IMPL.clear(); }
 

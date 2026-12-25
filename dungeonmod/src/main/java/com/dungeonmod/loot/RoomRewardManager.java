@@ -79,6 +79,9 @@ public final class RoomRewardManager {
         State st = state(world);
         st.roomLootKeys.put(roomCorner, lootKey);
         st.roomSizes.put(roomCorner, new int[]{Math.max(1, width), Math.max(1, depth)});
+        // Même si aucun mob n'a pu être enregistré (spot de spawn introuvable),
+        // la salle existe et doit pouvoir ouvrir son coffre.
+        st.roomMobs.computeIfAbsent(roomCorner, k -> new HashSet<>());
         if (miniboss) st.minibossRooms.add(roomCorner);
     }
 
@@ -196,16 +199,36 @@ public final class RoomRewardManager {
         int baseX = roomCorner.getX();
         int baseY = roomCorner.getY();
         int baseZ = roomCorner.getZ();
+        // 1) Tirage aléatoire dans l'intérieur de la salle.
         for (int attempt = 0; attempt < 80; attempt++) {
-            int rx = baseX + world.random.nextInt(width);
-            int rz = baseZ + world.random.nextInt(depth);
+            int rx = baseX + 1 + world.random.nextInt(Math.max(1, width - 2));
+            int rz = baseZ + 1 + world.random.nextInt(Math.max(1, depth - 2));
             BlockPos p = new BlockPos(rx, baseY + 1, rz);
-            if (!world.getBlockState(p).isAir()) continue;
-            if (world.getBlockState(p.down()).isAir()) continue;
-            if (!world.getBlockState(p.up()).isAir()) continue;
-            return p;
+            if (isChestSpot(world, p)) return p;
+        }
+        // 2) Filet déterministe : balayage complet du centre vers les bords.
+        int cx = baseX + width / 2, cz = baseZ + depth / 2;
+        int maxR = Math.max(width, depth);
+        for (int r = 0; r <= maxR; r++) {
+            for (int dx = -r; dx <= r; dx++) {
+                for (int dz = -r; dz <= r; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
+                    int rx = cx + dx, rz = cz + dz;
+                    if (rx <= baseX || rx >= baseX + width - 1 || rz <= baseZ || rz >= baseZ + depth - 1) continue;
+                    for (int dy = 1; dy <= 2; dy++) {
+                        BlockPos p = new BlockPos(rx, baseY + dy, rz);
+                        if (isChestSpot(world, p)) return p;
+                    }
+                }
+            }
         }
         return null;
+    }
+
+    private static boolean isChestSpot(ServerWorld world, BlockPos p) {
+        return world.getBlockState(p).isAir()
+            && !world.getBlockState(p.down()).isAir()
+            && world.getBlockState(p.up()).isAir();
     }
 
     public static NbtList writeToNbt(ServerWorld world) {

@@ -66,6 +66,14 @@ public final class CombatStateTracker {
         for (Entity e : player.getServerWorld().getOtherEntities(player, box)) {
             if (!(e instanceof MobEntity mob) || !mob.isAlive()) continue;
             if (mob instanceof BaseNpcEntity) continue;
+            // Boss dans sa salle (ex. Minotaure dans la Centrale) : la musique de
+            // combat démarre dès l'entrée, avant même le premier coup porté.
+            if (mob instanceof com.dungeonmod.entity.boss.BossEntity boss
+                    && boss.getPhase() != com.dungeonmod.entity.boss.BossPhase.DEAD
+                    && boss.getRoom().isDefined()
+                    && boss.getRoom().contains(player.getBlockX(), player.getBlockZ())) {
+                return true;
+            }
             if (mob.getTarget() == player && mob.squaredDistanceTo(player) <= AGGRO_RANGE * AGGRO_RANGE) {
                 return true;
             }

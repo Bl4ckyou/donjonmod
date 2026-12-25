@@ -187,28 +187,34 @@ class SkeletonAssetsTest {
         assertEquals(2.5f, general.height);
         assertEquals(150.0, general.maxHealth, 1e-6);
         assertEquals(5.0f, general.attackDamage, 1e-6);
+        // Vision alignée sur les gobelins : 7 blocs au repos, 16 en poursuite (-2 blocs).
+        assertEquals(7.0, com.dungeonmod.gameplay.StealthEffects.BASE_IDLE_RANGE, 1e-9);
+        assertEquals(16.0, com.dungeonmod.gameplay.StealthEffects.BASE_CHASE_RANGE, 1e-9);
+        for (var v : DungeonSkeletonEntity.Variant.values()) {
+            assertEquals(7.0, v.followRange, 1e-9, v.id + " doit avoir la même vision de base qu'un gobelin");
+        }
         var camp = com.dungeonmod.worldgen.SkeletonCampEncounter.CAMP_SPAWN_VARIANTS;
-        assertEquals(7, camp.length, "campement : 1 lieutenant + 3 normaux + 1 archer + 2 minis");
-        int lieutenants = 0, normals = 0, archers = 0, minis = 0;
+        assertEquals(7, camp.length, "campement : 1 lieutenant + 2 normaux + 2 lanciers + 2 minis");
+        int lieutenants = 0, normals = 0, spearmen = 0, minis = 0;
         for (var v : camp) {
             switch (v) {
                 case LIEUTENANT -> lieutenants++;
                 case NORMAL -> normals++;
-                case ARCHER -> archers++;
+                case SPEARMAN -> spearmen++;
                 case MINI -> minis++;
                 default -> fail("variante inattendue dans le campement : " + v);
             }
         }
         assertEquals(1, lieutenants);
-        assertEquals(3, normals);
-        assertEquals(1, archers);
+        assertEquals(2, normals);
+        assertEquals(2, spearmen);
         assertEquals(2, minis);
         // La présentation ne montre qu'un seul représentant de chaque type.
         var present = com.dungeonmod.worldgen.SkeletonCampEncounter.CAMP_PRESENTATION_VARIANTS;
-        assertEquals(4, present.length, "présentation : 1 lieutenant, 1 normal, 1 archer, 1 mini");
+        assertEquals(4, present.length, "présentation : 1 lieutenant, 1 normal, 1 lancier, 1 mini");
         assertEquals(com.dungeonmod.entity.DungeonSkeletonEntity.Variant.LIEUTENANT, present[0]);
         assertEquals(com.dungeonmod.entity.DungeonSkeletonEntity.Variant.NORMAL, present[1]);
-        assertEquals(com.dungeonmod.entity.DungeonSkeletonEntity.Variant.ARCHER, present[2]);
+        assertEquals(com.dungeonmod.entity.DungeonSkeletonEntity.Variant.SPEARMAN, present[2]);
         assertEquals(com.dungeonmod.entity.DungeonSkeletonEntity.Variant.MINI, present[3]);
     }
 }

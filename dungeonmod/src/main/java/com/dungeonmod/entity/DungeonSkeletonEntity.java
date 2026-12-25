@@ -72,12 +72,12 @@ public class DungeonSkeletonEntity extends PathAwareEntity implements GeoEntity 
     public static final int SHIELD_HIT_WINDOW_TICKS = 60;
 
     public enum Variant {
-        NORMAL("squelette", 0.65f, 2.5f, 10.0, 2.0f, 0.27, 14.0, "§7Squelette", 2.4, 24),
-        MINI("squelette_mini", 0.55f, 1.0f, 3.0, 0.0f, 0.34, 14.0, "§7Squelette mineur", 1.9, 10),
-        LIEUTENANT("squelette_lieutenant", 0.85f, 2.0f, 30.0, 4.0f, 0.24, 14.0, "§eLieutenant squelette", 2.4, 26),
-        SPEARMAN("squelette_lancier", 0.70f, 2.0f, 13.0, 2.0f, 0.24, 16.0, "§6Squelette lancier", 4.8, 30),
-        ARCHER("squelette_archer", 0.65f, 2.5f, 10.0, 3.0f, 0.22, 18.0, "§aSquelette archer", 18.0, 44),
-        GENERAL("squelette_general", 1.60f, 2.5f, 150.0, 5.0f, 0.23, 20.0, "§cGénéral squelette", 3.8, 28);
+        NORMAL("squelette", 0.65f, 2.5f, 10.0, 2.0f, 0.27, 7.0, "§7Squelette", 2.4, 24),
+        MINI("squelette_mini", 0.55f, 1.0f, 3.0, 0.0f, 0.34, 7.0, "§7Squelette mineur", 1.9, 10),
+        LIEUTENANT("squelette_lieutenant", 0.85f, 2.0f, 30.0, 4.0f, 0.24, 7.0, "§eLieutenant squelette", 2.4, 26),
+        SPEARMAN("squelette_lancier", 0.70f, 2.0f, 13.0, 2.0f, 0.24, 7.0, "§6Squelette lancier", 4.8, 30),
+        ARCHER("squelette_archer", 0.65f, 2.5f, 10.0, 3.0f, 0.22, 7.0, "§aSquelette archer", 18.0, 44),
+        GENERAL("squelette_general", 1.60f, 2.5f, 150.0, 5.0f, 0.23, 7.0, "§cGénéral squelette", 3.8, 28);
 
         public final String id;
         public final float width;
@@ -352,12 +352,24 @@ public class DungeonSkeletonEntity extends PathAwareEntity implements GeoEntity 
         return variant.isMiniboss() || !com.dungeonmod.gameplay.StealthEffects.isHiddenFromMobs(p);
     }
 
-    /** Le Crâne de squelette casse la poursuite au-delà de 12 blocs (hors miniboss). */
+    /** Vision alignée sur les gobelins : 7 blocs au repos, 16 en poursuite (5/12 avec crâne, hors miniboss). */
+    private double idleVision(PlayerEntity p) {
+        if (!variant.isMiniboss() && com.dungeonmod.gameplay.StealthEffects.hasSkull(p)) {
+            return com.dungeonmod.gameplay.StealthEffects.SKULL_IDLE_RANGE;
+        }
+        return com.dungeonmod.gameplay.StealthEffects.BASE_IDLE_RANGE;
+    }
+
+    private double chaseVision(PlayerEntity p) {
+        if (!variant.isMiniboss() && com.dungeonmod.gameplay.StealthEffects.hasSkull(p)) {
+            return com.dungeonmod.gameplay.StealthEffects.SKULL_CHASE_RANGE;
+        }
+        return com.dungeonmod.gameplay.StealthEffects.BASE_CHASE_RANGE;
+    }
+
     private boolean stealthDropsTarget(PlayerEntity p) {
-        return !variant.isMiniboss()
-            && com.dungeonmod.gameplay.StealthEffects.hasSkull(p)
-            && squaredDistanceTo(p) > com.dungeonmod.gameplay.StealthEffects.SKULL_CHASE_RANGE
-                * com.dungeonmod.gameplay.StealthEffects.SKULL_CHASE_RANGE;
+        double range = chaseVision(p);
+        return squaredDistanceTo(p) > range * range;
     }
 
     private boolean outsideLeash(PlayerEntity p) {
@@ -370,17 +382,13 @@ public class DungeonSkeletonEntity extends PathAwareEntity implements GeoEntity 
 
     private LivingEntity findTarget(ServerWorld world) {
         if (homeAnchor == null) return null;
-        double best = variant.followRange * variant.followRange;
+        double best = Double.MAX_VALUE;
         PlayerEntity found = null;
         for (PlayerEntity p : world.getPlayers()) {
             if (!validTarget(p) || outsideLeash(p)) continue;
-            double rangeSq = best;
-            if (!variant.isMiniboss() && com.dungeonmod.gameplay.StealthEffects.hasSkull(p)) {
-                double skullRange = Math.min(variant.followRange, com.dungeonmod.gameplay.StealthEffects.SKULL_IDLE_RANGE);
-                rangeSq = skullRange * skullRange;
-            }
+            double range = idleVision(p);
             double d = squaredDistanceTo(p);
-            if (d < rangeSq && d < best) { best = d; found = p; }
+            if (d <= range * range && d < best) { best = d; found = p; }
         }
         return found;
     }
@@ -765,7 +773,6 @@ public class DungeonSkeletonEntity extends PathAwareEntity implements GeoEntity 
                     10, 0.5, 0.6, 0.5, 0.03);
                 if (player instanceof ServerPlayerEntity sp) {
                     ServerPlayNetworking.send(sp, new DisarmPayload());
-                    sp.sendMessage(Text.literal("§eVous désarmez le lieutenant squelette !"), true);
                 }
             }
             return false;

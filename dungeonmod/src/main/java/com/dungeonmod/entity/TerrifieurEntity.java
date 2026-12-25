@@ -87,7 +87,7 @@ public class TerrifieurEntity extends PathAwareEntity implements GeoEntity {
     public static final int DRAIN_SLOWNESS_AMPLIFIER = 2;
     public static final double HOVER_HEIGHT = 0.45;
     /** Chance d'apparition dans chaque couloir/intersection du donjon P3. */
-    public static final double CORRIDOR_SPAWN_CHANCE = 0.25;
+    public static final double CORRIDOR_SPAWN_CHANCE = 0.05;
     /** Intervalle entre deux raclements de la fourche au sol. */
     public static final int SCRAPE_SOUND_INTERVAL = 12;
     public static final double SCRAPE_AUDIBLE_RADIUS = 20.0;

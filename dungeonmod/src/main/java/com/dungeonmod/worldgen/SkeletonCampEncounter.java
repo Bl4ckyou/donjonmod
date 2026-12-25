@@ -33,7 +33,7 @@ import java.util.UUID;
  *   <li><b>Campement</b> (composite Ca1..Ca4, P2 → P3) : dès l'entrée dans Ca1,
  *       présentation visuelle des squelettes un par un (chacun joue son
  *       attaque, aucun texte), grille refermée derrière le joueur à l'entrée du
- *       campement. Le groupe (1 lieutenant, 3 normaux, 1 archer, 2 minis) est
+ *       campement. Le groupe (1 lieutenant, 2 normaux, 2 lanciers, 2 minis) est
  *       figé pendant la présentation puis libéré ; tous, minis compris, doivent
  *       être vaincus pour ouvrir l'entrée et la sortie vers P3 et faire
  *       apparaître le coffre de miniboss (Épée au centre).</li>
@@ -58,8 +58,8 @@ public final class SkeletonCampEncounter {
         DungeonSkeletonEntity.Variant.LIEUTENANT,
         DungeonSkeletonEntity.Variant.NORMAL,
         DungeonSkeletonEntity.Variant.NORMAL,
-        DungeonSkeletonEntity.Variant.NORMAL,
-        DungeonSkeletonEntity.Variant.ARCHER,
+        DungeonSkeletonEntity.Variant.SPEARMAN,
+        DungeonSkeletonEntity.Variant.SPEARMAN,
         DungeonSkeletonEntity.Variant.MINI,
         DungeonSkeletonEntity.Variant.MINI
     };
@@ -68,7 +68,7 @@ public final class SkeletonCampEncounter {
     public static final DungeonSkeletonEntity.Variant[] CAMP_PRESENTATION_VARIANTS = {
         DungeonSkeletonEntity.Variant.LIEUTENANT,
         DungeonSkeletonEntity.Variant.NORMAL,
-        DungeonSkeletonEntity.Variant.ARCHER,
+        DungeonSkeletonEntity.Variant.SPEARMAN,
         DungeonSkeletonEntity.Variant.MINI
     };
 
@@ -78,8 +78,8 @@ public final class SkeletonCampEncounter {
         new CampSpawn("Ca1", 4, 1, 4, DungeonSkeletonEntity.Variant.NORMAL),
         new CampSpawn("Ca2", 8, 1, 1, DungeonSkeletonEntity.Variant.NORMAL),
         new CampSpawn("Ca3", 4, 1, 4, DungeonSkeletonEntity.Variant.LIEUTENANT),
-        new CampSpawn("Ca3", 3, 1, 3, DungeonSkeletonEntity.Variant.ARCHER),
-        new CampSpawn("Ca3", 6, 1, 4, DungeonSkeletonEntity.Variant.NORMAL),
+        new CampSpawn("Ca3", 3, 1, 3, DungeonSkeletonEntity.Variant.SPEARMAN),
+        new CampSpawn("Ca3", 6, 1, 4, DungeonSkeletonEntity.Variant.SPEARMAN),
         new CampSpawn("Ca3", 3, 1, 5, DungeonSkeletonEntity.Variant.MINI),
         new CampSpawn("Ca4", 4, 1, 6, DungeonSkeletonEntity.Variant.MINI)
     };
@@ -144,6 +144,18 @@ public final class SkeletonCampEncounter {
 
     public static boolean isActive() {
         return active != null;
+    }
+
+    /** Vrai si le joueur subit actuellement une cinématique du campement ou du camp central. */
+    public static boolean isPlayerInCutscene(ServerPlayerEntity player) {
+        if (player == null) return false;
+        if (active != null && active.world == player.getServerWorld()
+                && active.cutsceneOpen && active.participants.contains(player.getUuid())) {
+            return true;
+        }
+        return tourWorld != null && tourWorld == player.getServerWorld()
+            && player.getWorld().getTime() < tourEndTime
+            && tourParticipants.contains(player.getUuid());
     }
 
     private static int cell() {

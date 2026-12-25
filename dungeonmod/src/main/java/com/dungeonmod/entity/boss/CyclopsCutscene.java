@@ -120,6 +120,10 @@ public final class CyclopsCutscene {
         elapsed = 0;
     }
 
+    public static boolean isPlayerActive(ServerPlayerEntity player) {
+        return player != null && PENDING.contains(player);
+    }
+
     public static void removePlayer(UUID playerId) {
         PENDING.removeIf(p -> p.getUuid().equals(playerId));
         if (PENDING.isEmpty()) elapsed = 0;

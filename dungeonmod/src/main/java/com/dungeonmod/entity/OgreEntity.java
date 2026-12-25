@@ -356,7 +356,7 @@ public class OgreEntity extends BossEntity
     protected void tickCombat() {
         LivingEntity t = getTarget();
         if (t == null || !t.isAlive() || t.isSpectator()) {
-            var p = getWorld().getClosestPlayer(this, 20.0);
+            var p = getWorld().getClosestPlayer(this, 18.0);
             if (p != null && p.isAlive() && !p.isSpectator()) setTarget(p);
         }
         combat.tick();
@@ -504,7 +504,7 @@ public class OgreEntity extends BossEntity
         private LivingEntity pickChaseTarget() {
             LivingEntity t = getTarget();
             if (t != null && t.isAlive() && !t.isSpectator() && squaredDistanceTo(t) <= 20.0 * 20.0) return t;
-            var p = getWorld().getClosestPlayer(OgreEntity.this, 20.0);
+            var p = getWorld().getClosestPlayer(OgreEntity.this, 18.0);
             if (p != null && p.isAlive() && !p.isSpectator()) {
                 setTarget(p);
                 return p;
@@ -689,7 +689,7 @@ public class OgreEntity extends BossEntity
             if (!combat.canStartAttack()) return false;
             LivingEntity t = OgreEntity.this.getTarget();
             if (t == null || !t.isAlive()) {
-                t = getWorld().getClosestPlayer(OgreEntity.this, 16.0);
+                t = getWorld().getClosestPlayer(OgreEntity.this, 14.0);
                 if (t != null) setTarget(t);
             }
             return t != null && t.isAlive() && !t.isSpectator() && squaredDistanceTo(t) <= 256.0;
@@ -709,7 +709,7 @@ public class OgreEntity extends BossEntity
             PathAwareEntity.createMobAttributes()
                 .add(EntityAttributes.MAX_HEALTH, MAX_HEALTH)
                 .add(EntityAttributes.ATTACK_DAMAGE, 7.0)
-                .add(EntityAttributes.FOLLOW_RANGE, 20.0)
+                .add(EntityAttributes.FOLLOW_RANGE, 18.0)
                 .add(EntityAttributes.MOVEMENT_SPEED, 0.25 / SPEED_SCALE));
     }
 }

@@ -513,7 +513,7 @@ public class GoblinKingEntity extends GoblinMinibossEntity {
             PathAwareEntity.createMobAttributes()
                 .add(EntityAttributes.MAX_HEALTH, MAX_HEALTH)
                 .add(EntityAttributes.ATTACK_DAMAGE, 8.0)
-                .add(EntityAttributes.FOLLOW_RANGE, 24.0)
+                .add(EntityAttributes.FOLLOW_RANGE, 22.0)
                 .add(EntityAttributes.MOVEMENT_SPEED, 0.25)
                 .add(EntityAttributes.KNOCKBACK_RESISTANCE, 0.75));
     }

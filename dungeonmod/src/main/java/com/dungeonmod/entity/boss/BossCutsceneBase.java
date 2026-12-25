@@ -137,6 +137,11 @@ public abstract class BossCutsceneBase<T extends Entity> {
         return mode != null && boss == other;
     }
 
+    /** Vrai si ce joueur participe à la cinématique en cours (donc protégé des dégâts). */
+    public boolean isPlayerActive(ServerPlayerEntity player) {
+        return mode != null && player != null && players.contains(player);
+    }
+
     /** Avance la timeline et immobilise les joueurs (les déconnectés sont retirés). */
     protected void prepareTick() {
         elapsed++;

@@ -532,7 +532,6 @@ public class SeedHarness {
     private static boolean isP3Special(RoomType t) {
         return t == RoomType.SHOP || t == RoomType.BIB_1 || t == RoomType.BIB_2
             || t == RoomType.CENTRALE || t == RoomType.GARDEN || t == RoomType.STATUE
-            || t == RoomType.BLACK_MARKET
             || t == RoomType.WELL_DJ || t == RoomType.LOOT_DJ_1 || t == RoomType.LOOT_DJ_2 || t == RoomType.LOOT_DJ_3
             || t == RoomType.MONSTER_DJ_1 || t == RoomType.MONSTER_DJ_2 || t == RoomType.MONSTER_DJ_3
             || t == RoomType.MONSTER_DJ_4 || t == RoomType.MONSTER_DJ_5
@@ -697,20 +696,6 @@ public class SeedHarness {
                 Set<Point> hubCells = new HashSet<>(hubFp);
                 pathThrough(problems, tag, "ETAGE 0", "Bib2->Hub", l0, a0, bib2, Set.of(bib1),
                         p -> isCaveGeneric(l0.get(p)) || hubCells.contains(p), Set.of(hub));
-            }
-        }
-
-        // ---- Orc P1 : PorteDonjon (caverne) -> Orc, entree cote caverne P12 ----
-        Point orc = uniquePoint(l0, RoomType.ORC);
-        Point doorOrc = uniquePoint(l0, RoomType.DOOR_DONJON);
-        if (orc != null && doorOrc != null) {
-            requireEdge(problems, tag, "ETAGE 0", "Orc", a0, doorOrc, orc);
-            checkDegree(problems, tag, "ETAGE 0", "ORC", a0, orc, 1);
-            checkDegree(problems, tag, "ETAGE 0", "PorteDonjon (Orc)", a0, doorOrc, 2);
-            for (Point other : externalNeighbors(a0, doorOrc, Set.of(doorOrc, orc))) {
-                if (!isCaveGeneric(l0.get(other))) {
-                    problems.add(tag + " : ETAGE 0 Porte Orc doit etre cote caverne P12, pas " + l0.get(other) + " @ " + other.key());
-                }
             }
         }
 
@@ -1262,13 +1247,14 @@ public class SeedHarness {
                 RoomType.PRISON_C1, RoomType.PRISON_C2, RoomType.PRISON_C3, RoomType.PRISON_C4,
                 RoomType.BIB_1, RoomType.BIB_2, RoomType.SHOP, RoomType.CENTRALE,
                 RoomType.LOOT_DJ_1, RoomType.LOOT_DJ_2, RoomType.LOOT_DJ_3, RoomType.WELL_DJ,
-                RoomType.GARDEN, RoomType.STATUE, RoomType.BLACK_MARKET,
-                RoomType.ORC, RoomType.DOOR_DONJON)) {
+                RoomType.GARDEN, RoomType.STATUE)) {
             expectExactly(problems, tag, "ETAGE 0", base0, t, 1);
         }
         for (RoomType forbidden : List.of(RoomType.TEMPLE, RoomType.TREE,
                 RoomType.CHAPEL_1, RoomType.CHAPEL_2, RoomType.CRYPT_1, RoomType.CRYPT_2,
-                RoomType.GOBLIN_DOOR, RoomType.FIN_1, RoomType.FIN_2)) {
+                RoomType.GOBLIN_DOOR, RoomType.FIN_1, RoomType.FIN_2,
+                // P1 n'a plus de salle Orc/PorteDonjon, et le Marchand Noir est en P4.
+                RoomType.ORC, RoomType.DOOR_DONJON, RoomType.BLACK_MARKET)) {
             expectExactly(problems, tag, "ETAGE 0", base0, forbidden, 0);
         }
         for (var e : base0.entrySet()) {
@@ -1296,7 +1282,7 @@ public class SeedHarness {
         expectExactly(problems, tag, "ETAGE 1", base1, RoomType.TREE, 1);
         expectExactly(problems, tag, "ETAGE 1", base1, RoomType.TEMPLE, 1);
         expectExactly(problems, tag, "ETAGE 1", base1, RoomType.DOOR_DONJON, 1);
-        expectExactly(problems, tag, "ETAGE 1", base1, RoomType.BLACK_MARKET, 0);
+        expectExactly(problems, tag, "ETAGE 1", base1, RoomType.BLACK_MARKET, 1);
         expectExactly(problems, tag, "ETAGE 1", base1, RoomType.WELL, 1);
         expectExactly(problems, tag, "ETAGE 1", base1, RoomType.LOOT_1, 1);
         expectExactly(problems, tag, "ETAGE 1", base1, RoomType.CHAPEL_1, 1);
@@ -1342,7 +1328,7 @@ public class SeedHarness {
                 RoomType.LOOT_DJ_1, RoomType.LOOT_DJ_2, RoomType.LOOT_DJ_3, RoomType.WELL_DJ,
                 RoomType.MONSTER_DJ_1, RoomType.MONSTER_DJ_2, RoomType.MONSTER_DJ_3,
                 RoomType.MONSTER_DJ_4, RoomType.MONSTER_DJ_5,
-                RoomType.GARDEN, RoomType.STATUE, RoomType.BLACK_MARKET, RoomType.OGRE, RoomType.FOUNTAIN,
+                RoomType.GARDEN, RoomType.STATUE, RoomType.OGRE, RoomType.FOUNTAIN,
                 RoomType.GARDE_MANGER, RoomType.FIN_1, RoomType.FIN_2)) {
             expectExactly(problems, tag, "ETAGE 1", base1, forbidden, 0);
         }
@@ -1630,21 +1616,21 @@ public class SeedHarness {
                 failures.add("SELF-TEST chevauchement_empreintes : Temple/Arbre introuvable");
             }
         }
-        // 8) PorteDonjon de l'Orc remplacee par une porte caverne P1 (DOOR_1)
+        // 8) Marchand Noir laissé en P3 (il doit être en P4 uniquement)
         {
             total++;
             DungeonResult m = copyDungeon(base);
-            Point orcDoor = null;
+            Point p3Cell = null;
             if (m.unifiedLabels != null) {
                 for (var e : m.unifiedLabels.entrySet()) {
-                    if (e.getKey().level() == 0 && e.getValue() == RoomType.DOOR_DONJON) { orcDoor = e.getKey(); break; }
+                    if (e.getKey().level() == 0 && isDjGeneric(e.getValue())) { p3Cell = e.getKey(); break; }
                 }
             }
-            if (orcDoor != null) {
-                mutateSetLabel(m, orcDoor, RoomType.DOOR_1);
-                if (expectDetected(m, base.seed, "porte_orc_invalide", "PorteDonjon", failures)) detected++;
+            if (p3Cell != null) {
+                mutateSetLabel(m, p3Cell, RoomType.BLACK_MARKET);
+                if (expectDetected(m, base.seed, "marchand_noir_p3", "MarchandNoir", failures)) detected++;
             } else {
-                failures.add("SELF-TEST porte_orc_invalide : PorteDonjon Orc introuvable");
+                failures.add("SELF-TEST marchand_noir_p3 : cellule P3 generique introuvable");
             }
         }
         // 9) Fin2 manquante dans P5

@@ -157,7 +157,7 @@ final class CyclopsCombat {
             if (ogre.getAttackState() == 0) {
                 ogre.setAttackState(1);
                 ogre.setAnimTimer(1);
-                attackTarget = ogre.getWorld().getClosestPlayer(ogre, 20.0);
+                attackTarget = ogre.getWorld().getClosestPlayer(ogre, 18.0);
             }
         }
 
@@ -359,7 +359,7 @@ final class CyclopsCombat {
     /** Cible vivante actuelle (cible de combo ou joueur le plus proche à portée). */
     private LivingEntity currentThreat() {
         if (attackTarget != null && attackTarget.isAlive()) return attackTarget;
-        var p = ogre.getWorld().getClosestPlayer(ogre, 16.0);
+        var p = ogre.getWorld().getClosestPlayer(ogre, 14.0);
         if (p != null && p.isAlive() && !p.isSpectator()) return p;
         return null;
     }

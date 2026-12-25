@@ -216,6 +216,26 @@ public final class DungeonWorldManager {
         player.teleportTo(new TeleportTarget(world,
             new Vec3d(x, DungeonPlacer.getLastOriginY() + 4.0, z),
             Vec3d.ZERO, 0.0f, 0.0f, TeleportTarget.NO_OP));
+        // Le point de respawn du donjon est la salle départ (et non le lobby).
+        BlockPos spawn = com.dungeonmod.DungeonMod.lastDepartPos;
+        if (spawn == null) {
+            spawn = new BlockPos((int) Math.floor(x), DungeonPlacer.getLastOriginY() + 4, (int) Math.floor(z));
+        }
+        player.setSpawnPoint(RegistryKey.of(RegistryKeys.WORLD, world.getRegistryKey().getValue()),
+            spawn, 0.0f, true, false);
+    }
+
+    /** Prépare un joueur qui repart dans un nouveau donjon après la fin de la run précédente. */
+    public static void enterFreshDungeonStart(ServerPlayerEntity player, ServerWorld world, double savedNormalMax) {
+        var state = com.dungeonmod.gameplay.PlayerModState.of(player);
+        state.anchorSpawn = null;
+        state.dungeonSavedMaxHealth = savedNormalMax;
+        state.tetralameSavedHealth = null;
+        state.inDungeon = true;
+        var attr = player.getAttributeInstance(EntityAttributes.MAX_HEALTH);
+        if (attr != null) attr.setBaseValue(10.0);
+        player.setHealth(10.0f);
+        teleportToDeparture(player, world);
     }
 
     /**

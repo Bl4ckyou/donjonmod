@@ -77,6 +77,7 @@ final class MinotaurCombat {
 
     void startAttack(LivingEntity t) {
         attackTarget = t;
+        minotaur.setTarget(t);
         if (!weaponInHand) {
             beginDraw(false);
             return;
@@ -86,6 +87,7 @@ final class MinotaurCombat {
 
     void startBellow(LivingEntity t) {
         attackTarget = t;
+        minotaur.setTarget(t);
         if (!weaponInHand) {
             beginDraw(true);
             return;
@@ -98,6 +100,7 @@ final class MinotaurCombat {
         if (t != null) {
             weaponInHand = true;
             attackTarget = t;
+            minotaur.setTarget(t);
             startCombo(selectCombo(minotaur.squaredDistanceTo(t)));
         } else {
             weaponInHand = false;
@@ -408,7 +411,7 @@ final class MinotaurCombat {
 
     private LivingEntity currentThreat() {
         if (attackTarget != null && attackTarget.isAlive()) return attackTarget;
-        var p = minotaur.getWorld().getClosestPlayer(minotaur, 24.0);
+        var p = minotaur.getWorld().getClosestPlayer(minotaur, 22.0);
         if (p != null && p.isAlive() && !p.isSpectator()) return p;
         return null;
     }

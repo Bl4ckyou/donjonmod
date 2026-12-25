@@ -76,8 +76,8 @@ public class GoblinMinibossEntity extends PathAwareEntity implements GeoEntity {
     private static final double ROOM_RETURN_DIST = 4.0;
     private static final double BOSS_BAR_SHOW_DIST = 10.0;
     private static final double BOSS_BAR_HIDE_DIST = 13.0;
-    private static final double IDLE_FOLLOW_RANGE = 5.0;
-    private static final double CHASE_FOLLOW_RANGE = 16.0;
+    private static final double IDLE_FOLLOW_RANGE = 3.0;
+    private static final double CHASE_FOLLOW_RANGE = 14.0;
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     protected ServerBossBar bossBar;
@@ -592,7 +592,7 @@ public class GoblinMinibossEntity extends PathAwareEntity implements GeoEntity {
             PathAwareEntity.createMobAttributes()
                 .add(EntityAttributes.MAX_HEALTH, GRAND_GOBELIN_MAX_HEALTH)
                 .add(EntityAttributes.ATTACK_DAMAGE, 2.0)
-                .add(EntityAttributes.FOLLOW_RANGE, 16.0)
+                .add(EntityAttributes.FOLLOW_RANGE, 14.0)
                 .add(EntityAttributes.MOVEMENT_SPEED, 0.25)
                 .add(EntityAttributes.KNOCKBACK_RESISTANCE, 0.55));
     }

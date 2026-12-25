@@ -43,6 +43,7 @@ public final class MinotaurCutscene {
     public static void startIntro(MinotaurEntity m) { IMPL.startIntro(m); }
     public static void startDeath(MinotaurEntity m) { IMPL.startDeath(m); }
     public static void tick(MinecraftServer server) { IMPL.tick(server); }
+    public static boolean isPlayerActive(ServerPlayerEntity player) { return IMPL.isPlayerActive(player); }
     public static void removePlayer(UUID playerId) { IMPL.removePlayer(playerId); }
     public static void clear() { IMPL.clear(); }
 

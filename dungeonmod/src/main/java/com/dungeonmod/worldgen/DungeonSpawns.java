@@ -545,7 +545,7 @@ final class DungeonSpawns {
         goblin.setCustomNameVisible(false);
 
         var attr = goblin.getAttributeInstance(EntityAttributes.FOLLOW_RANGE);
-        if (attr != null) attr.setBaseValue(5.0);
+        if (attr != null) attr.setBaseValue(com.dungeonmod.gameplay.StealthEffects.BASE_IDLE_RANGE);
         double buff = DungeonMod.goblinBuffMultiplier();
         var hpAttr = goblin.getAttributeInstance(EntityAttributes.MAX_HEALTH);
         double baseHealth = com.dungeonmod.entity.GoblinEntity.BASE_MAX_HEALTH;
@@ -574,7 +574,7 @@ final class DungeonSpawns {
         goblin.setCustomNameVisible(false);
 
         var attr = goblin.getAttributeInstance(EntityAttributes.FOLLOW_RANGE);
-        if (attr != null) attr.setBaseValue(8.0);
+        if (attr != null) attr.setBaseValue(6.0);
         double buff = DungeonMod.goblinBuffMultiplier();
         var hpAttr = goblin.getAttributeInstance(EntityAttributes.MAX_HEALTH);
         double baseHealth = com.dungeonmod.entity.StoneThrowerGoblinEntity.BASE_MAX_HEALTH;

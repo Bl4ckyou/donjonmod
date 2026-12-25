@@ -359,7 +359,7 @@ public class DungeonGenerator {
     }
 
     public static DungeonResult generateDungeon(long seed) {
-        int maxAttempts = seed != 0 ? 20 : 100;
+        int maxAttempts = 100;
         lastTopLabels = null;
         resetFailStages();
 

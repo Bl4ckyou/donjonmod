@@ -104,12 +104,12 @@ public class DungeonMod implements ModInitializer {
         FabricDefaultAttributeRegistry.register(com.dungeonmod.entity.GoblinEntity.TYPE,
             net.minecraft.entity.mob.ZombieEntity.createZombieAttributes()
                 .add(net.minecraft.entity.attribute.EntityAttributes.MAX_HEALTH, com.dungeonmod.entity.GoblinEntity.BASE_MAX_HEALTH)
-                .add(net.minecraft.entity.attribute.EntityAttributes.FOLLOW_RANGE, 5.0)
+                .add(net.minecraft.entity.attribute.EntityAttributes.FOLLOW_RANGE, com.dungeonmod.gameplay.StealthEffects.BASE_IDLE_RANGE)
                 .add(net.minecraft.entity.attribute.EntityAttributes.ATTACK_DAMAGE, com.dungeonmod.entity.GoblinEntity.BASE_ATTACK_DAMAGE));
         FabricDefaultAttributeRegistry.register(com.dungeonmod.entity.StoneThrowerGoblinEntity.THROWER_TYPE,
             net.minecraft.entity.mob.ZombieEntity.createZombieAttributes()
                 .add(net.minecraft.entity.attribute.EntityAttributes.MAX_HEALTH, com.dungeonmod.entity.StoneThrowerGoblinEntity.BASE_MAX_HEALTH)
-                .add(net.minecraft.entity.attribute.EntityAttributes.FOLLOW_RANGE, 8.0)
+                .add(net.minecraft.entity.attribute.EntityAttributes.FOLLOW_RANGE, 6.0)
                 .add(net.minecraft.entity.attribute.EntityAttributes.ATTACK_DAMAGE, com.dungeonmod.entity.StoneThrowerGoblinEntity.BASE_ATTACK_DAMAGE));
         FabricDefaultAttributeRegistry.register(com.dungeonmod.entity.BarmanEntity.TYPE,
             net.minecraft.entity.mob.ZombieEntity.createZombieAttributes()
@@ -339,21 +339,21 @@ public class DungeonMod implements ModInitializer {
                     dungeonGroup.add(newPlayer.getUuid());
 
                     if (!anyTeammateAlive) {
-                        // Tout le monde est mort (ou solo) : le joueur respawn directement
-                        // au lobby (voir PlayerRespawnRedirectMixin), puis l'ancienne
-                        // instance est supprimée et un nouveau donjon est généré.
+                        // Tout le monde est mort (ou solo) : respawn technique au lobby
+                        // (nécessaire car l'ancienne instance va être supprimée), puis
+                        // l'ancien donjon est remplacé et le joueur repart de la salle départ.
                         newState.anchorSpawn = null;
-                        // Rendre ses PV max normaux (et les cœurs bonus) après une mort dans le donjon.
+                        final double restoredNormalMax = oldState.dungeonSavedMaxHealth != null
+                            ? oldState.dungeonSavedMaxHealth : 20.0;
+                        // Rendre temporairement ses PV max normaux avant la régénération.
                         var restoredMax = newPlayer.getAttributeInstance(EntityAttributes.MAX_HEALTH);
                         if (restoredMax != null) {
-                            double restored = oldState.dungeonSavedMaxHealth != null ? oldState.dungeonSavedMaxHealth : 20.0;
-                            restoredMax.setBaseValue(restored);
-                            newPlayer.setHealth((float) Math.min(restored, Math.max(1.0, newPlayer.getHealth())));
+                            restoredMax.setBaseValue(restoredNormalMax);
+                            newPlayer.setHealth((float) Math.min(restoredNormalMax, Math.max(1.0, newPlayer.getHealth())));
                         }
                         newState.dungeonSavedMaxHealth = null;
                         newState.tetralameSavedHealth = null;
                         newState.inDungeon = false;
-                        // Retour au lobby/spawn de l'overworld
                         ServerWorld overworld = newPlayer.getServer().getOverworld();
                         BlockPos spawn = overworld.getSpawnPos();
                         float angle = overworld.getSpawnAngle();
@@ -369,13 +369,21 @@ public class DungeonMod implements ModInitializer {
                             boolean ok = com.dungeonmod.worldgen.DungeonWorldManager
                                 .createFreshDungeonForNextRun(newPlayer.getServer(), 40);
                             if (ok) {
+                                ServerWorld newDungeon = com.dungeonmod.worldgen.DungeonWorldManager
+                                    .getCurrentDungeonWorld(newPlayer.getServer());
+                                if (newDungeon != null) {
+                                    com.dungeonmod.worldgen.DungeonWorldManager.enterFreshDungeonStart(
+                                        newPlayer, newDungeon, restoredNormalMax);
+                                }
                                 for (UUID id : dungeonGroup) {
                                     ServerPlayerEntity p = newPlayer.getServer().getPlayerManager().getPlayer(id);
-                                    if (p != null) {
+                                    if (p != null && p != newPlayer) {
                                         p.sendMessage(Text.literal(
-                                            "§7Un nouveau donjon a été généré. Retour au lobby."), false);
+                                            "§7Un nouveau donjon a été généré. Rassemblez-vous dans la salle départ."), false);
                                     }
                                 }
+                                newPlayer.sendMessage(Text.literal(
+                                    "§7Un nouveau donjon a été généré. Vous repartez de la salle départ."), false);
                             } else {
                                 newPlayer.sendMessage(Text.literal(
                                     "§cImpossible de générer un nouveau donjon. Retour au lobby."), false);
