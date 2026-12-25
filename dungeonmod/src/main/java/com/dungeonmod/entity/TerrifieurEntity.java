@@ -3,6 +3,7 @@ package com.dungeonmod.entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.SpawnGroup;
 import net.minecraft.block.BlockState;
+import net.minecraft.block.DoorBlock;
 import net.minecraft.block.SlabBlock;
 import net.minecraft.block.enums.SlabType;
 import net.minecraft.entity.attribute.EntityAttributes;
@@ -26,6 +27,7 @@ import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
@@ -133,8 +135,6 @@ public class TerrifieurEntity extends PathAwareEntity implements GeoEntity {
     public TerrifieurEntity(EntityType<? extends TerrifieurEntity> type, World world) {
         super(type, world);
         this.setNoGravity(true);
-        // Il vole : les dalles, meubles et autres obstacles ne bloquent ni son déplacement ni sa vue.
-        this.noClip = true;
         this.experiencePoints = 0;
     }
 
@@ -156,7 +156,6 @@ public class TerrifieurEntity extends PathAwareEntity implements GeoEntity {
         setCustomNameVisible(false);
         setHealth((float) MAX_HEALTH);
         setNoGravity(true);
-        this.noClip = true;
     }
 
     public BlockPos getHomeAnchor() { return homeAnchor; }
@@ -177,12 +176,57 @@ public class TerrifieurEntity extends PathAwareEntity implements GeoEntity {
         return false;
     }
 
-    /** Vol fantomatique : pas de gravité, la vélocité est pilotée par l'IA. */
+    /**
+     * Vol fantomatique : la gravité est ignorée et les dalles/portes se traversent,
+     * mais les blocs pleins (murs, plafonds, cloisons) restent de vrais obstacles
+     * pour qu'il ne quitte jamais le donjon.
+     */
     @Override
     public void travel(Vec3d movementInput) {
-        this.move(net.minecraft.entity.MovementType.SELF, this.getVelocity());
-        this.setVelocity(this.getVelocity().multiply(0.84, 0.86, 0.84));
-        this.velocityModified = true;
+        Vec3d v = getVelocity();
+        double x = getX(), y = getY(), z = getZ();
+        double vx = v.x, vy = v.y, vz = v.z;
+
+        if (vy != 0.0 && canOccupy(x, y + vy, z)) {
+            y += vy;
+        } else if (vy != 0.0) {
+            vy = 0.0;
+        }
+        if (vx != 0.0 && canOccupy(x + vx, y, z)) {
+            x += vx;
+        } else if (vx != 0.0) {
+            vx = 0.0;
+        }
+        if (vz != 0.0 && canOccupy(x, y, z + vz)) {
+            z += vz;
+        } else if (vz != 0.0) {
+            vz = 0.0;
+        }
+
+        setPosition(x, y, z);
+        setVelocity(vx * 0.84, vy * 0.86, vz * 0.84);
+        velocityModified = true;
+    }
+
+    /** Vérifie que la boîte du spectre ne touche aucun bloc plein (dalles/portes exceptées). */
+    private boolean canOccupy(double x, double y, double z) {
+        double half = Math.max(0.05, getWidth() / 2.0 - 0.001);
+        Box box = new Box(x - half, y + 0.001, z - half, x + half, y + getHeight() - 0.001, z + half);
+        int minX = MathHelper.floor(box.minX), maxX = MathHelper.floor(box.maxX);
+        int minY = MathHelper.floor(box.minY), maxY = MathHelper.floor(box.maxY);
+        int minZ = MathHelper.floor(box.minZ), maxZ = MathHelper.floor(box.maxZ);
+        var world = getWorld();
+        for (int bx = minX; bx <= maxX; bx++) {
+            for (int by = minY; by <= maxY; by++) {
+                for (int bz = minZ; bz <= maxZ; bz++) {
+                    BlockPos pos = new BlockPos(bx, by, bz);
+                    BlockState state = world.getBlockState(pos);
+                    if (isFlyingPassageState(state)) continue;
+                    if (!state.getCollisionShape(world, pos).isEmpty()) return false;
+                }
+            }
+        }
+        return true;
     }
 
     private double hoverY() {
@@ -641,11 +685,15 @@ public class TerrifieurEntity extends PathAwareEntity implements GeoEntity {
         return null;
     }
 
-    /** Air ou dalle simple : le Terrifieur vole et ignore les obstacles bas. */
-    private static boolean isFlyingPassage(ServerWorld world, BlockPos p) {
-        BlockState state = world.getBlockState(p);
+    /** Air, dalle simple ou porte : le spectre peut voler au travers ; un mur plein bloque. */
+    private static boolean isFlyingPassageState(BlockState state) {
         if (state.isAir()) return true;
+        if (state.getBlock() instanceof DoorBlock) return true;
         return state.getBlock() instanceof SlabBlock && state.get(SlabBlock.TYPE) != SlabType.DOUBLE;
+    }
+
+    private static boolean isFlyingPassage(ServerWorld world, BlockPos p) {
+        return isFlyingPassageState(world.getBlockState(p));
     }
 
     private boolean isOpenColumn(ServerWorld world, BlockPos p) {
