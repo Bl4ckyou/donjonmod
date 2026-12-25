@@ -57,7 +57,8 @@ public final class ItemTooltipRenderer {
         int right() { return x + width; }
         int bottom() { return y + height; }
     }
-    private record WrappedLine(String text, int color, int height, int kind, int indent) {}
+    private record Run(String text, TooltipIcon icon) {}
+    private record WrappedLine(List<Run> runs, int width, int color, int height, int kind, int indent) {}
 
     private static final int KIND_TEXT = 0;
     private static final int KIND_STAT = 1;
@@ -123,7 +124,7 @@ public final class ItemTooltipRenderer {
             Text line = lines.get(i);
             String raw = line.getString();
             if (raw.isEmpty()) {
-                body.add(new WrappedLine("", 0, GAP_HEIGHT, KIND_GAP, 0));
+                body.add(new WrappedLine(List.of(), 0, 0, GAP_HEIGHT, KIND_GAP, 0));
                 continue;
             }
             int color = colorOf(line, DETAIL_COLOR);
@@ -131,9 +132,12 @@ public final class ItemTooltipRenderer {
             int kind = color == FOOTER_COLOR ? KIND_FOOTER
                 : color == LABEL_COLOR && bold ? KIND_LABEL
                 : color == STATS_COLOR ? KIND_STAT : KIND_TEXT;
-            int indent = kind == KIND_STAT ? STATS_INDENT : 0;
-            for (String wrapped : wrap(font, raw, innerW - indent)) {
-                body.add(new WrappedLine(wrapped, color, LINE_HEIGHT, kind, indent));
+            String decorated = TooltipIcon.decorate(raw);
+            // Une stat qui commence par une icône utilise cette icône comme puce ;
+            // sinon on garde le petit carré or et on décale le texte.
+            int indent = kind == KIND_STAT && !decorated.startsWith("{") ? STATS_INDENT : 0;
+            for (List<Run> runs : wrapRuns(font, decorated, innerW - indent)) {
+                body.add(new WrappedLine(runs, runsWidth(font, runs), color, LINE_HEIGHT, kind, indent));
             }
         }
 
@@ -187,16 +191,17 @@ public final class ItemTooltipRenderer {
             }
             int lineX = textX + line.indent;
             if (line.kind == KIND_STAT) {
-                // Petit carré or dessiné en pixels nets (plus propre qu'une puce de police).
-                context.fill(textX, cy + 4, textX + 2, cy + 6, COL_GOLD);
+                if (line.indent > 0) {
+                    // Petit carré or dessiné en pixels nets pour les stats sans icône dédiée.
+                    context.fill(textX, cy + 4, textX + 2, cy + 6, COL_GOLD);
+                }
             } else if (line.kind == KIND_LABEL) {
-                int labelW = font.getWidth(line.text);
-                int ruleX = lineX + labelW + 6;
+                int ruleX = lineX + line.width + 6;
                 if (ruleX < rightEdge) context.fill(ruleX, cy + 4, rightEdge, cy + 5, COL_RULE);
             } else if (line.kind == KIND_FOOTER) {
-                lineX = Math.max(textX, rightEdge - font.getWidth(line.text));
+                lineX = Math.max(textX, rightEdge - line.width);
             }
-            context.drawText(font, line.text, lineX, cy, line.color, true);
+            drawRuns(context, font, line.runs, lineX, cy, line.color);
             cy += line.height;
         }
     }
@@ -302,6 +307,87 @@ public final class ItemTooltipRenderer {
     private static int colorOf(Text line, int fallback) {
         TextColor color = line.getStyle().getColor();
         return color == null ? fallback : color.getRgb();
+    }
+
+    private static void drawRuns(DrawContext context, TextRenderer font, List<Run> runs,
+                                 int x, int y, int color) {
+        for (Run run : runs) {
+            if (run.icon != null) {
+                run.icon.draw(context, x, y + 1);
+                x += run.icon.advance();
+            } else {
+                context.drawText(font, run.text, x, y, color, true);
+                x += font.getWidth(run.text);
+            }
+        }
+    }
+
+    /** Découpe un texte (avec marqueurs {ICONE}) en lignes, en gardant les icônes inline. */
+    private static List<List<Run>> wrapRuns(TextRenderer font, String text, int maxWidth) {
+        List<List<Run>> out = new ArrayList<>();
+        if (text == null || text.isEmpty()) {
+            out.add(List.of());
+            return out;
+        }
+        int spaceWidth = font.getWidth(" ");
+        List<Run> current = new ArrayList<>();
+        int currentWidth = 0;
+        for (String word : text.split(" ")) {
+            if (word.isEmpty()) continue;
+            List<Run> runs = parseWord(word);
+            int wordWidth = runsWidth(font, runs);
+            if (!current.isEmpty() && currentWidth + spaceWidth + wordWidth > maxWidth) {
+                out.add(List.copyOf(current));
+                current = new ArrayList<>();
+                currentWidth = 0;
+            }
+            if (!current.isEmpty()) {
+                current.add(new Run(" ", null));
+                currentWidth += spaceWidth;
+            }
+            current.addAll(runs);
+            currentWidth += wordWidth;
+        }
+        if (!current.isEmpty()) out.add(List.copyOf(current));
+        if (out.isEmpty()) out.add(List.of());
+        return out;
+    }
+
+    private static List<Run> parseWord(String word) {
+        List<Run> runs = new ArrayList<>();
+        StringBuilder text = new StringBuilder();
+        int i = 0;
+        while (i < word.length()) {
+            char c = word.charAt(i);
+            if (c == '{') {
+                int close = word.indexOf('}', i + 1);
+                if (close > i) {
+                    TooltipIcon icon = TooltipIcon.fromToken(word.substring(i + 1, close));
+                    if (icon != null) {
+                        if (text.length() > 0) {
+                            runs.add(new Run(text.toString(), null));
+                            text.setLength(0);
+                        }
+                        runs.add(new Run(null, icon));
+                        i = close + 1;
+                        continue;
+                    }
+                }
+            }
+            text.append(c);
+            i++;
+        }
+        if (text.length() > 0) runs.add(new Run(text.toString(), null));
+        if (runs.isEmpty()) runs.add(new Run("", null));
+        return runs;
+    }
+
+    private static int runsWidth(TextRenderer font, List<Run> runs) {
+        int width = 0;
+        for (Run run : runs) {
+            width += run.icon != null ? run.icon.advance() : font.getWidth(run.text);
+        }
+        return width;
     }
 
     private static List<String> wrap(TextRenderer font, String text, int maxWidth) {

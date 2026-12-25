@@ -36,7 +36,7 @@ public final class ItemTooltipHandler {
             }
             if (content.hasDetails()) {
                 lines.add(Text.empty());
-                lines.add(styled(detailed ? "Maj  ›  aperçu" : "Maj  ›  détails",
+                lines.add(styled(detailed ? "{SHIFT}  ›  aperçu" : "{SHIFT}  ›  détails",
                     ItemTooltipRenderer.FOOTER_COLOR, false));
             }
         });

@@ -107,6 +107,29 @@ class ItemLogicTest {
         assertTrue(String.join(" ", baguetteTip.stats()).contains("1 cœur"));
     }
 
+
+    @Test
+    void tooltipTextDecoratesClicksAndStatsWithIcons() {
+        var icons = com.dungeonmod.client.TooltipIcon.class;
+        assertEquals("{LMB} tire une boule de feu.", com.dungeonmod.client.TooltipIcon.decorate("Clic gauche : tire une boule de feu."));
+        assertEquals("{RMB} maintenu 1 s puis relâcher : lancer.", com.dungeonmod.client.TooltipIcon.decorate("Clic droit maintenu 1 s puis relâcher : lancer."));
+        assertEquals("{SWORD} Dégâts : 0,5{HEART}", com.dungeonmod.client.TooltipIcon.decorate("Dégâts : 0,5 cœur"));
+        assertEquals("{SWORD} Dégâts : 2{HEART}", com.dungeonmod.client.TooltipIcon.decorate("Dégâts : 2 cœurs"));
+        assertEquals("{SHIELD} Protection : 17 %", com.dungeonmod.client.TooltipIcon.decorate("Protection : 17 %"));
+        assertEquals("{ABSORB} Absorption : 1{HEART}", com.dungeonmod.client.TooltipIcon.decorate("Absorption : 1 cœur"));
+        assertEquals("En l'air : {SHIFT} pour plonger.", com.dungeonmod.client.TooltipIcon.decorate("En l'air : SHIFT pour plonger."));
+        assertEquals("maintenir {SPACE} pour descendre", com.dungeonmod.client.TooltipIcon.decorate("maintenir ESPACE pour descendre"));
+        assertEquals("{STUN} Étourdit 2 s", com.dungeonmod.client.TooltipIcon.decorate("Étourdit 2 s"));
+        // Les grandes icônes occupent leur largeur réelle dans le flux du texte.
+        assertEquals(15, com.dungeonmod.client.TooltipIcon.SPACE.width());
+        assertEquals(16, com.dungeonmod.client.TooltipIcon.SPACE.advance());
+        assertEquals(11, com.dungeonmod.client.TooltipIcon.SPEED.width());
+        assertEquals(12, com.dungeonmod.client.TooltipIcon.SPEED.advance());
+        assertEquals(9, com.dungeonmod.client.TooltipIcon.HEART.width());
+        assertEquals(10, com.dungeonmod.client.TooltipIcon.HEART.advance());
+        assertNotNull(icons);
+    }
+
     @Test
     void torchBurnDurationIsCapped() {
         assertEquals(3.0f, com.dungeonmod.item.TorcheHelper.burnSeconds(1.0f), 0.001f);
