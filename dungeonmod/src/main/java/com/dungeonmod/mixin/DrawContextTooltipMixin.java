@@ -24,7 +24,7 @@ public class DrawContextTooltipMixin {
                                                   Optional<TooltipData> data, int x, int y,
                                                   Identifier texture, CallbackInfo ci) {
         if (!ItemTooltipRenderer.isDungeonTooltip(lines)) return;
-        ItemTooltipRenderer.render((DrawContext) (Object) this, textRenderer, lines);
+        ItemTooltipRenderer.render((DrawContext) (Object) this, textRenderer, lines, x, y);
         ci.cancel();
     }
 }
