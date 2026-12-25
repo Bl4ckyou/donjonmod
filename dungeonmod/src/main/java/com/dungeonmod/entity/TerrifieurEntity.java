@@ -413,13 +413,20 @@ public class TerrifieurEntity extends PathAwareEntity implements GeoEntity {
             && getWorld().getRegistryKey().getValue().equals(key);
     }
 
-    private boolean isP3Room(RoomEntry room) {
-        return room != null && room.level == 0 && "DUNGEON".equals(room.zone);
+    /** Zones de chasse autorisées : uniquement les couloirs droits et intersections du donjon P3. */
+    private static boolean isRoamableRoom(RoomEntry room) {
+        if (room == null || room.typeKey == null || room.level != 0 || !"DUNGEON".equals(room.zone)) {
+            return false;
+        }
+        return switch (room.typeKey) {
+            case "CJ1", "CJ2", "CJ3", "IJ2", "IJ3", "IJ4" -> true;
+            default -> false;
+        };
     }
 
     private RoomEntry findRoomByKey(ServerWorld world, long key) {
         for (RoomEntry room : DungeonPlacer.lastRooms) {
-            if (isP3Room(room) && roomKey(room) == key) return room;
+            if (isRoamableRoom(room) && roomKey(room) == key) return room;
         }
         return null;
     }
@@ -428,7 +435,7 @@ public class TerrifieurEntity extends PathAwareEntity implements GeoEntity {
         int bx = (int) Math.floor(getX());
         int bz = (int) Math.floor(getZ());
         for (RoomEntry room : DungeonPlacer.lastRooms) {
-            if (!isP3Room(room)) continue;
+            if (!isRoamableRoom(room)) continue;
             if (bx >= room.worldX && bx < room.worldX + 10
                     && bz >= room.worldZ && bz < room.worldZ + 10) return room;
         }
@@ -449,7 +456,7 @@ public class TerrifieurEntity extends PathAwareEntity implements GeoEntity {
             else continue;
             int wx = ox + nx * 10, wz = oz + nz * 10;
             for (RoomEntry room : DungeonPlacer.lastRooms) {
-                if (!isP3Room(room) || room.worldX != wx || room.worldZ != wz) continue;
+                if (!isRoamableRoom(room) || room.worldX != wx || room.worldZ != wz) continue;
                 if (roomKey(room) != curKey) out.add(room);
                 break;
             }
