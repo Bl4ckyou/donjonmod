@@ -423,5 +423,35 @@
         "name": "dungeonmod:ambient/pebble_trickle"
       }
     ]
+  },
+  "music.boss_araignee_1": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "dungeonmod:music/boss_araignee_1",
+        "stream": true,
+        "volume": 0.85
+      }
+    ]
+  },
+  "music.boss_araignee_2": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "dungeonmod:music/boss_araignee_2",
+        "stream": true,
+        "volume": 0.85
+      }
+    ]
+  },
+  "music.boss_araignee_3": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "dungeonmod:music/boss_araignee_3",
+        "stream": true,
+        "volume": 0.85
+      }
+    ]
   }
 }

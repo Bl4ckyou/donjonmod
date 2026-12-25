@@ -149,5 +149,15 @@ final class WeaponItems extends ItemRegistrar {
                         .build());
             },
             "§7Un glaive tranchant.", "§7Enchaînez les coups pour accelerer.", "§7Clic droit : attaque tournoyante.");
+        registerModeled("croc_araignee", "§6Croc de l'Araignée", Items.STICK,
+            stack -> {
+                stack.set(DataComponentTypes.ATTRIBUTE_MODIFIERS,
+                    new AttrBuilder()
+                        .damage("croc_araignee_attack", 6.0)
+                        .speed("croc_araignee_speed", -1.9)
+                        .range("croc_araignee_range", 0.2)
+                        .build());
+            },
+            "§7Un croc d'araignée, vif et venimeux.", "§7Arraché à l'Araignée de l'Intendant.");
     }
 }

@@ -53,6 +53,8 @@ public abstract class BossCutsceneBase<T extends Entity> {
     private int chestFallTicks;
     private float chestSoundVolume = 1f, chestSoundPitch = 1f;
     private int chestCloudCount, chestPoofCount;
+    /** Hauteur de chute du coffre (adaptée aux salles basses). */
+    protected int chestFallHeight = CHEST_FALL_HEIGHT;
 
     // ---------- Utilitaires partagés (Cyclope, Minotaure, Roi Gobelin) ----------
 
@@ -113,6 +115,7 @@ public abstract class BossCutsceneBase<T extends Entity> {
         pendingChestReward = null;
         chestFallTicks = 0;
         dropChestFromSky = false;
+        chestFallHeight = CHEST_FALL_HEIGHT;
     }
 
     private void removeChestDisplay() {
@@ -167,7 +170,7 @@ public abstract class BossCutsceneBase<T extends Entity> {
             ServerPlayNetworking.send(p, BossCutscenePayload.start(
                 scene, boss.getId(), center.x, center.y, center.z, facingYaw,
                 entrance.x, entrance.y, entrance.z, facingYaw + 180.0f,
-                durationTicks, "", cx, cy, cz, chestStartTick, fall));
+                durationTicks, "", cx, cy, cz, chestStartTick, fall, chestFallHeight));
         }
     }
 
@@ -216,7 +219,7 @@ public abstract class BossCutsceneBase<T extends Entity> {
         display.setBlockState(RewardChests.state(chestBlock, facing, true));
         display.setInvulnerable(true);
         display.setNoGravity(true);
-        display.refreshPositionAndAngles(chestPos.getX() + 0.5, chestPos.getY() + 0.5 + CHEST_FALL_HEIGHT,
+        display.refreshPositionAndAngles(chestPos.getX() + 0.5, chestPos.getY() + 0.5 + chestFallHeight,
             chestPos.getZ() + 0.5, 0f, 0f);
         world.spawnEntity(display);
         chestDisplayId = display.getUuid();
@@ -226,7 +229,7 @@ public abstract class BossCutsceneBase<T extends Entity> {
         if (pendingChestBlock == null || chestPos == null || world == null) return;
         chestFallTicks++;
         double t = MathHelperClamp(chestFallTicks / (double) CHEST_FALL_TICKS);
-        double y = chestPos.getY() + 0.5 + CHEST_FALL_HEIGHT * (1.0 - t * t);
+        double y = chestPos.getY() + 0.5 + chestFallHeight * (1.0 - t * t);
         if (chestDisplayId != null) {
             Entity display = world.getEntity(chestDisplayId);
             if (display != null) {

@@ -1,0 +1,7395 @@
+{
+  "format_version": "1.12.0",
+  "minecraft:geometry": [
+    {
+      "description": {
+        "identifier": "geometry.araignee_mini",
+        "texture_width": 128,
+        "texture_height": 128,
+        "visible_bounds_width": 1.8,
+        "visible_bounds_height": 0.9,
+        "visible_bounds_offset": [
+          0,
+          0.35,
+          0
+        ]
+      },
+      "bones": [
+        {
+          "name": "body",
+          "pivot": [
+            0,
+            6,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -3,
+                4,
+                -3
+              ],
+              "size": [
+                6,
+                4,
+                4
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    5,
+                    1
+                  ],
+                  "uv_size": [
+                    6,
+                    4
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    11,
+                    1
+                  ],
+                  "uv_size": [
+                    6,
+                    -4
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    1,
+                    5
+                  ],
+                  "uv_size": [
+                    4,
+                    4
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    5,
+                    5
+                  ],
+                  "uv_size": [
+                    6,
+                    4
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    11,
+                    5
+                  ],
+                  "uv_size": [
+                    4,
+                    4
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    15,
+                    5
+                  ],
+                  "uv_size": [
+                    6,
+                    4
+                  ]
+                }
+              },
+              "name": "body_core",
+              "material_instance": "chitine"
+            },
+            {
+              "origin": [
+                -1.9999,
+                8.0001,
+                -1.9999
+              ],
+              "size": [
+                4,
+                1,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    24,
+                    1
+                  ],
+                  "uv_size": [
+                    4,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    28,
+                    1
+                  ],
+                  "uv_size": [
+                    4,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    22,
+                    3
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    24,
+                    3
+                  ],
+                  "uv_size": [
+                    4,
+                    1
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    28,
+                    3
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    30,
+                    3
+                  ],
+                  "uv_size": [
+                    4,
+                    1
+                  ]
+                }
+              },
+              "name": "body_top",
+              "material_instance": "chitine_clair"
+            },
+            {
+              "origin": [
+                -1.9998,
+                2.0002,
+                -1.9998
+              ],
+              "size": [
+                4,
+                2,
+                3
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    38,
+                    1
+                  ],
+                  "uv_size": [
+                    4,
+                    3
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    42,
+                    1
+                  ],
+                  "uv_size": [
+                    4,
+                    -3
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    35,
+                    4
+                  ],
+                  "uv_size": [
+                    3,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    38,
+                    4
+                  ],
+                  "uv_size": [
+                    4,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    42,
+                    4
+                  ],
+                  "uv_size": [
+                    3,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    45,
+                    4
+                  ],
+                  "uv_size": [
+                    4,
+                    2
+                  ]
+                }
+              },
+              "name": "body_under",
+              "material_instance": "chitine_dark"
+            },
+            {
+              "origin": [
+                2.0003,
+                7.0003,
+                -1.9997
+              ],
+              "size": [
+                1,
+                1,
+                1
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    51,
+                    1
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    52,
+                    1
+                  ],
+                  "uv_size": [
+                    1,
+                    -1
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    50,
+                    2
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    51,
+                    2
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    52,
+                    2
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    53,
+                    2
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                }
+              },
+              "name": "body_spine_l",
+              "material_instance": "chitine_dark"
+            },
+            {
+              "origin": [
+                -2.9996,
+                7.0004,
+                -1.9996
+              ],
+              "size": [
+                1,
+                1,
+                1
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    56,
+                    1
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    57,
+                    1
+                  ],
+                  "uv_size": [
+                    1,
+                    -1
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    55,
+                    2
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    56,
+                    2
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    57,
+                    2
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    58,
+                    2
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                }
+              },
+              "name": "body_spine_r",
+              "material_instance": "chitine_dark"
+            },
+            {
+              "origin": [
+                -0.9995,
+                9.0005,
+                -1.9995
+              ],
+              "size": [
+                2,
+                1,
+                1
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    61,
+                    1
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    63,
+                    1
+                  ],
+                  "uv_size": [
+                    2,
+                    -1
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    60,
+                    2
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    61,
+                    2
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    63,
+                    2
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    64,
+                    2
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                }
+              },
+              "name": "body_mark_c",
+              "material_instance": "marquage"
+            }
+          ]
+        },
+        {
+          "name": "head",
+          "parent": "body",
+          "pivot": [
+            0,
+            6,
+            -4
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -1.9994,
+                4.0006,
+                -5.9994
+              ],
+              "size": [
+                4,
+                4,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    69,
+                    1
+                  ],
+                  "uv_size": [
+                    4,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    73,
+                    1
+                  ],
+                  "uv_size": [
+                    4,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    67,
+                    3
+                  ],
+                  "uv_size": [
+                    2,
+                    4
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    69,
+                    3
+                  ],
+                  "uv_size": [
+                    4,
+                    4
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    73,
+                    3
+                  ],
+                  "uv_size": [
+                    2,
+                    4
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    75,
+                    3
+                  ],
+                  "uv_size": [
+                    4,
+                    4
+                  ]
+                }
+              },
+              "name": "head_core",
+              "material_instance": "chitine_dark"
+            },
+            {
+              "origin": [
+                -0.9993,
+                5.0007,
+                -6.9993
+              ],
+              "size": [
+                2,
+                2,
+                1
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    81,
+                    1
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    83,
+                    1
+                  ],
+                  "uv_size": [
+                    2,
+                    -1
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    80,
+                    2
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    81,
+                    2
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    83,
+                    2
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    84,
+                    2
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                }
+              },
+              "name": "head_face",
+              "material_instance": "chitine"
+            },
+            {
+              "origin": [
+                -0.9992,
+                4.0008,
+                -6.9992
+              ],
+              "size": [
+                2,
+                1,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    89,
+                    1
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    91,
+                    1
+                  ],
+                  "uv_size": [
+                    2,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    87,
+                    3
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    89,
+                    3
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    91,
+                    3
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    93,
+                    3
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                }
+              },
+              "name": "head_chelicera",
+              "material_instance": "chitine_dark"
+            },
+            {
+              "origin": [
+                1.0009,
+                6.0009,
+                -7.9991
+              ],
+              "size": [
+                1,
+                1,
+                1
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    97,
+                    1
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    98,
+                    1
+                  ],
+                  "uv_size": [
+                    1,
+                    -1
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    96,
+                    2
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    97,
+                    2
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    98,
+                    2
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    99,
+                    2
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                }
+              },
+              "name": "eye_l_big",
+              "material_instance": "oeil"
+            },
+            {
+              "origin": [
+                -1.999,
+                6.001,
+                -7.999
+              ],
+              "size": [
+                1,
+                1,
+                1
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    102,
+                    1
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    103,
+                    1
+                  ],
+                  "uv_size": [
+                    1,
+                    -1
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    101,
+                    2
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    102,
+                    2
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    103,
+                    2
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    104,
+                    2
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                }
+              },
+              "name": "eye_r_big",
+              "material_instance": "oeil"
+            },
+            {
+              "origin": [
+                1.0011,
+                5.0011,
+                -7.9989
+              ],
+              "size": [
+                1,
+                1,
+                1
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    107,
+                    1
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    108,
+                    1
+                  ],
+                  "uv_size": [
+                    1,
+                    -1
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    106,
+                    2
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    107,
+                    2
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    108,
+                    2
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    109,
+                    2
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                }
+              },
+              "name": "eye_l_low",
+              "material_instance": "oeil"
+            },
+            {
+              "origin": [
+                -1.9988,
+                5.0012,
+                -7.9988
+              ],
+              "size": [
+                1,
+                1,
+                1
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    112,
+                    1
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    113,
+                    1
+                  ],
+                  "uv_size": [
+                    1,
+                    -1
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    111,
+                    2
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    112,
+                    2
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    113,
+                    2
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    114,
+                    2
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                }
+              },
+              "name": "eye_r_low",
+              "material_instance": "oeil"
+            }
+          ]
+        },
+        {
+          "name": "fang_l",
+          "parent": "head",
+          "pivot": [
+            1,
+            5,
+            -6
+          ],
+          "cubes": [
+            {
+              "origin": [
+                1.0013,
+                2.0013,
+                -6.9987
+              ],
+              "size": [
+                1,
+                3,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    118,
+                    1
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    119,
+                    1
+                  ],
+                  "uv_size": [
+                    1,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    116,
+                    3
+                  ],
+                  "uv_size": [
+                    2,
+                    3
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    118,
+                    3
+                  ],
+                  "uv_size": [
+                    1,
+                    3
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    119,
+                    3
+                  ],
+                  "uv_size": [
+                    2,
+                    3
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    121,
+                    3
+                  ],
+                  "uv_size": [
+                    1,
+                    3
+                  ]
+                }
+              },
+              "name": "fang_l",
+              "material_instance": "chitine_dark"
+            },
+            {
+              "origin": [
+                1.0014,
+                1.0014,
+                -6.9986
+              ],
+              "size": [
+                1,
+                1,
+                1
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    124,
+                    1
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    125,
+                    1
+                  ],
+                  "uv_size": [
+                    1,
+                    -1
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    123,
+                    2
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    124,
+                    2
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    125,
+                    2
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    126,
+                    2
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                }
+              },
+              "name": "fang_tip_l",
+              "material_instance": "venin"
+            }
+          ]
+        },
+        {
+          "name": "fang_r",
+          "parent": "head",
+          "pivot": [
+            -1,
+            5,
+            -6
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -1.9953,
+                2.0047,
+                -6.9953
+              ],
+              "size": [
+                1,
+                3,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    3,
+                    26
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    4,
+                    26
+                  ],
+                  "uv_size": [
+                    1,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    1,
+                    28
+                  ],
+                  "uv_size": [
+                    2,
+                    3
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    3,
+                    28
+                  ],
+                  "uv_size": [
+                    1,
+                    3
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    4,
+                    28
+                  ],
+                  "uv_size": [
+                    2,
+                    3
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    6,
+                    28
+                  ],
+                  "uv_size": [
+                    1,
+                    3
+                  ]
+                }
+              },
+              "name": "fang_r",
+              "material_instance": "chitine_dark"
+            },
+            {
+              "origin": [
+                -1.9952,
+                1.0048,
+                -6.9952
+              ],
+              "size": [
+                1,
+                1,
+                1
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    9,
+                    26
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    10,
+                    26
+                  ],
+                  "uv_size": [
+                    1,
+                    -1
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    8,
+                    27
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    9,
+                    27
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    10,
+                    27
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    11,
+                    27
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                }
+              },
+              "name": "fang_tip_r",
+              "material_instance": "venin"
+            }
+          ]
+        },
+        {
+          "name": "abdomen",
+          "parent": "body",
+          "pivot": [
+            0,
+            6,
+            2
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -3.9919,
+                4.0081,
+                2.0081
+              ],
+              "size": [
+                8,
+                5,
+                7
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    24,
+                    42
+                  ],
+                  "uv_size": [
+                    8,
+                    7
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    32,
+                    42
+                  ],
+                  "uv_size": [
+                    8,
+                    -7
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    17,
+                    49
+                  ],
+                  "uv_size": [
+                    7,
+                    5
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    24,
+                    49
+                  ],
+                  "uv_size": [
+                    8,
+                    5
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    32,
+                    49
+                  ],
+                  "uv_size": [
+                    7,
+                    5
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    39,
+                    49
+                  ],
+                  "uv_size": [
+                    8,
+                    5
+                  ]
+                }
+              },
+              "name": "abdomen_core",
+              "material_instance": "chitine"
+            },
+            {
+              "origin": [
+                -2.9918,
+                2.0082,
+                3.0082
+              ],
+              "size": [
+                6,
+                2,
+                5
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    53,
+                    42
+                  ],
+                  "uv_size": [
+                    6,
+                    5
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    59,
+                    42
+                  ],
+                  "uv_size": [
+                    6,
+                    -5
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    48,
+                    47
+                  ],
+                  "uv_size": [
+                    5,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    53,
+                    47
+                  ],
+                  "uv_size": [
+                    6,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    59,
+                    47
+                  ],
+                  "uv_size": [
+                    5,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    64,
+                    47
+                  ],
+                  "uv_size": [
+                    6,
+                    2
+                  ]
+                }
+              },
+              "name": "abdomen_belly",
+              "material_instance": "chitine_dark"
+            },
+            {
+              "origin": [
+                -2.9917,
+                9.0083,
+                3.0083
+              ],
+              "size": [
+                6,
+                1,
+                5
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    76,
+                    42
+                  ],
+                  "uv_size": [
+                    6,
+                    5
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    82,
+                    42
+                  ],
+                  "uv_size": [
+                    6,
+                    -5
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    71,
+                    47
+                  ],
+                  "uv_size": [
+                    5,
+                    1
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    76,
+                    47
+                  ],
+                  "uv_size": [
+                    6,
+                    1
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    82,
+                    47
+                  ],
+                  "uv_size": [
+                    5,
+                    1
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    87,
+                    47
+                  ],
+                  "uv_size": [
+                    6,
+                    1
+                  ]
+                }
+              },
+              "name": "abdomen_top",
+              "material_instance": "chitine_clair"
+            },
+            {
+              "origin": [
+                -1.9916,
+                5.0084,
+                9.0084
+              ],
+              "size": [
+                4,
+                3,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    96,
+                    42
+                  ],
+                  "uv_size": [
+                    4,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    100,
+                    42
+                  ],
+                  "uv_size": [
+                    4,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    94,
+                    44
+                  ],
+                  "uv_size": [
+                    2,
+                    3
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    96,
+                    44
+                  ],
+                  "uv_size": [
+                    4,
+                    3
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    100,
+                    44
+                  ],
+                  "uv_size": [
+                    2,
+                    3
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    102,
+                    44
+                  ],
+                  "uv_size": [
+                    4,
+                    3
+                  ]
+                }
+              },
+              "name": "abdomen_rear",
+              "material_instance": "chitine_dark"
+            },
+            {
+              "origin": [
+                -2.9915,
+                10.0085,
+                4.0085
+              ],
+              "size": [
+                1,
+                1,
+                3
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    110,
+                    42
+                  ],
+                  "uv_size": [
+                    1,
+                    3
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    111,
+                    42
+                  ],
+                  "uv_size": [
+                    1,
+                    -3
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    107,
+                    45
+                  ],
+                  "uv_size": [
+                    3,
+                    1
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    110,
+                    45
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    111,
+                    45
+                  ],
+                  "uv_size": [
+                    3,
+                    1
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    114,
+                    45
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                }
+              },
+              "name": "abdomen_mark_l",
+              "material_instance": "marquage"
+            },
+            {
+              "origin": [
+                2.0086,
+                10.0086,
+                4.0086
+              ],
+              "size": [
+                1,
+                1,
+                3
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    119,
+                    42
+                  ],
+                  "uv_size": [
+                    1,
+                    3
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    120,
+                    42
+                  ],
+                  "uv_size": [
+                    1,
+                    -3
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    116,
+                    45
+                  ],
+                  "uv_size": [
+                    3,
+                    1
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    119,
+                    45
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    120,
+                    45
+                  ],
+                  "uv_size": [
+                    3,
+                    1
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    123,
+                    45
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                }
+              },
+              "name": "abdomen_mark_r",
+              "material_instance": "marquage"
+            },
+            {
+              "origin": [
+                -1.9913,
+                8.0087,
+                11.0087
+              ],
+              "size": [
+                4,
+                1,
+                1
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    2,
+                    55
+                  ],
+                  "uv_size": [
+                    4,
+                    1
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    6,
+                    55
+                  ],
+                  "uv_size": [
+                    4,
+                    -1
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    1,
+                    56
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    2,
+                    56
+                  ],
+                  "uv_size": [
+                    4,
+                    1
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    6,
+                    56
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    7,
+                    56
+                  ],
+                  "uv_size": [
+                    4,
+                    1
+                  ]
+                }
+              },
+              "name": "hourglass_top",
+              "material_instance": "sablier"
+            },
+            {
+              "origin": [
+                -0.9912,
+                6.0088,
+                11.0088
+              ],
+              "size": [
+                2,
+                2,
+                1
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    13,
+                    55
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    15,
+                    55
+                  ],
+                  "uv_size": [
+                    2,
+                    -1
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    12,
+                    56
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    13,
+                    56
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    15,
+                    56
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    16,
+                    56
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                }
+              },
+              "name": "hourglass_mid",
+              "material_instance": "sablier"
+            },
+            {
+              "origin": [
+                -1.9911,
+                5.0089,
+                11.0089
+              ],
+              "size": [
+                4,
+                1,
+                1
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    20,
+                    55
+                  ],
+                  "uv_size": [
+                    4,
+                    1
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    24,
+                    55
+                  ],
+                  "uv_size": [
+                    4,
+                    -1
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    19,
+                    56
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    20,
+                    56
+                  ],
+                  "uv_size": [
+                    4,
+                    1
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    24,
+                    56
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    25,
+                    56
+                  ],
+                  "uv_size": [
+                    4,
+                    1
+                  ]
+                }
+              },
+              "name": "hourglass_bottom",
+              "material_instance": "sablier"
+            },
+            {
+              "origin": [
+                -0.991,
+                3.009,
+                10.009
+              ],
+              "size": [
+                2,
+                2,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    32,
+                    55
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    34,
+                    55
+                  ],
+                  "uv_size": [
+                    2,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    30,
+                    57
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    32,
+                    57
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    34,
+                    57
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    36,
+                    57
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                }
+              },
+              "name": "spinneret",
+              "material_instance": "soie_sombre"
+            },
+            {
+              "origin": [
+                3.0091,
+                8.0091,
+                3.0091
+              ],
+              "size": [
+                1,
+                2,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    41,
+                    55
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    42,
+                    55
+                  ],
+                  "uv_size": [
+                    1,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    39,
+                    57
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    41,
+                    57
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    42,
+                    57
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    44,
+                    57
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                }
+              },
+              "name": "mini_ruban",
+              "material_instance": "ruban_sombre"
+            },
+            {
+              "origin": [
+                4.0092,
+                8.0092,
+                4.0092
+              ],
+              "size": [
+                1,
+                1,
+                1
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    47,
+                    55
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    48,
+                    55
+                  ],
+                  "uv_size": [
+                    1,
+                    -1
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    46,
+                    56
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    47,
+                    56
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    48,
+                    56
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    49,
+                    56
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                }
+              },
+              "name": "mini_ruban_b",
+              "material_instance": "ruban"
+            },
+            {
+              "origin": [
+                -2.9907,
+                9.0093,
+                5.0093
+              ],
+              "size": [
+                1,
+                1,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    53,
+                    55
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    54,
+                    55
+                  ],
+                  "uv_size": [
+                    1,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    51,
+                    57
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    53,
+                    57
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    54,
+                    57
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    56,
+                    57
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                }
+              },
+              "name": "mini_balafre",
+              "material_instance": "cicatrice"
+            }
+          ]
+        },
+        {
+          "name": "leg_l0_a",
+          "parent": "body",
+          "pivot": [
+            2,
+            6,
+            -4
+          ],
+          "cubes": [
+            {
+              "origin": [
+                2.0015,
+                5.0015,
+                -4.9985
+              ],
+              "size": [
+                2,
+                2,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    3,
+                    10
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    5,
+                    10
+                  ],
+                  "uv_size": [
+                    2,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    1,
+                    12
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    3,
+                    12
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    5,
+                    12
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    7,
+                    12
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                }
+              },
+              "name": "coxa_l0",
+              "material_instance": "chitine_dark"
+            },
+            {
+              "origin": [
+                4.0016,
+                6.0016,
+                -4.9984
+              ],
+              "size": [
+                2,
+                2,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    12,
+                    10
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    14,
+                    10
+                  ],
+                  "uv_size": [
+                    2,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    10,
+                    12
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    12,
+                    12
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    14,
+                    12
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    16,
+                    12
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                }
+              },
+              "name": "femur_l0",
+              "material_instance": "chitine"
+            },
+            {
+              "origin": [
+                5.0017,
+                8.0017,
+                -4.9983
+              ],
+              "size": [
+                1,
+                1,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    21,
+                    10
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    22,
+                    10
+                  ],
+                  "uv_size": [
+                    1,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    19,
+                    12
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    21,
+                    12
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    22,
+                    12
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    24,
+                    12
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                }
+              },
+              "name": "femur_band_l0",
+              "material_instance": "marquage"
+            }
+          ]
+        },
+        {
+          "name": "leg_l0_b",
+          "parent": "leg_l0_a",
+          "pivot": [
+            6,
+            7,
+            -4
+          ],
+          "cubes": [
+            {
+              "origin": [
+                6.0018,
+                7.0018,
+                -4.9982
+              ],
+              "size": [
+                1,
+                2,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    28,
+                    10
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    29,
+                    10
+                  ],
+                  "uv_size": [
+                    1,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    26,
+                    12
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    28,
+                    12
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    29,
+                    12
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    31,
+                    12
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                }
+              },
+              "name": "knee_l0",
+              "material_instance": "chitine_dark"
+            },
+            {
+              "origin": [
+                7.0019,
+                3.0019,
+                -4.9981
+              ],
+              "size": [
+                2,
+                5,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    35,
+                    10
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    37,
+                    10
+                  ],
+                  "uv_size": [
+                    2,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    33,
+                    12
+                  ],
+                  "uv_size": [
+                    2,
+                    5
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    35,
+                    12
+                  ],
+                  "uv_size": [
+                    2,
+                    5
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    37,
+                    12
+                  ],
+                  "uv_size": [
+                    2,
+                    5
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    39,
+                    12
+                  ],
+                  "uv_size": [
+                    2,
+                    5
+                  ]
+                }
+              },
+              "name": "tibia_l0",
+              "material_instance": "chitine"
+            },
+            {
+              "origin": [
+                9.002,
+                1.002,
+                -4.998
+              ],
+              "size": [
+                1,
+                3,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    44,
+                    10
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    45,
+                    10
+                  ],
+                  "uv_size": [
+                    1,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    42,
+                    12
+                  ],
+                  "uv_size": [
+                    2,
+                    3
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    44,
+                    12
+                  ],
+                  "uv_size": [
+                    1,
+                    3
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    45,
+                    12
+                  ],
+                  "uv_size": [
+                    2,
+                    3
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    47,
+                    12
+                  ],
+                  "uv_size": [
+                    1,
+                    3
+                  ]
+                }
+              },
+              "name": "tarsus_l0",
+              "material_instance": "chitine_clair"
+            },
+            {
+              "origin": [
+                10.0021,
+                0.0021,
+                -4.9979
+              ],
+              "size": [
+                2,
+                2,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    51,
+                    10
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    53,
+                    10
+                  ],
+                  "uv_size": [
+                    2,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    49,
+                    12
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    51,
+                    12
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    53,
+                    12
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    55,
+                    12
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                }
+              },
+              "name": "foot_l0",
+              "material_instance": "chitine_dark"
+            },
+            {
+              "origin": [
+                11.0022,
+                0.0022,
+                -3.9978
+              ],
+              "size": [
+                2,
+                1,
+                1
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    59,
+                    10
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    61,
+                    10
+                  ],
+                  "uv_size": [
+                    2,
+                    -1
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    58,
+                    11
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    59,
+                    11
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    61,
+                    11
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    62,
+                    11
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                }
+              },
+              "name": "claw_l0",
+              "material_instance": "chitine_clair"
+            }
+          ]
+        },
+        {
+          "name": "leg_l1_a",
+          "parent": "body",
+          "pivot": [
+            2,
+            6,
+            -2
+          ],
+          "cubes": [
+            {
+              "origin": [
+                2.0023,
+                5.0023,
+                -2.9977
+              ],
+              "size": [
+                2,
+                2,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    67,
+                    10
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    69,
+                    10
+                  ],
+                  "uv_size": [
+                    2,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    65,
+                    12
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    67,
+                    12
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    69,
+                    12
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    71,
+                    12
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                }
+              },
+              "name": "coxa_l1",
+              "material_instance": "chitine_dark"
+            },
+            {
+              "origin": [
+                4.0024,
+                6.0024,
+                -2.9976
+              ],
+              "size": [
+                2,
+                2,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    76,
+                    10
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    78,
+                    10
+                  ],
+                  "uv_size": [
+                    2,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    74,
+                    12
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    76,
+                    12
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    78,
+                    12
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    80,
+                    12
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                }
+              },
+              "name": "femur_l1",
+              "material_instance": "chitine"
+            },
+            {
+              "origin": [
+                5.0025,
+                8.0025,
+                -2.9975
+              ],
+              "size": [
+                1,
+                1,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    85,
+                    10
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    86,
+                    10
+                  ],
+                  "uv_size": [
+                    1,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    83,
+                    12
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    85,
+                    12
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    86,
+                    12
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    88,
+                    12
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                }
+              },
+              "name": "femur_band_l1",
+              "material_instance": "marquage"
+            }
+          ]
+        },
+        {
+          "name": "leg_l1_b",
+          "parent": "leg_l1_a",
+          "pivot": [
+            6,
+            7,
+            -2
+          ],
+          "cubes": [
+            {
+              "origin": [
+                6.0026,
+                7.0026,
+                -2.9974
+              ],
+              "size": [
+                1,
+                2,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    92,
+                    10
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    93,
+                    10
+                  ],
+                  "uv_size": [
+                    1,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    90,
+                    12
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    92,
+                    12
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    93,
+                    12
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    95,
+                    12
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                }
+              },
+              "name": "knee_l1",
+              "material_instance": "chitine_dark"
+            },
+            {
+              "origin": [
+                7.0027,
+                3.0027,
+                -2.9973
+              ],
+              "size": [
+                2,
+                5,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    99,
+                    10
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    101,
+                    10
+                  ],
+                  "uv_size": [
+                    2,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    97,
+                    12
+                  ],
+                  "uv_size": [
+                    2,
+                    5
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    99,
+                    12
+                  ],
+                  "uv_size": [
+                    2,
+                    5
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    101,
+                    12
+                  ],
+                  "uv_size": [
+                    2,
+                    5
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    103,
+                    12
+                  ],
+                  "uv_size": [
+                    2,
+                    5
+                  ]
+                }
+              },
+              "name": "tibia_l1",
+              "material_instance": "chitine"
+            },
+            {
+              "origin": [
+                9.0028,
+                1.0028,
+                -2.9972
+              ],
+              "size": [
+                1,
+                3,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    108,
+                    10
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    109,
+                    10
+                  ],
+                  "uv_size": [
+                    1,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    106,
+                    12
+                  ],
+                  "uv_size": [
+                    2,
+                    3
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    108,
+                    12
+                  ],
+                  "uv_size": [
+                    1,
+                    3
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    109,
+                    12
+                  ],
+                  "uv_size": [
+                    2,
+                    3
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    111,
+                    12
+                  ],
+                  "uv_size": [
+                    1,
+                    3
+                  ]
+                }
+              },
+              "name": "tarsus_l1",
+              "material_instance": "chitine_clair"
+            },
+            {
+              "origin": [
+                10.0029,
+                0.0029,
+                -2.9971
+              ],
+              "size": [
+                1,
+                2,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    115,
+                    10
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    116,
+                    10
+                  ],
+                  "uv_size": [
+                    1,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    113,
+                    12
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    115,
+                    12
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    116,
+                    12
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    118,
+                    12
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                }
+              },
+              "name": "foot_l1",
+              "material_instance": "chitine_dark"
+            },
+            {
+              "origin": [
+                10.003,
+                0.003,
+                -1.997
+              ],
+              "size": [
+                2,
+                1,
+                1
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    121,
+                    10
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    123,
+                    10
+                  ],
+                  "uv_size": [
+                    2,
+                    -1
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    120,
+                    11
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    121,
+                    11
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    123,
+                    11
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    124,
+                    11
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                }
+              },
+              "name": "claw_l1",
+              "material_instance": "chitine_clair"
+            }
+          ]
+        },
+        {
+          "name": "leg_l2_a",
+          "parent": "body",
+          "pivot": [
+            2,
+            6,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                2.0031,
+                5.0031,
+                0.0031
+              ],
+              "size": [
+                2,
+                2,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    3,
+                    18
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    5,
+                    18
+                  ],
+                  "uv_size": [
+                    2,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    1,
+                    20
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    3,
+                    20
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    5,
+                    20
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    7,
+                    20
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                }
+              },
+              "name": "coxa_l2",
+              "material_instance": "chitine_dark"
+            },
+            {
+              "origin": [
+                4.0032,
+                6.0032,
+                0.0032
+              ],
+              "size": [
+                2,
+                2,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    12,
+                    18
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    14,
+                    18
+                  ],
+                  "uv_size": [
+                    2,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    10,
+                    20
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    12,
+                    20
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    14,
+                    20
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    16,
+                    20
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                }
+              },
+              "name": "femur_l2",
+              "material_instance": "chitine"
+            },
+            {
+              "origin": [
+                5.0033,
+                8.0033,
+                0.0033
+              ],
+              "size": [
+                1,
+                1,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    21,
+                    18
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    22,
+                    18
+                  ],
+                  "uv_size": [
+                    1,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    19,
+                    20
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    21,
+                    20
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    22,
+                    20
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    24,
+                    20
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                }
+              },
+              "name": "femur_band_l2",
+              "material_instance": "marquage"
+            }
+          ]
+        },
+        {
+          "name": "leg_l2_b",
+          "parent": "leg_l2_a",
+          "pivot": [
+            6,
+            7,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                6.0034,
+                7.0034,
+                0.0034
+              ],
+              "size": [
+                1,
+                2,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    28,
+                    18
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    29,
+                    18
+                  ],
+                  "uv_size": [
+                    1,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    26,
+                    20
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    28,
+                    20
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    29,
+                    20
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    31,
+                    20
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                }
+              },
+              "name": "knee_l2",
+              "material_instance": "chitine_dark"
+            },
+            {
+              "origin": [
+                7.0035,
+                3.0035,
+                0.0035
+              ],
+              "size": [
+                2,
+                5,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    35,
+                    18
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    37,
+                    18
+                  ],
+                  "uv_size": [
+                    2,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    33,
+                    20
+                  ],
+                  "uv_size": [
+                    2,
+                    5
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    35,
+                    20
+                  ],
+                  "uv_size": [
+                    2,
+                    5
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    37,
+                    20
+                  ],
+                  "uv_size": [
+                    2,
+                    5
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    39,
+                    20
+                  ],
+                  "uv_size": [
+                    2,
+                    5
+                  ]
+                }
+              },
+              "name": "tibia_l2",
+              "material_instance": "chitine"
+            },
+            {
+              "origin": [
+                9.0036,
+                1.0036,
+                0.0036
+              ],
+              "size": [
+                1,
+                3,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    44,
+                    18
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    45,
+                    18
+                  ],
+                  "uv_size": [
+                    1,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    42,
+                    20
+                  ],
+                  "uv_size": [
+                    2,
+                    3
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    44,
+                    20
+                  ],
+                  "uv_size": [
+                    1,
+                    3
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    45,
+                    20
+                  ],
+                  "uv_size": [
+                    2,
+                    3
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    47,
+                    20
+                  ],
+                  "uv_size": [
+                    1,
+                    3
+                  ]
+                }
+              },
+              "name": "tarsus_l2",
+              "material_instance": "chitine_clair"
+            },
+            {
+              "origin": [
+                10.0037,
+                0.0037,
+                0.0037
+              ],
+              "size": [
+                1,
+                2,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    51,
+                    18
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    52,
+                    18
+                  ],
+                  "uv_size": [
+                    1,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    49,
+                    20
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    51,
+                    20
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    52,
+                    20
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    54,
+                    20
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                }
+              },
+              "name": "foot_l2",
+              "material_instance": "chitine_dark"
+            },
+            {
+              "origin": [
+                10.0038,
+                0.0038,
+                1.0038
+              ],
+              "size": [
+                2,
+                1,
+                1
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    57,
+                    18
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    59,
+                    18
+                  ],
+                  "uv_size": [
+                    2,
+                    -1
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    56,
+                    19
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    57,
+                    19
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    59,
+                    19
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    60,
+                    19
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                }
+              },
+              "name": "claw_l2",
+              "material_instance": "chitine_clair"
+            }
+          ]
+        },
+        {
+          "name": "leg_l3_a",
+          "parent": "body",
+          "pivot": [
+            2,
+            6,
+            3
+          ],
+          "cubes": [
+            {
+              "origin": [
+                2.0039,
+                5.0039,
+                2.0039
+              ],
+              "size": [
+                2,
+                2,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    65,
+                    18
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    67,
+                    18
+                  ],
+                  "uv_size": [
+                    2,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    63,
+                    20
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    65,
+                    20
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    67,
+                    20
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    69,
+                    20
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                }
+              },
+              "name": "coxa_l3",
+              "material_instance": "chitine_dark"
+            },
+            {
+              "origin": [
+                4.004,
+                6.004,
+                2.004
+              ],
+              "size": [
+                2,
+                2,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    74,
+                    18
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    76,
+                    18
+                  ],
+                  "uv_size": [
+                    2,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    72,
+                    20
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    74,
+                    20
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    76,
+                    20
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    78,
+                    20
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                }
+              },
+              "name": "femur_l3",
+              "material_instance": "chitine"
+            },
+            {
+              "origin": [
+                5.0041,
+                8.0041,
+                2.0041
+              ],
+              "size": [
+                1,
+                1,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    83,
+                    18
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    84,
+                    18
+                  ],
+                  "uv_size": [
+                    1,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    81,
+                    20
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    83,
+                    20
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    84,
+                    20
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    86,
+                    20
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                }
+              },
+              "name": "femur_band_l3",
+              "material_instance": "marquage"
+            }
+          ]
+        },
+        {
+          "name": "leg_l3_b",
+          "parent": "leg_l3_a",
+          "pivot": [
+            6,
+            7,
+            3
+          ],
+          "cubes": [
+            {
+              "origin": [
+                6.0042,
+                7.0042,
+                2.0042
+              ],
+              "size": [
+                1,
+                2,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    90,
+                    18
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    91,
+                    18
+                  ],
+                  "uv_size": [
+                    1,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    88,
+                    20
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    90,
+                    20
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    91,
+                    20
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    93,
+                    20
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                }
+              },
+              "name": "knee_l3",
+              "material_instance": "chitine_dark"
+            },
+            {
+              "origin": [
+                7.0043,
+                3.0043,
+                2.0043
+              ],
+              "size": [
+                2,
+                5,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    97,
+                    18
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    99,
+                    18
+                  ],
+                  "uv_size": [
+                    2,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    95,
+                    20
+                  ],
+                  "uv_size": [
+                    2,
+                    5
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    97,
+                    20
+                  ],
+                  "uv_size": [
+                    2,
+                    5
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    99,
+                    20
+                  ],
+                  "uv_size": [
+                    2,
+                    5
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    101,
+                    20
+                  ],
+                  "uv_size": [
+                    2,
+                    5
+                  ]
+                }
+              },
+              "name": "tibia_l3",
+              "material_instance": "chitine"
+            },
+            {
+              "origin": [
+                9.0044,
+                1.0044,
+                2.0044
+              ],
+              "size": [
+                1,
+                3,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    106,
+                    18
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    107,
+                    18
+                  ],
+                  "uv_size": [
+                    1,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    104,
+                    20
+                  ],
+                  "uv_size": [
+                    2,
+                    3
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    106,
+                    20
+                  ],
+                  "uv_size": [
+                    1,
+                    3
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    107,
+                    20
+                  ],
+                  "uv_size": [
+                    2,
+                    3
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    109,
+                    20
+                  ],
+                  "uv_size": [
+                    1,
+                    3
+                  ]
+                }
+              },
+              "name": "tarsus_l3",
+              "material_instance": "chitine_clair"
+            },
+            {
+              "origin": [
+                10.0045,
+                0.0045,
+                2.0045
+              ],
+              "size": [
+                2,
+                2,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    113,
+                    18
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    115,
+                    18
+                  ],
+                  "uv_size": [
+                    2,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    111,
+                    20
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    113,
+                    20
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    115,
+                    20
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    117,
+                    20
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                }
+              },
+              "name": "foot_l3",
+              "material_instance": "chitine_dark"
+            },
+            {
+              "origin": [
+                11.0046,
+                0.0046,
+                3.0046
+              ],
+              "size": [
+                2,
+                1,
+                1
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    121,
+                    18
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    123,
+                    18
+                  ],
+                  "uv_size": [
+                    2,
+                    -1
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    120,
+                    19
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    121,
+                    19
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    123,
+                    19
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    124,
+                    19
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                }
+              },
+              "name": "claw_l3",
+              "material_instance": "chitine_clair"
+            }
+          ]
+        },
+        {
+          "name": "leg_r0_a",
+          "parent": "body",
+          "pivot": [
+            -2,
+            6,
+            -4
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -3.9951,
+                5.0049,
+                -4.9951
+              ],
+              "size": [
+                2,
+                2,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    15,
+                    26
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    17,
+                    26
+                  ],
+                  "uv_size": [
+                    2,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    13,
+                    28
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    15,
+                    28
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    17,
+                    28
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    19,
+                    28
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                }
+              },
+              "name": "coxa_r0",
+              "material_instance": "chitine_dark"
+            },
+            {
+              "origin": [
+                -5.995,
+                6.005,
+                -4.995
+              ],
+              "size": [
+                2,
+                2,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    24,
+                    26
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    26,
+                    26
+                  ],
+                  "uv_size": [
+                    2,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    22,
+                    28
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    24,
+                    28
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    26,
+                    28
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    28,
+                    28
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                }
+              },
+              "name": "femur_r0",
+              "material_instance": "chitine"
+            },
+            {
+              "origin": [
+                -5.9949,
+                8.0051,
+                -4.9949
+              ],
+              "size": [
+                1,
+                1,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    33,
+                    26
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    34,
+                    26
+                  ],
+                  "uv_size": [
+                    1,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    31,
+                    28
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    33,
+                    28
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    34,
+                    28
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    36,
+                    28
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                }
+              },
+              "name": "femur_band_r0",
+              "material_instance": "marquage"
+            }
+          ]
+        },
+        {
+          "name": "leg_r0_b",
+          "parent": "leg_r0_a",
+          "pivot": [
+            -6,
+            7,
+            -4
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -6.9948,
+                7.0052,
+                -4.9948
+              ],
+              "size": [
+                1,
+                2,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    40,
+                    26
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    41,
+                    26
+                  ],
+                  "uv_size": [
+                    1,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    38,
+                    28
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    40,
+                    28
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    41,
+                    28
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    43,
+                    28
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                }
+              },
+              "name": "knee_r0",
+              "material_instance": "chitine_dark"
+            },
+            {
+              "origin": [
+                -8.9947,
+                3.0053,
+                -4.9947
+              ],
+              "size": [
+                2,
+                5,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    47,
+                    26
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    49,
+                    26
+                  ],
+                  "uv_size": [
+                    2,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    45,
+                    28
+                  ],
+                  "uv_size": [
+                    2,
+                    5
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    47,
+                    28
+                  ],
+                  "uv_size": [
+                    2,
+                    5
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    49,
+                    28
+                  ],
+                  "uv_size": [
+                    2,
+                    5
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    51,
+                    28
+                  ],
+                  "uv_size": [
+                    2,
+                    5
+                  ]
+                }
+              },
+              "name": "tibia_r0",
+              "material_instance": "chitine"
+            },
+            {
+              "origin": [
+                -9.9946,
+                1.0054,
+                -4.9946
+              ],
+              "size": [
+                1,
+                3,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    56,
+                    26
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    57,
+                    26
+                  ],
+                  "uv_size": [
+                    1,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    54,
+                    28
+                  ],
+                  "uv_size": [
+                    2,
+                    3
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    56,
+                    28
+                  ],
+                  "uv_size": [
+                    1,
+                    3
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    57,
+                    28
+                  ],
+                  "uv_size": [
+                    2,
+                    3
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    59,
+                    28
+                  ],
+                  "uv_size": [
+                    1,
+                    3
+                  ]
+                }
+              },
+              "name": "tarsus_r0",
+              "material_instance": "chitine_clair"
+            },
+            {
+              "origin": [
+                -11.9945,
+                0.0055,
+                -4.9945
+              ],
+              "size": [
+                2,
+                2,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    63,
+                    26
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    65,
+                    26
+                  ],
+                  "uv_size": [
+                    2,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    61,
+                    28
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    63,
+                    28
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    65,
+                    28
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    67,
+                    28
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                }
+              },
+              "name": "foot_r0",
+              "material_instance": "chitine_dark"
+            },
+            {
+              "origin": [
+                -12.9944,
+                0.0056,
+                -3.9944
+              ],
+              "size": [
+                2,
+                1,
+                1
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    71,
+                    26
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    73,
+                    26
+                  ],
+                  "uv_size": [
+                    2,
+                    -1
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    70,
+                    27
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    71,
+                    27
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    73,
+                    27
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    74,
+                    27
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                }
+              },
+              "name": "claw_r0",
+              "material_instance": "chitine_clair"
+            }
+          ]
+        },
+        {
+          "name": "leg_r1_a",
+          "parent": "body",
+          "pivot": [
+            -2,
+            6,
+            -2
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -3.9943,
+                5.0057,
+                -2.9943
+              ],
+              "size": [
+                2,
+                2,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    79,
+                    26
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    81,
+                    26
+                  ],
+                  "uv_size": [
+                    2,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    77,
+                    28
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    79,
+                    28
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    81,
+                    28
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    83,
+                    28
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                }
+              },
+              "name": "coxa_r1",
+              "material_instance": "chitine_dark"
+            },
+            {
+              "origin": [
+                -5.9942,
+                6.0058,
+                -2.9942
+              ],
+              "size": [
+                2,
+                2,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    88,
+                    26
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    90,
+                    26
+                  ],
+                  "uv_size": [
+                    2,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    86,
+                    28
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    88,
+                    28
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    90,
+                    28
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    92,
+                    28
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                }
+              },
+              "name": "femur_r1",
+              "material_instance": "chitine"
+            },
+            {
+              "origin": [
+                -5.9941,
+                8.0059,
+                -2.9941
+              ],
+              "size": [
+                1,
+                1,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    97,
+                    26
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    98,
+                    26
+                  ],
+                  "uv_size": [
+                    1,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    95,
+                    28
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    97,
+                    28
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    98,
+                    28
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    100,
+                    28
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                }
+              },
+              "name": "femur_band_r1",
+              "material_instance": "marquage"
+            }
+          ]
+        },
+        {
+          "name": "leg_r1_b",
+          "parent": "leg_r1_a",
+          "pivot": [
+            -6,
+            7,
+            -2
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -6.994,
+                7.006,
+                -2.994
+              ],
+              "size": [
+                1,
+                2,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    104,
+                    26
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    105,
+                    26
+                  ],
+                  "uv_size": [
+                    1,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    102,
+                    28
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    104,
+                    28
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    105,
+                    28
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    107,
+                    28
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                }
+              },
+              "name": "knee_r1",
+              "material_instance": "chitine_dark"
+            },
+            {
+              "origin": [
+                -8.9939,
+                3.0061,
+                -2.9939
+              ],
+              "size": [
+                2,
+                5,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    111,
+                    26
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    113,
+                    26
+                  ],
+                  "uv_size": [
+                    2,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    109,
+                    28
+                  ],
+                  "uv_size": [
+                    2,
+                    5
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    111,
+                    28
+                  ],
+                  "uv_size": [
+                    2,
+                    5
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    113,
+                    28
+                  ],
+                  "uv_size": [
+                    2,
+                    5
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    115,
+                    28
+                  ],
+                  "uv_size": [
+                    2,
+                    5
+                  ]
+                }
+              },
+              "name": "tibia_r1",
+              "material_instance": "chitine"
+            },
+            {
+              "origin": [
+                -9.9938,
+                1.0062,
+                -2.9938
+              ],
+              "size": [
+                1,
+                3,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    120,
+                    26
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    121,
+                    26
+                  ],
+                  "uv_size": [
+                    1,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    118,
+                    28
+                  ],
+                  "uv_size": [
+                    2,
+                    3
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    120,
+                    28
+                  ],
+                  "uv_size": [
+                    1,
+                    3
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    121,
+                    28
+                  ],
+                  "uv_size": [
+                    2,
+                    3
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    123,
+                    28
+                  ],
+                  "uv_size": [
+                    1,
+                    3
+                  ]
+                }
+              },
+              "name": "tarsus_r1",
+              "material_instance": "chitine_clair"
+            },
+            {
+              "origin": [
+                -10.9937,
+                0.0063,
+                -2.9937
+              ],
+              "size": [
+                1,
+                2,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    3,
+                    34
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    4,
+                    34
+                  ],
+                  "uv_size": [
+                    1,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    1,
+                    36
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    3,
+                    36
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    4,
+                    36
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    6,
+                    36
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                }
+              },
+              "name": "foot_r1",
+              "material_instance": "chitine_dark"
+            },
+            {
+              "origin": [
+                -11.9936,
+                0.0064,
+                -1.9936
+              ],
+              "size": [
+                2,
+                1,
+                1
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    9,
+                    34
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    11,
+                    34
+                  ],
+                  "uv_size": [
+                    2,
+                    -1
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    8,
+                    35
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    9,
+                    35
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    11,
+                    35
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    12,
+                    35
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                }
+              },
+              "name": "claw_r1",
+              "material_instance": "chitine_clair"
+            }
+          ]
+        },
+        {
+          "name": "leg_r2_a",
+          "parent": "body",
+          "pivot": [
+            -2,
+            6,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -3.9935,
+                5.0065,
+                0.0065
+              ],
+              "size": [
+                2,
+                2,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    17,
+                    34
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    19,
+                    34
+                  ],
+                  "uv_size": [
+                    2,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    15,
+                    36
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    17,
+                    36
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    19,
+                    36
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    21,
+                    36
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                }
+              },
+              "name": "coxa_r2",
+              "material_instance": "chitine_dark"
+            },
+            {
+              "origin": [
+                -5.9934,
+                6.0066,
+                0.0066
+              ],
+              "size": [
+                2,
+                2,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    26,
+                    34
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    28,
+                    34
+                  ],
+                  "uv_size": [
+                    2,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    24,
+                    36
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    26,
+                    36
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    28,
+                    36
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    30,
+                    36
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                }
+              },
+              "name": "femur_r2",
+              "material_instance": "chitine"
+            },
+            {
+              "origin": [
+                -5.9933,
+                8.0067,
+                0.0067
+              ],
+              "size": [
+                1,
+                1,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    35,
+                    34
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    36,
+                    34
+                  ],
+                  "uv_size": [
+                    1,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    33,
+                    36
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    35,
+                    36
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    36,
+                    36
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    38,
+                    36
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                }
+              },
+              "name": "femur_band_r2",
+              "material_instance": "marquage"
+            }
+          ]
+        },
+        {
+          "name": "leg_r2_b",
+          "parent": "leg_r2_a",
+          "pivot": [
+            -6,
+            7,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -6.9932,
+                7.0068,
+                0.0068
+              ],
+              "size": [
+                1,
+                2,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    42,
+                    34
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    43,
+                    34
+                  ],
+                  "uv_size": [
+                    1,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    40,
+                    36
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    42,
+                    36
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    43,
+                    36
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    45,
+                    36
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                }
+              },
+              "name": "knee_r2",
+              "material_instance": "chitine_dark"
+            },
+            {
+              "origin": [
+                -8.9931,
+                3.0069,
+                0.0069
+              ],
+              "size": [
+                2,
+                5,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    49,
+                    34
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    51,
+                    34
+                  ],
+                  "uv_size": [
+                    2,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    47,
+                    36
+                  ],
+                  "uv_size": [
+                    2,
+                    5
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    49,
+                    36
+                  ],
+                  "uv_size": [
+                    2,
+                    5
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    51,
+                    36
+                  ],
+                  "uv_size": [
+                    2,
+                    5
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    53,
+                    36
+                  ],
+                  "uv_size": [
+                    2,
+                    5
+                  ]
+                }
+              },
+              "name": "tibia_r2",
+              "material_instance": "chitine"
+            },
+            {
+              "origin": [
+                -9.993,
+                1.007,
+                0.007
+              ],
+              "size": [
+                1,
+                3,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    58,
+                    34
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    59,
+                    34
+                  ],
+                  "uv_size": [
+                    1,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    56,
+                    36
+                  ],
+                  "uv_size": [
+                    2,
+                    3
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    58,
+                    36
+                  ],
+                  "uv_size": [
+                    1,
+                    3
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    59,
+                    36
+                  ],
+                  "uv_size": [
+                    2,
+                    3
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    61,
+                    36
+                  ],
+                  "uv_size": [
+                    1,
+                    3
+                  ]
+                }
+              },
+              "name": "tarsus_r2",
+              "material_instance": "chitine_clair"
+            },
+            {
+              "origin": [
+                -10.9929,
+                0.0071,
+                0.0071
+              ],
+              "size": [
+                1,
+                2,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    65,
+                    34
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    66,
+                    34
+                  ],
+                  "uv_size": [
+                    1,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    63,
+                    36
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    65,
+                    36
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    66,
+                    36
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    68,
+                    36
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                }
+              },
+              "name": "foot_r2",
+              "material_instance": "chitine_dark"
+            },
+            {
+              "origin": [
+                -11.9928,
+                0.0072,
+                1.0072
+              ],
+              "size": [
+                2,
+                1,
+                1
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    71,
+                    34
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    73,
+                    34
+                  ],
+                  "uv_size": [
+                    2,
+                    -1
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    70,
+                    35
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    71,
+                    35
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    73,
+                    35
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    74,
+                    35
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                }
+              },
+              "name": "claw_r2",
+              "material_instance": "chitine_clair"
+            }
+          ]
+        },
+        {
+          "name": "leg_r3_a",
+          "parent": "body",
+          "pivot": [
+            -2,
+            6,
+            3
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -3.9927,
+                5.0073,
+                2.0073
+              ],
+              "size": [
+                2,
+                2,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    79,
+                    34
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    81,
+                    34
+                  ],
+                  "uv_size": [
+                    2,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    77,
+                    36
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    79,
+                    36
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    81,
+                    36
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    83,
+                    36
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                }
+              },
+              "name": "coxa_r3",
+              "material_instance": "chitine_dark"
+            },
+            {
+              "origin": [
+                -5.9926,
+                6.0074,
+                2.0074
+              ],
+              "size": [
+                2,
+                2,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    88,
+                    34
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    90,
+                    34
+                  ],
+                  "uv_size": [
+                    2,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    86,
+                    36
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    88,
+                    36
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    90,
+                    36
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    92,
+                    36
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                }
+              },
+              "name": "femur_r3",
+              "material_instance": "chitine"
+            },
+            {
+              "origin": [
+                -5.9925,
+                8.0075,
+                2.0075
+              ],
+              "size": [
+                1,
+                1,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    97,
+                    34
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    98,
+                    34
+                  ],
+                  "uv_size": [
+                    1,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    95,
+                    36
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    97,
+                    36
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    98,
+                    36
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    100,
+                    36
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                }
+              },
+              "name": "femur_band_r3",
+              "material_instance": "marquage"
+            }
+          ]
+        },
+        {
+          "name": "leg_r3_b",
+          "parent": "leg_r3_a",
+          "pivot": [
+            -6,
+            7,
+            3
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -6.9924,
+                7.0076,
+                2.0076
+              ],
+              "size": [
+                1,
+                2,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    104,
+                    34
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    105,
+                    34
+                  ],
+                  "uv_size": [
+                    1,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    102,
+                    36
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    104,
+                    36
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    105,
+                    36
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    107,
+                    36
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                }
+              },
+              "name": "knee_r3",
+              "material_instance": "chitine_dark"
+            },
+            {
+              "origin": [
+                -8.9923,
+                3.0077,
+                2.0077
+              ],
+              "size": [
+                2,
+                5,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    111,
+                    34
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    113,
+                    34
+                  ],
+                  "uv_size": [
+                    2,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    109,
+                    36
+                  ],
+                  "uv_size": [
+                    2,
+                    5
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    111,
+                    36
+                  ],
+                  "uv_size": [
+                    2,
+                    5
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    113,
+                    36
+                  ],
+                  "uv_size": [
+                    2,
+                    5
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    115,
+                    36
+                  ],
+                  "uv_size": [
+                    2,
+                    5
+                  ]
+                }
+              },
+              "name": "tibia_r3",
+              "material_instance": "chitine"
+            },
+            {
+              "origin": [
+                -9.9922,
+                1.0078,
+                2.0078
+              ],
+              "size": [
+                1,
+                3,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    120,
+                    34
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    121,
+                    34
+                  ],
+                  "uv_size": [
+                    1,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    118,
+                    36
+                  ],
+                  "uv_size": [
+                    2,
+                    3
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    120,
+                    36
+                  ],
+                  "uv_size": [
+                    1,
+                    3
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    121,
+                    36
+                  ],
+                  "uv_size": [
+                    2,
+                    3
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    123,
+                    36
+                  ],
+                  "uv_size": [
+                    1,
+                    3
+                  ]
+                }
+              },
+              "name": "tarsus_r3",
+              "material_instance": "chitine_clair"
+            },
+            {
+              "origin": [
+                -11.9921,
+                0.0079,
+                2.0079
+              ],
+              "size": [
+                2,
+                2,
+                2
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    3,
+                    42
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    5,
+                    42
+                  ],
+                  "uv_size": [
+                    2,
+                    -2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    1,
+                    44
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    3,
+                    44
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    5,
+                    44
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    7,
+                    44
+                  ],
+                  "uv_size": [
+                    2,
+                    2
+                  ]
+                }
+              },
+              "name": "foot_r3",
+              "material_instance": "chitine_dark"
+            },
+            {
+              "origin": [
+                -12.992,
+                0.008,
+                3.008
+              ],
+              "size": [
+                2,
+                1,
+                1
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    11,
+                    42
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    13,
+                    42
+                  ],
+                  "uv_size": [
+                    2,
+                    -1
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    10,
+                    43
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    11,
+                    43
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    13,
+                    43
+                  ],
+                  "uv_size": [
+                    1,
+                    1
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    14,
+                    43
+                  ],
+                  "uv_size": [
+                    2,
+                    1
+                  ]
+                }
+              },
+              "name": "claw_r3",
+              "material_instance": "chitine_clair"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

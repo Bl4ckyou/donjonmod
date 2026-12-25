@@ -11,7 +11,7 @@ import software.bernie.geckolib.renderer.GeoRenderer;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Rendu GeckoLib des 4 coffres (modèle, texture et animations propres à chacun). */
+/** Rendu GeckoLib des coffres (modèle, texture et animations propres à chacun). */
 public class RewardChestRenderer extends GeoBlockRenderer<RewardChestBlockEntity> {
     private final Map<Block, GeoModel<RewardChestBlockEntity>> models = new HashMap<>();
 
@@ -21,6 +21,7 @@ public class RewardChestRenderer extends GeoBlockRenderer<RewardChestBlockEntity
         models.put(RewardChests.COFFRE_MINIBOSS, modelFor("coffre_miniboss"));
         models.put(RewardChests.COFFRE_MINOTAURE, modelFor("coffre_minotaure"));
         models.put(RewardChests.COFFRE_ROI_GOBELIN, modelFor("coffre_roi_gobelin"));
+        models.put(RewardChests.COFFRE_ARAIGNEE, modelFor("coffre_araignee"));
     }
 
     private static GeoModel<RewardChestBlockEntity> modelFor(String name) {

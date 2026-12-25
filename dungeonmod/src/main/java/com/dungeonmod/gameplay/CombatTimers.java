@@ -49,6 +49,8 @@ public final class CombatTimers {
         }
 
         if (!state.isOf(Blocks.IRON_DOOR)) return false;
+        // Porte scellée par l'Araignée de l'Intendant pendant son combat.
+        if (com.dungeonmod.entity.AraigneeEntity.isDoorSealedByBoss(world, pos)) return false;
         Set<BlockPos> opened = openedDoors(world);
         if (opened.contains(pos)) return false;
         if (state.get(DoorBlock.OPEN)) return false;
@@ -74,6 +76,39 @@ public final class CombatTimers {
             }
         }
 
+        return true;
+    }
+
+    /**
+     * Referme une porte en fer (et uniquement la moitié basse demandée : la
+     * moitié haute suit automatiquement via DoorBlock#setOpen).
+     */
+    public static boolean closeIronDoor(ServerWorld world, BlockPos pos) {
+        BlockState state = world.getBlockState(pos);
+        if (!state.isOf(Blocks.IRON_DOOR)) return false;
+        if (state.get(DoorBlock.HALF) == DoubleBlockHalf.UPPER) {
+            pos = pos.down();
+            state = world.getBlockState(pos);
+        }
+        if (!state.isOf(Blocks.IRON_DOOR)) return false;
+        openedDoors(world).remove(pos.toImmutable());
+        if (!state.get(DoorBlock.OPEN)) return false;
+        ((DoorBlock) state.getBlock()).setOpen(null, world, state, pos, false);
+        return true;
+    }
+
+    /** Rouvre une porte en fer verrouillée/scellée (fin de combat de boss). */
+    public static boolean openIronDoor(ServerWorld world, BlockPos pos) {
+        BlockState state = world.getBlockState(pos);
+        if (!state.isOf(Blocks.IRON_DOOR)) return false;
+        if (state.get(DoorBlock.HALF) == DoubleBlockHalf.UPPER) {
+            pos = pos.down();
+            state = world.getBlockState(pos);
+        }
+        if (!state.isOf(Blocks.IRON_DOOR)) return false;
+        openedDoors(world).remove(pos.toImmutable());
+        if (state.get(DoorBlock.OPEN)) return false;
+        ((DoorBlock) state.getBlock()).setOpen(null, world, state, pos, true);
         return true;
     }
 

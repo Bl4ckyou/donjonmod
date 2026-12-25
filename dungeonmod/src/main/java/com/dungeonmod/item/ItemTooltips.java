@@ -146,6 +146,12 @@ public final class ItemTooltips {
                     "La cadence retombe après 3 s sans toucher.",
                     "Clic droit maintenu : tourbillon sur 3 blocs, 0,5 cœur/s par ennemi.");
             }
+            case "croc_araignee" -> {
+                summary = "Un croc d'araignée, vif et venimeux.";
+                stats = arr("Dégâts : 3,5 cœurs", "Portée : 3,5 blocs", "Cadence : rapide");
+                details = list("Arraché à l'Araignée de l'Intendant.",
+                    "Sa pointe laisse une trace de soie sur ses victimes.");
+            }
             case "caillou" -> {
                 summary = "Un petit caillou à lancer.";
                 stats = arr("Dégâts : 0,5 cœur");

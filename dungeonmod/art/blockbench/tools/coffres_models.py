@@ -178,11 +178,46 @@ def coffre_roi_gobelin_spec():
         ["lid", "root", (0, 9, 7.5)],
     ], cubes)
 
+# ---------------------------------------------------------------------------
+# Coffre de l'Araignée de l'Intendant : ébène pourpre, argent, os et sablier d'ambre
+# ---------------------------------------------------------------------------
+def coffre_araignee_spec():
+    m = {
+        "wood": "bois_ebene", "lidwood": "bois_ebene_clair", "top": "bois_ebene_clair",
+        "band": "argent", "plate": "argent_sombre", "lock": "serrure_argent",
+        "corner": "os", "latch": "argent", "emblem": "embleme_araignee",
+    }
+    cubes = _chest_core(m, base_corners=True, lid_corners=True, emblem=True)
+    cubes += _cubes("lid", [
+        # pattes d'araignée rampantes sur les angles du couvercle
+        ("patte_avg1", (-7, 10, -6), (-4, 11, -4), "argent_sombre"),
+        ("patte_avg2", (-8, 9, -4), (-6, 10, -2), "argent_sombre"),
+        ("patte_avd1", (4, 10, -6), (7, 11, -4), "argent_sombre"),
+        ("patte_avd2", (6, 9, -4), (8, 10, -2), "argent_sombre"),
+        ("patte_arg1", (-7, 10, 4), (-4, 11, 6), "argent_sombre"),
+        ("patte_arg2", (-8, 9, 6), (-6, 10, 8), "argent_sombre"),
+        ("patte_ard1", (4, 10, 4), (7, 11, 6), "argent_sombre"),
+        ("patte_ard2", (6, 9, 6), (8, 10, 8), "argent_sombre"),
+        # toile grise aux quatre coins
+        ("soie_avg", (-8, 8, -8), (-6, 10, -6), "soie_grise"),
+        ("soie_avd", (6, 8, -8), (8, 10, -6), "soie_grise"),
+        ("soie_arg", (-8, 8, 6), (-6, 10, 8), "soie_grise"),
+        ("soie_ard", (6, 8, 6), (8, 10, 8), "soie_grise"),
+        # sablier d'ambre en couronnement du couvercle
+        ("sablier_socle", (-2, 15, -1), (2, 16, 1), "argent_sombre"),
+        ("sablier_cristal", (-1, 16, -1), (1, 18, 1), "gemme_ambre"),
+    ])
+    return _spec([
+        ["base", "root", (0, 0, 0)],
+        ["lid", "root", (0, 9, 7.5)],
+    ], cubes)
+
 SPECS = {
     "coffre_monstre": coffre_monstre_spec,
     "coffre_miniboss": coffre_miniboss_spec,
     "coffre_minotaure": coffre_minotaure_spec,
     "coffre_roi_gobelin": coffre_roi_gobelin_spec,
+    "coffre_araignee": coffre_araignee_spec,
 }
 
 # ---------------------------------------------------------------------------
@@ -269,6 +304,10 @@ def coffre_animations(style: str):
         open_rot = [(0.0, [0, 0, 0]), (0.13, [18, 0, 0]), (0.27, [71, 0, 0]), (0.35, [60, 0, 0]), (0.42, [65, 0, 0])]
         close_rot = [(0.0, [65, 0, 0]), (0.14, [28, 0, 0]), (0.30, [0, 0, 0])]
         lo, lc = 0.42, 0.30
+    elif style == "araignee":
+        open_rot = [(0.0, [0, 0, 0]), (0.14, [72, 0, 0]), (0.26, [61, 0, 0]), (0.34, [66, 0, 0])]
+        close_rot = [(0.0, [66, 0, 0]), (0.12, [24, 0, 0]), (0.26, [0, 0, 0])]
+        lo, lc = 0.34, 0.26
     else:
         open_rot = [(0.0, [0, 0, 0]), (0.15, [68, 0, 0]), (0.23, [60, 0, 0]), (0.31, [66, 0, 0]), (0.38, [63, 0, 0])]
         close_rot = [(0.0, [63, 0, 0]), (0.13, [22, 0, 0]), (0.28, [0, 0, 0])]

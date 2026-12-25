@@ -1,6 +1,8 @@
 package com.dungeonmod.worldgen;
 
 import com.dungeonmod.DungeonMod;
+import com.dungeonmod.entity.AraigneeEntity;
+import com.dungeonmod.entity.AraigneeMiniEntity;
 import com.dungeonmod.entity.DungeonSkeletonEntity;
 import com.dungeonmod.entity.GoblinEntity;
 import com.dungeonmod.entity.GoblinKingEntity;
@@ -108,6 +110,8 @@ final class DungeonSpawns {
                 spawnOgre(world, rc, wx, wz, wy);
             } else if ("Centrale".equals(rc.typeKey) && rc.level == 0) {
                 spawnMinotaur(world, rc, wx, wz, wy);
+            } else if ("Int3".equals(rc.typeKey) && rc.level == 0) {
+                spawnAraigneeWing(world, rc, cells, ox, oy, oz);
             } else if ("M3".equals(rc.typeKey) || "M4".equals(rc.typeKey)) {
                 int normals = 2 + (isP2 ? ("M3".equals(rc.typeKey) ? 2 : 1) : 0);
                 int throwers = 2 + (isP2 ? 1 : 0);
@@ -445,6 +449,333 @@ final class DungeonSpawns {
         }
         boss.setRoomBars(baseBars);
         world.spawnEntity(boss);
+    }
+
+    /**
+     * Aile de l'Intendant : l'Araignée géante est tapie au plafond de Int3
+     * (salle du piano), avec ses mini-araignées dormantes. La salle de boss
+     * couvre les trois salles Int1 → Int2 → Int3, et la porte en fer déjà
+     * présente dans Int1 (qui donne sur le couloir P3) est la porte scellée
+     * par la cinématique puis rouverte à la mort du boss.
+     */
+    private static void spawnAraigneeWing(ServerWorld world, RoomCell rc3, List<RoomCell> cells,
+                                          int ox, int oy, int oz) {
+        RoomCell rc1 = null, rc2 = null;
+        for (RoomCell c : cells) {
+            if ("Int1".equals(c.typeKey)) rc1 = c;
+            else if ("Int2".equals(c.typeKey)) rc2 = c;
+        }
+        if (rc1 == null || rc2 == null) return;
+        int wx1 = ox + rc1.cx * CELL, wy1 = oy + rc1.level * DungeonGenerator.LEVEL_HEIGHT, wz1 = oz + rc1.cz * CELL;
+        int wx2 = ox + rc2.cx * CELL, wz2 = oz + rc2.cz * CELL;
+        int wx3 = ox + rc3.cx * CELL, wy3 = oy + rc3.level * DungeonGenerator.LEVEL_HEIGHT, wz3 = oz + rc3.cz * CELL;
+
+        int minX = Math.min(wx1, Math.min(wx2, wx3));
+        int maxX = Math.max(wx1, Math.max(wx2, wx3)) + CELL;
+        int minZ = Math.min(wz1, Math.min(wz2, wz3));
+        int maxZ = Math.max(wz1, Math.max(wz2, wz3)) + CELL;
+
+        int cx = wx3 + CELL / 2;
+        int cz = wz3 + CELL / 2;
+        int groundY = findBossSpawnY(world, cx, oy, cz);
+        if (groundY <= oy) groundY = oy + 2;
+
+        // Piano : le pupitre (lectern) sur les escaliers de quartz, coin nord-est local de Int3.
+        int prx = StructureLibrary.rotateX(8, 4, rc3.rot, CELL, CELL);
+        int prz = StructureLibrary.rotateZ(8, 4, rc3.rot, CELL, CELL);
+        BlockPos pianoPos = new BlockPos(wx3 + prx, wy3 + 3, wz3 + prz);
+
+        // Porte en fer de Int1 (moitiés basses) : scannée après pose des salles.
+        List<BlockPos> doorLowers = new ArrayList<>();
+        for (int x = wx1; x < wx1 + CELL; x++) {
+            for (int z = wz1; z < wz1 + CELL; z++) {
+                for (int y = oy - 1; y <= oy + 5; y++) {
+                    BlockPos pos = new BlockPos(x, y, z);
+                    BlockState st = world.getBlockState(pos);
+                    if (st.isOf(Blocks.IRON_DOOR)
+                        && st.get(net.minecraft.block.DoorBlock.HALF) == net.minecraft.block.enums.DoubleBlockHalf.LOWER) {
+                        doorLowers.add(pos.toImmutable());
+                    }
+                }
+            }
+        }
+        double dcx = 0.0, dcy = 0.0, dcz = 0.0;
+        for (BlockPos p : doorLowers) { dcx += p.getX() + 0.5; dcy += p.getY() + 1.0; dcz += p.getZ() + 0.5; }
+        if (!doorLowers.isEmpty()) {
+            dcx /= doorLowers.size(); dcy /= doorLowers.size(); dcz /= doorLowers.size();
+        } else {
+            dcx = wx1; dcy = groundY; dcz = wz1 + CELL / 2.0;
+        }
+        Vec3d doorCenter = new Vec3d(dcx, dcy, dcz);
+
+        // Points sûrs au sol dans chaque salle (centres dégagés, meubles évités).
+        Vec3d int3Point = safeFloor(world, wx3 + 5.0, wz3 + 5.0, groundY, 3.2);
+        if (int3Point == null) int3Point = new Vec3d(cx + 0.5, groundY, cz + 0.5);
+        Vec3d int2Gather = safeFloor(world, wx2 + 5.0, wz2 + 5.0, groundY, 3.5);
+        if (int2Gather == null) int2Gather = new Vec3d(wx2 + 5.5, groundY, wz2 + 5.5);
+        Vec3d int1Point = safeFloor(world, wx1 + 5.0, wz1 + 5.0, groundY, 3.5);
+        if (int1Point == null) int1Point = new Vec3d(wx1 + 5.5, groundY, wz1 + 5.5);
+
+        Vec3d doorway12 = findDoorway(world, wx1, wz1, wx2, wz2, groundY);
+        Vec3d doorway23 = findDoorway(world, wx2, wz2, wx3, wz3, groundY);
+
+        // Axe de la pièce du piano : du centre vers le piano.
+        double pdx = pianoPos.getX() + 0.5 - int3Point.x;
+        double pdz = pianoPos.getZ() + 0.5 - int3Point.z;
+        double plen = Math.hypot(pdx, pdz);
+        if (plen < 0.01) { pdx = 0; pdz = 1; plen = 1; }
+        pdx /= plen; pdz /= plen;
+        float facing = (float) Math.toDegrees(Math.atan2(-pdx, pdz));
+        BossRoom wing = new BossRoom(minX, maxX, minZ, maxZ, facing);
+
+        Vec3d pianoFocus = new Vec3d(pianoPos.getX() + 0.5, groundY + 1.35, pianoPos.getZ() + 0.5);
+        double ceilingY = computeWingCeiling(world, int3Point, int2Gather, groundY);
+
+        // Direction « vers l'intérieur de Int1 » depuis la porte.
+        double ix = int1Point.x - dcx, iz = int1Point.z - dcz;
+        double ilen = Math.hypot(ix, iz);
+        if (ilen < 0.01) { ix = 1; iz = 0; ilen = 1; }
+        ix /= ilen; iz /= ilen;
+        double isx = -iz, isz = ix;
+
+        Vec3d doorFront = safeFloor(world, dcx + ix * 1.9, dcz + iz * 1.9, groundY, 1.2);
+        if (doorFront == null) doorFront = int1Point;
+
+        // Nettoyage d'anciens blocs de lumière éventuels dans l'aile.
+        for (int x = minX; x < maxX; x++) {
+            for (int z = minZ; z < maxZ; z++) {
+                for (int y = groundY; y <= groundY + 10; y++) {
+                    BlockPos pos = new BlockPos(x, y, z);
+                    if (world.getBlockState(pos).isOf(Blocks.LIGHT)) {
+                        world.setBlockState(pos, Blocks.AIR.getDefaultState(), 3);
+                    }
+                }
+            }
+        }
+
+        // Caméra qui cadre la porte en fer (plan d'ouverture de la cinématique).
+        Vec3d camDoorFloor = safeFloor(world, dcx + ix * 2.45 + isx * 0.75,
+            dcz + iz * 2.45 + isz * 0.75, groundY, 1.3);
+        if (camDoorFloor == null) camDoorFloor = int1Point;
+        Vec3d camDoor = new Vec3d(camDoorFloor.x, groundY + 1.05, camDoorFloor.z);
+
+        // Caméras hautes et reculées (coins de salle) : l'araignée passe toujours
+        // sous la caméra, jamais dedans ; aucun mur entre la caméra et l'action.
+        Vec3d camPiano = pickCameraAnchor(world, wx3, wz3, groundY, groundY + 2.35,
+            int3Point, pianoFocus);
+        if (camPiano == null) camPiano = new Vec3d(int3Point.x, groundY + 2.35, int3Point.z);
+        Vec3d camInt2 = pickCameraAnchor(world, wx2, wz2, groundY, groundY + 2.65,
+            int2Gather, doorway12, doorway23);
+        if (camInt2 == null) camInt2 = new Vec3d(int2Gather.x, groundY + 2.65, int2Gather.z);
+        Vec3d camInt1 = pickCameraAnchor(world, wx1, wz1, groundY, groundY + 2.65,
+            doorCenter, doorFront, int1Point, doorway12);
+        if (camInt1 == null) camInt1 = new Vec3d(int1Point.x, groundY + 2.65, int1Point.z);
+
+        Vec3d[] scene = new Vec3d[AraigneeEntity.SCENE_COUNT];
+        scene[AraigneeEntity.SCENE_INT1_CENTER] = int1Point;
+        scene[AraigneeEntity.SCENE_INT2_GATHER] = int2Gather;
+        scene[AraigneeEntity.SCENE_INT3_CENTER] = int3Point;
+        scene[AraigneeEntity.SCENE_DOOR] = doorCenter;
+        scene[AraigneeEntity.SCENE_DOORWAY12] = doorway12;
+        scene[AraigneeEntity.SCENE_DOORWAY23] = doorway23;
+        scene[AraigneeEntity.SCENE_DOOR_FRONT] = doorFront;
+        scene[AraigneeEntity.SCENE_CAM_PIANO] = camPiano;
+        scene[AraigneeEntity.SCENE_CAM_INT2] = camInt2;
+        scene[AraigneeEntity.SCENE_CAM_INT1] = camInt1;
+        scene[AraigneeEntity.SCENE_CAM_DOOR] = camDoor;
+        scene[AraigneeEntity.SCENE_PIANO] = pianoFocus;
+        scene[AraigneeEntity.SCENE_CEILING] = new Vec3d(0.0, ceilingY, 0.0);
+
+        var boss = new AraigneeEntity(AraigneeEntity.TYPE, world);
+        boss.configureWing(wing, pianoPos, scene, doorLowers, doorCenter, groundY, ceilingY);
+        boss.setPosition(int3Point.x, ceilingY - boss.getHeight(), int3Point.z);
+        boss.setInvisible(true);
+        boss.setPersistent();
+        world.spawnEntity(boss);
+
+        // Trois mini-araignées tapies dans la salle du piano, réveillées par le boss.
+        List<Vec3d> spots = new ArrayList<>();
+        for (int attempt = 0; attempt < 120 && spots.size() < 3; attempt++) {
+            int rx = wx3 + 1 + world.random.nextInt(CELL - 2);
+            int rz = wz3 + 1 + world.random.nextInt(CELL - 2);
+            if (!isStandable(world, rx, groundY, rz)) continue;
+            double sx = rx + 0.5, sz = rz + 0.5;
+            if (Math.hypot(sx - pianoPos.getX() - 0.5, sz - pianoPos.getZ() - 0.5) < 1.7) continue;
+            if (Math.hypot(sx - camPiano.x, sz - camPiano.z) < 1.8) continue;
+            boolean tooClose = false;
+            for (Vec3d o : spots) if (Math.hypot(o.x - sx, o.z - sz) < 1.5) { tooClose = true; break; }
+            if (tooClose) continue;
+            spots.add(new Vec3d(sx, groundY, sz));
+        }
+        for (Vec3d sp : spots) {
+            var mini = new AraigneeMiniEntity(AraigneeMiniEntity.TYPE, world);
+            mini.setPosition(sp.x, sp.y, sp.z);
+            mini.setYaw(world.random.nextFloat() * 360.0f);
+            mini.setBodyYaw(mini.getYaw());
+            mini.setHeadYaw(mini.getYaw());
+            mini.setDormant(true);
+            mini.setPersistent();
+            mini.linkBoss(boss.getUuid());
+            world.spawnEntity(mini);
+        }
+    }
+
+    /** Vrai si le bloc peut accueillir des pieds (air ou tapis ras) sans collision gênante. */
+    private static boolean feetClear(ServerWorld world, BlockPos pos) {
+        BlockState st = world.getBlockState(pos);
+        var shape = st.getCollisionShape(world, pos);
+        return shape.isEmpty() || shape.getMax(net.minecraft.util.math.Direction.Axis.Y) <= 0.30;
+    }
+
+    private static boolean headClear(ServerWorld world, BlockPos pos) {
+        return world.getBlockState(pos).getCollisionShape(world, pos).isEmpty();
+    }
+
+    /** Colonne où une créature peut se tenir debout (pieds à y, tête à y+1, sol solide dessous). */
+    private static boolean isStandable(ServerWorld world, int x, int y, int z) {
+        BlockPos feet = new BlockPos(x, y, z);
+        if (!feetClear(world, feet) || !headClear(world, feet.up())) return false;
+        BlockPos below = feet.down();
+        return world.getBlockState(below).isSideSolidFullSquare(world, below, net.minecraft.util.math.Direction.UP);
+    }
+
+    /** Point au sol praticable le plus proche possible de (prefX, prefZ). */
+    private static Vec3d safeFloor(ServerWorld world, double prefX, double prefZ, int groundY, double maxRadius) {
+        int cx = (int) Math.floor(prefX), cz = (int) Math.floor(prefZ);
+        int r = (int) Math.ceil(maxRadius) + 1;
+        Vec3d best = null;
+        double bestD = Double.MAX_VALUE;
+        for (int dx = -r; dx <= r; dx++) {
+            for (int dz = -r; dz <= r; dz++) {
+                int x = cx + dx, z = cz + dz;
+                double px = x + 0.5, pz = z + 0.5;
+                double d = Math.hypot(px - prefX, pz - prefZ);
+                if (d > maxRadius + 0.75 || d >= bestD) continue;
+                if (!isStandable(world, x, groundY, z)) continue;
+                best = new Vec3d(px, groundY, pz);
+                bestD = d;
+            }
+        }
+        return best;
+    }
+
+    private static boolean doorPassable(ServerWorld world, int x, int groundY, int z) {
+        BlockPos feet = new BlockPos(x, groundY, z);
+        return feetClear(world, feet) && headClear(world, feet.up());
+    }
+
+    /** Trouve le centre du passage ouvert entre deux cellules adjacentes (Int1/Int2 ou Int2/Int3). */
+    private static Vec3d findDoorway(ServerWorld world, int wxA, int wzA, int wxB, int wzB, int groundY) {
+        if (wxA != wxB) {
+            int b = Math.max(wxA, wxB);
+            int zLo = Math.max(wzA, wzB), zHi = Math.min(wzA, wzB) + CELL;
+            int bestStart = -1, bestLen = 0, bestDist = Integer.MAX_VALUE;
+            int runStart = -1;
+            double overlapMid = (zLo + zHi) / 2.0;
+            for (int z = zLo; z <= zHi; z++) {
+                boolean ok = z < zHi && doorPassable(world, b - 1, groundY, z) && doorPassable(world, b, groundY, z);
+                if (ok && runStart < 0) runStart = z;
+                if ((!ok || z == zHi) && runStart >= 0) {
+                    int end = z - 1, len = end - runStart + 1;
+                    int dist = (int) Math.abs((runStart + end + 1) / 2.0 - overlapMid);
+                    if (len > bestLen || (len == bestLen && dist < bestDist)) {
+                        bestLen = len; bestStart = runStart; bestDist = dist;
+                    }
+                    runStart = -1;
+                }
+            }
+            if (bestStart >= 0) {
+                double zc = (bestStart + bestStart + bestLen) / 2.0;
+                return new Vec3d(b, groundY, zc);
+            }
+            return new Vec3d(b, groundY, overlapMid);
+        } else {
+            int b = Math.max(wzA, wzB);
+            int xLo = Math.max(wxA, wxB), xHi = Math.min(wxA, wxB) + CELL;
+            int bestStart = -1, bestLen = 0, bestDist = Integer.MAX_VALUE;
+            int runStart = -1;
+            double overlapMid = (xLo + xHi) / 2.0;
+            for (int x = xLo; x <= xHi; x++) {
+                boolean ok = x < xHi && doorPassable(world, x, groundY, b - 1) && doorPassable(world, x, groundY, b);
+                if (ok && runStart < 0) runStart = x;
+                if ((!ok || x == xHi) && runStart >= 0) {
+                    int end = x - 1, len = end - runStart + 1;
+                    int dist = (int) Math.abs((runStart + end + 1) / 2.0 - overlapMid);
+                    if (len > bestLen || (len == bestLen && dist < bestDist)) {
+                        bestLen = len; bestStart = runStart; bestDist = dist;
+                    }
+                    runStart = -1;
+                }
+            }
+            if (bestStart >= 0) {
+                double xc = (bestStart + bestStart + bestLen) / 2.0;
+                return new Vec3d(xc, groundY, b);
+            }
+            return new Vec3d(overlapMid, groundY, b);
+        }
+    }
+
+    /** Ancre de caméra dégagée dans une salle, la plus éloignée possible des points à éviter. */
+    private static Vec3d pickCameraAnchor(ServerWorld world, int wx, int wz, int groundY,
+                                         double camY, Vec3d... avoid) {
+        Vec3d best = null;
+        double bestScore = -1.0;
+        int cy = (int) Math.floor(camY);
+        for (int x = wx + 1; x <= wx + CELL - 2; x++) {
+            for (int z = wz + 1; z <= wz + CELL - 2; z++) {
+                // Une caméra flotte : seule la case d'air à sa hauteur compte.
+                BlockPos camBlock = new BlockPos(x, cy, z);
+                if (!headClear(world, camBlock)) continue;
+                double px = x + 0.5, pz = z + 0.5;
+                double minDist = Double.MAX_VALUE;
+                for (Vec3d a : avoid) {
+                    if (a == null) continue;
+                    minDist = Math.min(minDist, Math.hypot(px - a.x, pz - a.z));
+                }
+                if (minDist == Double.MAX_VALUE) minDist = 4.0;
+                // reste à bonne distance des murs pour ne jamais clipser
+                double edge = Math.min(Math.min(px - wx - 1.0, wx + CELL - 1.0 - px),
+                    Math.min(pz - wz - 1.0, wz + CELL - 1.0 - pz));
+                double score = Math.min(minDist, 4.5) + Math.min(edge, 2.2) * 0.45;
+                if (score > bestScore) {
+                    bestScore = score;
+                    best = new Vec3d(px, camY, pz);
+                }
+            }
+        }
+        return best;
+    }
+
+    private static double dist2(double px, double pz, Vec3d p) {
+        if (p == null) return 100.0;
+        return (px - p.x) * (px - p.x) + (pz - p.z) * (pz - p.z);
+    }
+
+    /** Plafond sûr commun aux salles Int2/Int3 (le plus bas des deux). */
+    private static double computeWingCeiling(ServerWorld world, Vec3d int3Point, Vec3d int2Gather, int groundY) {
+        double c3 = scanCeilingY(world, (int) Math.floor(int3Point.x), (int) Math.floor(int3Point.z), groundY);
+        double c2 = scanCeilingY(world, (int) Math.floor(int2Gather.x), (int) Math.floor(int2Gather.z), groundY);
+        double[] arr = {c3, c2};
+        double min = Double.MAX_VALUE;
+        for (double c : arr) {
+            if (c < groundY + 3.5 || c > groundY + 9.0) c = groundY + 5.5;
+            min = Math.min(min, c);
+        }
+        return min;
+    }
+
+    /** Hauteur (Y) de la face inférieure du premier obstacle au-dessus du sol. */
+    private static double scanCeilingY(ServerWorld world, int cx, int cz, int groundY) {
+        for (int y = groundY + 2; y <= groundY + 12; y++) {
+            BlockPos pos = new BlockPos(cx, y, cz);
+            BlockState st = world.getBlockState(pos);
+            if (st.isAir()) continue;
+            var shape = st.getCollisionShape(world, pos);
+            if (shape.isEmpty()) continue;
+            double bottom = y + shape.getMin(net.minecraft.util.math.Direction.Axis.Y);
+            if (bottom > groundY + 1.5) return bottom;
+        }
+        return groundY + 6.0;
     }
 
     /** Cherche une colonne d'air de 3 blocs au-dessus d'un sol solide dans la salle. */

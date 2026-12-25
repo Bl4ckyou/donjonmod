@@ -28,7 +28,7 @@ class ChestAssetsTest {
 
     private static final Path ASSETS = Path.of("src/main/resources/assets/dungeonmod");
     private static final String[] CHESTS = {
-        "coffre_monstre", "coffre_miniboss", "coffre_minotaure", "coffre_roi_gobelin"
+        "coffre_monstre", "coffre_miniboss", "coffre_minotaure", "coffre_roi_gobelin", "coffre_araignee"
     };
 
     private static JsonObject parse(Path p) throws IOException {
@@ -113,7 +113,8 @@ class ChestAssetsTest {
             com.dungeonmod.block.RewardChests.COFFRE_MONSTRE,
             com.dungeonmod.block.RewardChests.COFFRE_MINIBOSS,
             com.dungeonmod.block.RewardChests.COFFRE_MINOTAURE,
-            com.dungeonmod.block.RewardChests.COFFRE_ROI_GOBELIN);
+            com.dungeonmod.block.RewardChests.COFFRE_ROI_GOBELIN,
+            com.dungeonmod.block.RewardChests.COFFRE_ARAIGNEE);
         for (var block : blocks) {
             assertTrue(net.minecraft.registry.Registries.BLOCK.containsId(
                     net.minecraft.registry.Registries.BLOCK.getId(block)), "bloc enregistré");

@@ -87,6 +87,12 @@ public class DungeonModClient implements ClientModInitializer {
         EntityRendererRegistry.register(com.dungeonmod.entity.TerrifieurEntity.TYPE, ctx -> new GoblinRenderer<>(ctx,
             new GoblinModel<>("geo/terrifieur.geo.json", "textures/entity/terrifieur.png",
                 "animations/terrifieur.animation.json"), 56f / 49f, 0.4f, true));
+        // Araignée de l'Intendant : retournée au plafond par son renderer dédié.
+        EntityRendererRegistry.register(com.dungeonmod.entity.AraigneeEntity.TYPE,
+            com.dungeonmod.client.render.AraigneeRenderer::new);
+        EntityRendererRegistry.register(com.dungeonmod.entity.AraigneeMiniEntity.TYPE, ctx -> new GoblinRenderer<>(ctx,
+            new GoblinModel<>("geo/araignee_mini.geo.json", "textures/entity/araignee_mini.png",
+                "animations/araignee_mini.animation.json"), 1.0f, 0.32f, true));
         EntityRendererRegistry.register(com.dungeonmod.entity.OgreEntity.TYPE, com.dungeonmod.client.render.OgreRenderer::new);
         EntityRendererRegistry.register(com.dungeonmod.entity.MinotaurEntity.TYPE, com.dungeonmod.client.render.MinotaurRenderer::new);
         EntityRendererRegistry.register(com.dungeonmod.entity.BarmanEntity.TYPE, com.dungeonmod.client.render.BarmanRenderer::new);

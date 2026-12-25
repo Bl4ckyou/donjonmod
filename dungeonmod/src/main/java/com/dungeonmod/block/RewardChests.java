@@ -27,20 +27,23 @@ public final class RewardChests {
     public static final Block COFFRE_MINIBOSS = register("coffre_miniboss");
     public static final Block COFFRE_MINOTAURE = register("coffre_minotaure");
     public static final Block COFFRE_ROI_GOBELIN = register("coffre_roi_gobelin");
+    public static final Block COFFRE_ARAIGNEE = register("coffre_araignee");
 
-    public static final Set<Block> ALL = Set.of(COFFRE_MONSTRE, COFFRE_MINIBOSS, COFFRE_MINOTAURE, COFFRE_ROI_GOBELIN);
+    public static final Set<Block> ALL = Set.of(COFFRE_MONSTRE, COFFRE_MINIBOSS, COFFRE_MINOTAURE,
+        COFFRE_ROI_GOBELIN, COFFRE_ARAIGNEE);
 
     public static final BlockEntityType<RewardChestBlockEntity> BLOCK_ENTITY_TYPE = Registry.register(
         Registries.BLOCK_ENTITY_TYPE,
         Identifier.of(DungeonMod.MOD_ID, "coffre_recompense"),
         FabricBlockEntityTypeBuilder.create(RewardChestBlockEntity::new,
-            COFFRE_MONSTRE, COFFRE_MINIBOSS, COFFRE_MINOTAURE, COFFRE_ROI_GOBELIN).build());
+            COFFRE_MONSTRE, COFFRE_MINIBOSS, COFFRE_MINOTAURE, COFFRE_ROI_GOBELIN, COFFRE_ARAIGNEE).build());
 
     private static final Map<Block, String> NAMES = Map.of(
         COFFRE_MONSTRE, "Coffre de salle",
         COFFRE_MINIBOSS, "Coffre de miniboss",
         COFFRE_MINOTAURE, "Coffre du Minotaure",
-        COFFRE_ROI_GOBELIN, "Coffre du Roi Gobelin"
+        COFFRE_ROI_GOBELIN, "Coffre du Roi Gobelin",
+        COFFRE_ARAIGNEE, "Coffre de l'Araignée"
     );
 
     public static void init() {}

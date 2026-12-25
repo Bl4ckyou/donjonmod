@@ -72,6 +72,12 @@ public final class CombatStateTracker {
                     && boss.getPhase() != com.dungeonmod.entity.boss.BossPhase.DEAD
                     && boss.getRoom().isDefined()
                     && boss.getRoom().contains(player.getBlockX(), player.getBlockZ())) {
+                // L'Araignée endormie ne déclenche pas la musique de combat :
+                // seule la valse du piano accompagne l'approche.
+                if (boss instanceof com.dungeonmod.entity.AraigneeEntity
+                        && boss.getPhase() == com.dungeonmod.entity.boss.BossPhase.IDLE) {
+                    continue;
+                }
                 return true;
             }
             if (mob.getTarget() == player && mob.squaredDistanceTo(player) <= AGGRO_RANGE * AGGRO_RANGE) {

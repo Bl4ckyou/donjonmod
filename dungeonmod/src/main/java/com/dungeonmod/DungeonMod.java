@@ -97,6 +97,8 @@ public class DungeonMod implements ModInitializer {
             com.dungeonmod.entity.DungeonSkeletonEntity.ARCHER_TYPE,
             com.dungeonmod.entity.DungeonSkeletonEntity.GENERAL_TYPE,
             com.dungeonmod.entity.TerrifieurEntity.TYPE,
+            com.dungeonmod.entity.AraigneeEntity.TYPE,
+            com.dungeonmod.entity.AraigneeMiniEntity.TYPE,
         };
 
         ModItems.addToCreativeTabs();
@@ -129,6 +131,8 @@ public class DungeonMod implements ModInitializer {
         com.dungeonmod.entity.MinotaurEntity.registerAttributes();
         com.dungeonmod.entity.DungeonSkeletonEntity.registerAttributes();
         com.dungeonmod.entity.TerrifieurEntity.registerAttributes();
+        com.dungeonmod.entity.AraigneeEntity.registerAttributes();
+        com.dungeonmod.entity.AraigneeMiniEntity.registerAttributes();
         net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C().register(
             com.dungeonmod.network.SubtitlePayload.ID, com.dungeonmod.network.SubtitlePayload.CODEC);
         net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C().register(
@@ -513,6 +517,12 @@ public class DungeonMod implements ModInitializer {
 
                 if (isKey(stack)) {
                     if (state.isOf(Blocks.IRON_DOOR)) {
+                        BlockPos lower = state.get(net.minecraft.block.DoorBlock.HALF)
+                            == net.minecraft.block.enums.DoubleBlockHalf.UPPER ? pos.down() : pos;
+                        if (com.dungeonmod.entity.AraigneeEntity.isDoorSealedByBoss(sw, lower)) {
+                            player.sendMessage(Text.literal("§cLa porte est scellée par la soie."), true);
+                            return ActionResult.FAIL;
+                        }
                         if (tryOpenIronDoor(sw, pos)) {
                             if (!player.isCreative()) stack.decrement(1);
                             return ActionResult.SUCCESS;
@@ -711,6 +721,7 @@ public class DungeonMod implements ModInitializer {
             }
             com.dungeonmod.entity.boss.CyclopsCutscene.tick(server);
             com.dungeonmod.entity.MinotaurCutscene.tick(server);
+            com.dungeonmod.entity.AraigneeCutscene.tick(server);
             com.dungeonmod.entity.GoblinKingCutscene.tick(server);
             com.dungeonmod.worldgen.SkeletonCampEncounter.tick(server);
             com.dungeonmod.gameplay.CombatStateTracker.tick(server);
@@ -748,6 +759,7 @@ public class DungeonMod implements ModInitializer {
     private static void clearPlayerState(UUID uuid) {
         com.dungeonmod.entity.boss.CyclopsCutscene.removePlayer(uuid);
         com.dungeonmod.entity.MinotaurCutscene.removePlayer(uuid);
+        com.dungeonmod.entity.AraigneeCutscene.removePlayer(uuid);
         com.dungeonmod.entity.GoblinKingCutscene.removePlayer(uuid);
         npcShopCache.remove(uuid);
         // Pas de restauration du sac après une déconnexion : le backup en attente est abandonné.
@@ -763,6 +775,7 @@ public class DungeonMod implements ModInitializer {
         com.dungeonmod.item.FlecheComboData.clear();
         com.dungeonmod.entity.boss.CyclopsCutscene.clear();
         com.dungeonmod.entity.MinotaurCutscene.clear();
+        com.dungeonmod.entity.AraigneeCutscene.clear();
         com.dungeonmod.entity.GoblinKingCutscene.clear();
         com.dungeonmod.worldgen.SkeletonCampEncounter.clear();
         lastDepartPos = null;
@@ -783,6 +796,7 @@ public class DungeonMod implements ModInitializer {
         com.dungeonmod.item.FlecheComboData.clear();
         com.dungeonmod.entity.boss.CyclopsCutscene.clear();
         com.dungeonmod.entity.MinotaurCutscene.clear();
+        com.dungeonmod.entity.AraigneeCutscene.clear();
         com.dungeonmod.entity.GoblinKingCutscene.clear();
         com.dungeonmod.worldgen.SkeletonCampEncounter.clear();
         DungeonPlacer.clearActiveDungeonState();

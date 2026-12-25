@@ -43,11 +43,17 @@ MATS = {
     "os": ((192, 182, 152), (234, 224, 192), (142, 132, 104)),
     "tissu_rouge": ((118, 24, 32), (172, 46, 54), (74, 12, 20)),
     "noir": ((18, 16, 16), (34, 30, 28), (8, 7, 7)),
+    "bois_ebene": ((46, 33, 50), (88, 66, 94), (22, 15, 25)),
+    "bois_ebene_clair": ((66, 48, 72), (116, 90, 124), (34, 23, 40)),
+    "argent": ((146, 154, 164), (214, 222, 232), (82, 88, 98)),
+    "argent_sombre": ((86, 92, 102), (148, 156, 166), (46, 50, 58)),
+    "soie_grise": ((148, 146, 138), (214, 212, 202), (80, 78, 74)),
+    "gemme_ambre": ((206, 118, 32), (255, 204, 108), (100, 50, 12)),
 }
 
 METALS = {
     "fer", "fer_sombre", "laiton", "laiton_sombre",
-    "bronze", "bronze_sombre", "or", "or_sombre",
+    "bronze", "bronze_sombre", "or", "or_sombre", "argent", "argent_sombre",
 }
 WARM_METALS = {"laiton", "laiton_sombre", "bronze", "bronze_sombre", "or", "or_sombre"}
 
@@ -56,6 +62,7 @@ SERRURE_BASE = {
     "serrure_laiton": ("laiton", None),
     "serrure_bronze": ("bronze", "gemme_rouge"),
     "serrure_or": ("or", "gemme_verte"),
+    "serrure_argent": ("argent", "gemme_ambre"),
 }
 
 # Motifs 8x4 pixels des emblèmes frontaux (`.` = fond, autres = palette).
@@ -99,6 +106,19 @@ EMBLEM_PATTERNS = {
             "G": (250, 212, 100),
             "g": (182, 138, 50),
             "E": (82, 204, 138),
+        },
+    ),
+    "embleme_araignee": (
+        [
+            "B.GGGG.B",
+            ".B.GG.B.",
+            ".B.GG.B.",
+            "B.GGGG.B",
+        ],
+        {
+            ".": (38, 26, 42),
+            "B": (226, 214, 184),
+            "G": (255, 178, 72),
         },
     ),
 }
@@ -152,8 +172,12 @@ def paint_lock(img, x0, y0, w, h, mat):
                 col = mix(dark, base, 0.35)
             elif gem_mat is not None:
                 if abs(u - 0.5) * 1.0 + abs(v - 0.55) * 0.8 <= 0.34:
-                    gb, gl, gd = ((176, 32, 44), (250, 100, 96), (104, 16, 24)) \
-                        if gem_mat == "gemme_rouge" else ((40, 160, 102), (116, 234, 164), (22, 90, 56))
+                    if gem_mat == "gemme_rouge":
+                        gb, gl, gd = (176, 32, 44), (250, 100, 96), (104, 16, 24)
+                    elif gem_mat == "gemme_ambre":
+                        gb, gl, gd = (208, 120, 34), (255, 204, 108), (102, 52, 12)
+                    else:
+                        gb, gl, gd = (40, 160, 102), (116, 234, 164), (22, 90, 56)
                     c = gl if (xx + yy) % 2 == 0 else gb
                     if xx == int(w * 0.35) and yy == int(h * 0.35):
                         c = mix(gl, (255, 255, 255), 0.45)
@@ -251,9 +275,11 @@ def paint_face(img, x0, y0, w, h, mat, seed=0, face="north", cube=""):
                     col = mix(col, dark, 0.25)
                 if xx == 0 or xx == w - 1:
                     col = mix(col, dark, 0.15)
-            elif mat in ("gemme_rouge", "gemme_verte"):
+            elif mat in ("gemme_rouge", "gemme_verte", "gemme_ambre"):
                 if mat == "gemme_rouge":
                     gb, gl, gd = (170, 30, 42), (248, 96, 92), (96, 14, 22)
+                elif mat == "gemme_ambre":
+                    gb, gl, gd = (206, 118, 32), (255, 204, 108), (100, 50, 12)
                 else:
                     gb, gl, gd = (44, 168, 104), (124, 236, 168), (22, 92, 56)
                 d = abs(xx - (w - 1) * 0.35) / max(1, w) + abs(yy - (h - 1) * 0.32) / max(1, h)

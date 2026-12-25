@@ -14,6 +14,7 @@ public final class CutsceneGuard {
         if (player == null) return false;
         return CyclopsCutscene.isPlayerActive(player)
             || MinotaurCutscene.isPlayerActive(player)
+            || com.dungeonmod.entity.AraigneeCutscene.isPlayerActive(player)
             || GoblinKingCutscene.isPlayerActive(player)
             || SkeletonCampEncounter.isPlayerInCutscene(player);
     }

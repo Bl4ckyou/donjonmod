@@ -15,7 +15,9 @@ public enum DungeonZone {
     CHAPEL,
     CRYPT,
     PRISON,
-    GARDEN;
+    GARDEN,
+    /** Salle du piano de l'Intendant : silence avant que la valse ne commence. */
+    SILENT;
 
     public String id() {
         return name().toLowerCase(Locale.ROOT);
@@ -38,7 +40,9 @@ public enum DungeonZone {
             case "T1", "T2", "T3", "T4",
                  "Ca1", "Ca2", "Ca3", "Ca4",
                  "Shop", "Bib1", "Bib2",
-                 "CC1", "CC2", "CC3", "CC4", "Int1", "Int2", "Int3" -> TAVERN;
+                 "CC1", "CC2", "CC3", "CC4", "Int1", "Int2" -> TAVERN;
+            // Dernière salle de l'Intendant : seul le piano joue sa valse.
+            case "Int3" -> SILENT;
 
             // Village gobelin (étage supérieur)
             case "PorteGob", "CG1", "GI2", "GI3", "GI4", "CDG",
