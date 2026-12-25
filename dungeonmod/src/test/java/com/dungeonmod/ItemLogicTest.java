@@ -62,6 +62,10 @@ class ItemLogicTest {
         assertTrue(heros.summary().contains("renvoie"));
         assertTrue(String.join(" ", heros.details()).contains("devant"));
 
+        var epee = com.dungeonmod.item.ItemTooltips.build(ModItems.get("epee").createStack());
+        assertTrue(String.join(" ", epee.stats()).contains("d'affilée"),
+            "plus d'anglicisme 'dos à dos' dans les parades");
+
         var casqueChasseur = com.dungeonmod.item.ItemTooltips.build(ModItems.get("casque_chasseur").createStack());
         assertTrue(String.join(" ", casqueChasseur.details()).contains("nom"));
         assertTrue(String.join(" ", casqueChasseur.details()).contains("dégâts"));
@@ -116,17 +120,20 @@ class ItemLogicTest {
         assertEquals("{SWORD} Dégâts : 0,5{HEART}", com.dungeonmod.client.TooltipIcon.decorate("Dégâts : 0,5 cœur"));
         assertEquals("{SWORD} Dégâts : 2{HEART}", com.dungeonmod.client.TooltipIcon.decorate("Dégâts : 2 cœurs"));
         assertEquals("{SHIELD} Protection : 17 %", com.dungeonmod.client.TooltipIcon.decorate("Protection : 17 %"));
-        assertEquals("{ABSORB} Absorption : 1{HEART}", com.dungeonmod.client.TooltipIcon.decorate("Absorption : 1 cœur"));
+        assertEquals("{ABSORB} Absorption : 1{ABSORB}", com.dungeonmod.client.TooltipIcon.decorate("Absorption : 1 cœur"));
         assertEquals("En l'air : {SHIFT} pour plonger.", com.dungeonmod.client.TooltipIcon.decorate("En l'air : SHIFT pour plonger."));
         assertEquals("maintenir {SPACE} pour descendre", com.dungeonmod.client.TooltipIcon.decorate("maintenir ESPACE pour descendre"));
         assertEquals("{STUN} Étourdit 2 s", com.dungeonmod.client.TooltipIcon.decorate("Étourdit 2 s"));
         // Les grandes icônes occupent leur largeur réelle dans le flux du texte.
         assertEquals(15, com.dungeonmod.client.TooltipIcon.SPACE.width());
-        assertEquals(16, com.dungeonmod.client.TooltipIcon.SPACE.advance());
+        assertEquals(17, com.dungeonmod.client.TooltipIcon.SPACE.advance());
         assertEquals(11, com.dungeonmod.client.TooltipIcon.SPEED.width());
-        assertEquals(12, com.dungeonmod.client.TooltipIcon.SPEED.advance());
+        assertEquals(13, com.dungeonmod.client.TooltipIcon.SPEED.advance());
         assertEquals(9, com.dungeonmod.client.TooltipIcon.HEART.width());
-        assertEquals(10, com.dungeonmod.client.TooltipIcon.HEART.advance());
+        assertEquals(11, com.dungeonmod.client.TooltipIcon.HEART.advance());
+        for (com.dungeonmod.client.TooltipIcon icon : com.dungeonmod.client.TooltipIcon.values()) {
+            assertEquals(7, icon.height(), icon + " doit faire 7 px de haut comme les capitales");
+        }
         assertNotNull(icons);
     }
 

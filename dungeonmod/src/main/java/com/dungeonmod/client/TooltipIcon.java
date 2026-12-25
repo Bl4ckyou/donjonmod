@@ -3,17 +3,17 @@ package com.dungeonmod.client;
 import net.minecraft.client.gui.DrawContext;
 
 /**
- * Icônes pixel-art du tooltip (hauteur 8 px, largeur adaptée par icône),
- * dessinées en pixels nets dans la palette parchemin/or/sombre de la DA.
+ * Icônes pixel-art du tooltip : hauteur 7 px comme les capitales/chiffres de
+ * la police Minecraft (ligne de base alignée au pixel près), largeur adaptée
+ * par icône, dessinées en pixels nets dans la palette parchemin/or/sombre.
  * Les marqueurs {@code {NOM}} sont insérés dans les textes par {@link #decorate}.
  */
 public enum TooltipIcon {
 
-    // Souris 9×8 symétrique : bouton actif en crème/or vif, reste du corps sombre.
+    // Souris 9×7 symétrique : bouton actif en crème/or vif, reste du corps sombre.
     LMB(
         "..ooooo..",
         ".oHHoddo.",
-        "oHGGoBddo",
         "oGGGoBddo",
         "ooooooooo",
         "oBBBBBBdo",
@@ -23,10 +23,9 @@ public enum TooltipIcon {
     RMB(
         "..ooooo..",
         ".oddoHHo.",
-        "oBddoGGHo",
         "oBddoGGGo",
         "ooooooooo",
-        "oBBBBBBdo",
+        "odBBBBBBo",
         ".odddddo.",
         "..ooooo.."
     ),
@@ -37,7 +36,6 @@ public enum TooltipIcon {
         "odddHdddo",
         "oddHHHddo",
         "odHHHHHdo",
-        "odddHdddo",
         "oBBBBBBBo",
         ".ooooooo."
     ),
@@ -47,7 +45,6 @@ public enum TooltipIcon {
         "odddddddddddddo",
         "oddHdddddddHddo",
         "oddHHHHHHHHHddo",
-        "odddddddddddddo",
         "oBBBBBBBBBBBBBo",
         ".ooooooooooooo."
     ),
@@ -58,8 +55,7 @@ public enum TooltipIcon {
         "oRrRRRRRo",
         ".oRRRRRo.",
         "..oRRRo..",
-        "...oRo...",
-        "....o...."
+        "...ooo..."
     ),
     HEAL(
         "..ooooo..",
@@ -68,7 +64,6 @@ public enum TooltipIcon {
         "oHrRRRRro",
         "oRRRRRRRo",
         "oooRRRooo",
-        "..oRRRo..",
         "..ooooo.."
     ),
     SWORD(
@@ -78,8 +73,7 @@ public enum TooltipIcon {
         ".oo.oHGo.",
         ".oGoHGo..",
         "..oGGo...",
-        ".oGoGo...",
-        "oo..o...."
+        ".oGoGo..."
     ),
     SHIELD(
         ".ooooooo.",
@@ -88,7 +82,6 @@ public enum TooltipIcon {
         "oHXBBBXHo",
         "oHXXXXXHo",
         ".oHXXXHo.",
-        "..oHHHo..",
         "...ooo..."
     ),
     // Cœur doré (symbole universel d'absorption Minecraft).
@@ -99,15 +92,13 @@ public enum TooltipIcon {
         "oGHGGGGGo",
         ".oGGGGGo.",
         "..oGGGo..",
-        "...oGo...",
-        "....o...."
+        "...ooo..."
     ),
     // Double chevron >> cerclé de noir (vitesse).
     SPEED(
         "oo...oo....",
         "oGo..oGo...",
         ".oGo..oGo..",
-        "..oHo..oHo.",
         "..oHo..oHo.",
         ".oGo..oGo..",
         "oGo..oGo...",
@@ -118,7 +109,6 @@ public enum TooltipIcon {
         "....oo...oo",
         "...oGo..oGo",
         "..oGo..oGo.",
-        ".oHo..oHo..",
         ".oHo..oHo..",
         "..oGo..oGo.",
         "...oGo..oGo",
@@ -131,7 +121,6 @@ public enum TooltipIcon {
         "..oHHHo..",
         ".oHGGGHo.",
         "oHGGGGGHo",
-        "oooGGGooo",
         "..oGGGo..",
         "..ooooo.."
     ),
@@ -143,8 +132,7 @@ public enum TooltipIcon {
         "oGGGGGGGGGo",
         "oGGoooooGGo",
         ".oGo...oGo.",
-        "..oo...oo..",
-        "..........."
+        "..oo...oo.."
     ),
     FLAME(
         "....oo...",
@@ -153,7 +141,6 @@ public enum TooltipIcon {
         ".oROGORo.",
         "oROGGGORo",
         "oROGHGORo",
-        ".oROOORo.",
         "..ooooo.."
     ),
     SNOW(
@@ -163,8 +150,7 @@ public enum TooltipIcon {
         "oIIiHiIIo",
         "oooIiIooo",
         "..oIiIo..",
-        "...ooo...",
-        "........."
+        "...ooo..."
     ),
     STUN(
         "...ooo...",
@@ -173,11 +159,10 @@ public enum TooltipIcon {
         "oGGHHHGGo",
         "oooGGGooo",
         "..oGGGo..",
-        ".oGo.oGo.",
-        ".oo...oo."
+        "..oo.oo.."
     );
 
-    public static final int HEIGHT = 8;
+    public static final int HEIGHT = 7;
 
     private final String[] pixels;
     private final int width;
@@ -195,9 +180,9 @@ public enum TooltipIcon {
         return pixels.length;
     }
 
-    /** Largeur occupée dans la ligne : icône + 1 px d'air. */
+    /** Largeur occupée dans la ligne : icône + 2 px d'air pour ne pas coller au texte. */
     public int advance() {
-        return width + 1;
+        return width + 2;
     }
 
     public static TooltipIcon fromToken(String token) {
@@ -277,6 +262,9 @@ public enum TooltipIcon {
 
         s = s.replace(" cœurs", "{HEART}");
         s = s.replace(" cœur", "{HEART}");
+        // Ligne d'absorption : le cœur rouge de valeur serait redondant avec le
+        // cœur doré d'absorption ; on garde le même symbole des deux côtés.
+        if (text.contains("Absorption : ")) s = s.replace("{HEART}", "{ABSORB}");
         return s;
     }
 }

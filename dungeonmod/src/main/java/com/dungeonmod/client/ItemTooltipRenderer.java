@@ -313,7 +313,7 @@ public final class ItemTooltipRenderer {
                                  int x, int y, int color) {
         for (Run run : runs) {
             if (run.icon != null) {
-                run.icon.draw(context, x, y + 1);
+                run.icon.draw(context, x, y);
                 x += run.icon.advance();
             } else {
                 context.drawText(font, run.text, x, y, color, true);

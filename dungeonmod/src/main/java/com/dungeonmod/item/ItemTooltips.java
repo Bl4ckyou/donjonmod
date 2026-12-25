@@ -79,7 +79,7 @@ public final class ItemTooltips {
             }
             case "epee" -> {
                 summary = "Une épée en pierre qui peut parer les coups.";
-                stats = arr("Dégâts : 2 cœurs", "Parades : 4 coups dos à dos", "Rupture : recul + cooldown 1,5 s");
+                stats = arr("Dégâts : 2 cœurs", "Parades : 4 coups d'affilée", "Rupture : recul + cooldown 1,5 s");
                 details = list("Clic droit maintenu : garde.",
                     "La garde bloque les dégâts et repousse l'attaquant.",
                     "Un coup dans le dos ou un 4e coup en 2 s brise la garde.",
