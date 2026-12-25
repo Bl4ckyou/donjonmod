@@ -24,6 +24,8 @@ import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
+import com.dungeonmod.worldgen.DungeonPlacer;
+import com.dungeonmod.worldgen.DungeonPlacer.RoomEntry;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
@@ -32,6 +34,7 @@ import software.bernie.geckolib.animation.PlayState;
 import software.bernie.geckolib.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -102,6 +105,10 @@ public class TerrifieurEntity extends PathAwareEntity implements GeoEntity {
     private int wanderCooldown = 20;
     private int wanderTicks = 0;
     private int scanDir = 1;
+    /** État de balade inter-salles : 0 repos, 1 vers une porte, 2 vers un point de la salle suivante. */
+    private int roamStage = 0;
+    private long roamDestKey = 0L;
+    private long previousRoomKey = 0L;
     private PlayerEntity gazeTarget;
     private int drainTicks = 0;
     private int gazeCooldown = 0;
@@ -303,30 +310,261 @@ public class TerrifieurEntity extends PathAwareEntity implements GeoEntity {
     private void tickWander(ServerWorld world) {
         if (wanderCooldown > 0) wanderCooldown--;
         if (wanderTarget == null && wanderCooldown <= 0) {
-            wanderTarget = pickWanderTarget(world);
-            wanderTicks = 0;
-            if (wanderTarget == null) wanderCooldown = 30;
+            startRoamLeg(world);
         }
         if (wanderTarget != null) {
             double dx = wanderTarget.x - getX();
             double dz = wanderTarget.z - getZ();
             wanderTicks++;
-            if (dx * dx + dz * dz < 0.36 || wanderTicks > 180) {
-                wanderTarget = null;
-                wanderCooldown = 45 + random.nextInt(70);
-                scanDir = random.nextBoolean() ? 1 : -1;
-                dampHorizontal(0.80);
-                holdHover();
+            double stop = roamStage == 1 ? 0.40 : 0.36;
+            // Il flotte lentement : on laisse le temps de traversée d'une salle (≈1 bloc/s)
+            // avant d'abandonner une destination bloquée par un meuble.
+            int timeout = 420;
+            if (dx * dx + dz * dz < stop * stop) {
+                if (roamStage == 1) {
+                    // Passé le seuil de la porte : on vise un point libre dans la salle voisine.
+                    RoomEntry dest = findRoomByKey(world, roamDestKey);
+                    Vec3d inside = dest == null ? null : pickRoomPoint(world, dest);
+                    if (inside != null) {
+                        wanderTarget = inside;
+                        roamStage = 2;
+                        wanderTicks = 0;
+                        return;
+                    }
+                }
+                finishLeg();
+                return;
+            }
+            if (wanderTicks > timeout) {
+                finishLeg();
                 return;
             }
             moveToward(wanderTarget, FLY_SPEED, 0.12);
-        } else {
-            dampHorizontal(0.82);
-            holdHover();
-            // Balayage lent du regard : c'est ainsi qu'il croise celui du joueur.
-            if (world.getTime() % 90 == 0 && random.nextFloat() < 0.4f) scanDir = -scanDir;
-            setFacingYaw(getYaw() + scanDir * 0.65f);
+            return;
         }
+        // Repos court : il balaie lentement le couloir du regard avant de repartir.
+        dampHorizontal(0.82);
+        holdHover();
+        if (world.getTime() % 90 == 0 && random.nextFloat() < 0.4f) scanDir = -scanDir;
+        setFacingYaw(getYaw() + scanDir * 0.65f);
+    }
+
+    private void finishLeg() {
+        wanderTarget = null;
+        roamStage = 0;
+        wanderTicks = 0;
+        wanderCooldown = 35 + random.nextInt(55);
+        scanDir = random.nextBoolean() ? 1 : -1;
+        dampHorizontal(0.80);
+        holdHover();
+    }
+
+    /** Choisit une destination : salle voisine du donjon P3 via une vraie porte, sinon repli local. */
+    private void startRoamLeg(ServerWorld world) {
+        if (isInDungeonWorld()) {
+            RoomEntry current = findContainingDungeonRoom(world);
+            if (current != null) {
+                List<RoomEntry> neighbors = adjacentDungeonRooms(current);
+                if (!neighbors.isEmpty()) {
+                    List<RoomEntry> preferred = new ArrayList<>(neighbors.size());
+                    long curKey = roomKey(current);
+                    for (RoomEntry n : neighbors) {
+                        if (roomKey(n) != previousRoomKey) preferred.add(n);
+                    }
+                    List<RoomEntry> pool = preferred.isEmpty() ? neighbors : preferred;
+                    // Mélange partiel : évite de toujours repartir vers la même porte.
+                    for (int tries = 0; tries < pool.size(); tries++) {
+                        RoomEntry target = pool.get(random.nextInt(pool.size()));
+                        Vec3d door = findDoorPoint(world, current, target);
+                        if (door == null) continue;
+                        previousRoomKey = curKey;
+                        roamDestKey = roomKey(target);
+                        roamStage = 1;
+                        wanderTarget = door;
+                        wanderTicks = 0;
+                        return;
+                    }
+                }
+                Vec3d inside = pickRoomPoint(world, current);
+                if (inside != null) {
+                    roamDestKey = roomKey(current);
+                    roamStage = 2;
+                    wanderTarget = inside;
+                    wanderTicks = 0;
+                    return;
+                }
+            }
+        }
+        // Repli hors donjon (ou couloir sans porte exploitable) : errance locale autour de l'ancre.
+        wanderTarget = pickWanderTarget(world);
+        roamStage = wanderTarget != null ? 2 : 0;
+        wanderTicks = 0;
+    }
+
+    private static long roomKey(RoomEntry room) {
+        int gx = Math.floorDiv(room.worldX - DungeonPlacer.getLastOriginX(), 10);
+        int gz = Math.floorDiv(room.worldZ - DungeonPlacer.getLastOriginZ(), 10);
+        return ((long) gx << 32) ^ (gz & 0xffffffffL);
+    }
+
+    private boolean isInDungeonWorld() {
+        Identifier key = DungeonPlacer.getLastWorldKey();
+        return key != null && getWorld() != null
+            && getWorld().getRegistryKey().getValue().equals(key);
+    }
+
+    private boolean isP3Room(RoomEntry room) {
+        return room != null && room.level == 0 && "DUNGEON".equals(room.zone);
+    }
+
+    private RoomEntry findRoomByKey(ServerWorld world, long key) {
+        for (RoomEntry room : DungeonPlacer.lastRooms) {
+            if (isP3Room(room) && roomKey(room) == key) return room;
+        }
+        return null;
+    }
+
+    private RoomEntry findContainingDungeonRoom(ServerWorld world) {
+        int bx = (int) Math.floor(getX());
+        int bz = (int) Math.floor(getZ());
+        for (RoomEntry room : DungeonPlacer.lastRooms) {
+            if (!isP3Room(room)) continue;
+            if (bx >= room.worldX && bx < room.worldX + 10
+                    && bz >= room.worldZ && bz < room.worldZ + 10) return room;
+        }
+        return null;
+    }
+
+    private List<RoomEntry> adjacentDungeonRooms(RoomEntry current) {
+        List<RoomEntry> out = new ArrayList<>();
+        long curKey = roomKey(current);
+        int ox = DungeonPlacer.getLastOriginX(), oz = DungeonPlacer.getLastOriginZ();
+        int cgx = Math.floorDiv(current.worldX - ox, 10);
+        int cgz = Math.floorDiv(current.worldZ - oz, 10);
+        for (DungeonPlacer.AdjEdge e : DungeonPlacer.lastAdjEdges) {
+            if (e.level() != 0) continue;
+            int nx, nz;
+            if (e.x1() == cgx && e.z1() == cgz) { nx = e.x2(); nz = e.z2(); }
+            else if (e.x2() == cgx && e.z2() == cgz) { nx = e.x1(); nz = e.z1(); }
+            else continue;
+            int wx = ox + nx * 10, wz = oz + nz * 10;
+            for (RoomEntry room : DungeonPlacer.lastRooms) {
+                if (!isP3Room(room) || room.worldX != wx || room.worldZ != wz) continue;
+                if (roomKey(room) != curKey) out.add(room);
+                break;
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Cherche la porte réelle entre deux salles adjacentes : colonnes traversantes
+     * ouvertes sur toute la hauteur du spectre, au centre de la plus large ouverture.
+     */
+    private Vec3d findDoorPoint(ServerWorld world, RoomEntry a, RoomEntry b) {
+        int ox = DungeonPlacer.getLastOriginX(), oz = DungeonPlacer.getLastOriginZ();
+        int agx = Math.floorDiv(a.worldX - ox, 10), agz = Math.floorDiv(a.worldZ - oz, 10);
+        int bgx = Math.floorDiv(b.worldX - ox, 10), bgz = Math.floorDiv(b.worldZ - oz, 10);
+        boolean sameZ = agz == bgz && Math.abs(agx - bgx) == 1;
+        boolean sameX = agx == bgx && Math.abs(agz - bgz) == 1;
+        if (!sameZ && !sameX) return null;
+        int baseY = homeAnchor != null ? homeAnchor.getY() : (int) Math.floor(getY());
+        if (sameZ) {
+            RoomEntry west = agx < bgx ? a : b;
+            int xW = west.worldX + 9;
+            int xE = west.worldX + 10;
+            int minZ = Math.max(a.worldZ, b.worldZ);
+            int maxZ = Math.min(a.worldZ + 9, b.worldZ + 9);
+            int[] run = bestOpenRun(world, baseY, minZ, maxZ, 0, xW, xE, a.worldZ);
+            if (run == null) return null;
+            return new Vec3d(xW + 0.5, hoverY(), minZ + run[0] + run[1] / 2.0);
+        } else {
+            RoomEntry north = agz < bgz ? a : b;
+            int zN = north.worldZ + 9;
+            int zS = north.worldZ + 10;
+            int minX = Math.max(a.worldX, b.worldX);
+            int maxX = Math.min(a.worldX + 9, b.worldX + 9);
+            int[] run = bestOpenRun(world, baseY, minX, maxX, 1, zN, zS, a.worldX);
+            if (run == null) return null;
+            return new Vec3d(minX + run[0] + run[1] / 2.0, hoverY(), zN + 0.5);
+        }
+    }
+
+    /**
+     * Trouve la plus large plage de colonnes où les deux parois mitoyennes sont
+     * traversables (3 blocs d'air au-dessus du sol) ; retourne {début, longueur}
+     * relatif à {@code minCoord}.
+     */
+    private int[] bestOpenRun(ServerWorld world, int baseY, int minCoord, int maxCoord,
+                              int axis, int fixedA, int fixedB, int roomStart) {
+        int len = maxCoord - minCoord + 1;
+        if (len <= 0) return null;
+        boolean[] open = new boolean[len];
+        for (int i = 0; i < len; i++) {
+            int c = minCoord + i;
+            boolean ok = true;
+            for (int dy = 0; dy <= 2 && ok; dy++) {
+                int xA = axis == 0 ? fixedA : c;
+                int zA = axis == 0 ? c : fixedA;
+                int xB = axis == 0 ? fixedB : c;
+                int zB = axis == 0 ? c : fixedB;
+                if (!world.getBlockState(new BlockPos(xA, baseY + dy, zA)).isAir()
+                        || !world.getBlockState(new BlockPos(xB, baseY + dy, zB)).isAir()) {
+                    ok = false;
+                }
+            }
+            open[i] = ok;
+        }
+        int bestStart = -1, bestLen = 0;
+        double bestCenterDist = Double.MAX_VALUE;
+        int i = 0;
+        while (i < len) {
+            if (!open[i]) { i++; continue; }
+            int j = i;
+            while (j < len && open[j]) j++;
+            int runLen = j - i;
+            // Les NBT ont parfois des brèches décoratives dans les coins : la
+            // vraie porte est l'ouverture centrée sur le milieu de la paroi.
+            double center = roomStart + 5.0;
+            double runCenter = minCoord + i + runLen / 2.0;
+            double dist = Math.abs(runCenter - center);
+            if (bestStart < 0 || dist < bestCenterDist - 1e-6
+                    || (Math.abs(dist - bestCenterDist) <= 1e-6 && runLen > bestLen)) {
+                bestLen = runLen;
+                bestStart = i;
+                bestCenterDist = dist;
+            }
+            i = j;
+        }
+        return bestStart < 0 ? null : new int[]{bestStart, bestLen};
+    }
+
+    private Vec3d pickRoomPoint(ServerWorld world, RoomEntry room) {
+        int baseY = homeAnchor != null ? homeAnchor.getY() : room.worldY + 1;
+        for (int attempt = 0; attempt < 24; attempt++) {
+            int bx = room.worldX + 2 + random.nextInt(6);
+            int bz = room.worldZ + 2 + random.nextInt(6);
+            BlockPos p = new BlockPos(bx, baseY, bz);
+            if (!isOpenColumn(world, p)) continue;
+            if (!world.getBlockState(p.down()).isSideSolidFullSquare(world, p.down(), Direction.UP)) continue;
+            return new Vec3d(bx + 0.5, p.getY() + HOVER_HEIGHT, bz + 0.5);
+        }
+        // Repli déterministe : n'importe quelle colonne intérieure libre de la salle.
+        for (int dx = 1; dx <= 8; dx++) {
+            for (int dz = 1; dz <= 8; dz++) {
+                BlockPos p = new BlockPos(room.worldX + dx, baseY, room.worldZ + dz);
+                if (!isOpenColumn(world, p)) continue;
+                if (!world.getBlockState(p.down()).isSideSolidFullSquare(world, p.down(), Direction.UP)) continue;
+                return new Vec3d(p.getX() + 0.5, p.getY() + HOVER_HEIGHT, p.getZ() + 0.5);
+            }
+        }
+        return null;
+    }
+
+    private boolean isOpenColumn(ServerWorld world, BlockPos p) {
+        return world.getBlockState(p).isAir()
+            && world.getBlockState(p.up()).isAir()
+            && world.getBlockState(p.up(2)).isAir();
     }
 
     private Vec3d pickWanderTarget(ServerWorld world) {
@@ -338,9 +576,7 @@ public class TerrifieurEntity extends PathAwareEntity implements GeoEntity {
             int bx = (int) Math.floor(homeAnchor.getX() + 0.5 + Math.cos(ang) * dist);
             int bz = (int) Math.floor(homeAnchor.getZ() + 0.5 + Math.sin(ang) * dist);
             BlockPos p = new BlockPos(bx, homeAnchor.getY(), bz);
-            if (!world.getBlockState(p).isAir()) continue;
-            if (!world.getBlockState(p.up()).isAir()) continue;
-            if (!world.getBlockState(p.up(2)).isAir()) continue;
+            if (!isOpenColumn(world, p)) continue;
             if (!world.getBlockState(p.down()).isSideSolidFullSquare(world, p.down(), Direction.UP)) continue;
             return new Vec3d(bx + 0.5, p.getY() + HOVER_HEIGHT, bz + 0.5);
         }
