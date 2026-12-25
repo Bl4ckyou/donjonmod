@@ -24,7 +24,7 @@ public final class ItemTooltipHandler {
             if (!content.stats().isEmpty()) {
                 lines.add(Text.empty());
                 for (String stat : content.stats()) {
-                    lines.add(styled("• " + stat, ItemTooltipRenderer.STATS_COLOR, false));
+                    lines.add(styled(stat, ItemTooltipRenderer.STATS_COLOR, false));
                 }
             }
             if (detailed && content.hasDetails()) {
@@ -36,7 +36,7 @@ public final class ItemTooltipHandler {
             }
             if (content.hasDetails()) {
                 lines.add(Text.empty());
-                lines.add(styled(detailed ? "Maj : revenir à l'aperçu" : "Maj : afficher les détails",
+                lines.add(styled(detailed ? "Maj  ›  aperçu" : "Maj  ›  détails",
                     ItemTooltipRenderer.FOOTER_COLOR, false));
             }
         });

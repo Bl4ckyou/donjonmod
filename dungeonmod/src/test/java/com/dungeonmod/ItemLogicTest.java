@@ -81,7 +81,7 @@ class ItemLogicTest {
         assertFalse((cape.summary() + " " + String.join(" ", cape.details())).toLowerCase().contains("mal de mer"));
 
         var casqueLourd = com.dungeonmod.item.ItemTooltips.build(ModItems.get("casque_lourd").createStack());
-        assertTrue(String.join(" ", casqueLourd.stats()).contains("Absorption lourde"));
+        assertTrue(String.join(" ", casqueLourd.stats()).contains("Absorption"));
         assertTrue(String.join(" ", casqueLourd.details()).contains("ancre"));
 
         var lance = com.dungeonmod.item.ItemTooltips.build(ModItems.get("lance").createStack());

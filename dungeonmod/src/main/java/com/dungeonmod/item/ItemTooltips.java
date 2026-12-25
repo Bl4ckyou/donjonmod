@@ -22,10 +22,8 @@ public final class ItemTooltips {
     }
 
     private static final String[] NO_STATS = {};
-    private static final String[] HEAVY_FOOTER = {
-        "L'absorption perdue n'est pas rechargée en rééquipant la pièce.",
-        "Poser l'ancre réinitialise l'absorption des pièces lourdes portées."
-    };
+    private static final String HEAVY_NOT_RECHARGED = "Absorption perdue non rechargée au rééquipement.";
+    private static final String HEAVY_ANCHOR = "L'ancre la réinitialise.";
 
     public static Content build(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return null;
@@ -174,10 +172,9 @@ public final class ItemTooltips {
             }
             case "casque_lourd" -> {
                 summary = "Un casque lourd qui protège au prix de la mobilité.";
-                stats = arr("Protection : 17 %", "Attaque : +75 %", "Vitesse : -10 %", "Saut : -10 %", "Absorption lourde : 1 cœur");
-                details = list("Réduit la vision (masque sombre sur les côtés).",
-                    "Absorption lourde : 2 points de dégâts absorbés.",
-                    HEAVY_FOOTER[0], HEAVY_FOOTER[1]);
+                stats = arr("Protection : 17 %", "Attaque : +75 %", "Vitesse : -10 %", "Saut : -10 %", "Absorption : 1 cœur");
+                details = list("Vision réduite sur les côtés.",
+                    HEAVY_NOT_RECHARGED, HEAVY_ANCHOR);
             }
             case "casque_mineur" -> {
                 summary = "Un casque de mineur qui éclaire les environs.";
@@ -186,21 +183,18 @@ public final class ItemTooltips {
             }
             case "plastron_lourd" -> {
                 summary = "Un plastron très résistant qui alourdit fortement.";
-                stats = arr("Protection : 12 %", "Vitesse : -30 %", "Saut : -30 %", "Absorption lourde : 5 cœurs");
-                details = list("Absorption lourde : 10 points de dégâts absorbés.",
-                    HEAVY_FOOTER[0], HEAVY_FOOTER[1]);
+                stats = arr("Protection : 12 %", "Vitesse : -30 %", "Saut : -30 %", "Absorption : 5 cœurs");
+                details = list(HEAVY_NOT_RECHARGED, HEAVY_ANCHOR);
             }
             case "jambiere_lourde" -> {
                 summary = "Des jambières renforcées qui ralentissent le porteur.";
-                stats = arr("Protection : 23 %", "Attaque : +95 %", "Vitesse : -20 %", "Saut : -20 %", "Absorption lourde : 3 cœurs");
-                details = list("Absorption lourde : 6 points de dégâts absorbés.",
-                    HEAVY_FOOTER[0], HEAVY_FOOTER[1]);
+                stats = arr("Protection : 23 %", "Attaque : +95 %", "Vitesse : -20 %", "Saut : -20 %", "Absorption : 3 cœurs");
+                details = list(HEAVY_NOT_RECHARGED, HEAVY_ANCHOR);
             }
             case "bottes_lourdes" -> {
                 summary = "Des bottes renforcées qui annulent le recul.";
-                stats = arr("Protection : 14 %", "Attaque : +70 %", "Recul : annulé", "Absorption lourde : 1 cœur");
-                details = list("Absorption lourde : 2 points de dégâts absorbés.",
-                    HEAVY_FOOTER[0], HEAVY_FOOTER[1]);
+                stats = arr("Protection : 14 %", "Attaque : +70 %", "Recul : annulé", "Absorption : 1 cœur");
+                details = list(HEAVY_NOT_RECHARGED, HEAVY_ANCHOR);
             }
             case "plastron_heros" -> {
                 summary = "Un plastron légendaire qui renvoie les dégâts subis.";
