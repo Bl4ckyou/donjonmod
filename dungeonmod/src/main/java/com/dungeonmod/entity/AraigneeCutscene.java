@@ -38,19 +38,21 @@ import java.util.UUID;
 public final class AraigneeCutscene {
     private AraigneeCutscene() {}
 
-    public static final int INTRO_DURATION = 268;
+    public static final int INTRO_DURATION = 288;
     public static final int INTRO_DOOR_CLOSE_TICK = 8;
     public static final int INTRO_REVEAL_TICK = 18;
-    public static final int INTRO_DESCENT_START = 32;
-    public static final int INTRO_LAND_TICK = 88;
-    public static final int INTRO_TOUR_START = 96;
+    public static final int INTRO_DESCENT_START = 28;
+    public static final int INTRO_LAND_TICK = 76;
+    public static final int INTRO_TOUR_START = 76;
     /** Coupes de caméra : porte, Int3, Int2, Int1, Int2 (remontée), POV, retour joueur. */
-    public static final int SHOT_DOOR_END = 28;
-    public static final int SHOT_INT3_END = 96;
-    public static final int SHOT_INT2_END = 150;
-    public static final int SHOT_INT1_END = 196;
-    public static final int SHOT_CLIMB_END = 224;
-    public static final int SHOT_POV_END = 248;
+    public static final int SHOT_DOOR_END = 30;
+    public static final int SHOT_INT3_END = 98;
+    public static final int SHOT_INT2_END = 160;
+    public static final int SHOT_INT1_END = 208;
+    public static final int SHOT_CLIMB_END = 242;
+    /** Durée du fondu (glissement) caméra externe → POV et POV → yeux du joueur. */
+    public static final int SHOT_POV_BLEND = 12;
+    public static final int SHOT_POV_END = 266;
 
     public static final int DEATH_DURATION = 150;
     public static final int DEATH_KILL_MINIONS_TICK = 3;
@@ -61,6 +63,8 @@ public final class AraigneeCutscene {
     public static final int DEATH_SHOT_DOOR_TICK = 120;
     public static final int DEATH_DOOR_OPEN_TICK = 124;
     public static final int DEATH_RETURN_START = 142;
+    /** Lueur laissée aux joueurs après la défaite (le temps d'ouvrir le coffre). */
+    public static final int DEATH_AFTERGLOW_TICKS = 1200;
 
     private static final Impl IMPL = new Impl();
 
@@ -73,9 +77,9 @@ public final class AraigneeCutscene {
     public static void clear() { IMPL.clear(); }
 
     public static ItemStack createRewardStack() {
-        var custom = ModItems.get("croc_araignee");
-        if (custom != null) return custom.createStack();
-        return new ItemStack(Items.IRON_SWORD);
+        var ancre = ModItems.get("ancre");
+        if (ancre != null) return ancre.createStack();
+        return new ItemStack(Items.CONDUIT);
     }
 
     private static final class Impl extends BossCutsceneBase<AraigneeEntity> {
@@ -123,10 +127,18 @@ public final class AraigneeCutscene {
             groundY = boss.getGroundY();
             ceilingY = boss.getCeilingY();
             ceilingAnchorY = boss.pinnedY(AraigneeEntity.MODE_CEILING);
-            Vec3d toDw = new Vec3d(dw12.x - int2.x, 0.0, dw12.z - int2.z);
-            if (toDw.horizontalLength() < 0.1) toDw = new Vec3d(0, 0, -1);
-            else toDw = toDw.normalize();
-            povAnchor = new Vec3d(int2.x + toDw.x * 1.45, groundY, int2.z + toDw.z * 1.45);
+            // Point de remontée au plafond : au-dessus des joueurs dans un volume
+            // dégagé (calculé au spawn), pour que le POV plonge sur le groupe.
+            povAnchor = boss.getPovAnchor();
+            if (povAnchor == null || povAnchor.equals(Vec3d.ZERO)
+                || (Math.abs(povAnchor.x) < 1e-4 && Math.abs(povAnchor.z) < 1e-4)) {
+                Vec3d away = new Vec3d(int2.x - dw12.x, 0.0, int2.z - dw12.z);
+                if (away.horizontalLength() < 0.1) away = new Vec3d(1, 0, 0);
+                else away = away.normalize();
+                povAnchor = new Vec3d(int2.x + away.x * 1.2, groundY, int2.z + away.z * 1.2);
+            } else {
+                povAnchor = new Vec3d(povAnchor.x, groundY, povAnchor.z);
+            }
         }
 
         private ServerPlayerEntity nearestPlayerTo(Vec3d point) {
@@ -173,13 +185,18 @@ public final class AraigneeCutscene {
             if (players.isEmpty()) return;
             int n = players.size();
             int[] spot = new int[n * 2];
-            boolean[] used = new boolean[n];
             for (int i = 0; i < n; i++) {
-                double angle = -Math.PI / 2.0 + i * (2.0 * Math.PI / Math.max(1, n));
-                double radius = n == 1 ? 0.95 : 1.15;
-                double px = int2.x + Math.cos(angle) * radius;
-                double pz = int2.z + Math.sin(angle) * radius;
-                Vec3d s = safeFloor(sw, px, pz, 1.6);
+                double px, pz;
+                if (n == 1) {
+                    px = int2.x;
+                    pz = int2.z;
+                } else {
+                    double angle = -Math.PI / 2.0 + i * (2.0 * Math.PI / n);
+                    double radius = 0.85;
+                    px = int2.x + Math.cos(angle) * radius;
+                    pz = int2.z + Math.sin(angle) * radius;
+                }
+                Vec3d s = safeFloor(sw, px, pz, 1.2);
                 if (s == null) s = int2;
                 spot[i * 2] = (int) Math.floor(s.x);
                 spot[i * 2 + 1] = (int) Math.floor(s.z);
@@ -187,11 +204,12 @@ public final class AraigneeCutscene {
             for (int i = 0; i < n; i++) {
                 ServerPlayerEntity p = players.get(i);
                 double px = spot[i * 2] + 0.5, pz = spot[i * 2 + 1] + 0.5;
-                double dx = int2.x - px, dz = int2.z - pz;
+                // Les joueurs font face à l'endroit où l'araignée se tiendra au plafond.
+                double dx = povAnchor.x - px, dz = povAnchor.z - pz;
                 float yaw = Math.abs(dx) + Math.abs(dz) > 1e-4
                     ? (float) Math.toDegrees(Math.atan2(-dx, dz)) : p.getYaw();
                 Vec3d target = new Vec3d(px, groundY + 0.05, pz);
-                p.teleportTo(new TeleportTarget(sw, target, Vec3d.ZERO, yaw, -30.0f, TeleportTarget.NO_OP));
+                p.teleportTo(new TeleportTarget(sw, target, Vec3d.ZERO, yaw, -18.0f, TeleportTarget.NO_OP));
             }
         }
 
@@ -269,8 +287,8 @@ public final class AraigneeCutscene {
                 boss.setVelocity(Vec3d.ZERO);
                 world.playSound(null, int3.x, ceilingAnchorY, int3.z,
                     SoundEvents.ENTITY_SPIDER_AMBIENT, SoundCategory.HOSTILE, 1.5f, 0.5f);
-                world.spawnParticles(ParticleTypes.POOF, int3.x, ceilingAnchorY + 0.4, int3.z,
-                    10, 0.5, 0.25, 0.5, 0.02);
+                world.spawnParticles(ParticleTypes.CRIT, int3.x, ceilingAnchorY + 0.4, int3.z,
+                    6, 0.4, 0.2, 0.4, 0.03);
             }
             if (e >= INTRO_REVEAL_TICK && e < INTRO_DESCENT_START) {
                 boss.setMoveMode(AraigneeEntity.MODE_THREAD);
@@ -292,8 +310,8 @@ public final class AraigneeCutscene {
                     boss.setPosition(int3.x, groundY, int3.z);
                     world.playSound(null, int3.x, groundY + 0.2, int3.z,
                         SoundEvents.ENTITY_SPIDER_STEP, SoundCategory.HOSTILE, 1.6f, 0.55f);
-                    world.spawnParticles(ParticleTypes.CLOUD, int3.x, groundY + 0.2, int3.z,
-                        14, 1.2, 0.12, 1.2, 0.03);
+                    world.spawnParticles(ParticleTypes.CRIT, int3.x, groundY + 0.2, int3.z,
+                        6, 0.8, 0.08, 0.8, 0.03);
                 }
             }
             if (e > INTRO_LAND_TICK && e < INTRO_TOUR_START) {
@@ -317,61 +335,58 @@ public final class AraigneeCutscene {
             return new Vec3d(c.x + Math.cos(angle) * radius, groundY, c.z + Math.sin(angle) * radius);
         }
 
-        /** 96–150 : Int3 → passage → un tour autour des joueurs dans Int2 → passage vers Int1. */
+        /** 76–160 : Int3 → passage → un tour autour des joueurs dans Int2 → passage vers Int1. */
         private void tickTourInt2(int e) {
-            double radius = 1.05;
+            double radius = 2.25;
             double a0 = Math.atan2(dw23.z - int2.z, dw23.x - int2.x);
             Vec3d orbitStart = circle(int2, radius, a0);
             Vec3d pos;
             boolean arc = false;
             double angle = 0.0;
-            if (e <= 112) {
-                double t = smooth((e - INTRO_TOUR_START) / 16.0);
+            if (e <= 96) {
+                double t = smooth((e - INTRO_TOUR_START) / 20.0);
                 pos = lerp(int3, dw23, t);
-            } else if (e <= 118) {
-                double t = smooth((e - 112) / 6.0);
+            } else if (e <= 102) {
+                double t = smooth((e - 96) / 6.0);
                 pos = lerp(dw23, orbitStart, t);
             } else if (e <= 142) {
-                double t = (e - 118) / 24.0;
+                double t = (e - 102) / 40.0;
                 angle = a0 + t * Math.PI * 2.0;
                 pos = circle(int2, radius, angle);
                 arc = true;
             } else {
-                double t = smooth((e - 142) / 8.0);
+                double t = smooth((e - 142) / 18.0);
                 pos = lerp(orbitStart, dw12, t);
             }
             placeGround(boss, pos, arc ? angle + Math.PI / 2.0 : Double.NaN);
         }
 
-        /** 150–196 : Int1, passage devant la porte close, retour vers Int2. */
+        /** 160–208 : Int1, passage devant la porte close, retour vers Int2. */
         private void tickTourInt1(int e) {
             Vec3d pos;
-            if (e <= 160) {
-                double t = smooth((e - 150) / 10.0);
+            if (e <= 174) {
+                double t = smooth((e - 160) / 14.0);
                 pos = lerp(dw12, int1, t);
-            } else if (e <= 176) {
-                double t = smooth((e - 160) / 16.0);
+            } else if (e <= 184) {
+                double t = smooth((e - 174) / 10.0);
                 pos = lerp(int1, doorFront, t);
                 // léger contour pour éviter de traverser les meubles au centre de Int1
                 double dx = doorFront.x - int1.x, dz = doorFront.z - int1.z;
                 double len = Math.hypot(dx, dz);
                 if (len > 0.1) {
-                    double bulge = 0.35 * Math.sin(Math.PI * t);
+                    double bulge = 0.3 * Math.sin(Math.PI * t);
                     pos = pos.add(-dz / len * bulge, 0.0, dx / len * bulge);
                 }
-            } else if (e <= 180) {
-                pos = doorFront;
             } else if (e <= 190) {
-                double t = smooth((e - 180) / 10.0);
-                pos = lerp(doorFront, dw12, t);
+                pos = doorFront;
             } else {
-                double t = smooth((e - 190) / 6.0);
-                pos = lerp(dw12, int2, t);
+                double t = smooth((e - 190) / 18.0);
+                pos = lerp(doorFront, dw12, t);
             }
-            boolean atDoor = e >= 172 && e <= 184;
+            boolean atDoor = e >= 182 && e <= 192;
             placeGround(boss, pos, Double.NaN);
             if (atDoor) {
-                if (e == 174) {
+                if (e == 185) {
                     world.playSound(null, door.x, door.y + 0.5, door.z,
                         SoundEvents.ENTITY_SPIDER_AMBIENT, SoundCategory.HOSTILE, 1.2f, 1.25f);
                     world.playSound(null, door.x, door.y + 0.5, door.z,
@@ -381,21 +396,17 @@ public final class AraigneeCutscene {
             }
         }
 
-        /** 196–224 : retour vers Int2, recul vers le nord, remontée au fil au plafond. */
+        /** 208–242 : retour vers Int2, remontée au fil au plafond au-dessus des joueurs. */
         private void tickClimbInt2(int e) {
-            if (e <= 200) {
-                placeGround(boss, new Vec3d(int2.x, groundY, int2.z), Double.NaN);
-                boss.faceTowardPointImmediate(int2.x + (int2.x - povAnchor.x), int2.z + (int2.z - povAnchor.z));
-                faceNearest(boss, 8.0f);
-            } else if (e <= 206) {
-                double t = smooth((e - 200) / 6.0);
-                Vec3d p = lerp(int2, povAnchor, t);
+            if (e <= 224) {
+                double t = smooth((e - 208) / 16.0);
+                Vec3d p = lerp(dw12, povAnchor, t);
                 placeGround(boss, p, Double.NaN);
                 boss.faceTowardPointImmediate(int2.x, int2.z);
-            } else if (e <= 222) {
-                double t = smooth((e - 206) / 16.0);
+            } else if (e <= SHOT_CLIMB_END) {
+                double t = smooth((e - 224) / (double) (SHOT_CLIMB_END - 224));
                 double y = MathHelper.lerp(t, groundY, ceilingAnchorY);
-                if (e == 207) {
+                if (e == 225) {
                     world.playSound(null, povAnchor.x, groundY + 1.0, povAnchor.z,
                         SoundEvents.ENTITY_SPIDER_STEP, SoundCategory.HOSTILE, 1.2f, 1.4f);
                 }
@@ -411,17 +422,19 @@ public final class AraigneeCutscene {
             }
         }
 
-        /** 224–268 : elle rampe au plafond face aux joueurs (POV puis retour caméra). */
+        /** 242–288 : elle rampe lentement au plafond au-dessus des joueurs (POV puis retour caméra). */
         private void tickPov(int e) {
-            double t = MathHelper.clamp((e - SHOT_CLIMB_END) / 24.0, 0.0, 1.0);
-            double radius = 0.3 * smooth(Math.min(1.0, (e - SHOT_CLIMB_END) / 8.0));
-            double angle = -Math.PI / 2.0 + t * Math.PI * 1.2;
-            Vec3d anchor2 = new Vec3d(povAnchor.x + Math.cos(angle) * radius, ceilingAnchorY,
-                povAnchor.z + Math.sin(angle) * radius);
+            double t = MathHelper.clamp((e - SHOT_CLIMB_END) / (double) (INTRO_DURATION - SHOT_CLIMB_END), 0.0, 1.0);
+            double creep = 0.45 * smooth(Math.min(1.0, t * 2.0));
+            Vec3d toCenter = new Vec3d(int2.x - povAnchor.x, 0.0, int2.z - povAnchor.z);
+            if (toCenter.horizontalLength() < 0.01) toCenter = new Vec3d(1, 0, 0);
+            else toCenter = toCenter.normalize();
+            double nx = povAnchor.x + toCenter.x * creep;
+            double nz = povAnchor.z + toCenter.z * creep;
             double ox = boss.getX(), oz = boss.getZ();
             boss.setMoveMode(AraigneeEntity.MODE_CEILING);
-            boss.setPosition(anchor2.x, ceilingAnchorY, anchor2.z);
-            boss.setVelocity((anchor2.x - ox) * 2.0, 0.0, (anchor2.z - oz) * 2.0);
+            boss.setPosition(nx, ceilingAnchorY, nz);
+            boss.setVelocity((nx - ox) * 2.0, 0.0, (nz - oz) * 2.0);
             boss.faceTowardPointImmediate(int2.x, int2.z);
         }
 
@@ -457,6 +470,9 @@ public final class AraigneeCutscene {
             } else if (mode == Mode.DEATH && world != null) {
                 AraigneeEntity.clearCombatLights(world, savedLights);
                 savedLights.clear();
+                for (ServerPlayerEntity p : players) {
+                    if (!p.isRemoved()) AraigneeEntity.applySceneLight(p, DEATH_AFTERGLOW_TICKS);
+                }
             }
             super.finish();
         }
@@ -507,8 +523,8 @@ public final class AraigneeCutscene {
                         boss.setPosition(deathStartX, groundY, deathStartZ);
                         world.playSound(null, deathStartX, groundY + 0.2, deathStartZ,
                             SoundEvents.ENTITY_SPIDER_DEATH, SoundCategory.HOSTILE, 1.6f, 0.7f);
-                        world.spawnParticles(ParticleTypes.CLOUD, deathStartX, groundY + 0.2, deathStartZ,
-                            18, 1.4, 0.15, 1.4, 0.03);
+                        world.spawnParticles(ParticleTypes.CRIT, deathStartX, groundY + 0.2, deathStartZ,
+                            8, 0.9, 0.1, 0.9, 0.03);
                     }
                 } else if (e > DEATH_FALL_END) {
                     boss.setPosition(deathStartX, groundY, deathStartZ);
@@ -518,24 +534,21 @@ public final class AraigneeCutscene {
                         SoundEvents.ENTITY_SPIDER_DEATH, SoundCategory.HOSTILE, 1.4f, 0.55f);
                 }
                 if (e >= 26 && e < DEATH_DISCARD_TICK) {
-                    int count = 2 + (int) ((e - 26) / (double) (DEATH_DISCARD_TICK - 26) * 5.0);
+                    int count = 1 + (int) ((e - 26) / (double) (DEATH_DISCARD_TICK - 26) * 2.0);
                     for (int i = 0; i < count; i++) {
-                        double ox = (world.random.nextDouble() - 0.5) * 2.0;
-                        double oz = (world.random.nextDouble() - 0.5) * 2.0;
-                        double oy = world.random.nextDouble() * 1.4;
-                        world.spawnParticles(i % 3 == 0 ? ParticleTypes.SMOKE
-                            : (i % 3 == 1 ? ParticleTypes.POOF : ParticleTypes.CRIT),
-                            deathStartX + ox, groundY + 0.3 + oy, deathStartZ + oz, 1, 0.12, 0.18, 0.12, 0.02);
+                        double ox = (world.random.nextDouble() - 0.5) * 1.6;
+                        double oz = (world.random.nextDouble() - 0.5) * 1.6;
+                        double oy = world.random.nextDouble() * 1.1;
+                        world.spawnParticles(i % 2 == 0 ? ParticleTypes.SMOKE : ParticleTypes.CRIT,
+                            deathStartX + ox, groundY + 0.3 + oy, deathStartZ + oz, 1, 0.1, 0.14, 0.1, 0.015);
                     }
                 }
                 if (e == DEATH_DISCARD_TICK && !discarded) {
                     discarded = true;
-                    world.spawnParticles(ParticleTypes.LARGE_SMOKE, deathStartX, groundY + 1.0, deathStartZ,
-                        40, 1.7, 0.9, 1.7, 0.04);
-                    world.spawnParticles(ParticleTypes.POOF, deathStartX, groundY + 0.8, deathStartZ,
-                        28, 1.4, 0.8, 1.4, 0.03);
+                    world.spawnParticles(ParticleTypes.SMOKE, deathStartX, groundY + 0.9, deathStartZ,
+                        12, 1.2, 0.7, 1.2, 0.03);
                     world.spawnParticles(ParticleTypes.CRIT, deathStartX, groundY + 1.1, deathStartZ,
-                        28, 1.3, 0.8, 1.3, 0.16);
+                        12, 1.0, 0.6, 1.0, 0.10);
                     world.playSound(null, deathStartX, groundY + 1.0, deathStartZ,
                         SoundEvents.ENTITY_ENDERMAN_TELEPORT, SoundCategory.HOSTILE, 1.5f, 0.55f);
                     boss.discard();
@@ -543,7 +556,7 @@ public final class AraigneeCutscene {
             }
             if (e == DEATH_CHEST_TICK && !chestSpawned) {
                 spawnRewardChest(RewardChests.COFFRE_ARAIGNEE, createRewardStack(),
-                    1.05f, 0.9f, 24, 14, true);
+                    1.05f, 0.9f, 8, 3, true);
             }
             if (e == DEATH_DOOR_OPEN_TICK && !gateOpened) {
                 gateOpened = true;

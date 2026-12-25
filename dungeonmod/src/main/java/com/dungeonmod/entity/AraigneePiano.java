@@ -1,9 +1,11 @@
 package com.dungeonmod.entity;
 
 import net.minecraft.particle.ParticleTypes;
+import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 
 /**
@@ -12,8 +14,9 @@ import net.minecraft.util.math.Vec3d;
  *
  * <p>La même mélodie est reprise par les trois paliers orchestraux
  * {@code boss_araignee_1/2/3.ogg} pendant le combat. En approche, le piano
- * devient plus net et plus complet à mesure que le joueur s'approche
- * (notes éparses et sourdes de loin, partition complète au pupitre).</p>
+ * s'entend de loin (notes éparses, douces) et se remplit à mesure que le
+ * joueur s'approche : d'abord les temps forts, puis la mélodie complète, la
+ * basse et enfin les arpèges.</p>
  */
 public final class AraigneePiano {
     private AraigneePiano() {}
@@ -64,48 +67,81 @@ public final class AraigneePiano {
         return (float) Math.max(0.5, Math.min(2.0, p));
     }
 
+    /** Clarté d'écoute (0 au loin, 1 au piano) pour une distance en blocs. */
+    public static float clarityAt(double distance) {
+        double span = Math.max(1.0, AraigneeEntity.PIANO_HEAR_DISTANCE - AraigneeEntity.TRIGGER_DISTANCE);
+        return (float) MathHelper.clamp(
+            (AraigneeEntity.PIANO_HEAR_DISTANCE - distance) / span, 0.0, 1.0);
+    }
+
     /**
-     * Joue la croche {@code step} (0..95) du piano.
-     *
-     * @param clarity 0 (joueur loin / notes rares et sourdes) à 1 (au piano,
-     *                partition complète, basse et arpèges nets)
+     * Joue la croche {@code step} (0..95) pour chaque joueur qui l'entend.
+     * Chaque note est envoyée localisée au piano avec un volume corrigé de la
+     * distance : audible de loin sans devenir assourdissante au pupitre.
      */
-    public static void playStep(ServerWorld world, Vec3d piano, int step, float clarity) {
+    public static void playStep(ServerWorld world, Vec3d piano, int step) {
         if (world == null || piano == null) return;
         step = Math.floorMod(step, TOTAL_STEPS);
-        clarity = Math.max(0f, Math.min(1f, clarity));
-        boolean mid = clarity >= 0.34f;
-        boolean full = clarity >= 0.66f;
-        float volume = 0.20f + 0.72f * clarity;
-        float detune = 0.955f + 0.045f * clarity;
+        boolean anyClose = false;
+        float maxClarity = 0.0f;
 
-        for (int[] event : MELODY) {
-            if (event[0] != step) continue;
-            // Loin : seules les noires ; très loin : temps forts seulement.
-            if (!mid && (step % 3 != 0)) continue;
-            if (mid && !full && (step % 2 != 0)) continue;
-            float pitch = noteBlockPitch(event[1], detune);
-            world.playSound(null, piano.x, piano.y, piano.z,
-                SoundEvents.BLOCK_NOTE_BLOCK_HARP.value(), SoundCategory.RECORDS, volume, pitch);
+        for (ServerPlayerEntity p : world.getPlayers()) {
+            if (p.isSpectator() || !p.isAlive()) continue;
+            Vec3d ear = p.getEyePos();
+            double d = Math.sqrt(ear.squaredDistanceTo(piano));
+            if (d > AraigneeEntity.PIANO_HEAR_DISTANCE) continue;
+            float clarity = clarityAt(d);
+            if (clarity >= 0.40f) anyClose = true;
+            maxClarity = Math.max(maxClarity, clarity);
+            playForPlayer(p, step, clarity);
         }
+
+        if (anyClose && step % 3 == 0) {
+            double ox = (world.random.nextDouble() - 0.5) * 0.7;
+            double oz = (world.random.nextDouble() - 0.5) * 0.7;
+            world.spawnParticles(ParticleTypes.NOTE, piano.x + ox, piano.y + 0.4, piano.z + oz,
+                1, 0.0, 0.3, 0.0, 0.0);
+        }
+    }
+
+    private static void playForPlayer(ServerPlayerEntity player, int step, float clarity) {
+        float detune = 0.955f + 0.045f * clarity;
+        // Volume effectif voulu à l'oreille du joueur : doux de loin, plein au pupitre.
+        float effective = 0.34f + 0.52f * clarity;
 
         int bar = step / STEPS_PER_BAR;
         int inBar = step % STEPS_PER_BAR;
-        if (inBar == 0 && clarity >= 0.48f) {
+        boolean beat = (inBar % 2 == 0);
+        boolean strongBeat = (inBar == 0 || inBar == 4);
+
+        for (int[] event : MELODY) {
+            if (event[0] != step) continue;
+            boolean present = clarity >= 0.72f
+                || (clarity >= 0.38f && beat)
+                || strongBeat;
+            if (!present) continue;
+            float pitch = noteBlockPitch(event[1], detune);
+            float accent = (inBar == 0) ? 1.0f : 0.88f;
+            play(player, SoundEvents.BLOCK_NOTE_BLOCK_HARP.value(), effective * accent, pitch);
+        }
+
+        if (inBar == 0 && clarity >= 0.28f) {
             float pitch = noteBlockPitch(BASS[bar], detune);
-            world.playSound(null, piano.x, piano.y, piano.z,
-                SoundEvents.BLOCK_NOTE_BLOCK_HARP.value(), SoundCategory.RECORDS, volume * 0.80f, pitch);
+            play(player, SoundEvents.BLOCK_NOTE_BLOCK_HARP.value(), effective * 0.72f, pitch);
         }
-        if (full && clarity >= 0.80f && inBar % 2 == 0) {
+        if (clarity >= 0.82f && inBar % 2 == 0) {
             float pitch = noteBlockPitch(ARPEGGIO[bar][inBar], detune);
-            world.playSound(null, piano.x, piano.y, piano.z,
-                SoundEvents.BLOCK_NOTE_BLOCK_HARP.value(), SoundCategory.RECORDS, volume * 0.30f, pitch);
+            play(player, SoundEvents.BLOCK_NOTE_BLOCK_HARP.value(), effective * 0.30f, pitch);
         }
-        if (clarity > 0.40f && step % 3 == 0) {
-            double ox = (world.random.nextDouble() - 0.5) * 0.9;
-            double oz = (world.random.nextDouble() - 0.5) * 0.9;
-            world.spawnParticles(ParticleTypes.NOTE, piano.x + ox, piano.y + 0.35, piano.z + oz,
-                1, 0.0, 0.35, 0.0, 0.0);
+        // Une seconde voix très douce une octave au-dessus, seulement au pupitre.
+        if (clarity >= 0.92f && inBar == 0) {
+            float pitch = noteBlockPitch(BASS[bar] + 12, detune);
+            play(player, SoundEvents.BLOCK_NOTE_BLOCK_BELL.value(), effective * 0.22f, pitch);
         }
+    }
+
+    private static void play(ServerPlayerEntity player,
+                             net.minecraft.sound.SoundEvent sound, float volume, float pitch) {
+        player.playSoundToPlayer(sound, SoundCategory.RECORDS, volume, pitch);
     }
 }

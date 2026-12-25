@@ -57,7 +57,7 @@ public class AraigneeEntity extends BossEntity {
     public static final EntityType<AraigneeEntity> TYPE = Registry.register(
         Registries.ENTITY_TYPE, Identifier.of("dungeonmod", "araignee"),
         EntityType.Builder.<AraigneeEntity>create(AraigneeEntity::new, net.minecraft.entity.SpawnGroup.MONSTER)
-            .dimensions(2.2f, 1.3f).maxTrackingRange(10).trackingTickInterval(1)
+            .dimensions(2.0f, 0.92f).maxTrackingRange(10).trackingTickInterval(1)
             .build(RegistryKey.of(Registries.ENTITY_TYPE.getKey(), Identifier.of("dungeonmod", "araignee")))
     );
 
@@ -68,7 +68,7 @@ public class AraigneeEntity extends BossEntity {
     /** Distance horizontale au piano qui déclenche la cinématique. */
     public static final double TRIGGER_DISTANCE = 2.7;
     /** Distance à partir de laquelle le piano commence à être audible. */
-    public static final double PIANO_HEAR_DISTANCE = 14.0;
+    public static final double PIANO_HEAR_DISTANCE = 32.0;
     /** Rayon d'activation des mini-araignées liées au boss. */
     public static final double MINION_LINK_RADIUS = 30.0;
 
@@ -97,7 +97,9 @@ public class AraigneeEntity extends BossEntity {
     public static final int SCENE_PIANO = 11;
     /** y = hauteur du plafond (x,z inutilisés). */
     public static final int SCENE_CEILING = 12;
-    public static final int SCENE_COUNT = 13;
+    /** Point dégagé du plafond d'Int2 où elle remonte et apparaît en POV (y = sol). */
+    public static final int SCENE_POV_ANCHOR = 13;
+    public static final int SCENE_COUNT = 14;
 
     private final AraigneeCombat combat = new AraigneeCombat(this);
     private final List<BlockPos> doorBlocks = new ArrayList<>();
@@ -207,6 +209,7 @@ public class AraigneeEntity extends BossEntity {
     public Vec3d getCamInt2() { return getScenePoint(SCENE_CAM_INT2); }
     public Vec3d getCamInt1() { return getScenePoint(SCENE_CAM_INT1); }
     public Vec3d getCamDoor() { return getScenePoint(SCENE_CAM_DOOR); }
+    public Vec3d getPovAnchor() { return getScenePoint(SCENE_POV_ANCHOR); }
     public double getWingHeight() { return wingHeight; }
     public Vec3d getWingCenter() { return wingCenter; }
 
@@ -301,27 +304,17 @@ public class AraigneeEntity extends BossEntity {
         setOrientation(yawToward(tx, tz));
     }
 
-    /** Longueur du fil de soie à afficher entre le plafond et le corps du boss. */
+    /** Fin scintillement le long du fil de soie (le fil lui-même est dans le modèle). */
     public void spawnSilkThreadParticles() {
         if (!(getWorld() instanceof ServerWorld sw)) return;
+        if (age % 2 != 0) return;
         double top = ceilingY;
         double bottom = getY() + getHeight() * 0.55;
-        if (top - bottom < 0.1) return;
-        // Un fin chapelet de lucioles argentées plutôt qu'un faisceau épais.
+        if (top - bottom < 0.15) return;
         double span = top - bottom;
-        int steps = Math.max(2, (int) Math.ceil(span / 0.45));
-        double phase = (age * 0.17) % 1.0;
-        double frac = Math.abs((phase * 2.0) % 2.0 - 1.0);
+        double frac = 1.0 - ((age * 0.07) % 1.0);
         double y = bottom + span * frac;
-        sw.spawnParticles(ParticleTypes.END_ROD, getX(), y, getZ(), 1, 0.015, 0.02, 0.015, 0.0);
-        if (age % 2 == 0) {
-            double y2 = bottom + span * ((frac + 0.37) % 1.0);
-            sw.spawnParticles(ParticleTypes.CRIT, getX(), y2, getZ(), 1, 0.02, 0.02, 0.02, 0.0);
-        }
-        if (age % 5 == 0 && steps > 0) {
-            double y3 = bottom + span * sw.random.nextDouble();
-            sw.spawnParticles(ParticleTypes.CLOUD, getX(), y3, getZ(), 1, 0.01, 0.01, 0.01, 0.0);
-        }
+        sw.spawnParticles(ParticleTypes.END_ROD, getX(), y, getZ(), 1, 0.01, 0.01, 0.01, 0.0);
     }
 
     // ------------------------------------------------------------------
@@ -334,10 +327,15 @@ public class AraigneeEntity extends BossEntity {
 
     /** Éclaire la salle de l'Intendant pour un joueur (vision nocturne discrète, sans icône). */
     public static void applySceneLight(ServerPlayerEntity player) {
+        applySceneLight(player, SCENE_LIGHT_TICKS);
+    }
+
+    /** Variante avec durée explicite (ex. lueur persistante après la défaite pour fouiller le coffre). */
+    public static void applySceneLight(ServerPlayerEntity player, int ticks) {
         if (player == null || player.isRemoved() || !player.isAlive()) return;
         player.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(
             net.minecraft.entity.effect.StatusEffects.NIGHT_VISION,
-            SCENE_LIGHT_TICKS, 0, true, false, false));
+            ticks, 0, true, false, false));
     }
 
     /** Rafraîchit la lumière de scène pour tous les joueurs présents dans l'aile. */
@@ -425,7 +423,10 @@ public class AraigneeEntity extends BossEntity {
         if (world == null || lowerPos == null) return false;
         Box box = new Box(lowerPos).expand(48.0);
         for (AraigneeEntity e : world.getEntitiesByType(TYPE, box, b -> true)) {
-            if (e.deadPermanent || e.getPhase() == BossPhase.DEAD) continue;
+            if (e.deadPermanent) continue;
+            int phase = e.getPhase();
+            // La porte reste ouvrable à la clé tant que la rencontre n'a pas commencé.
+            if (phase == BossPhase.IDLE || phase == BossPhase.DEAD) continue;
             if (e.hasDoorBlock(lowerPos.toImmutable())) return true;
         }
         return false;
@@ -582,31 +583,23 @@ public class AraigneeEntity extends BossEntity {
     private void tickPianoApproach() {
         if (!(getWorld() instanceof ServerWorld sw)) return;
         Vec3d piano = getPianoCenter();
-        ServerPlayerEntity nearest = null;
-        double best = Double.MAX_VALUE;
+        boolean heard = false;
         for (ServerPlayerEntity sp : sw.getPlayers()) {
             if (sp.isSpectator() || !sp.isAlive()) continue;
-            if (room.isDefined() && !BossGate.inRoom(sp, room, groundY, wingHeight + 2.0)) continue;
-            double d = sp.squaredDistanceTo(piano.x, sp.getY(), piano.z);
-            if (d < best) { best = d; nearest = sp; }
+            if (sp.getEyePos().squaredDistanceTo(piano) <= PIANO_HEAR_DISTANCE * PIANO_HEAR_DISTANCE) {
+                heard = true;
+                break;
+            }
         }
-        if (nearest == null) {
+        if (!heard) {
             pianoStep = 0;
             pianoTick = 0;
             return;
         }
-        double d = Math.sqrt(best);
-        if (d > PIANO_HEAR_DISTANCE) {
-            pianoStep = 0;
-            pianoTick = 0;
-            return;
-        }
-        float clarity = (float) MathHelper.clamp(
-            (PIANO_HEAR_DISTANCE - d) / (PIANO_HEAR_DISTANCE - TRIGGER_DISTANCE), 0.0, 1.0);
         pianoTick++;
         if (pianoTick >= AraigneePiano.EIGHTH_TICKS) {
             pianoTick = 0;
-            AraigneePiano.playStep(sw, piano, pianoStep, clarity);
+            AraigneePiano.playStep(sw, piano, pianoStep);
             pianoStep = (pianoStep + 1) % AraigneePiano.TOTAL_STEPS;
         }
     }

@@ -25,6 +25,7 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 
 import java.util.ArrayList;
@@ -561,15 +562,15 @@ final class DungeonSpawns {
 
         // Caméras hautes et reculées (coins de salle) : l'araignée passe toujours
         // sous la caméra, jamais dedans ; aucun mur entre la caméra et l'action.
-        Vec3d camPiano = pickCameraAnchor(world, wx3, wz3, groundY, groundY + 2.35,
-            int3Point, pianoFocus);
-        if (camPiano == null) camPiano = new Vec3d(int3Point.x, groundY + 2.35, int3Point.z);
-        Vec3d camInt2 = pickCameraAnchor(world, wx2, wz2, groundY, groundY + 2.65,
-            int2Gather, doorway12, doorway23);
-        if (camInt2 == null) camInt2 = new Vec3d(int2Gather.x, groundY + 2.65, int2Gather.z);
-        Vec3d camInt1 = pickCameraAnchor(world, wx1, wz1, groundY, groundY + 2.65,
-            doorCenter, doorFront, int1Point, doorway12);
-        if (camInt1 == null) camInt1 = new Vec3d(int1Point.x, groundY + 2.65, int1Point.z);
+        Vec3d camPiano = pickCameraAnchor(world, wx3, wz3, groundY, groundY + 3.4,
+            int3Point.add(0.0, 1.0, 0.0), int3Point, pianoFocus);
+        if (camPiano == null) camPiano = new Vec3d(int3Point.x, groundY + 3.2, int3Point.z);
+        Vec3d camInt2 = pickCameraAnchor(world, wx2, wz2, groundY, groundY + 3.4,
+            int2Gather.add(0.0, 1.0, 0.0), int2Gather, doorway12, doorway23);
+        if (camInt2 == null) camInt2 = new Vec3d(int2Gather.x, groundY + 3.2, int2Gather.z);
+        Vec3d camInt1 = pickCameraAnchor(world, wx1, wz1, groundY, groundY + 3.4,
+            int1Point.add(0.0, 1.0, 0.0), doorCenter, doorFront, int1Point, doorway12);
+        if (camInt1 == null) camInt1 = new Vec3d(int1Point.x, groundY + 3.2, int1Point.z);
 
         Vec3d[] scene = new Vec3d[AraigneeEntity.SCENE_COUNT];
         scene[AraigneeEntity.SCENE_INT1_CENTER] = int1Point;
@@ -585,6 +586,7 @@ final class DungeonSpawns {
         scene[AraigneeEntity.SCENE_CAM_DOOR] = camDoor;
         scene[AraigneeEntity.SCENE_PIANO] = pianoFocus;
         scene[AraigneeEntity.SCENE_CEILING] = new Vec3d(0.0, ceilingY, 0.0);
+        scene[AraigneeEntity.SCENE_POV_ANCHOR] = pickCeilingAnchor(world, int2Gather, groundY, ceilingY);
 
         var boss = new AraigneeEntity(AraigneeEntity.TYPE, world);
         boss.configureWing(wing, pianoPos, scene, doorLowers, doorCenter, groundY, ceilingY);
@@ -715,35 +717,105 @@ final class DungeonSpawns {
         }
     }
 
-    /** Ancre de caméra dégagée dans une salle, la plus éloignée possible des points à éviter. */
-    private static Vec3d pickCameraAnchor(ServerWorld world, int wx, int wz, int groundY,
-                                         double camY, Vec3d... avoid) {
+    /** Point au-dessus des joueurs d'Int2 dont la colonne est libre jusqu'au plafond. */
+    private static Vec3d pickCeilingAnchor(ServerWorld world, Vec3d gather, int groundY, double ceilingY) {
+        int cx = (int) Math.floor(gather.x), cz = (int) Math.floor(gather.z);
         Vec3d best = null;
-        double bestScore = -1.0;
-        int cy = (int) Math.floor(camY);
-        for (int x = wx + 1; x <= wx + CELL - 2; x++) {
-            for (int z = wz + 1; z <= wz + CELL - 2; z++) {
-                // Une caméra flotte : seule la case d'air à sa hauteur compte.
-                BlockPos camBlock = new BlockPos(x, cy, z);
-                if (!headClear(world, camBlock)) continue;
-                double px = x + 0.5, pz = z + 0.5;
-                double minDist = Double.MAX_VALUE;
-                for (Vec3d a : avoid) {
-                    if (a == null) continue;
-                    minDist = Math.min(minDist, Math.hypot(px - a.x, pz - a.z));
+        double bestD = Double.MAX_VALUE;
+        int top = (int) Math.floor(ceilingY) - 1;
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                double px = cx + dx + 0.5, pz = cz + dz + 0.5;
+                double d = Math.hypot(px - gather.x, pz - gather.z);
+                if (d > 2.6 || d >= bestD) continue;
+                boolean clear = true;
+                outer:
+                for (double ox : new double[]{-0.85, 0.0, 0.85}) {
+                    for (double oz : new double[]{-0.85, 0.0, 0.85}) {
+                        for (int y = groundY + 2; y <= top; y++) {
+                            BlockPos p = BlockPos.ofFloored(px + ox, y, pz + oz);
+                            if (!world.getBlockState(p).getCollisionShape(world, p).isEmpty()) {
+                                clear = false;
+                                break outer;
+                            }
+                        }
+                    }
                 }
-                if (minDist == Double.MAX_VALUE) minDist = 4.0;
-                // reste à bonne distance des murs pour ne jamais clipser
-                double edge = Math.min(Math.min(px - wx - 1.0, wx + CELL - 1.0 - px),
-                    Math.min(pz - wz - 1.0, wz + CELL - 1.0 - pz));
-                double score = Math.min(minDist, 4.5) + Math.min(edge, 2.2) * 0.45;
-                if (score > bestScore) {
-                    bestScore = score;
-                    best = new Vec3d(px, camY, pz);
+                if (!clear) continue;
+                bestD = d;
+                best = new Vec3d(px, gather.y, pz);
+            }
+        }
+        return best != null ? best : gather;
+    }
+
+    /**
+     * Ancre de caméra haute et dégagée dans une salle : on essaie plusieurs
+     * hauteurs sous le plafond, on exige une ligne de vue libre vers le centre
+     * de l'action et on préfère les coins les plus éloignés des points à éviter.
+     */
+    private static Vec3d pickCameraAnchor(ServerWorld world, int wx, int wz, int groundY,
+                                         double camY, Vec3d focus, Vec3d... avoid) {
+        Vec3d best = null;
+        double bestScore = -1.0e9;
+        int base = (int) Math.floor(camY);
+        for (int dy = 0; dy >= -2; dy--) {
+            int cy = base + dy;
+            double y = cy + 0.5;
+            if (y <= groundY + 1.8 || y > groundY + 4.6) continue;
+            for (int x = wx + 1; x <= wx + CELL - 2; x++) {
+                for (int z = wz + 1; z <= wz + CELL - 2; z++) {
+                    BlockPos camBlock = new BlockPos(x, cy, z);
+                    if (!headClear(world, camBlock)) continue;
+                    if (!cameraSurroundClear(world, x, cy, z)) continue;
+                    double px = x + 0.5, pz = z + 0.5;
+                    Vec3d pos = new Vec3d(px, y, pz);
+                    if (!clearLine(world, pos, focus)) continue;
+                    double minDist = Double.MAX_VALUE;
+                    for (Vec3d a : avoid) {
+                        if (a == null) continue;
+                        minDist = Math.min(minDist, Math.hypot(px - a.x, pz - a.z));
+                    }
+                    if (minDist == Double.MAX_VALUE) minDist = 4.0;
+                    double focusDist = Math.hypot(px - focus.x, pz - focus.z);
+                    double score = Math.min(minDist, 5.2)
+                        + 0.18 * (y - groundY)
+                        + 0.10 * Math.min(focusDist, 4.5)
+                        + dy * 0.8;
+                    if (score > bestScore) {
+                        bestScore = score;
+                        best = pos;
+                    }
                 }
             }
         }
         return best;
+    }
+
+    /** La caméra doit flotter dans un volume dégagé (pas collée à une poutre ou un mur). */
+    private static boolean cameraSurroundClear(ServerWorld world, int x, int cy, int z) {
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                for (int dy = 0; dy <= 1; dy++) {
+                    BlockPos p = new BlockPos(x + dx, cy + dy, z + dz);
+                    if (!world.getBlockState(p).getCollisionShape(world, p).isEmpty()) return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    /** Vrai si le segment caméra → cible ne traverse aucun bloc plein. */
+    private static boolean clearLine(ServerWorld world, Vec3d from, Vec3d to) {
+        for (int i = 1; i <= 14; i++) {
+            double t = 0.12 + 0.76 * (i / 14.0);
+            BlockPos p = BlockPos.ofFloored(
+                MathHelper.lerp(t, from.x, to.x),
+                MathHelper.lerp(t, from.y, to.y),
+                MathHelper.lerp(t, from.z, to.z));
+            if (!world.getBlockState(p).getCollisionShape(world, p).isEmpty()) return false;
+        }
+        return true;
     }
 
     private static double dist2(double px, double pz, Vec3d p) {

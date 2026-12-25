@@ -224,8 +224,9 @@ class AraigneeAssetsTest {
         assertEquals(96, AraigneePiano.TOTAL_STEPS, "16 mesures de 6 croches (3/4)");
         assertEquals(8.0, AraigneeMiniEntity.MAX_HEALTH, 1e-9);
         assertEquals(2.0f, AraigneeMiniEntity.ATTACK_DAMAGE, 1e-6);
-        assertEquals(1.3f, AraigneeEntity.TYPE.getHeight(), 1e-6);
-        assertNotNull(ModItems.get("croc_araignee"), "la récompense du coffre doit exister");
+        assertEquals(0.92f, AraigneeEntity.TYPE.getHeight(), 1e-6);
+        assertNotNull(ModItems.get("ancre"), "le coffre doit donner l'Ancre");
+        assertNull(ModItems.get("croc_araignee"), "l'ancien croc ne doit plus exister");
         assertTrue(Files.exists(ASSETS.resolve("textures/block/coffre_araignee.png")));
         assertTrue(Files.exists(ASSETS.resolve("blockstates/coffre_araignee.json")));
         for (int i = 1; i <= 3; i++) {

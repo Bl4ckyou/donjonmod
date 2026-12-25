@@ -100,7 +100,7 @@ public class AraigneeMiniEntity extends PathAwareEntity implements GeoEntity {
             }
             if (t != null) {
                 Path path = getNavigation().findPathTo(t, 1);
-                if (path != null) getNavigation().startMovingAlong(path, 1.25);
+                if (path != null) getNavigation().startMovingAlong(path, 1.0);
             }
         }
         LivingEntity t = getTarget();
@@ -207,7 +207,7 @@ public class AraigneeMiniEntity extends PathAwareEntity implements GeoEntity {
                 .add(EntityAttributes.MAX_HEALTH, MAX_HEALTH)
                 .add(EntityAttributes.ATTACK_DAMAGE, ATTACK_DAMAGE)
                 .add(EntityAttributes.FOLLOW_RANGE, AGGRO_RANGE)
-                .add(EntityAttributes.MOVEMENT_SPEED, 0.38)
+                .add(EntityAttributes.MOVEMENT_SPEED, 0.29)
                 .add(EntityAttributes.KNOCKBACK_RESISTANCE, 0.2));
     }
 }

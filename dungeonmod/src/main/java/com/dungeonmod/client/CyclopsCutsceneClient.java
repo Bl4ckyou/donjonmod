@@ -127,7 +127,9 @@ public final class CyclopsCutsceneClient {
                 || scene == BossCutscenePayload.SCENE_GOBLIN_KING_INTRO
                 || scene == BossCutscenePayload.SCENE_GOBLIN_KING_DEATH
                 || scene == BossCutscenePayload.SCENE_SKELETON_CAMP
-                || scene == BossCutscenePayload.SCENE_CAMP_CENTRAL)
+                || scene == BossCutscenePayload.SCENE_CAMP_CENTRAL
+                || scene == BossCutscenePayload.SCENE_SPIDER_INTRO
+                || scene == BossCutscenePayload.SCENE_SPIDER_DEATH)
             && frame.pos().squaredDistanceTo(client.player.getEyePos()) > 0.8 * 0.8;
         return frame;
     }
@@ -706,44 +708,66 @@ public final class CyclopsCutsceneClient {
         return new CameraFrame(pos, look[0], look[1]);
     }
 
+    /** Caméra aux yeux du joueur, à sa position et son orientation actuelles. */
+    private static CameraFrame livePlayerFrame(float tickDelta) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.player == null) {
+            return new CameraFrame(playerStartPos(), startYaw, startPitch);
+        }
+        var p = client.player;
+        Vec3d pos = p.getLerpedPos(tickDelta).add(0.0, PLAYER_EYE_HEIGHT, 0.0);
+        return new CameraFrame(pos, p.getYaw(), p.getPitch());
+    }
+
+    /** Décale légèrement une caméra vers un point (dolly avant), sans changer sa hauteur. */
+    private static Vec3d pushToward(Vec3d cam, Vec3d target, double distance) {
+        double dx = target.x - cam.x, dz = target.z - cam.z;
+        double len = Math.hypot(dx, dz);
+        if (len < 0.01) return cam;
+        return cam.add(dx / len * distance, 0.0, dz / len * distance);
+    }
+
     private static CameraFrame spiderPovFrame(float tick, float tickDelta, Vec3d[] g) {
         Vec3d bossPos = spiderBossPos(tickDelta);
         Vec3d gather = g[com.dungeonmod.entity.AraigneeEntity.SCENE_INT2_GATHER];
-        // Caméra placée devant la tête de l'araignée (pas au-dessus de son corps) :
-        // on regarde vers les joueurs, son modèle reste derrière la caméra.
+        // Caméra placée juste devant la tête (modèle retourné au plafond, tête à
+        // ~0,4 bloc au-dessus de l'origine et 0,4 devant) : on regarde les joueurs,
+        // le corps de l'araignée reste derrière la caméra.
         MinecraftClient client = MinecraftClient.getInstance();
         Entity b = client.world != null ? client.world.getEntityById(bossEntityId) : null;
         Vec3d forward;
         if (b != null) {
-            double yaw = Math.toRadians(b.getYaw());
+            double yaw = Math.toRadians(MathHelper.lerp(tickDelta, b.prevYaw, b.getYaw()));
             forward = new Vec3d(-Math.sin(yaw), 0.0, Math.cos(yaw));
             if (forward.horizontalLength() < 0.1) forward = horizontalDir(bossPos, gather, 0f);
         } else {
             forward = horizontalDir(bossPos, gather, 0f);
         }
-        Vec3d pos = bossPos.add(forward.multiply(1.35)).add(0.0, 0.55, 0.0);
+        Vec3d pos = bossPos.add(forward.multiply(0.55)).add(0.0, 0.42, 0.0);
+
         Vec3d axis = g[com.dungeonmod.entity.AraigneeEntity.SCENE_DOORWAY12].subtract(gather);
         axis = new Vec3d(axis.x, 0.0, axis.z);
         if (axis.horizontalLength() < 0.1) {
-            Vec3d d = spiderRoomDir();
-            axis = new Vec3d(-d.z, 0.0, d.x);
+            axis = new Vec3d(-forward.z, 0.0, forward.x);
         } else {
             axis = axis.normalize();
         }
-        // Cible : les joueurs regroupés (moyenne), avec un lent panoramique.
+        // Cible : les yeux des joueurs regroupés, avec un lent panoramique doux.
         Vec3d avg = Vec3d.ZERO;
         int count = 0;
         if (client.world != null) {
             for (var p : client.world.getPlayers()) {
                 if (p.squaredDistanceTo(gather) > 18.0 * 18.0) continue;
-                avg = avg.add(p.getLerpedPos(tickDelta));
+                avg = avg.add(p.getLerpedPos(tickDelta).add(0.0, PLAYER_EYE_HEIGHT, 0.0));
                 count++;
             }
         }
-        Vec3d focus = count > 0 ? avg.multiply(1.0 / count) : gather;
-        float t = MathHelper.clamp((tick - 224.0f) / 24.0f, 0.0f, 1.0f);
-        double sweep = -0.35 + 0.7 * smooth(t);
-        Vec3d target = new Vec3d(focus.x + axis.x * sweep, focus.y + 0.75, focus.z + axis.z * sweep);
+        Vec3d focus = count > 0 ? avg.multiply(1.0 / count) : gather.add(0.0, 1.5, 0.0);
+        float span = (float) (com.dungeonmod.entity.AraigneeCutscene.SHOT_POV_END
+            - com.dungeonmod.entity.AraigneeCutscene.SHOT_CLIMB_END);
+        float t = MathHelper.clamp((tick - com.dungeonmod.entity.AraigneeCutscene.SHOT_CLIMB_END) / span, 0.0f, 1.0f);
+        double sweep = -0.32 + 0.64 * smooth(t);
+        Vec3d target = new Vec3d(focus.x + axis.x * sweep, focus.y - 0.25, focus.z + axis.z * sweep);
         return frameAt(pos, target);
     }
 
@@ -753,26 +777,30 @@ public final class CyclopsCutsceneClient {
         Vec3d int2 = g[com.dungeonmod.entity.AraigneeEntity.SCENE_INT2_GATHER];
         Vec3d int3 = g[com.dungeonmod.entity.AraigneeEntity.SCENE_INT3_CENTER];
         Vec3d door = g[com.dungeonmod.entity.AraigneeEntity.SCENE_DOOR];
-        Vec3d dw12 = g[com.dungeonmod.entity.AraigneeEntity.SCENE_DOORWAY12];
-        Vec3d dw23 = g[com.dungeonmod.entity.AraigneeEntity.SCENE_DOORWAY23];
         Vec3d camPiano = g[com.dungeonmod.entity.AraigneeEntity.SCENE_CAM_PIANO];
         Vec3d camInt2 = g[com.dungeonmod.entity.AraigneeEntity.SCENE_CAM_INT2];
         Vec3d camInt1 = g[com.dungeonmod.entity.AraigneeEntity.SCENE_CAM_INT1];
         Vec3d camDoor = g[com.dungeonmod.entity.AraigneeEntity.SCENE_CAM_DOOR];
-        double ceilingY = g[com.dungeonmod.entity.AraigneeEntity.SCENE_CEILING].y;
-        Vec3d start = playerStartPos();
-        float[] startLook = new float[]{startYaw, startPitch};
         Vec3d bossPos = spiderBossPos(tickDelta);
-        Vec3d bossFocus = bossPos.add(0.0, 0.65, 0.0);
+        Vec3d bossFocus = bossPos.add(0.0, 0.35, 0.0);
 
-        // Plan 1 (0–28) : la porte en fer claque. Tremblement bref, puis silence.
-        if (tick < 28.0f) {
-            float t = smooth(MathHelper.clamp(tick / 28.0f, 0.0f, 1.0f));
+        int T_DOOR = com.dungeonmod.entity.AraigneeCutscene.SHOT_DOOR_END;
+        int T_INT3 = com.dungeonmod.entity.AraigneeCutscene.SHOT_INT3_END;
+        int T_INT2 = com.dungeonmod.entity.AraigneeCutscene.SHOT_INT2_END;
+        int T_INT1 = com.dungeonmod.entity.AraigneeCutscene.SHOT_INT1_END;
+        int T_CLIMB = com.dungeonmod.entity.AraigneeCutscene.SHOT_CLIMB_END;
+        int T_BLEND = com.dungeonmod.entity.AraigneeCutscene.SHOT_POV_BLEND;
+        int T_POV = com.dungeonmod.entity.AraigneeCutscene.SHOT_POV_END;
+        int T_END = com.dungeonmod.entity.AraigneeCutscene.INTRO_DURATION;
+
+        // Plan 1 : la porte en fer claque. Léger tremblement puis tenue.
+        if (tick < T_DOOR) {
+            float t = smooth(MathHelper.clamp(tick / 30.0f, 0.0f, 1.0f));
             Vec3d pos = lerp(camDoor, door, 0.07f * t);
             Vec3d target = door.add(0.0, 0.15, 0.0);
             if (tick >= 8.0f && tick < 22.0f) {
                 float decay = 1.0f - MathHelper.clamp((tick - 8.0f) / 14.0f, 0.0f, 1.0f);
-                float sh = 0.045f * decay;
+                float sh = 0.04f * decay;
                 pos = pos.add(MathHelper.sin(tick * 3.1f) * sh, MathHelper.cos(tick * 4.3f) * sh * 0.7,
                     MathHelper.sin(tick * 5.7f) * sh * 0.6);
                 Vec3d shake = new Vec3d(MathHelper.sin(tick * 4.1f) * sh, MathHelper.cos(tick * 3.3f) * sh, 0.0);
@@ -780,47 +808,49 @@ public final class CyclopsCutsceneClient {
             }
             return frameAt(pos, target);
         }
-        // Plan 2 (28–96) : dans la salle du piano, elle se déroule au fil.
-        if (tick < 96.0f) {
-            float t = MathHelper.clamp((tick - 28.0f) / 68.0f, 0.0f, 1.0f);
-            Vec3d pos = lerp(camPiano, int3, smooth(t) * 0.12f);
-            pos = new Vec3d(pos.x, camPiano.y + 0.08 * t, pos.z);
-            Vec3d focus = tick < 18.0f
-                ? new Vec3d(int3.x, ceilingY - 0.7, int3.z)
-                : bossFocus;
-            return frameAt(pos, focus);
+        // Plan 2 : Int3, la salle du piano. Descente au fil puis course vers la porte.
+        if (tick < T_INT3) {
+            float t = MathHelper.clamp((tick - T_DOOR) / (float) (T_INT3 - T_DOOR), 0.0f, 1.0f);
+            Vec3d pos = pushToward(camPiano, int3, 0.32 * smooth(t));
+            return frameAt(pos, bossFocus);
         }
-        // Plan 3 (96–150) : coupe sur Int2 ; elle surgit, tourne autour des joueurs.
-        if (tick < 150.0f) {
-            Vec3d pos = camInt2;
-            Vec3d target = tick < 112.0f ? dw23.add(0.0, 0.55, 0.0) : bossFocus;
-            return frameAt(pos, target);
+        // Plan 3 : Int2, elle entre, fait le tour des joueurs et file vers Int1.
+        if (tick < T_INT2) {
+            float t = MathHelper.clamp((tick - T_INT3) / (float) (T_INT2 - T_INT3), 0.0f, 1.0f);
+            Vec3d pos = pushToward(camInt2, int2, 0.26 * smooth(t));
+            return frameAt(pos, bossFocus);
         }
-        // Plan 4 (150–196) : coupe sur Int1 ; elle passe devant la porte close.
-        if (tick < 196.0f) {
-            Vec3d pos = camInt1;
-            Vec3d target = bossFocus;
-            if (tick < 156.0f) target = dw12.add(0.0, 0.55, 0.0);
-            return frameAt(pos, target);
+        // Plan 4 : Int1, elle défie la porte close puis repart.
+        if (tick < T_INT1) {
+            float t = MathHelper.clamp((tick - T_INT2) / (float) (T_INT1 - T_INT2), 0.0f, 1.0f);
+            Vec3d pos = pushToward(camInt1, door, 0.22 * smooth(t));
+            return frameAt(pos, bossFocus);
         }
-        // Plan 5 (196–224) : retour dans Int2, elle remonte au fil au plafond.
-        if (tick < 224.0f) {
-            Vec3d pos = camInt2;
-            Vec3d target = bossFocus;
-            if (tick < 202.0f) target = dw12.add(0.0, 0.55, 0.0);
-            return frameAt(pos, target);
+        // Plan 5 : Int2, remontée au fil jusqu'au plafond au-dessus des joueurs.
+        if (tick < T_CLIMB) {
+            float t = MathHelper.clamp((tick - T_INT1) / (float) (T_CLIMB - T_INT1), 0.0f, 1.0f);
+            Vec3d pos = pushToward(camInt2, int2, 0.28 * smooth(t));
+            return frameAt(pos, bossFocus);
         }
-        // Plan 6 (224–248) : point de vue de l'araignée au plafond.
-        if (tick < 248.0f) {
-            return spiderPovFrame(tick, tickDelta, g);
+        CameraFrame pov = spiderPovFrame(tick, tickDelta, g);
+        // Glissement continu de la caméra externe jusqu'au POV dans sa tête.
+        if (tick < T_CLIMB + T_BLEND) {
+            Vec3d posStart = pushToward(camInt2, int2, 0.28);
+            float[] lookStart = lookAt(posStart, bossFocus);
+            return blendFrame(posStart, lookStart, pov.pos(),
+                new float[]{pov.yaw(), pov.pitch()},
+                (tick - T_CLIMB) / (float) T_BLEND);
         }
-        // Plan 7 (248–268) : retour dans les yeux du joueur.
-        if (tick < 268.0f) {
-            CameraFrame end = spiderPovFrame(248.0f, tickDelta, g);
-            float t = smooth((tick - 248.0f) / 20.0f);
-            return blendFrame(end.pos(), new float[]{end.yaw(), end.pitch()}, start, startLook, t);
+        // Plan 6 : POV de l'araignée au plafond, panoramique sur les joueurs.
+        if (tick < T_POV) {
+            return pov;
         }
-        return new CameraFrame(start, startYaw, startPitch);
+        // Plan 7 : retour progressif dans les yeux du joueur (position réelle après téléport).
+        CameraFrame povEnd = spiderPovFrame(T_POV, 1.0f, g);
+        CameraFrame live = livePlayerFrame(tickDelta);
+        return blendFrame(povEnd.pos(), new float[]{povEnd.yaw(), povEnd.pitch()},
+            live.pos(), new float[]{live.yaw(), live.pitch()},
+            (tick - T_POV) / (float) (T_END - T_POV));
     }
 
     private static CameraFrame sampleSpiderDeath(float tickDelta) {
@@ -828,48 +858,50 @@ public final class CyclopsCutsceneClient {
         Vec3d[] g = spiderGeom();
         Vec3d door = g[com.dungeonmod.entity.AraigneeEntity.SCENE_DOOR];
         Vec3d camDoor = g[com.dungeonmod.entity.AraigneeEntity.SCENE_CAM_DOOR];
-        Vec3d start = playerStartPos();
-        float[] startLook = new float[]{startYaw, startPitch};
         Vec3d chestBase = chestBaseOrCenter();
+        CameraFrame live = livePlayerFrame(tickDelta);
+        int deathDoorTick = com.dungeonmod.entity.AraigneeCutscene.DEATH_SHOT_DOOR_TICK;
+        int deathReturnStart = com.dungeonmod.entity.AraigneeCutscene.DEATH_RETURN_START;
+
+        Entity bossEntity = MinecraftClient.getInstance().world != null
+            ? MinecraftClient.getInstance().world.getEntityById(bossEntityId) : null;
         Vec3d bossPos = spiderBossPos(tickDelta);
-        MinecraftClient client = MinecraftClient.getInstance();
-        Entity bossEntity = client.world != null ? client.world.getEntityById(bossEntityId) : null;
-        Vec3d bossFocus = bossEntity != null ? bossPos.add(0.0, 0.55, 0.0)
-            : new Vec3d(chestBase.x, chestBase.y + 0.5, chestBase.z);
+        Vec3d landing = new Vec3d(chestBase.x, chestBase.y + 0.45, chestBase.z);
+        Vec3d bossFocus = bossEntity != null ? bossPos.add(0.0, 0.45, 0.0) : landing;
 
-        // Ancre de caméra sûre la plus proche du lieu de la défaite.
-        int bestIdx = com.dungeonmod.entity.AraigneeEntity.SCENE_CAM_INT2;
-        double bestD = Double.MAX_VALUE;
-        int[] candidates = {com.dungeonmod.entity.AraigneeEntity.SCENE_CAM_INT2,
-            com.dungeonmod.entity.AraigneeEntity.SCENE_CAM_INT1,
-            com.dungeonmod.entity.AraigneeEntity.SCENE_CAM_PIANO};
-        for (int idx : candidates) {
-            Vec3d a = g[idx];
-            double d = a.squaredDistanceTo(chestBase.x, a.y, chestBase.z);
-            if (d < bestD) { bestD = d; bestIdx = idx; }
-        }
-        Vec3d anchor = g[bestIdx];
-
-        // 0–120 : effondrement puis chute du coffre, cadrés depuis l'ancre de la salle.
-        if (tick < 120.0f) {
-            float push = smooth(MathHelper.clamp(tick / 110.0f, 0.0f, 1.0f)) * 0.16f;
-            Vec3d pos = lerp(anchor, new Vec3d(chestBase.x, anchor.y, chestBase.z), push);
+        // 0–120 : effondrement, puis coffre qui tombe du plafond ; caméra dans la salle.
+        if (tick < deathDoorTick) {
+            int bestIdx = com.dungeonmod.entity.AraigneeEntity.SCENE_CAM_PIANO;
+            double bestD = Double.MAX_VALUE;
+            int[] candidates = {com.dungeonmod.entity.AraigneeEntity.SCENE_CAM_PIANO,
+                com.dungeonmod.entity.AraigneeEntity.SCENE_CAM_INT2,
+                com.dungeonmod.entity.AraigneeEntity.SCENE_CAM_INT1};
+            for (int idx : candidates) {
+                Vec3d a = g[idx];
+                double d = (a.x - chestBase.x) * (a.x - chestBase.x) + (a.z - chestBase.z) * (a.z - chestBase.z);
+                if (d < bestD) { bestD = d; bestIdx = idx; }
+            }
+            Vec3d anchor = g[bestIdx];
+            float push = smooth(MathHelper.clamp(tick / 105.0f, 0.0f, 1.0f)) * 0.30f;
+            Vec3d pos = pushToward(anchor, chestBase, push);
             Vec3d target;
-            if (tick < 48.0f) {
+            if (tick < 26.0f) {
                 target = bossFocus;
+            } else if (tick < 54.0f) {
+                target = lerp(bossFocus, landing, smooth((tick - 26.0f) / 28.0f));
+            } else if (tick >= 60.0f && tick < 86.0f) {
+                target = chestCenterAt(tick);
             } else {
-                Vec3d dissolve = new Vec3d(chestBase.x, chestBase.y + 0.45, chestBase.z);
-                float t = smooth(MathHelper.clamp((tick - 48.0f) / 16.0f, 0.0f, 1.0f));
-                target = lerp(dissolve, chestCenterAt(tick), t);
+                target = landing;
             }
             return frameAt(pos, target);
         }
-        // 120–142 : coupe sur la porte en fer qui se rouvre.
-        if (tick < 142.0f) {
-            return frameAt(camDoor, door.add(0.0, 0.25, 0.0));
+        // Coupe sur la porte en fer qui se rouvre.
+        if (tick < deathReturnStart) {
+            return frameAt(camDoor, door.add(0.0, 0.3, 0.0));
         }
-        // 142–150 : retour direct dans les yeux du joueur (coupe franche, sans traverser les murs).
-        return new CameraFrame(start, startYaw, startPitch);
+        // Retour dans les yeux du joueur.
+        return live;
     }
 
     private static Vec3d lerp(Vec3d a, Vec3d b, float t) {

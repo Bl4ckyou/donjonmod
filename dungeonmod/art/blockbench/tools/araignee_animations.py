@@ -53,7 +53,10 @@ def _scale(times, sx, sy=None, sz=None):
 # Marche / repos des pattes (araignée géante, 3 segments)
 # ---------------------------------------------------------------------------
 
-_WALK_T = [0.0, 0.1125, 0.225, 0.3375, 0.45, 0.5625, 0.675, 0.7875, 0.9]
+# Durée d'un cycle de marche (s) calée sur la vitesse au sol (~2,1 blocs/s) :
+# l'amplitude du balayage des pattes couvre la distance parcourue par cycle.
+_WALK_LEN = 0.44
+_WALK_T = [round(_WALK_LEN * i / 8.0, 4) for i in range(9)]
 
 
 def _leg_group(side, idx):
@@ -61,28 +64,28 @@ def _leg_group(side, idx):
 
 
 def _walk_legs(amp=1.0):
-    """Marche de félin tendue : 3 clés par phase, phases légèrement décalées
-    par patte, amplitude et levée variables pour un mouvement organique."""
+    """Marche de félin tendue : 9 clés par patte, diagonales décalées,
+    amplitude et levée variables pour un mouvement organique."""
     import math
     t = _WALK_T
     bones = {}
-    swing_amp = [11.0, 8.5, 10.0, 9.0]
-    lift_amp = [11.0, 8.0, 12.0, 9.5]
-    bend_amp = [15.0, 11.0, 16.0, 13.0]
+    swing_amp = [34.0, 30.0, 33.0, 29.0]
+    lift_amp = [16.0, 13.0, 18.0, 14.0]
+    bend_amp = [20.0, 15.0, 22.0, 17.0]
     for side, i in LEGS:
         s = 1.0 if side == "l" else -1.0
         grp = _leg_group(side, i)
         base_phase = 0.0 if grp == 0 else 0.5
-        phase = base_phase + 0.028 * i + (0.012 if side == "r" else 0.0)
+        phase = base_phase + 0.025 * i + (0.012 if side == "r" else 0.0)
         sw, li, be = [], [], []
         for tt in t:
-            th = 2.0 * math.pi * (tt / 0.9 + phase)
-            sw.append(swing_amp[i] * amp * math.cos(th))
-            lift = max(0.0, -math.sin(th))
+            th = 2.0 * math.pi * (tt / _WALK_LEN + phase)
+            # Pendant la levée (sin > 0), la patte revient de l'arrière vers l'avant.
+            sw.append(swing_amp[i] * amp * -math.cos(th))
+            lift = max(0.0, math.sin(th))
             li.append(lift_amp[i] * amp * (lift ** 1.15))
-            be.append(bend_amp[i] * amp * (lift ** 1.3) + 2.2 * amp * max(0.0, math.sin(th)) * 0.35)
+            be.append(bend_amp[i] * amp * (lift ** 1.3) + 1.8 * amp * max(0.0, -math.sin(th)) * 0.25)
         a, b, c = f"leg_{side}{i}_a", f"leg_{side}{i}_b", f"leg_{side}{i}_c"
-        # léger porte-à-faux du tarse (il suit avec un retard)
         bones[a] = B(rot=_rot(t, [0.0] * len(t),
                               [-sw[k] * s for k in range(len(t))],
                               [-li[k] * s for k in range(len(t))]))
@@ -200,40 +203,41 @@ def _boss_walk():
     t = _WALK_T
     n = len(t)
     import math
-    bob = [0.28 + 0.30 * math.sin(2 * math.pi * (tt / 0.9) * 2.0) for tt in t]
-    roll = [1.9 * math.sin(2 * math.pi * tt / 0.9) for tt in t]
-    yaw = [1.7 * math.sin(2 * math.pi * tt / 0.9 + 0.4) for tt in t]
-    abd = [3.2 * math.sin(2 * math.pi * tt / 0.9 - 0.55) for tt in t]
+    # Deux impulsions par cycle : le corps monte sur l'appui, descend au passage.
+    bob = [0.6 + 0.85 * abs(math.sin(2 * math.pi * (tt / _WALK_LEN))) for tt in t]
+    roll = [2.6 * math.sin(2 * math.pi * tt / _WALK_LEN) for tt in t]
+    yaw = [2.2 * math.sin(2 * math.pi * tt / _WALK_LEN + 0.4) for tt in t]
+    abd = [4.2 * math.sin(2 * math.pi * tt / _WALK_LEN - 0.55) for tt in t]
     bones = {
         "body": B(pos=_pos(t, ys=bob),
-                  rot=_rot(t, [0.6] * n, yaw, roll)),
-        "thorax": B(rot=_rot(t, [0.9 * math.sin(4 * math.pi * tt / 0.9) for tt in t],
-                             [1.0 * math.sin(2 * math.pi * tt / 0.9 + 0.9) for tt in t])),
-        "head": B(rot=_rot(t, [-2.0 + 1.2 * math.sin(4 * math.pi * tt / 0.9) for tt in t],
-                           [-4.0 * math.sin(2 * math.pi * tt / 0.9 + 0.3) for tt in t],
-                           [0.8 * math.sin(2 * math.pi * tt / 0.9) for tt in t])),
-        "abdomen": B(rot=_rot(t, [-2.0 + 1.4 * math.sin(4 * math.pi * tt / 0.9 + 0.5) for tt in t],
+                  rot=_rot(t, [0.8] * n, yaw, roll)),
+        "thorax": B(rot=_rot(t, [1.1 * math.sin(4 * math.pi * tt / _WALK_LEN) for tt in t],
+                             [1.2 * math.sin(2 * math.pi * tt / _WALK_LEN + 0.9) for tt in t])),
+        "head": B(rot=_rot(t, [-2.4 + 1.6 * math.sin(4 * math.pi * tt / _WALK_LEN) for tt in t],
+                           [-4.5 * math.sin(2 * math.pi * tt / _WALK_LEN + 0.3) for tt in t],
+                           [1.0 * math.sin(2 * math.pi * tt / _WALK_LEN) for tt in t])),
+        "abdomen": B(rot=_rot(t, [-2.2 + 1.6 * math.sin(4 * math.pi * tt / _WALK_LEN + 0.5) for tt in t],
                               abd,
-                              [0.9 * math.sin(2 * math.pi * tt / 0.9 + 1.0) for tt in t])),
-        "spinneret": B(rot=_rot(t, [-3.0 + 1.5 * math.sin(4 * math.pi * tt / 0.9) for tt in t],
-                                [3.0 * math.sin(2 * math.pi * tt / 0.9 + 1.2) for tt in t])),
-        "sac": B(pos=_pos(t, ys=[0.12 * math.sin(4 * math.pi * tt / 0.9) for tt in t])),
+                              [1.2 * math.sin(2 * math.pi * tt / _WALK_LEN + 1.0) for tt in t])),
+        "spinneret": B(rot=_rot(t, [-3.0 + 1.8 * math.sin(4 * math.pi * tt / _WALK_LEN) for tt in t],
+                                [3.4 * math.sin(2 * math.pi * tt / _WALK_LEN + 1.2) for tt in t])),
+        "sac": B(pos=_pos(t, ys=[0.18 * math.sin(4 * math.pi * tt / _WALK_LEN) for tt in t])),
     }
     for side in ("l", "r"):
-        bones[f"fang_{side}"] = _fang_keys(side, t, [1.5 * (0.5 + 0.5 * math.sin(4 * math.pi * tt / 0.9)) for tt in t])
+        bones[f"fang_{side}"] = _fang_keys(side, t, [1.8 * (0.5 + 0.5 * math.sin(4 * math.pi * tt / _WALK_LEN)) for tt in t])
         sgn = 1.0 if side == "l" else -1.0
-        bones[f"palp_{side}"] = B(rot=_rot(t, [5.0 + 2.5 * math.sin(4 * math.pi * tt / 0.9) for tt in t],
-                                           [4.0 * sgn * math.sin(2 * math.pi * tt / 0.9) for tt in t]))
+        bones[f"palp_{side}"] = B(rot=_rot(t, [5.0 + 3.0 * math.sin(4 * math.pi * tt / _WALK_LEN) for tt in t],
+                                           [4.5 * sgn * math.sin(2 * math.pi * tt / _WALK_LEN) for tt in t]))
     bones.update(_walk_legs(1.0))
-    bones["masque"] = B(rot=_rot(t, [-1.6 + 0.8 * math.sin(4 * math.pi * tt / 0.9) for tt in t],
-                                 [1.2 * math.sin(2 * math.pi * tt / 0.9 + 0.3) for tt in t],
-                                 [1.2 * math.sin(2 * math.pi * tt / 0.9) for tt in t]))
+    bones["masque"] = B(rot=_rot(t, [-1.6 + 1.0 * math.sin(4 * math.pi * tt / _WALK_LEN) for tt in t],
+                                 [1.4 * math.sin(2 * math.pi * tt / _WALK_LEN + 0.3) for tt in t],
+                                 [1.4 * math.sin(2 * math.pi * tt / _WALK_LEN) for tt in t]))
     bones["cle_lation"] = B(rot=_rot(t, [0.0] * n,
-                                     [24.0 * math.sin(2 * math.pi * tt / 0.9) for tt in t],
+                                     [28.0 * math.sin(2 * math.pi * tt / _WALK_LEN) for tt in t],
                                      [0.0] * n))
     for b in ("fil_a", "fil_b", "fil_c", "fil_d"):
-        bones[b] = B(scale=[(0.0, [0.0, 0.0, 0.0]), (0.9, [0.0, 0.0, 0.0])])
-    return A(0.9, True, bones)
+        bones[b] = B(scale=[(0.0, [0.0, 0.0, 0.0]), (_WALK_LEN, [0.0, 0.0, 0.0])])
+    return A(_WALK_LEN, True, bones)
 
 
 def _boss_descend():
@@ -561,17 +565,18 @@ def _boss_death():
 
 def _mini_walk():
     import math
-    t = [0.0, 0.0875, 0.175, 0.2625, 0.35, 0.4375, 0.525, 0.6125, 0.7]
+    LEN = 0.32
+    t = [round(LEN * i / 8.0, 4) for i in range(9)]
     n = len(t)
     bones = {
-        "body": B(pos=_pos(t, ys=[0.05 + 0.22 * math.sin(4 * math.pi * tt / 0.7) for tt in t]),
+        "body": B(pos=_pos(t, ys=[0.25 + 0.55 * abs(math.sin(2 * math.pi * tt / LEN)) for tt in t]),
                   rot=_rot(t, [0.5] * n,
-                           [2.0 * math.sin(2 * math.pi * tt / 0.7) for tt in t],
-                           [2.0 * math.sin(2 * math.pi * tt / 0.7 + 0.3) for tt in t])),
-        "head": B(rot=_rot(t, [-2.0 + 1.2 * math.sin(4 * math.pi * tt / 0.7) for tt in t],
-                           [-4.0 * math.sin(2 * math.pi * tt / 0.7) for tt in t])),
-        "abdomen": B(rot=_rot(t, [-2.0 + 1.2 * math.sin(4 * math.pi * tt / 0.7 + 0.5) for tt in t],
-                              [6.0 * math.sin(2 * math.pi * tt / 0.7 - 0.3) for tt in t])),
+                           [2.4 * math.sin(2 * math.pi * tt / LEN) for tt in t],
+                           [2.6 * math.sin(2 * math.pi * tt / LEN + 0.3) for tt in t])),
+        "head": B(rot=_rot(t, [-2.0 + 1.4 * math.sin(4 * math.pi * tt / LEN) for tt in t],
+                           [-4.0 * math.sin(2 * math.pi * tt / LEN) for tt in t])),
+        "abdomen": B(rot=_rot(t, [-2.0 + 1.4 * math.sin(4 * math.pi * tt / LEN + 0.5) for tt in t],
+                              [6.0 * math.sin(2 * math.pi * tt / LEN - 0.3) for tt in t])),
     }
     for side, i in LEGS:
         s = 1.0 if side == "l" else -1.0
@@ -580,17 +585,17 @@ def _mini_walk():
         a, b = f"leg_{side}{i}_a", f"leg_{side}{i}_b"
         sw, li, be = [], [], []
         for tt in t:
-            th = 2.0 * math.pi * (tt / 0.7 + phase)
-            sw.append(10.5 * math.cos(th))
-            lift = max(0.0, -math.sin(th))
-            li.append(11.0 * (lift ** 1.15))
-            be.append(17.0 * (lift ** 1.3) + 2.5 * max(0.0, math.sin(th)) * 0.4)
+            th = 2.0 * math.pi * (tt / LEN + phase)
+            sw.append(-32.0 * math.cos(th))
+            lift = max(0.0, math.sin(th))
+            li.append(22.0 * (lift ** 1.15))
+            be.append(25.0 * (lift ** 1.3) + 2.5 * max(0.0, -math.sin(th)) * 0.35)
         bones[a] = B(rot=_rot(t, [0.0] * n,
                               [-v * s for v in sw], [-v * s for v in li]))
         bones[b] = B(rot=_rot(t, [0.0] * n, [0.0] * n, [-v * s for v in be]))
         bones[f"fang_{side}"] = _fang_keys(side, t,
-            [1.0 + 0.8 * math.sin(4 * math.pi * tt / 0.7) for tt in t])
-    return A(0.7, True, bones)
+            [1.0 + 0.8 * math.sin(4 * math.pi * tt / LEN) for tt in t])
+    return A(LEN, True, bones)
 
 
 def _mini_idle():

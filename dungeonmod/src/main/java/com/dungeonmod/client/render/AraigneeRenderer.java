@@ -13,13 +13,15 @@ import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
  * s'accrochent au plafond et son corps pend en dessous, à l'envers.
  */
 public class AraigneeRenderer extends GeoEntityRenderer<AraigneeEntity> {
-    /** Demi-hauteur du modèle en unités (le modèle mesure ~18 unités de haut). */
-    private static final float CEILING_PIVOT = 9.0f;
+    /** Demi-hauteur du modèle en blocs (18 unités / 16 / 2) : pivot du retournement au plafond. */
+    private static final float CEILING_PIVOT = 0.5625f;
 
     public AraigneeRenderer(EntityRendererFactory.Context ctx) {
         super(ctx, new AraigneeModel());
-        this.shadowRadius = 1.05f;
-        withScale(1.2f);
+        this.shadowRadius = 0.9f;
+        // Le modèle mesure 42 unités de large : 0,82 le ramène à ~2,1 blocs,
+        // à l'échelle des salles de 10 blocs et des caméras de cinématique.
+        withScale(0.82f);
         addRenderLayer(new AutoGlowingGeoLayer<>(this));
     }
 
