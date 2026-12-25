@@ -1,6 +1,5 @@
 package com.dungeonmod.mixin;
 
-import com.dungeonmod.item.BeerStrengthData;
 import com.dungeonmod.item.TorcheHelper;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
@@ -28,9 +27,7 @@ public class TorcheMixin {
 
         if (player.squaredDistanceTo(living) > 9.0) return;
 
-        float mult = BeerStrengthData.getMultiplier(player);
-        int fireTime = Math.max(1, Math.round(3.0f * mult));
-        living.setOnFireFor(fireTime);
+        living.setOnFireFor(TorcheHelper.fireDurationSeconds(player));
         double dx = player.getX() - living.getX();
         double dz = player.getZ() - living.getZ();
         living.takeKnockback(0.2, dx, dz);

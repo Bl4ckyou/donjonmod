@@ -18,6 +18,17 @@ public class ArcHerosHitMixin {
     @Inject(method = "onEntityHit", at = @At("HEAD"))
     private void onEntityHit(EntityHitResult hitResult, CallbackInfo ci) {
         if (!(((Object) this) instanceof ArrowEntity arrow)) return;
+
+        // Vanilla multiplie les dégâts de la flèche par sa vitesse courante.
+        // On compense ici pour que l'Arc du héros inflige exactement 6 / 10 / 14 PV.
+        Double fixedDamage = FlecheComboData.ARC_ARROW_DAMAGE.remove(arrow.getUuid());
+        if (fixedDamage != null) {
+            double speed = arrow.getVelocity().length();
+            if (speed > 1.0e-4) {
+                arrow.setDamage((fixedDamage - 0.01) / speed);
+            }
+        }
+
         if (!FlecheComboData.SANG2_ARROWS.remove(arrow.getUuid())) return;
         if (!(hitResult.getEntity() instanceof LivingEntity living)) return;
         if (!living.hasStatusEffect(StatusEffects.WITHER)) {

@@ -45,6 +45,7 @@ public class DungeonModClient implements ClientModInitializer {
         com.dungeonmod.shop.SellTradeRegistry.init();
         MusicController.init();
         AmbientSoundController.init();
+        com.dungeonmod.client.ItemTooltipHandler.init();
         HandledScreens.register(ModScreenHandlers.SAC_SCREEN_HANDLER, SacScreen::new);
         HandledScreens.register(ModScreenHandlers.SHOP_SCREEN_HANDLER, ShopScreen::new);
         EntityRendererRegistry.register(BoomerangEntity.BOOMERANG_TYPE, BoomerangEntityRenderer::new);

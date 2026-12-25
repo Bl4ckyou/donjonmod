@@ -77,6 +77,7 @@ public final class PlayerModState {
     public long justCraftedAt;
     public boolean dagueParry;
     public long dagueLastToggle;
+    public boolean doubleJumpUsed;
     public final com.dungeonmod.item.EpeeBlockData epeeBlockData = new com.dungeonmod.item.EpeeBlockData();
     public int bouclierBlockedHits;
     public final com.dungeonmod.item.FlecheComboData flecheCombo = new com.dungeonmod.item.FlecheComboData();

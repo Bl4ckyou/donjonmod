@@ -220,11 +220,16 @@ public class TerrifieurEntity extends PathAwareEntity implements GeoEntity {
     // ------------------------------------------------------------------
 
     private static boolean isEligible(PlayerEntity p) {
-        return p.isAlive() && !p.isSpectator() && !p.isCreative() && !p.isSneaking();
+        return p.isAlive() && !p.isSpectator() && !p.isCreative()
+            && !p.isSneaking()
+            && !com.dungeonmod.gameplay.StealthEffects.isHiddenFromMobs(p);
     }
 
     private boolean inVision(PlayerEntity p) {
-        return squaredDistanceTo(p) <= VISION_RADIUS * VISION_RADIUS;
+        // Le Crâne de squelette réduit la vision du Terrifieur (monstre ordinaire, non boss).
+        double range = com.dungeonmod.gameplay.StealthEffects.hasSkull(p)
+            ? com.dungeonmod.gameplay.StealthEffects.SKULL_TERRIFIER_VISION : VISION_RADIUS;
+        return squaredDistanceTo(p) <= range * range;
     }
 
     /** Le joueur regarde-t-il réellement les yeux du spectre ? */

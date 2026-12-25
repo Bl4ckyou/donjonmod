@@ -1,6 +1,5 @@
 package com.dungeonmod.mixin;
 
-import com.dungeonmod.item.BeerStrengthData;
 import com.dungeonmod.util.CustomItemName;
 import com.dungeonmod.item.FlecheComboData;
 import net.minecraft.entity.Entity;
@@ -25,8 +24,10 @@ public class SnowballDamageMixin {
         SnowballEntity snowball = (SnowballEntity) (Object) this;
         var stack = snowball.getStack();
         if (!stack.isOf(Items.STICK) && !stack.isOf(Items.BONE) && !stack.isOf(Items.ARROW) && !stack.isOf(Items.FLINT) && !stack.isOf(Items.FIRE_CHARGE) && !stack.isOf(Items.SNOWBALL) && !stack.isOf(Items.ENDER_PEARL)) return;
-        if (!stack.contains(net.minecraft.component.DataComponentTypes.CUSTOM_NAME)) return;
-        String name = stack.get(net.minecraft.component.DataComponentTypes.CUSTOM_NAME).getString();
+        String projectileKind = stack.get(com.dungeonmod.item.CustomItemComponents.PROJECTILE_KIND);
+        if (projectileKind == null && !stack.contains(net.minecraft.component.DataComponentTypes.CUSTOM_NAME)) return;
+        String name = stack.contains(net.minecraft.component.DataComponentTypes.CUSTOM_NAME)
+            ? stack.get(net.minecraft.component.DataComponentTypes.CUSTOM_NAME).getString() : "";
 
         if (!(snowball.getWorld() instanceof ServerWorld sw)) return;
         Entity owner = snowball.getOwner();
@@ -40,10 +41,8 @@ public class SnowballDamageMixin {
             target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 40, 6, false, true, true));
             com.dungeonmod.gameplay.EntityEffects.setStunned(target);
         } else if (CustomItemName.is(stack, "torche")) {
-            float mult = 1.0f;
-            if (owner instanceof PlayerEntity p) mult = BeerStrengthData.getMultiplier(p);
-            int fireTime = Math.max(1, Math.round(3.0f * mult));
-            target.setOnFireFor(fireTime);
+            target.setOnFireFor(com.dungeonmod.item.TorcheHelper.fireDurationSeconds(
+                owner instanceof PlayerEntity p ? p : null));
         } else if (CustomItemName.is(stack, "dague")) {
             float dmg = snowball.hasNoGravity() ? 10.0f : 5.0f;
             target.damage(sw, owner.getDamageSources().thrown(snowball, owner), dmg);
@@ -62,14 +61,14 @@ public class SnowballDamageMixin {
             target.takeKnockback(0.1, -vel.x, -vel.z);
         } else if (CustomItemName.is(stack, "caillou")) {
             target.damage(sw, owner.getDamageSources().thrown(snowball, owner), 1.0f);
-        } else if (name.contains("Boule de feu")) {
+        } else if ("feu".equals(projectileKind) || (projectileKind == null && name.contains("Boule de feu"))) {
             if (owner instanceof PlayerEntity p) {
                 if (!target.isOnFire()) {
                     target.damage(sw, owner.getDamageSources().playerAttack(p), 1.0f);
                     target.setOnFireFor(2.5f);
                 }
             }
-        } else if (name.contains("Boule de glace")) {
+        } else if ("glace".equals(projectileKind) || (projectileKind == null && name.contains("Boule de glace"))) {
             if (owner instanceof PlayerEntity p) {
                 if (!target.hasStatusEffect(StatusEffects.SLOWNESS)) {
                     target.damage(sw, owner.getDamageSources().playerAttack(p), 2.0f);
@@ -78,7 +77,7 @@ public class SnowballDamageMixin {
                     com.dungeonmod.item.BaguetteData.applyIceDot(target, 5000);
                 }
             }
-        } else if (name.contains("Boule sombre")) {
+        } else if ("sombre".equals(projectileKind) || (projectileKind == null && name.contains("Boule sombre"))) {
             if (owner instanceof PlayerEntity p) {
                 target.damage(sw, owner.getDamageSources().playerAttack(p), 4.0f);
                 // DOT 1 cœur/s pendant 5s (non cumulable)

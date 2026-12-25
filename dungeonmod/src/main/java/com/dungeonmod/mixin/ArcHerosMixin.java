@@ -51,6 +51,9 @@ public class ArcHerosMixin {
         ArrowEntity arrow = new ArrowEntity(world, player, arrowStack, stack);
         arrow.setVelocity(player, player.getPitch(), player.getYaw(), 0.0f, 1.0f, 1.0f);
         arrow.setDamage(damage);
+        // Les dégâts finaux sont fixés dans ArcHerosHitMixin (la vitesse de la flèche
+        // ne doit pas faire varier les 6 / 10 / 14 PV annoncés).
+        FlecheComboData.ARC_ARROW_DAMAGE.put(arrow.getUuid(), (double) damage);
         ((PersistentProjectileEntityAccessor) arrow).setPickupType(net.minecraft.entity.projectile.PersistentProjectileEntity.PickupPermission.ALLOWED);
         if (sangLevel[0] >= 1) {
             ((PersistentProjectileEntityAccessor) arrow).invokeSetPierceLevel(Byte.MAX_VALUE);

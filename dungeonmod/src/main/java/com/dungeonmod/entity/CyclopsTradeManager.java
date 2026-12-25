@@ -53,8 +53,7 @@ public class CyclopsTradeManager {
         }
         net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(sp, new com.dungeonmod.network.SubtitlePayload("", java.util.List.of(), false));
 
-        var cloth = new ItemStack(com.dungeonmod.DungeonMod.BOUT_TISSU);
-        cloth.set(net.minecraft.component.DataComponentTypes.CUSTOM_NAME, net.minecraft.text.Text.literal("§7Bout de tissu"));
+        var cloth = com.dungeonmod.ModItems.get("bout_tissu").createStack();
 
         var allTrades = new java.util.ArrayList<com.dungeonmod.network.TradeData>();
         String[] beerIds = {"biere_brune", "biere_viking", "biere_brune", "biere_viking"};
@@ -104,8 +103,7 @@ public class CyclopsTradeManager {
         inStack.decrement(1);
         if (inStack.isEmpty()) inv.setStack(slot, ItemStack.EMPTY);
 
-        var out = new ItemStack(com.dungeonmod.DungeonMod.BOUT_TISSU);
-        out.set(net.minecraft.component.DataComponentTypes.CUSTOM_NAME, net.minecraft.text.Text.literal("§7Bout de tissu"));
+        var out = com.dungeonmod.ModItems.get("bout_tissu").createStack();
         if (!inv.insertStack(out)) player.dropItem(out, false);
         ogre.usedTradeIndices.add(originalIndex);
         ogre.clothsGiven++;

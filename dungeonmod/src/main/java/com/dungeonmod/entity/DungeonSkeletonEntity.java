@@ -326,7 +326,8 @@ public class DungeonSkeletonEntity extends PathAwareEntity implements GeoEntity 
 
         // Choix / validation de la cible
         LivingEntity target = getTarget();
-        if (target instanceof PlayerEntity p && (!validTarget(p) || outsideLeash(p))) target = null;
+        if (target instanceof PlayerEntity p && (!validTarget(p) || outsideLeash(p)
+                || stealthDropsTarget(p))) target = null;
         if (target == null) target = findTarget(world);
         if (target != getTarget()) setTarget(target);
         if (target != null) getLookControl().lookAt(target, 30.0f, 30.0f);
@@ -346,7 +347,17 @@ public class DungeonSkeletonEntity extends PathAwareEntity implements GeoEntity 
     }
 
     private boolean validTarget(PlayerEntity p) {
-        return p.isAlive() && !p.isSpectator() && !p.isCreative();
+        if (!p.isAlive() || p.isSpectator() || p.isCreative()) return false;
+        // Le Général (miniboss) ignore la discrétion ; les autres squelettes y sont sensibles.
+        return variant.isMiniboss() || !com.dungeonmod.gameplay.StealthEffects.isHiddenFromMobs(p);
+    }
+
+    /** Le Crâne de squelette casse la poursuite au-delà de 12 blocs (hors miniboss). */
+    private boolean stealthDropsTarget(PlayerEntity p) {
+        return !variant.isMiniboss()
+            && com.dungeonmod.gameplay.StealthEffects.hasSkull(p)
+            && squaredDistanceTo(p) > com.dungeonmod.gameplay.StealthEffects.SKULL_CHASE_RANGE
+                * com.dungeonmod.gameplay.StealthEffects.SKULL_CHASE_RANGE;
     }
 
     private boolean outsideLeash(PlayerEntity p) {
@@ -363,8 +374,13 @@ public class DungeonSkeletonEntity extends PathAwareEntity implements GeoEntity 
         PlayerEntity found = null;
         for (PlayerEntity p : world.getPlayers()) {
             if (!validTarget(p) || outsideLeash(p)) continue;
+            double rangeSq = best;
+            if (!variant.isMiniboss() && com.dungeonmod.gameplay.StealthEffects.hasSkull(p)) {
+                double skullRange = Math.min(variant.followRange, com.dungeonmod.gameplay.StealthEffects.SKULL_IDLE_RANGE);
+                rangeSq = skullRange * skullRange;
+            }
             double d = squaredDistanceTo(p);
-            if (d < best) { best = d; found = p; }
+            if (d < rangeSq && d < best) { best = d; found = p; }
         }
         return found;
     }

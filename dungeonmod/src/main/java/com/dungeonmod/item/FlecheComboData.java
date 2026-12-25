@@ -3,7 +3,6 @@ package com.dungeonmod.item;
 import com.dungeonmod.util.CustomItemName;
 
 import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.LoreComponent;
 import net.minecraft.component.type.NbtComponent;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Items;
@@ -16,6 +15,8 @@ import java.util.*;
 public class FlecheComboData {
 
     public static final Set<UUID> SANG2_ARROWS = new HashSet<>();
+    /** Dégâts finaux voulus des flèches de l'Arc du héros (indépendants de la vitesse). */
+    public static final Map<UUID, Double> ARC_ARROW_DAMAGE = new HashMap<>();
 
     private static final String SANG_END_KEY = "dungeonmod:sangEnd";
     private static final String SANG_LEVEL_KEY = "dungeonmod:sangLevel";
@@ -25,6 +26,7 @@ public class FlecheComboData {
 
     public static void clear() {
         SANG2_ARROWS.clear();
+        ARC_ARROW_DAMAGE.clear();
     }
 
     public static FlecheComboData getCombo(PlayerEntity player) {
@@ -76,21 +78,13 @@ public class FlecheComboData {
     public static void enterSang1(ItemStack stack) {
         setSangData(stack, 1, 10000);
         stack.set(DataComponentTypes.ITEM_MODEL, Identifier.of("dungeonmod", "arrow_sang_1"));
-        stack.set(DataComponentTypes.CUSTOM_NAME, Text.literal("§cFlèche §7Sang I"));
-        stack.set(DataComponentTypes.LORE, new LoreComponent(List.of(
-            Text.literal("§7Une flèche qui a reçu"),
-            Text.literal("§7trop de sang.")
-        )));
+        stack.set(DataComponentTypes.CUSTOM_NAME, Text.literal("Flèche Sang I"));
     }
 
     public static void enterSang2(ItemStack stack) {
         setSangData(stack, 2, 5000);
         stack.set(DataComponentTypes.ITEM_MODEL, Identifier.of("dungeonmod", "arrow_sang_2"));
-        stack.set(DataComponentTypes.CUSTOM_NAME, Text.literal("§4Flèche §7Sang II"));
-        stack.set(DataComponentTypes.LORE, new LoreComponent(List.of(
-            Text.literal("§7Une flèche simple"),
-            Text.literal("§7devenue mortelle.")
-        )));
+        stack.set(DataComponentTypes.CUSTOM_NAME, Text.literal("Flèche Sang II"));
     }
 
     public static void extendEndTime(ItemStack stack, long extraMs) {
@@ -105,12 +99,8 @@ public class FlecheComboData {
 
     public static void revertArrow(ItemStack stack) {
         clearSangData(stack);
-        stack.set(DataComponentTypes.ITEM_MODEL, Identifier.ofVanilla("arrow"));
-        stack.set(DataComponentTypes.CUSTOM_NAME, Text.literal("§9Flèche"));
-        stack.set(DataComponentTypes.LORE, new LoreComponent(List.of(
-            Text.literal("§7Une flèche simple."),
-            Text.literal("§7Utilisable comme poignard ou projectile.")
-        )));
+        stack.set(DataComponentTypes.ITEM_MODEL, Identifier.of("dungeonmod", "fleche"));
+        stack.set(DataComponentTypes.CUSTOM_NAME, Text.literal("Flèche"));
     }
 
     public static boolean isFleche(ItemStack stack) {

@@ -346,7 +346,6 @@ public final class DungeonCommand {
     private static SuggestionProvider<ServerCommandSource> suggestItems() {
         return (ctx, builder) -> {
             ModItems.getIds().stream().sorted().forEach(builder::suggest);
-            builder.suggest("bout_tissu");
             return builder.buildFuture();
         };
     }
@@ -356,21 +355,13 @@ public final class DungeonCommand {
         if (player == null) return 0;
 
         String normId = itemId.toLowerCase(Locale.ROOT);
-        if (normId.equals("bout_tissu")) {
-            // Item enregistré à part (classe BoutTissuItem) : pas dans ModItems.
-            ItemStack cloth = new ItemStack(DungeonMod.BOUT_TISSU);
-            cloth.set(DataComponentTypes.CUSTOM_NAME, Text.literal("§7Bout de tissu"));
-            player.giveItemStack(cloth);
-            source.sendFeedback(() -> Text.literal("§7Bout de tissu §7donné."), true);
-            return 1;
-        }
         com.dungeonmod.item.CustomItem item = ModItems.get(normId);
         if (item == null) {
             source.sendError(Text.literal("§cItem inconnu : " + itemId + ". Utilise la tabulation pour voir les ids."));
             return 0;
         }
         player.giveItemStack(item.createStack());
-        source.sendFeedback(() -> Text.literal("§a" + item.displayName + " §7donné."), true);
+        source.sendFeedback(() -> Text.literal("§a" + item.plainDisplayName + " §7donné."), true);
         return 1;
     }
 

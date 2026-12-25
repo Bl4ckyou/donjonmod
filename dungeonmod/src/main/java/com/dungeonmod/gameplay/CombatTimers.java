@@ -126,7 +126,7 @@ public final class CombatTimers {
 
     private static void guideGoblin(net.minecraft.entity.mob.ZombieEntity zombie, BlockPos spawn) {
         Entity target = zombie.getTarget();
-        if (target instanceof ServerPlayerEntity sp && isHunterProne(sp)) {
+        if (target instanceof ServerPlayerEntity sp && StealthEffects.isHiddenFromMobs(sp)) {
             zombie.setTarget(null);
             target = null;
         }
@@ -134,10 +134,21 @@ public final class CombatTimers {
             zombie.setTarget(null);
             target = null;
         }
+        if (target instanceof ServerPlayerEntity sp && StealthEffects.hasSkull(sp)
+                && zombie.squaredDistanceTo(sp) > StealthEffects.SKULL_CHASE_RANGE * StealthEffects.SKULL_CHASE_RANGE) {
+            zombie.setTarget(null);
+            target = null;
+        }
 
-        boolean skull = target instanceof ServerPlayerEntity sp && hasSkull(sp);
-        double idleRange = skull ? 5.0 : 9.0;
-        double chaseRange = skull ? 12.0 : GOBLIN_ROOM_LEASH;
+        boolean skull = target instanceof ServerPlayerEntity sp && StealthEffects.hasSkull(sp);
+        // Sans cible, on regarde si un porteur du crâne rôde autour de la salle pour
+        // appliquer la petite portée d'approche (5 blocs) dès l'acquisition.
+        boolean skullNearby = skull || (!zombie.getWorld().getPlayers().isEmpty()
+            && zombie.getWorld().getPlayers().stream().anyMatch(p -> StealthEffects.hasSkull(p)
+                && Math.abs(p.getY() - spawn.getY()) <= 8.0
+                && Math.hypot(p.getX() - spawn.getX(), p.getZ() - spawn.getZ()) <= GOBLIN_ROOM_LEASH));
+        double idleRange = skullNearby ? StealthEffects.SKULL_IDLE_RANGE : 9.0;
+        double chaseRange = skull ? StealthEffects.SKULL_CHASE_RANGE : GOBLIN_ROOM_LEASH;
         double sx = spawn.getX() + 0.5, sy = spawn.getY(), sz = spawn.getZ() + 0.5;
         double homeDist = Math.hypot(zombie.getX() - sx, zombie.getZ() - sz);
         boolean thrower = zombie instanceof com.dungeonmod.entity.StoneThrowerGoblinEntity;

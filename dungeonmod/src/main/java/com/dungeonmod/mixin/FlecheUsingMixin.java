@@ -42,7 +42,7 @@ public class FlecheUsingMixin {
         Identifier model;
         if (level >= 2) model = Identifier.of("dungeonmod", "arrow_sang_2");
         else if (level == 1) model = Identifier.of("dungeonmod", "arrow_sang_1");
-        else model = Identifier.ofVanilla("arrow");
+        else model = Identifier.of("dungeonmod", "fleche");
         stack.set(DataComponentTypes.ITEM_MODEL, model);
     }
 }

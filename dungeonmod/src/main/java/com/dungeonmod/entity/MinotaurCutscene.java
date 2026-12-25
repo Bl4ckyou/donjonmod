@@ -49,7 +49,7 @@ public final class MinotaurCutscene {
     public static ItemStack createRewardStack() {
         var custom = ModItems.get("glaive");
         ItemStack stack = custom != null ? custom.createStack() : new ItemStack(Items.IRON_SWORD);
-        stack.set(DataComponentTypes.CUSTOM_NAME, Text.literal("§9Glaive du Minotaure"));
+        stack.set(DataComponentTypes.CUSTOM_NAME, Text.literal("Glaive du Minotaure"));
         return stack;
     }
 

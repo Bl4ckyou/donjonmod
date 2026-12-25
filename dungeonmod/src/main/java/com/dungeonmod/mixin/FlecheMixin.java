@@ -22,11 +22,12 @@ public class FlecheMixin {
         var arrowStack = arrow.getItemStack();
         if (!FlecheComboData.isFleche(arrowStack)) return;
 
-        if (arrow.getDamage() > 1.5) return;
-
-        arrow.setDamage(1.0);
+        // Les dégâts de l'Arc du héros sont fixés par ArcHerosHitMixin ; ici on ne
+        // touche plus aux dégâts (le bug écrasait les tirs faibles à 1 PV) et on
+        // applique Wither II à toute flèche Sang II, quel que soit l'arc.
         int level = FlecheComboData.getSangLevel(arrowStack);
-        if (level == 2 && hitResult.getEntity() instanceof LivingEntity living && !living.hasStatusEffect(StatusEffects.WITHER)) {
+        if (level == 2 && hitResult.getEntity() instanceof LivingEntity living
+                && !living.hasStatusEffect(StatusEffects.WITHER)) {
             living.addStatusEffect(new StatusEffectInstance(StatusEffects.WITHER, 60, 1, false, false, true));
         }
     }

@@ -30,6 +30,11 @@ public class BeerStrengthData {
         if (player instanceof ServerPlayerEntity sp) syncToClient(sp, true);
     }
 
+    /** Multiplicateur des bières seules (sans armure ni bonus de vie basse). */
+    public static float getBeerMultiplier(PlayerEntity player) {
+        return beerMultiplier(com.dungeonmod.gameplay.PlayerModState.of(player));
+    }
+
     /** Multiplicateur total côté serveur (bières + équipement + bonus santé basse). */
     public static float getMultiplier(PlayerEntity player) {
         var state = com.dungeonmod.gameplay.PlayerModState.of(player);

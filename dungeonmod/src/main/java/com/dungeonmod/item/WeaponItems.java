@@ -17,7 +17,7 @@ final class WeaponItems extends ItemRegistrar {
                         .build());
             },
             "§4Attention: 0,5 coeur max tant qu'elle est en main.", "§7Inflige 20 coeurs de dégâts.", "§7Portée de 3,5 blocs.");
-        register("baton", "§9Bâton", Items.STICK,
+        registerModeled("baton", "§9Bâton", Items.STICK,
             stack -> stack.set(DataComponentTypes.ATTRIBUTE_MODIFIERS,
                 new AttrBuilder()
                     .damage("baton_attack", 1.0)
@@ -35,7 +35,7 @@ final class WeaponItems extends ItemRegistrar {
                         .build());
             },
             "§7Une dague légère.", "§7Inflige 1.5 coeurs (3 coeurs par derrière).");
-        register("os", "§aOs", Items.BONE,
+        registerModeled("os", "§aOs", Items.BONE,
             stack -> stack.set(DataComponentTypes.ATTRIBUTE_MODIFIERS,
                 new AttrBuilder()
                     .damage("os_attack", 4.0)
@@ -78,7 +78,7 @@ final class WeaponItems extends ItemRegistrar {
                         .build());
             },
             "§7Une lance en bois.", "§7Inflige 1.5 coeurs.", "§7Portée: 4.2 blocs.", "§7Clic droit pour lancer.");
-        register("fleche", "§9Flèche", Items.ARROW,
+        registerModeled("fleche", "§9Flèche", Items.ARROW,
             stack -> {
                 stack.set(DataComponentTypes.MAX_STACK_SIZE, 1);
                 stack.set(DataComponentTypes.ATTRIBUTE_MODIFIERS,

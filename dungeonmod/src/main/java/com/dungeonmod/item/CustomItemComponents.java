@@ -26,6 +26,17 @@ public final class CustomItemComponents {
             .build()
     );
 
+    /** Type logique des projectiles de baguette (feu / glace / sombre), sans dépendre du nom affiché. */
+    public static final ComponentType<String> PROJECTILE_KIND = Registry.register(
+        Registries.DATA_COMPONENT_TYPE,
+        Identifier.of(DungeonMod.MOD_ID, "projectile_kind"),
+        ComponentType.<String>builder()
+            .codec(com.mojang.serialization.Codec.STRING)
+            .packetCodec(net.minecraft.network.codec.PacketCodecs.STRING)
+            .cache()
+            .build()
+    );
+
     /** Force le chargement/enregistrement de la classe. */
     public static void init() {}
 }

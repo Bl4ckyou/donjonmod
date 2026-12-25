@@ -7,6 +7,9 @@ import net.minecraft.entity.attribute.EntityAttributeModifier;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.registry.Registries;
+import net.minecraft.registry.Registry;
+import net.minecraft.registry.RegistryKey;
 import net.minecraft.util.Identifier;
 
 import java.util.ArrayList;
@@ -24,12 +27,22 @@ public abstract class ItemRegistrar {
     static {
         CustomItemComponents.init();
         Consumables.registerConsommables();
-        SacItems.registerSac();
+        SacItems.registerSpecials();
         MiscItems.registerObjetsDivers();
         MiscItems.registerOeufs();
         ArmorItems.registerArmures();
         WeaponItems.registerArmes();
         WandItems.registerBaguettes();
+    }
+
+
+    /** Enregistre un item avec sa propre classe Java (sac, bout de tissu) et sa définition custom. */
+    @SuppressWarnings("unchecked")
+    protected static <T extends Item> T registerCustom(String id, java.util.function.Function<Item.Settings, T> factory) {
+        Identifier identifier = Identifier.of("dungeonmod", id);
+        RegistryKey<Item> key = RegistryKey.of(Registries.ITEM.getKey(), identifier);
+        T item = Registry.register(Registries.ITEM, key, factory.apply(new Item.Settings().registryKey(key).maxCount(1)));
+        return item;
     }
 
     protected static void register(String id, String displayName, Item vanillaItem, String... lore) {

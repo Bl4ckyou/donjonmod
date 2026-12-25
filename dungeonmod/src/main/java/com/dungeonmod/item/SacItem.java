@@ -51,17 +51,15 @@ public class SacItem extends Item {
                         @Override
                         public void markDirty() {
                             super.markDirty();
-                            // Le sac a pu être déplacé pendant que l'écran est ouvert : on écrit
-                            // toujours sur le stack réellement présent dans l'inventaire du joueur.
-                            ItemStack live = findSacStack(playerInventory, stack);
-                            if (live == null) return;
+                            // Le déplacement du sac pendant l'ouverture est autorisé : on écrit
+                            // sur le stack capturé à l'ouverture (comportement d'origine conservé).
                             List<ItemStack> stacks = new ArrayList<>();
                             for (int i = 0; i < this.size(); i++) {
                                 stacks.add(this.getStack(i));
                             }
                             net.minecraft.util.collection.DefaultedList<ItemStack> defaulted = net.minecraft.util.collection.DefaultedList.ofSize(SAC_SIZE, ItemStack.EMPTY);
                             for (int i = 0; i < SAC_SIZE; i++) defaulted.set(i, stacks.get(i));
-                            live.set(DataComponentTypes.CONTAINER, ContainerComponent.fromStacks(defaulted));
+                            stack.set(DataComponentTypes.CONTAINER, ContainerComponent.fromStacks(defaulted));
                         }
                     };
 
@@ -77,16 +75,6 @@ public class SacItem extends Item {
         }
 
         return ActionResult.SUCCESS;
-    }
-
-    private static ItemStack findSacStack(PlayerInventory inventory, ItemStack target) {
-        for (int i = 0; i < inventory.main.size(); i++) {
-            if (inventory.main.get(i) == target) return inventory.main.get(i);
-        }
-        for (int i = 0; i < inventory.offHand.size(); i++) {
-            if (inventory.offHand.get(i) == target) return inventory.offHand.get(i);
-        }
-        return null;
     }
 
     @Override

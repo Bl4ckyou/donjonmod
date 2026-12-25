@@ -69,12 +69,14 @@
     "PlayerRespawnRedirectMixin",
     "NoHalloweenBatMixin",
     "NoHalloweenPumpkinMixin",
-    "NoHalloweenSkeletonPumpkinMixin"
+    "NoHalloweenSkeletonPumpkinMixin",
+    "MobEntityStealthMixin"
   ],
   "client": [
     "CameraMixin",
     "GameRendererMixin",
     "DoubleJumpMixin",
+    "DrawContextTooltipMixin",
     "LanceTridentModelMixin",
     "InGameHudMixin",
     "AbstractZombieModelMixin",

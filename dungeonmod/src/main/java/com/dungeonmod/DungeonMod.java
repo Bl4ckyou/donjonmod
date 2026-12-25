@@ -70,7 +70,6 @@ public class DungeonMod implements ModInitializer {
         }
         return NO_INVULNERABILITY_TYPES.contains(entity.getType());
     }
-    public static com.dungeonmod.item.BoutTissuItem BOUT_TISSU;
     public static final Identifier TEXTURE_GOBELIN_1 = Identifier.of("dungeonmod", "textures/entity/goblin_1.png");
     public static final Identifier TEXTURE_GOBELIN_2 = Identifier.of("dungeonmod", "textures/entity/goblin_2.png");
 
@@ -130,12 +129,6 @@ public class DungeonMod implements ModInitializer {
         com.dungeonmod.entity.MinotaurEntity.registerAttributes();
         com.dungeonmod.entity.DungeonSkeletonEntity.registerAttributes();
         com.dungeonmod.entity.TerrifieurEntity.registerAttributes();
-        BOUT_TISSU = net.minecraft.registry.Registry.register(
-            net.minecraft.registry.Registries.ITEM,
-            net.minecraft.util.Identifier.of("dungeonmod", "bout_tissu"),
-            new com.dungeonmod.item.BoutTissuItem(new Item.Settings().maxCount(1).registryKey(
-                net.minecraft.registry.RegistryKey.of(net.minecraft.registry.Registries.ITEM.getKey(),
-                net.minecraft.util.Identifier.of("dungeonmod", "bout_tissu")))));
         net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C().register(
             com.dungeonmod.network.SubtitlePayload.ID, com.dungeonmod.network.SubtitlePayload.CODEC);
         net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C().register(
@@ -156,6 +149,8 @@ public class DungeonMod implements ModInitializer {
             com.dungeonmod.network.SabreSwingPayload.ID, com.dungeonmod.network.SabreSwingPayload.CODEC);
         net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playC2S().register(
             com.dungeonmod.network.WandCastPayload.ID, com.dungeonmod.network.WandCastPayload.CODEC);
+        net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playC2S().register(
+            com.dungeonmod.network.DoubleJumpPayload.ID, com.dungeonmod.network.DoubleJumpPayload.CODEC);
         net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C().register(
             com.dungeonmod.network.SabreSlashPayload.ID, com.dungeonmod.network.SabreSlashPayload.CODEC);
         net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C().register(
@@ -181,6 +176,10 @@ public class DungeonMod implements ModInitializer {
             com.dungeonmod.network.WandCastPayload.ID, (payload, context) -> {
                 context.server().execute(() -> com.dungeonmod.item.BaguetteData
                     .tryWandAttackServer(context.player()));
+            });
+        net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.registerGlobalReceiver(
+            com.dungeonmod.network.DoubleJumpPayload.ID, (payload, context) -> {
+                context.server().execute(() -> com.dungeonmod.gameplay.DoubleJumpHandler.tryJump(context.player()));
             });
 
         net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.registerGlobalReceiver(
@@ -678,6 +677,7 @@ public class DungeonMod implements ModInitializer {
                     checkFlecheTimers(player, System.currentTimeMillis());
                     handleTetralame(player);
                     handleDungeonFood(player);
+                    com.dungeonmod.gameplay.DoubleJumpHandler.tick(player);
                     if (tick % 5 == 0) {
                         handleDentDeLoup(player);
                         com.dungeonmod.item.BeerStrengthData.syncPlayer(player);
@@ -707,6 +707,7 @@ public class DungeonMod implements ModInitializer {
             com.dungeonmod.worldgen.SkeletonCampEncounter.tick(server);
             com.dungeonmod.gameplay.CombatStateTracker.tick(server);
             com.dungeonmod.gameplay.DungeonZoneTracker.tick(server);
+            com.dungeonmod.gameplay.StealthEffects.tick(server);
         });
 
         // Register cyclops sounds

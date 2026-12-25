@@ -11,7 +11,6 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import java.util.*;
-import net.minecraft.component.type.LoreComponent;
 
 public class BaguetteData {
     public static void applyIceDot(net.minecraft.entity.Entity target, long durationMs) {
@@ -68,26 +67,14 @@ public class BaguetteData {
     }
 
     public static void setWandType(ItemStack stack, String type) {
-        String name = type.equals("glace") ? "§bBaguette de glace" : type.equals("sombre") ? "§5Baguette sombre" : "§cBaguette de feu";
-        String desc = type.equals("glace") ? "Une baguette gelee." : type.equals("sombre") ? "Une baguette des tenebres." : "Une baguette enflammee.";
+        String name = type.equals("glace") ? "Baguette de glace" : type.equals("sombre") ? "Baguette sombre" : "Baguette de feu";
         // Met à jour l'identifiant logique : sinon getWandType() relit l'ancien id
         // (ex. baguette_feu) et la baguette transformée retirait toujours du feu.
         String normType = type.equals("glace") || type.equals("sombre") ? type : "feu";
         stack.set(CustomItemComponents.CUSTOM_ITEM_ID, Identifier.of("dungeonmod", "baguette_" + normType));
         stack.set(DataComponentTypes.CUSTOM_NAME, Text.literal(name));
-        java.util.List<Text> lore = new java.util.ArrayList<>();
-        lore.add(Text.literal("§7" + desc));
-        if (type.equals("feu")) {
-            lore.add(Text.literal("§7Clic gauche : tire une boule de feu (0,5 coeur + brulee 2,5s)."));
-        } else if (type.equals("glace")) {
-            lore.add(Text.literal("§7Clic gauche : glace l'ennemi (1 coeur + ralentissement)."));
-            lore.add(Text.literal("§70,5 coeur/s pendant 5s."));
-        } else {
-            lore.add(Text.literal("§7Clic gauche : drain de vie (2 coeurs + 0,5 coeur/s 5s)."));
-            lore.add(Text.literal("§7Lien : les degats sur la cible soignent."));
-        }
-        lore.add(Text.literal("§7Clic droit : change de forme."));
-        stack.set(DataComponentTypes.LORE, new LoreComponent(lore));
+        // Le contenu du tooltip est fourni par ItemTooltips (deux pages) ; plus de lore coloré stocké.
+        stack.remove(DataComponentTypes.LORE);
     }
 
     public static void setWandModel(ItemStack stack, String type) {
@@ -155,34 +142,6 @@ public class BaguetteData {
         com.dungeonmod.gameplay.PlayerModState.of(player).baguetteCooldown = now;
     }
 
-    // Appelé depuis le CLIENT (doAttack) pour tirer même dans le vide
-    public static void tryWandAttackClient(PlayerEntity player) {
-        // Verifier d'abord que c'est bien une baguette : le cooldown ne doit se
-        // poser que pour une baguette, pas pour un clic quelconque.
-        ItemStack stack = player.getMainHandStack();
-        if (!isBaguette(stack)) return;
-        String type = getWandType(stack);
-
-        if (isOnCooldown(player)) return; // cooldown 1s
-        com.dungeonmod.gameplay.PlayerModState.of(player).baguetteCooldown = System.currentTimeMillis();
-
-        // En solo, le serveur intégré est accessible
-        var mc = net.minecraft.client.MinecraftClient.getInstance();
-        if (mc.getServer() == null) return;
-        var sw = mc.getServer().getWorld(player.getWorld().getRegistryKey());
-        if (sw == null) return;
-        // Utiliser le ServerPlayer (pas le ClientPlayer) pour éviter les erreurs de packet
-        var serverPlayer = sw.getPlayerByUuid(player.getUuid());
-        if (serverPlayer == null) return;
-        var snowball = new SnowballEntity(sw, serverPlayer, createProjectileStack(type));
-        snowball.setVelocity(serverPlayer, serverPlayer.getPitch(), serverPlayer.getYaw(), 0.0f, 2.0f, 0.0f);
-        if (type.equals("feu")) {
-            snowball.setOnFireFor(100.0F);
-            snowball.setFireTicks(2000);
-        }
-        sw.spawnEntity(snowball);
-    }
-
     private static ItemStack createProjectileStack(String type) {
         ItemStack proj;
         if (type.equals("feu")) proj = new ItemStack(Items.FIRE_CHARGE);
@@ -191,8 +150,9 @@ public class BaguetteData {
             proj.set(DataComponentTypes.ITEM_MODEL, Identifier.of("dungeonmod", "black_ender_pearl"));
         }
         else proj = new ItemStack(Items.SNOWBALL);
-        String name = type.equals("glace") ? "§bBoule de glace" : type.equals("sombre") ? "§5Boule sombre" : "§cBoule de feu";
+        String name = type.equals("glace") ? "Boule de glace" : type.equals("sombre") ? "Boule sombre" : "Boule de feu";
         proj.set(DataComponentTypes.CUSTOM_NAME, Text.literal(name));
+        proj.set(CustomItemComponents.PROJECTILE_KIND, type);
         return proj;
     }
 }

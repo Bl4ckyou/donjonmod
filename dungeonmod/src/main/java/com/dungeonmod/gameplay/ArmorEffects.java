@@ -90,7 +90,7 @@ public final class ArmorEffects {
             // Migre l'ancien nom / modèle vers « Compas réparé »
             var cn = stack.get(DataComponentTypes.CUSTOM_NAME);
             if (cn != null && cn.getString().contains("Boussole réparée")) {
-                stack.set(DataComponentTypes.CUSTOM_NAME, Text.literal("§aCompas réparé"));
+                stack.set(DataComponentTypes.CUSTOM_NAME, Text.literal("Compas réparé"));
                 stack.set(DataComponentTypes.ITEM_MODEL, Identifier.of("dungeonmod", "compas_repare"));
             }
             var cur = stack.get(DataComponentTypes.LODESTONE_TRACKER);
