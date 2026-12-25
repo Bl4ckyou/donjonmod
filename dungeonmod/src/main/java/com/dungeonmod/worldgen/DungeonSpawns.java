@@ -548,9 +548,11 @@ final class DungeonSpawns {
         if (attr != null) attr.setBaseValue(5.0);
         double buff = DungeonMod.goblinBuffMultiplier();
         var hpAttr = goblin.getAttributeInstance(EntityAttributes.MAX_HEALTH);
-        if (hpAttr != null) { hpAttr.setBaseValue(10.0 * buff); goblin.setHealth((float) (10.0 * buff)); }
+        double baseHealth = com.dungeonmod.entity.GoblinEntity.BASE_MAX_HEALTH;
+        double baseDamage = com.dungeonmod.entity.GoblinEntity.BASE_ATTACK_DAMAGE;
+        if (hpAttr != null) { hpAttr.setBaseValue(baseHealth * buff); goblin.setHealth((float) (baseHealth * buff)); }
         var dmgAttr = goblin.getAttributeInstance(EntityAttributes.ATTACK_DAMAGE);
-        if (dmgAttr != null) dmgAttr.setBaseValue(2.0 * buff);
+        if (dmgAttr != null) dmgAttr.setBaseValue(baseDamage * buff);
         var speedAttr = goblin.getAttributeInstance(EntityAttributes.MOVEMENT_SPEED);
         if (speedAttr != null) speedAttr.setBaseValue(speedAttr.getBaseValue() * 1.4);
 
@@ -575,9 +577,11 @@ final class DungeonSpawns {
         if (attr != null) attr.setBaseValue(8.0);
         double buff = DungeonMod.goblinBuffMultiplier();
         var hpAttr = goblin.getAttributeInstance(EntityAttributes.MAX_HEALTH);
-        if (hpAttr != null) { hpAttr.setBaseValue(14.0 * buff); goblin.setHealth((float) (14.0 * buff)); }
+        double baseHealth = com.dungeonmod.entity.StoneThrowerGoblinEntity.BASE_MAX_HEALTH;
+        double baseDamage = com.dungeonmod.entity.StoneThrowerGoblinEntity.BASE_ATTACK_DAMAGE;
+        if (hpAttr != null) { hpAttr.setBaseValue(baseHealth * buff); goblin.setHealth((float) (baseHealth * buff)); }
         var dmgAttr = goblin.getAttributeInstance(EntityAttributes.ATTACK_DAMAGE);
-        if (dmgAttr != null) dmgAttr.setBaseValue(dmgAttr.getBaseValue() * buff);
+        if (dmgAttr != null) dmgAttr.setBaseValue(baseDamage * buff);
 
         if (onPlatform) goblin.setPlatformPos(new BlockPos((int) x, (int) y, (int) z));
 

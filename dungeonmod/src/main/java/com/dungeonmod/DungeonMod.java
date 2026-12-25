@@ -103,14 +103,14 @@ public class DungeonMod implements ModInitializer {
         com.dungeonmod.screen.ModScreenHandlers.register();
         FabricDefaultAttributeRegistry.register(com.dungeonmod.entity.GoblinEntity.TYPE,
             net.minecraft.entity.mob.ZombieEntity.createZombieAttributes()
-                .add(net.minecraft.entity.attribute.EntityAttributes.MAX_HEALTH, 10.0)
+                .add(net.minecraft.entity.attribute.EntityAttributes.MAX_HEALTH, com.dungeonmod.entity.GoblinEntity.BASE_MAX_HEALTH)
                 .add(net.minecraft.entity.attribute.EntityAttributes.FOLLOW_RANGE, 5.0)
-                .add(net.minecraft.entity.attribute.EntityAttributes.ATTACK_DAMAGE, 2.0));
+                .add(net.minecraft.entity.attribute.EntityAttributes.ATTACK_DAMAGE, com.dungeonmod.entity.GoblinEntity.BASE_ATTACK_DAMAGE));
         FabricDefaultAttributeRegistry.register(com.dungeonmod.entity.StoneThrowerGoblinEntity.THROWER_TYPE,
             net.minecraft.entity.mob.ZombieEntity.createZombieAttributes()
-                .add(net.minecraft.entity.attribute.EntityAttributes.MAX_HEALTH, 14.0)
+                .add(net.minecraft.entity.attribute.EntityAttributes.MAX_HEALTH, com.dungeonmod.entity.StoneThrowerGoblinEntity.BASE_MAX_HEALTH)
                 .add(net.minecraft.entity.attribute.EntityAttributes.FOLLOW_RANGE, 8.0)
-                .add(net.minecraft.entity.attribute.EntityAttributes.ATTACK_DAMAGE, 2.0));
+                .add(net.minecraft.entity.attribute.EntityAttributes.ATTACK_DAMAGE, com.dungeonmod.entity.StoneThrowerGoblinEntity.BASE_ATTACK_DAMAGE));
         FabricDefaultAttributeRegistry.register(com.dungeonmod.entity.BarmanEntity.TYPE,
             net.minecraft.entity.mob.ZombieEntity.createZombieAttributes()
                 .add(net.minecraft.entity.attribute.EntityAttributes.MAX_HEALTH, Float.MAX_VALUE)

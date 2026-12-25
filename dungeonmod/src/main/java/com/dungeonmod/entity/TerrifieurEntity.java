@@ -2,8 +2,13 @@ package com.dungeonmod.entity;
 
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.SpawnGroup;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.SlabBlock;
+import net.minecraft.block.enums.SlabType;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.damage.DamageSource;
+import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.data.DataTracker;
 import net.minecraft.entity.data.TrackedData;
 import net.minecraft.entity.data.TrackedDataHandlerRegistry;
@@ -42,20 +47,23 @@ import java.util.List;
  *
  * <p>Ce n'est ni un boss ni un miniboss : pas de nom affiché, pas de barre de
  * vie dédiée, aucun butin ni expérience à la mort. C'est une nuisance
- * surnaturelle lente qui flotte dans les couloirs et se nourrit de l'âme des
- * joueurs assez imprudents pour la regarder dans les yeux.</p>
+ * surnaturelle qui flotte dans les couloirs : dès qu'elle repère un joueur
+ * dans sa vision, elle fonce sur lui, puis s'immobilise pour drainer son âme
+ * si le contact visuel est mutuel.</p>
  *
  * <ul>
- *   <li><b>Vision faible</b> : {@value #VISION_RADIUS} blocs autour d'elle,
- *       avec ligne de vue, et uniquement si elle fait face au joueur.</li>
- *   <li><b>Contact visuel</b> : le joueur doit lui aussi la regarder dans les
- *       yeux. S'il s'accroupit, le Terrifieur ne le voit plus et l'ignore
- *       (technique secrète pour traverser les couloirs tranquille).</li>
- *   <li><b>Vol d'âme</b> : tant que les deux regards se croisent, le joueur
- *       perd {@value #DRAIN_DAMAGE_PER_SECOND} PV par seconde
- *       ({@value #DRAIN_HEARTS_PER_SECOND} cœur/s) et le spectre se rapproche
- *       lentement. Dès que le joueur détourne les yeux, s'accroupit ou sort de
- *       la vision, l'aspiration cesse.</li>
+ *   <li><b>Vision</b> : {@value #VISION_RADIUS} blocs autour d'elle, avec
+ *       ligne de vue et face au joueur : il traque alors le joueur à grande
+ *       vitesse ({@value #HUNT_SPEED}) sans attendre son regard.</li>
+ *   <li><b>Contact visuel</b> : à moins de {@value #DRAIN_RANGE} blocs, le
+ *       joueur doit aussi la regarder dans les yeux. S'il s'accroupit, le
+ *       Terrifieur ne le voit plus et l'ignore.</li>
+ *   <li><b>Vol d'âme</b> : pendant le drain, le spectre s'arrête, ralentit et
+ *       aveugle le joueur (Slowness + Darkness), qui perd
+ *       {@value #DRAIN_DAMAGE_PER_SECOND} PV par seconde
+ *       ({@value #DRAIN_HEARTS_PER_SECOND} cœur/s). Dès que le joueur détourne
+ *       les yeux, s'accroupit, sort de portée ou de la vision, l'aspiration
+ *       cesse.</li>
  *   <li><b>Invulnérable ? Non</b> : ses {@value #MAX_HEALTH} PV permettent de
  *       l'abattre, mais il ne lâche absolument rien.</li>
  * </ul>
@@ -68,6 +76,13 @@ public class TerrifieurEntity extends PathAwareEntity implements GeoEntity {
     public static final float DRAIN_HEARTS_PER_SECOND = 0.5f;
     public static final int DRAIN_INTERVAL_TICKS = 20;
     public static final double FLY_SPEED = 0.12;
+    /** Vitesse de traque très rapide dès qu'il repère le joueur dans sa vision. */
+    public static final double HUNT_SPEED = 0.50;
+    public static final double HUNT_ACCEL = 0.28;
+    public static final double HUNT_STOP_DISTANCE = 1.8;
+    /** Distance à laquelle le drain peut s'accrocher (contact visuel mutuel). */
+    public static final double DRAIN_RANGE = 3.0;
+    public static final int DRAIN_SLOWNESS_AMPLIFIER = 2;
     public static final double HOVER_HEIGHT = 0.45;
     /** Chance d'apparition dans chaque couloir/intersection du donjon P3. */
     public static final double CORRIDOR_SPAWN_CHANCE = 0.25;
@@ -84,8 +99,8 @@ public class TerrifieurEntity extends PathAwareEntity implements GeoEntity {
         Registries.ENTITY_TYPE,
         Identifier.of("dungeonmod", "terrifieur"),
         EntityType.Builder.<TerrifieurEntity>create(TerrifieurEntity::new, SpawnGroup.MONSTER)
-            .dimensions(0.8f, 2.45f)
-            .eyeHeight(1.95f)
+            .dimensions(0.8f, 3.5f)
+            .eyeHeight(2.8f)
             .maxTrackingRange(32)
             .trackingTickInterval(2)
             .build(RegistryKey.of(Registries.ENTITY_TYPE.getKey(), Identifier.of("dungeonmod", "terrifieur")))
@@ -110,6 +125,7 @@ public class TerrifieurEntity extends PathAwareEntity implements GeoEntity {
     private long roamDestKey = 0L;
     private long previousRoomKey = 0L;
     private PlayerEntity gazeTarget;
+    private PlayerEntity huntTarget;
     private int drainTicks = 0;
     private int gazeCooldown = 0;
     private int scrapeSoundTicks = 8 + random.nextInt(8);
@@ -117,6 +133,8 @@ public class TerrifieurEntity extends PathAwareEntity implements GeoEntity {
     public TerrifieurEntity(EntityType<? extends TerrifieurEntity> type, World world) {
         super(type, world);
         this.setNoGravity(true);
+        // Il vole : les dalles, meubles et autres obstacles ne bloquent ni son déplacement ni sa vue.
+        this.noClip = true;
         this.experiencePoints = 0;
     }
 
@@ -138,6 +156,7 @@ public class TerrifieurEntity extends PathAwareEntity implements GeoEntity {
         setCustomNameVisible(false);
         setHealth((float) MAX_HEALTH);
         setNoGravity(true);
+        this.noClip = true;
     }
 
     public BlockPos getHomeAnchor() { return homeAnchor; }
@@ -181,13 +200,12 @@ public class TerrifieurEntity extends PathAwareEntity implements GeoEntity {
         fallDistance = 0;
 
         if (gazeCooldown > 0) gazeCooldown--;
-        if (gazeTarget != null) {
-            if (!stillGazedByPlayer(gazeTarget)) {
-                gazeTarget = null;
-                drainTicks = 0;
-                gazeCooldown = 30;
-            }
-        } else if (gazeCooldown <= 0) {
+        if (gazeTarget != null && !stillGazedByPlayer(gazeTarget)) {
+            gazeTarget = null;
+            drainTicks = 0;
+            gazeCooldown = 30;
+        }
+        if (gazeTarget == null && gazeCooldown <= 0) {
             gazeTarget = findGazeTarget(world);
             if (gazeTarget != null) {
                 drainTicks = 0;
@@ -197,9 +215,14 @@ public class TerrifieurEntity extends PathAwareEntity implements GeoEntity {
         }
 
         if (gazeTarget != null) {
+            // Pendant le drain, il reste sur place et ne poursuit plus.
+            huntTarget = null;
             tickDrain(world, gazeTarget);
         } else {
-            tickWander(world);
+            if (huntTarget != null && !isHuntValid(huntTarget)) huntTarget = null;
+            if (huntTarget == null) huntTarget = findHuntTarget(world);
+            if (huntTarget != null) tickHunt(world, huntTarget);
+            else tickWander(world);
         }
 
         // Son signature : la fourche traîne sur la pierre et racle plus fort à mesure
@@ -251,38 +274,83 @@ public class TerrifieurEntity extends PathAwareEntity implements GeoEntity {
     }
 
     private boolean stillGazedByPlayer(PlayerEntity p) {
-        return isEligible(p) && inVision(p) && canSee(p) && playerLooksAtMe(p);
+        return isEligible(p) && inVision(p) && canSee(p) && playerLooksAtMe(p)
+            && squaredDistanceTo(p) <= DRAIN_RANGE * DRAIN_RANGE;
     }
 
+    /** Contact visuel mutuel et assez proche pour accrocher l'âme. */
     private PlayerEntity findGazeTarget(ServerWorld world) {
         PlayerEntity best = null;
-        double bestDist = VISION_RADIUS * VISION_RADIUS + 0.001;
-        List<ServerPlayerEntity> players = world.getPlayers();
-        for (ServerPlayerEntity p : players) {
-            if (!isEligible(p) || !inVision(p)) continue;
+        double maxDist = DRAIN_RANGE * DRAIN_RANGE;
+        double bestDist = maxDist + 0.001;
+        for (ServerPlayerEntity p : world.getPlayers()) {
+            if (!isEligible(p) || !inVision(p) || !canSee(p)) continue;
             double d2 = squaredDistanceTo(p);
-            if (d2 >= bestDist) continue;
-            if (!canSee(p)) continue;
-            if (!playerLooksAtMe(p)) continue;
-            if (!terrifierFaces(p)) continue;
+            if (d2 > maxDist || d2 >= bestDist) continue;
+            if (!playerLooksAtMe(p) || !terrifierFaces(p)) continue;
             best = p;
             bestDist = d2;
         }
         return best;
     }
 
-    private void tickDrain(ServerWorld world, PlayerEntity p) {
+    /** Le spectre repère le joueur dans sa vision (sans exiger que le joueur le regarde). */
+    private boolean isHuntValid(PlayerEntity p) {
+        return isEligible(p) && inVision(p) && canSee(p) && terrifierFaces(p);
+    }
+
+    private PlayerEntity findHuntTarget(ServerWorld world) {
+        PlayerEntity best = null;
+        double bestDist = VISION_RADIUS * VISION_RADIUS + 0.001;
+        for (ServerPlayerEntity p : world.getPlayers()) {
+            if (!isHuntValid(p)) continue;
+            double d2 = squaredDistanceTo(p);
+            if (d2 < bestDist) {
+                best = p;
+                bestDist = d2;
+            }
+        }
+        return best;
+    }
+
+    /** Poursuite très rapide vers le joueur repéré, jusqu'à portée de drain. */
+    private void tickHunt(ServerWorld world, PlayerEntity p) {
+        if (!isHuntValid(p)) {
+            huntTarget = null;
+            return;
+        }
         double dx = p.getX() - getX();
         double dz = p.getZ() - getZ();
         double dist2 = dx * dx + dz * dz;
         float targetYaw = (float) (Math.toDegrees(Math.atan2(dz, dx)) - 90.0);
+        double targetY = p.getY() + HOVER_HEIGHT;
+        if (dist2 > HUNT_STOP_DISTANCE * HUNT_STOP_DISTANCE) {
+            moveToward(new Vec3d(p.getX(), targetY, p.getZ()), HUNT_SPEED, HUNT_ACCEL, 14.0f);
+        } else {
+            Vec3d v = getVelocity();
+            double wantY = MathHelper.clamp((targetY - getY()) * 0.14, -0.14, 0.14);
+            setVelocity(v.x * 0.72, v.y + (wantY - v.y) * 0.30, v.z * 0.72);
+            turnToward(targetYaw, 14.0f);
+        }
+    }
+
+    private void tickDrain(ServerWorld world, PlayerEntity p) {
+        double dx = p.getX() - getX();
+        double dz = p.getZ() - getZ();
+        float targetYaw = (float) (Math.toDegrees(Math.atan2(dz, dx)) - 90.0);
         turnToward(targetYaw, 8.0f);
 
-        if (dist2 > 2.8 * 2.8) {
-            moveToward(new Vec3d(p.getX(), hoverY(), p.getZ()), FLY_SPEED * 0.7, 0.08);
-        } else {
-            dampHorizontal(0.82);
-            holdHover();
+        // Le drain le fige : plus aucune translation tant que le lien tient.
+        setVelocity(Vec3d.ZERO);
+        velocityModified = true;
+        getNavigation().stop();
+
+        // Le joueur drainé est ralenti et sa vision se voile.
+        if (drainTicks % 5 == 0) {
+            p.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS,
+                30, DRAIN_SLOWNESS_AMPLIFIER, false, false, true));
+            p.addStatusEffect(new StatusEffectInstance(StatusEffects.DARKNESS,
+                50, 0, false, false, true));
         }
 
         if (world.getTime() % 2 == 0) spawnSoulStream(world, p);
@@ -520,8 +588,8 @@ public class TerrifieurEntity extends PathAwareEntity implements GeoEntity {
                 int zA = axis == 0 ? c : fixedA;
                 int xB = axis == 0 ? fixedB : c;
                 int zB = axis == 0 ? c : fixedB;
-                if (!world.getBlockState(new BlockPos(xA, baseY + dy, zA)).isAir()
-                        || !world.getBlockState(new BlockPos(xB, baseY + dy, zB)).isAir()) {
+                if (!isFlyingPassage(world, new BlockPos(xA, baseY + dy, zA))
+                        || !isFlyingPassage(world, new BlockPos(xB, baseY + dy, zB))) {
                     ok = false;
                 }
             }
@@ -559,7 +627,7 @@ public class TerrifieurEntity extends PathAwareEntity implements GeoEntity {
             BlockPos p = new BlockPos(bx, baseY, bz);
             if (!isOpenColumn(world, p)) continue;
             if (!world.getBlockState(p.down()).isSideSolidFullSquare(world, p.down(), Direction.UP)) continue;
-            return new Vec3d(bx + 0.5, p.getY() + HOVER_HEIGHT, bz + 0.5);
+            return new Vec3d(bx + 0.5, hoverYAt(world, p), bz + 0.5);
         }
         // Repli déterministe : n'importe quelle colonne intérieure libre de la salle.
         for (int dx = 1; dx <= 8; dx++) {
@@ -567,16 +635,32 @@ public class TerrifieurEntity extends PathAwareEntity implements GeoEntity {
                 BlockPos p = new BlockPos(room.worldX + dx, baseY, room.worldZ + dz);
                 if (!isOpenColumn(world, p)) continue;
                 if (!world.getBlockState(p.down()).isSideSolidFullSquare(world, p.down(), Direction.UP)) continue;
-                return new Vec3d(p.getX() + 0.5, p.getY() + HOVER_HEIGHT, p.getZ() + 0.5);
+                return new Vec3d(p.getX() + 0.5, hoverYAt(world, p), p.getZ() + 0.5);
             }
         }
         return null;
     }
 
+    /** Air ou dalle simple : le Terrifieur vole et ignore les obstacles bas. */
+    private static boolean isFlyingPassage(ServerWorld world, BlockPos p) {
+        BlockState state = world.getBlockState(p);
+        if (state.isAir()) return true;
+        return state.getBlock() instanceof SlabBlock && state.get(SlabBlock.TYPE) != SlabType.DOUBLE;
+    }
+
     private boolean isOpenColumn(ServerWorld world, BlockPos p) {
-        return world.getBlockState(p).isAir()
+        return isFlyingPassage(world, p)
             && world.getBlockState(p.up()).isAir()
             && world.getBlockState(p.up(2)).isAir();
+    }
+
+    private static double hoverYAt(ServerWorld world, BlockPos p) {
+        BlockState state = world.getBlockState(p);
+        double surface = 0.0;
+        if (state.getBlock() instanceof SlabBlock && !state.isAir()) {
+            surface = state.get(SlabBlock.TYPE) == SlabType.TOP ? 1.0 : 0.5;
+        }
+        return p.getY() + surface + HOVER_HEIGHT;
     }
 
     private Vec3d pickWanderTarget(ServerWorld world) {
@@ -590,7 +674,7 @@ public class TerrifieurEntity extends PathAwareEntity implements GeoEntity {
             BlockPos p = new BlockPos(bx, homeAnchor.getY(), bz);
             if (!isOpenColumn(world, p)) continue;
             if (!world.getBlockState(p.down()).isSideSolidFullSquare(world, p.down(), Direction.UP)) continue;
-            return new Vec3d(bx + 0.5, p.getY() + HOVER_HEIGHT, bz + 0.5);
+            return new Vec3d(bx + 0.5, hoverYAt(world, p), bz + 0.5);
         }
         return null;
     }
@@ -608,6 +692,10 @@ public class TerrifieurEntity extends PathAwareEntity implements GeoEntity {
     }
 
     private void moveToward(Vec3d target, double speed, double accel) {
+        moveToward(target, speed, accel, 3.5f);
+    }
+
+    private void moveToward(Vec3d target, double speed, double accel, float turnRate) {
         Vec3d delta = target.subtract(getPos());
         Vec3d horizontal = new Vec3d(delta.x, 0.0, delta.z);
         double dist = horizontal.length();
@@ -619,13 +707,13 @@ public class TerrifieurEntity extends PathAwareEntity implements GeoEntity {
         }
         double nx = v.x + (wantX - v.x) * accel;
         double nz = v.z + (wantZ - v.z) * accel;
-        double targetY = hoverY();
-        double wantY = MathHelper.clamp((targetY - getY()) * 0.10, -0.06, 0.06);
+        double targetY = target.y;
+        double wantY = MathHelper.clamp((targetY - getY()) * 0.10, -0.20, 0.20);
         double ny = v.y + (wantY - v.y) * 0.25;
         setVelocity(nx, ny, nz);
         if (dist > 0.05) {
             float yaw = (float) (Math.toDegrees(Math.atan2(delta.z, delta.x)) - 90.0);
-            turnToward(yaw, 3.5f);
+            turnToward(yaw, turnRate);
         }
     }
 

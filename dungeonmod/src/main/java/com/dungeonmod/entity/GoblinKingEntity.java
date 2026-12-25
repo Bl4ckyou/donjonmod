@@ -55,6 +55,11 @@ public class GoblinKingEntity extends GoblinMinibossEntity {
     public static final float KING_WIDTH = 2.4f;
     public static final float KING_HEIGHT = 4.0f;
     public static final float KING_EYE_HEIGHT = 3.3f;
+    public static final double MAX_HEALTH = 450.0;
+    /** Attaques du Roi : 2 à 5 cœurs (4 à 10 PV). */
+    public static final float SMASH_DAMAGE = 7.5f;  // 3,75 cœurs
+    public static final float SLAM_DAMAGE = 10.0f;  // 5 cœurs
+    public static final float STOMP_DAMAGE = 5.0f;  // 2,5 cœurs
 
     public static final EntityType<GoblinKingEntity> TYPE = Registry.register(
         Registries.ENTITY_TYPE, Identifier.of("dungeonmod", "goblin_king"),
@@ -139,9 +144,9 @@ public class GoblinKingEntity extends GoblinMinibossEntity {
     // ---------- Hooks de base ----------
 
     @Override protected Text getBossBarName() { return Text.literal("§cRoi Gobelin"); }
-    @Override protected float smashDamage() { return 7.5f; }
-    @Override protected float slamDamage() { return 10.0f; }
-    @Override protected float stompDamage() { return 5.0f; }
+    @Override protected float smashDamage() { return SMASH_DAMAGE; }
+    @Override protected float slamDamage() { return SLAM_DAMAGE; }
+    @Override protected float stompDamage() { return STOMP_DAMAGE; }
     @Override protected double smashRange() { return 5.0; }
     @Override protected double slamRadius() { return 5.0; }
     @Override protected double stompRadius() { return 3.8; }
@@ -506,7 +511,7 @@ public class GoblinKingEntity extends GoblinMinibossEntity {
     public static void registerAttributes() {
         net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry.register(TYPE,
             PathAwareEntity.createMobAttributes()
-                .add(EntityAttributes.MAX_HEALTH, 260.0)
+                .add(EntityAttributes.MAX_HEALTH, MAX_HEALTH)
                 .add(EntityAttributes.ATTACK_DAMAGE, 8.0)
                 .add(EntityAttributes.FOLLOW_RANGE, 24.0)
                 .add(EntityAttributes.MOVEMENT_SPEED, 0.25)

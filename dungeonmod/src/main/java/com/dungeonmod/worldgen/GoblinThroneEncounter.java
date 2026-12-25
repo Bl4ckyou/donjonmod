@@ -166,9 +166,11 @@ public final class GoblinThroneEncounter {
             var follow = g.getAttributeInstance(EntityAttributes.FOLLOW_RANGE);
             if (follow != null) follow.setBaseValue(8.0);
             var hp = g.getAttributeInstance(EntityAttributes.MAX_HEALTH);
-            if (hp != null) { hp.setBaseValue(10.0 * buff); g.setHealth((float) (10.0 * buff)); }
+            double baseHealth = GoblinEntity.BASE_MAX_HEALTH;
+            double baseDamage = GoblinEntity.BASE_ATTACK_DAMAGE;
+            if (hp != null) { hp.setBaseValue(baseHealth * buff); g.setHealth((float) (baseHealth * buff)); }
             var dmg = g.getAttributeInstance(EntityAttributes.ATTACK_DAMAGE);
-            if (dmg != null) dmg.setBaseValue(2.0 * buff);
+            if (dmg != null) dmg.setBaseValue(baseDamage * buff);
             var spd = g.getAttributeInstance(EntityAttributes.MOVEMENT_SPEED);
             if (spd != null) spd.setBaseValue(spd.getBaseValue() * 1.4);
             com.dungeonmod.util.GoblinSkins.register(g, DungeonMod.TEXTURE_GOBELIN_1);
@@ -185,9 +187,11 @@ public final class GoblinThroneEncounter {
             var follow = g.getAttributeInstance(EntityAttributes.FOLLOW_RANGE);
             if (follow != null) follow.setBaseValue(10.0);
             var hp = g.getAttributeInstance(EntityAttributes.MAX_HEALTH);
-            if (hp != null) { hp.setBaseValue(14.0 * buff); g.setHealth((float) (14.0 * buff)); }
+            double baseHealth = StoneThrowerGoblinEntity.BASE_MAX_HEALTH;
+            double baseDamage = StoneThrowerGoblinEntity.BASE_ATTACK_DAMAGE;
+            if (hp != null) { hp.setBaseValue(baseHealth * buff); g.setHealth((float) (baseHealth * buff)); }
             var dmg = g.getAttributeInstance(EntityAttributes.ATTACK_DAMAGE);
-            if (dmg != null) dmg.setBaseValue(2.0 * buff);
+            if (dmg != null) dmg.setBaseValue(baseDamage * buff);
             com.dungeonmod.util.GoblinSkins.register(g, DungeonMod.TEXTURE_GOBELIN_2);
             if (frozen) { g.setAiDisabled(true); g.setInvulnerable(true); }
             world.spawnEntity(g);

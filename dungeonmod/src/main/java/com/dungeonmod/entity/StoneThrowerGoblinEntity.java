@@ -36,6 +36,10 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  */
 public class StoneThrowerGoblinEntity extends ZombieEntity implements GeoEntity {
 
+    /** Gobelin lanceur : 4 PV, 0,5 cœur par pierre (multiplicateur d'ancre appliqué au spawn). */
+    public static final double BASE_MAX_HEALTH = 4.0;
+    public static final double BASE_ATTACK_DAMAGE = 1.0;
+
     public static final EntityType<StoneThrowerGoblinEntity> THROWER_TYPE = Registry.register(
         Registries.ENTITY_TYPE,
         Identifier.of("dungeonmod", "stone_thrower_goblin"),

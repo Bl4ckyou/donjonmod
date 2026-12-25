@@ -99,7 +99,13 @@ public class StoneEntity extends SnowballEntity {
         if (!(hit.getEntity() instanceof LivingEntity target)) return;
         if (!(this.getOwner() instanceof LivingEntity owner) || target == owner) return;
         boolean boulder = this instanceof CyclopsStoneEntity;
-        float damage = boulder ? 8.0f : 2.0f;
+        // Pierre de lanceur gobelin : 0,5 cœur (ou dégâts de l'attaquant si buffé) ;
+        // rocher du Cyclope : 3,5 cœurs (maximum de sa plage 1,5–3,5 cœurs).
+        float damage = boulder ? CyclopsCombat.STONE_DAMAGE : 1.0f;
+        if (!boulder) {
+            var atk = owner.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.ATTACK_DAMAGE);
+            if (atk != null) damage = (float) atk.getValue();
+        }
         target.damage(sw, this.getDamageSources().mobProjectile(this, owner), damage);
         if (boulder && target.isAlive()) {
             Vec3d dir = target.getPos().subtract(this.getPos());

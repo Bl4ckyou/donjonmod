@@ -54,11 +54,11 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  */
 public class GoblinMinibossEntity extends PathAwareEntity implements GeoEntity {
 
-    /** Grand Gobelin : miniboss fragile des salles M5 (50 PV, 1 cœur max par coup). */
+    /** Grand Gobelin : miniboss des salles M5 (50 PV, attaques entre 1,5 et 2,5 cœurs). */
     public static final double GRAND_GOBELIN_MAX_HEALTH = 50.0;
-    public static final float GRAND_SMASH_DAMAGE = 1.5f; // 0,75 cœur
-    public static final float GRAND_SLAM_DAMAGE = 2.0f;  // 1 cœur
-    public static final float GRAND_STOMP_DAMAGE = 1.0f; // 0,5 cœur
+    public static final float GRAND_SMASH_DAMAGE = 3.0f; // 1,5 cœur
+    public static final float GRAND_SLAM_DAMAGE = 5.0f;  // 2,5 cœurs
+    public static final float GRAND_STOMP_DAMAGE = 4.0f; // 2 cœurs
 
     public static final EntityType<GoblinMinibossEntity> TYPE = Registry.register(
         Registries.ENTITY_TYPE, Identifier.of("dungeonmod", "miniboss_goblin"),

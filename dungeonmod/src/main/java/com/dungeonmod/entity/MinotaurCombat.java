@@ -16,6 +16,14 @@ import net.minecraft.util.math.Vec3d;
  */
 final class MinotaurCombat {
 
+    /** Dégâts du Minotaure : plage 2 à 3,5 cœurs (4 à 7 PV). */
+    static final float GORE_DAMAGE = 6.0f;          // 3 cœurs
+    static final float CLEAVE_DAMAGE = 7.0f;        // 3,5 cœurs
+    static final float STOMP_DAMAGE = 5.0f;         // 2,5 cœurs
+    static final float WHIRL_PULSE_DAMAGE = 4.0f;   // 2 cœurs
+    static final float WHIRL_FINAL_DAMAGE = 7.0f;   // 3,5 cœurs
+    static final float BELLOW_DAMAGE = 4.0f;        // 2 cœurs
+
     private static final MinotaurAttack[] COMBO_FAR   = {MinotaurAttack.GORE, MinotaurAttack.CLEAVE};
     private static final MinotaurAttack[] COMBO_MID   = {MinotaurAttack.CLEAVE, MinotaurAttack.STOMP};
     private static final MinotaurAttack[] COMBO_CLOSE = {MinotaurAttack.STOMP, MinotaurAttack.CLEAVE};
@@ -191,7 +199,7 @@ final class MinotaurCombat {
                     for (var e : minotaur.getWorld().getOtherEntities(minotaur, box)) {
                         if (e instanceof PlayerEntity p && !p.isDead() && minotaur.squaredDistanceTo(p) <= 12.0) {
                             goreHit = true;
-                            knockbackAndDamage(sw, p, 8.0f, 1.0, 0.38);
+                            knockbackAndDamage(sw, p, GORE_DAMAGE, 1.0, 0.38);
                         }
                     }
                 }
@@ -276,7 +284,8 @@ final class MinotaurCombat {
             double radius = finalPulse ? 6.2 : 5.2;
             for (var e : minotaur.getWorld().getOtherEntities(minotaur, minotaur.getBoundingBox().expand(radius + 0.5, 2.2, radius + 0.5))) {
                 if (e instanceof PlayerEntity p && !p.isDead() && minotaur.squaredDistanceTo(p) <= radius * radius) {
-                    knockbackAndDamage(sw, p, finalPulse ? 8.0f : 4.5f, finalPulse ? 1.45 : 0.55, finalPulse ? 0.5 : 0.18);
+                    knockbackAndDamage(sw, p, finalPulse ? WHIRL_FINAL_DAMAGE : WHIRL_PULSE_DAMAGE,
+                        finalPulse ? 1.45 : 0.55, finalPulse ? 0.5 : 0.18);
                     if (finalPulse) {
                         p.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(
                             net.minecraft.entity.effect.StatusEffects.SLOWNESS, 50, 0, false, true, true));
@@ -315,7 +324,7 @@ final class MinotaurCombat {
             if (d > 5.0) continue;
             double dot = d < 0.01 ? 1.0 : (dx * lx + dz * lz) / d;
             if (dot < -0.25) continue;
-            knockbackAndDamage(sw, p, 9.0f, 1.1, 0.35);
+            knockbackAndDamage(sw, p, CLEAVE_DAMAGE, 1.1, 0.35);
             p.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(
                 net.minecraft.entity.effect.StatusEffects.SLOWNESS, 40, 0, false, true, true));
         }
@@ -333,7 +342,7 @@ final class MinotaurCombat {
         stompHit = true;
         for (var e : minotaur.getWorld().getOtherEntities(minotaur, minotaur.getBoundingBox().expand(5.0, 2.0, 5.0))) {
             if (e instanceof PlayerEntity p && !p.isDead() && minotaur.squaredDistanceTo(p) <= 28.0) {
-                knockbackAndDamage(sw, p, 7.0f, 1.2, 0.55);
+                knockbackAndDamage(sw, p, STOMP_DAMAGE, 1.2, 0.55);
             }
         }
         sw.playSound(null, minotaur.getX(), minotaur.getY(), minotaur.getZ(),
@@ -351,7 +360,7 @@ final class MinotaurCombat {
         minotaur.setEnraged(true);
         for (var e : minotaur.getWorld().getOtherEntities(minotaur, minotaur.getBoundingBox().expand(9.0, 3.0, 9.0))) {
             if (e instanceof PlayerEntity p && !p.isDead() && minotaur.squaredDistanceTo(p) <= 81.0) {
-                knockbackAndDamage(sw, p, 2.0f, 1.7, 0.45);
+                knockbackAndDamage(sw, p, BELLOW_DAMAGE, 1.7, 0.45);
             }
         }
         sw.playSound(null, minotaur.getX(), minotaur.getY(), minotaur.getZ(),

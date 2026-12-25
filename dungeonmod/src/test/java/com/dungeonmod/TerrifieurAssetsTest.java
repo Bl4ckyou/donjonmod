@@ -158,8 +158,11 @@ class TerrifieurAssetsTest {
         assertEquals(20, TerrifieurEntity.DRAIN_INTERVAL_TICKS);
         assertEquals(0.25, TerrifieurEntity.CORRIDOR_SPAWN_CHANCE, 1e-9);
         assertTrue(TerrifieurEntity.PLAYER_LOOK_DOT > 0.8, "le joueur doit vraiment le regarder dans les yeux");
-        // Le modèle est plus fin et plus haut que les six squelettes (jusqu'à 2,5 blocs).
-        assertEquals(2.45f, TerrifieurEntity.TYPE.getHeight(), 1e-6);
-        assertTrue(TerrifieurEntity.TYPE.getHeight() >= 2.4f);
+        assertTrue(TerrifieurEntity.HUNT_SPEED > TerrifieurEntity.FLY_SPEED * 3.0,
+            "le Terrifieur doit foncer très vite sur le joueur repéré");
+        assertEquals(3.0, TerrifieurEntity.DRAIN_RANGE, 1e-6);
+        assertEquals(2, TerrifieurEntity.DRAIN_SLOWNESS_AMPLIFIER);
+        // Le modèle mesure 3,5 blocs de haut (plus grand que les squelettes de 2,5 blocs).
+        assertEquals(3.5f, TerrifieurEntity.TYPE.getHeight(), 1e-6);
     }
 }

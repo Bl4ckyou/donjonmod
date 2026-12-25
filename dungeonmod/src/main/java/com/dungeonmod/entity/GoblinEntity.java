@@ -38,6 +38,10 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  */
 public class GoblinEntity extends ZombieEntity implements GeoEntity {
 
+    /** Gobelin de base : 5 PV, 0,5 cœur par coup (multiplicateur d'ancre appliqué au spawn). */
+    public static final double BASE_MAX_HEALTH = 5.0;
+    public static final double BASE_ATTACK_DAMAGE = 1.0;
+
     public static final EntityType<GoblinEntity> TYPE = Registry.register(
         Registries.ENTITY_TYPE, Identifier.of("dungeonmod", "goblin"),
         EntityType.Builder.<GoblinEntity>create(GoblinEntity::new, SpawnGroup.MONSTER)

@@ -21,6 +21,12 @@ final class CyclopsCombat {
     private static final CyclopsAttack[] COMBO_TH = {CyclopsAttack.LANCER, CyclopsAttack.CHARGE, CyclopsAttack.HEADBUTT};
     private static final CyclopsAttack[] COMBO_CH = {CyclopsAttack.CHARGE, CyclopsAttack.HEADBUTT};
 
+    /** Dégâts du Cyclope : plage 1,5 à 3,5 cœurs (3 à 7 PV). */
+    static final float CLAP_DAMAGE = 3.0f;      // 1,5 cœur
+    static final float CHARGE_DAMAGE = 5.0f;    // 2,5 cœurs
+    static final float HEADBUTT_DAMAGE = 7.0f;  // 3,5 cœurs
+    static final float STONE_DAMAGE = 7.0f;     // 3,5 cœurs
+
     /** Échelle de lenteur du Cyclope (1,25× plus lent : timings en ticks multipliés d'autant). */
     private static final double SLOW = OgreEntity.SPEED_SCALE;
     private static final long COOLDOWN_HIDDEN_EYE = S(200);
@@ -245,7 +251,7 @@ final class CyclopsCombat {
         var box = ogre.getBoundingBox().expand(3.0);
         for (var e : ogre.getWorld().getOtherEntities(ogre, box)) {
             if (e instanceof PlayerEntity p && !p.isDead()) {
-                knockbackAndDamage(sw, p, 3.0f, 3.0, 0.3);
+                knockbackAndDamage(sw, p, CLAP_DAMAGE, 3.0, 0.3);
             }
         }
         sw.playSound(null, ogre.getX(), ogre.getY(), ogre.getZ(), SoundEvents.ENTITY_PLAYER_ATTACK_STRONG,
@@ -265,7 +271,7 @@ final class CyclopsCombat {
                 for (var e : ogre.getWorld().getOtherEntities(ogre, box)) {
                     if (e instanceof PlayerEntity p && !p.isDead() && ogre.squaredDistanceTo(p) <= 16.0) {
                         chargeHitApplied = true;
-                        knockbackAndDamage(sw, p, 5.0f, 4.0, 0.4);
+                        knockbackAndDamage(sw, p, CHARGE_DAMAGE, 4.0, 0.4);
                     }
                 }
             }
@@ -323,7 +329,7 @@ final class CyclopsCombat {
         var box = ogre.getBoundingBox().expand(4.8);
         for (var e : ogre.getWorld().getOtherEntities(ogre, box)) {
             if (e instanceof PlayerEntity p && !p.isDead() && ogre.squaredDistanceTo(p) <= 23.0) {
-                knockbackAndDamage(sw, p, 5.0f, 2.4, 0.65);
+                knockbackAndDamage(sw, p, HEADBUTT_DAMAGE, 2.4, 0.65);
                 p.addStatusEffect(new StatusEffectInstance(StatusEffects.NAUSEA, 35, 0, false, true, true));
                 p.addStatusEffect(new StatusEffectInstance(StatusEffects.BLINDNESS, 12, 0, false, true, true));
             }

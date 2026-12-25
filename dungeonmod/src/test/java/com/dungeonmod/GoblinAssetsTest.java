@@ -104,12 +104,21 @@ class GoblinAssetsTest {
 
     @Test
     void grandGobelinStatsMatchDesign() {
-        assertTrue(com.dungeonmod.entity.GoblinMinibossEntity.GRAND_GOBELIN_MAX_HEALTH == 50.0);
-        assertTrue(com.dungeonmod.entity.GoblinMinibossEntity.GRAND_SMASH_DAMAGE <= 2.0f);
-        assertTrue(com.dungeonmod.entity.GoblinMinibossEntity.GRAND_SLAM_DAMAGE <= 2.0f);
-        assertTrue(com.dungeonmod.entity.GoblinMinibossEntity.GRAND_STOMP_DAMAGE <= 2.0f);
+        assertEquals(50.0, com.dungeonmod.entity.GoblinMinibossEntity.GRAND_GOBELIN_MAX_HEALTH);
+        assertEquals(3.0f, com.dungeonmod.entity.GoblinMinibossEntity.GRAND_SMASH_DAMAGE, 1e-6f);
+        assertEquals(5.0f, com.dungeonmod.entity.GoblinMinibossEntity.GRAND_SLAM_DAMAGE, 1e-6f);
+        assertEquals(4.0f, com.dungeonmod.entity.GoblinMinibossEntity.GRAND_STOMP_DAMAGE, 1e-6f);
+        for (float dmg : new float[]{com.dungeonmod.entity.GoblinMinibossEntity.GRAND_SMASH_DAMAGE,
+                com.dungeonmod.entity.GoblinMinibossEntity.GRAND_SLAM_DAMAGE,
+                com.dungeonmod.entity.GoblinMinibossEntity.GRAND_STOMP_DAMAGE}) {
+            assertTrue(dmg >= 3.0f && dmg <= 5.0f, "Grand Gobelin : 1,5 à 2,5 cœurs");
+        }
         assertEquals(4.0f, com.dungeonmod.entity.GoblinKingEntity.KING_HEIGHT,
             "le Roi Gobelin doit mesurer 4 blocs de haut");
+        assertEquals(5.0, com.dungeonmod.entity.GoblinEntity.BASE_MAX_HEALTH);
+        assertEquals(1.0, com.dungeonmod.entity.GoblinEntity.BASE_ATTACK_DAMAGE);
+        assertEquals(4.0, com.dungeonmod.entity.StoneThrowerGoblinEntity.BASE_MAX_HEALTH);
+        assertEquals(1.0, com.dungeonmod.entity.StoneThrowerGoblinEntity.BASE_ATTACK_DAMAGE);
     }
 
     @Test

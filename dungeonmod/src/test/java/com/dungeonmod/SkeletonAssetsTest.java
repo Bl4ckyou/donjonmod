@@ -161,20 +161,32 @@ class SkeletonAssetsTest {
 
     @Test
     void skeletonDesignConstantsMatchDesign() {
-        assertEquals(8.0f, DungeonSkeletonEntity.MINI_EXPLOSION_DAMAGE, 1e-6, "explosion = 4 cœurs");
+        assertEquals(6.0f, DungeonSkeletonEntity.MINI_EXPLOSION_DAMAGE, 1e-6, "explosion = 3 cœurs");
         assertEquals(3, DungeonSkeletonEntity.SHIELD_HITS_TO_DISARM);
         assertEquals(40, DungeonSkeletonEntity.DISARM_TICKS);
-        assertEquals(1.0f, DungeonSkeletonEntity.Variant.MINI.height);
-        assertEquals(1.5f, DungeonSkeletonEntity.Variant.NORMAL.height);
-        assertEquals(1.5f, DungeonSkeletonEntity.Variant.LIEUTENANT.height);
-        assertEquals(2.0f, DungeonSkeletonEntity.Variant.SPEARMAN.height);
-        assertEquals(2.5f, DungeonSkeletonEntity.Variant.GENERAL.height);
-        // P3 est plus dur que les gobelins de base P1/P2 (10 PV, 2 dégâts)
-        for (var v : DungeonSkeletonEntity.Variant.values()) {
-            if (v == DungeonSkeletonEntity.Variant.MINI) continue;
-            assertTrue(v.maxHealth > 10.0, v.id + " doit avoir plus de PV qu'un gobelin P1");
-            assertTrue(v.attackDamage > 2.0f, v.id + " doit frapper plus fort qu'un gobelin P1");
-        }
+        var mini = DungeonSkeletonEntity.Variant.MINI;
+        var normal = DungeonSkeletonEntity.Variant.NORMAL;
+        var lieutenant = DungeonSkeletonEntity.Variant.LIEUTENANT;
+        var spearman = DungeonSkeletonEntity.Variant.SPEARMAN;
+        var archer = DungeonSkeletonEntity.Variant.ARCHER;
+        var general = DungeonSkeletonEntity.Variant.GENERAL;
+        assertEquals(1.0f, mini.height);
+        assertEquals(3.0, mini.maxHealth, 1e-6);
+        assertEquals(2.5f, normal.height);
+        assertEquals(10.0, normal.maxHealth, 1e-6);
+        assertEquals(2.0f, normal.attackDamage, 1e-6);
+        assertEquals(2.0f, lieutenant.height);
+        assertEquals(30.0, lieutenant.maxHealth, 1e-6);
+        assertEquals(4.0f, lieutenant.attackDamage, 1e-6);
+        assertEquals(2.0f, spearman.height);
+        assertEquals(13.0, spearman.maxHealth, 1e-6);
+        assertEquals(2.0f, spearman.attackDamage, 1e-6);
+        assertEquals(2.5f, archer.height);
+        assertEquals(10.0, archer.maxHealth, 1e-6);
+        assertEquals(3.0f, archer.attackDamage, 1e-6);
+        assertEquals(2.5f, general.height);
+        assertEquals(150.0, general.maxHealth, 1e-6);
+        assertEquals(5.0f, general.attackDamage, 1e-6);
         var camp = com.dungeonmod.worldgen.SkeletonCampEncounter.CAMP_SPAWN_VARIANTS;
         assertEquals(7, camp.length, "campement : 1 lieutenant + 3 normaux + 1 archer + 2 minis");
         int lieutenants = 0, normals = 0, archers = 0, minis = 0;

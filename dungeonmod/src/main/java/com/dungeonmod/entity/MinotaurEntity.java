@@ -59,6 +59,7 @@ public class MinotaurEntity extends BossEntity implements BossHasCombos<Minotaur
             .build(RegistryKey.of(Registries.ENTITY_TYPE.getKey(), Identifier.of("dungeonmod", "minotaure")))
     );
 
+    public static final double MAX_HEALTH = 300.0;
     public static final double DROP_HEIGHT = 10.0;
     private static final int FALL_TICKS = 16;
     private static final int FALL_DELAY = 8;
@@ -579,8 +580,8 @@ public class MinotaurEntity extends BossEntity implements BossHasCombos<Minotaur
     public static void registerAttributes() {
         net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry.register(TYPE,
             PathAwareEntity.createMobAttributes()
-                .add(EntityAttributes.MAX_HEALTH, 500.0)
-                .add(EntityAttributes.ATTACK_DAMAGE, 8.0)
+                .add(EntityAttributes.MAX_HEALTH, MAX_HEALTH)
+                .add(EntityAttributes.ATTACK_DAMAGE, 7.0)
                 .add(EntityAttributes.FOLLOW_RANGE, 24.0)
                 .add(EntityAttributes.MOVEMENT_SPEED, 0.27)
                 .add(EntityAttributes.KNOCKBACK_RESISTANCE, 0.65)

@@ -24,6 +24,30 @@ class BossLogicTest {
         assertFalse(new BossRoom(0, 0, 0, 0, 0f).isDefined());
     }
 
+
+    @Test
+    void bossAndMinibossStatsMatchDesign() {
+        assertEquals(200.0, OgreEntity.MAX_HEALTH, 1e-6, "Cyclope : 200 PV");
+        assertEquals(450.0, GoblinKingEntity.MAX_HEALTH, 1e-6, "Roi Gobelin : 450 PV");
+        assertEquals(300.0, MinotaurEntity.MAX_HEALTH, 1e-6, "Minotaure : 300 PV");
+        assertEquals(7.0f, CyclopsCombat.STONE_DAMAGE, 1e-6f);
+
+        assertTrue(CyclopsCombat.CLAP_DAMAGE >= 3.0f && CyclopsCombat.CLAP_DAMAGE <= 7.0f);
+        assertTrue(CyclopsCombat.CHARGE_DAMAGE >= 3.0f && CyclopsCombat.CHARGE_DAMAGE <= 7.0f);
+        assertTrue(CyclopsCombat.HEADBUTT_DAMAGE >= 3.0f && CyclopsCombat.HEADBUTT_DAMAGE <= 7.0f);
+        assertTrue(CyclopsCombat.STONE_DAMAGE >= 3.0f && CyclopsCombat.STONE_DAMAGE <= 7.0f);
+
+        for (float dmg : new float[]{MinotaurCombat.GORE_DAMAGE, MinotaurCombat.CLEAVE_DAMAGE,
+                MinotaurCombat.STOMP_DAMAGE, MinotaurCombat.WHIRL_PULSE_DAMAGE,
+                MinotaurCombat.WHIRL_FINAL_DAMAGE, MinotaurCombat.BELLOW_DAMAGE}) {
+            assertTrue(dmg >= 4.0f && dmg <= 7.0f, "Minotaure : 2 à 3,5 cœurs");
+        }
+        for (float dmg : new float[]{GoblinKingEntity.SMASH_DAMAGE, GoblinKingEntity.SLAM_DAMAGE,
+                GoblinKingEntity.STOMP_DAMAGE}) {
+            assertTrue(dmg >= 4.0f && dmg <= 10.0f, "Roi Gobelin : 2 à 5 cœurs");
+        }
+    }
+
     @Test
     void cyclopsAttacksRoundTrip() {
         for (CyclopsAttack a : new CyclopsAttack[]{

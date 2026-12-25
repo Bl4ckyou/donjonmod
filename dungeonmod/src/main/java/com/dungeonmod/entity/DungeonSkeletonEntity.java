@@ -49,35 +49,35 @@ import java.util.UUID;
  * Six variantes de squelettes du biome donjon P3 (niveau avancé : plus de PV
  * et de dégâts que les gobelins de P1/P2) :
  * <ul>
- *   <li>{@link Variant#MINI} : 1 bloc, porte un tonneau qui explose au contact
- *       (4 cœurs de dégâts dans un petit rayon) ;</li>
- *   <li>{@link Variant#NORMAL} : 1,5 bloc, corps à corps à l'épée rouillée ;</li>
- *   <li>{@link Variant#LIEUTENANT} : 1,5 bloc, bouclier frontal qui pare les
- *       attaques ; trois coups de suite sur le bouclier le désarment 2 s, ou
- *       il suffit de frapper dans son dos ;</li>
- *   <li>{@link Variant#SPEARMAN} : 2 blocs, longue lance (portée allongée) ;</li>
- *   <li>{@link Variant#ARCHER} : 1,5 bloc, posté en hauteur, tire à l'arc ;</li>
- *   <li>{@link Variant#GENERAL} : 2,5 blocs, miniboss à la bossbar, coups
- *       lourds et écrasement de zone.</li>
+ *   <li>{@link Variant#MINI} : 1 bloc, 3 PV, tonneau qui explose au contact
+ *       (3 cœurs de dégâts dans un petit rayon) ;</li>
+ *   <li>{@link Variant#NORMAL} : 2,5 blocs, 10 PV, 1 cœur, épée rouillée ;</li>
+ *   <li>{@link Variant#LIEUTENANT} : 2 blocs, 30 PV, 2 cœurs, bouclier frontal
+ *       qui pare les attaques ; trois coups de suite le désarment 2 s, ou il
+ *       suffit de frapper dans son dos ;</li>
+ *   <li>{@link Variant#SPEARMAN} : 2 blocs, 13 PV, 1 cœur, longue lance ;</li>
+ *   <li>{@link Variant#ARCHER} : 2,5 blocs, 10 PV, flèches à 1,5 cœur ;</li>
+ *   <li>{@link Variant#GENERAL} : 2,5 blocs, 150 PV, miniboss à la bossbar,
+ *       trois attaques à 2,5 cœurs.</li>
  * </ul>
  * Tous restent dans leur salle : une laisse autour de leur point de spawn
  * annule la poursuite et les fait rentrer s'ils s'éloignent.
  */
 public class DungeonSkeletonEntity extends PathAwareEntity implements GeoEntity {
 
-    public static final float MINI_EXPLOSION_DAMAGE = 8.0f; // 4 cœurs
+    public static final float MINI_EXPLOSION_DAMAGE = 6.0f; // 3 cœurs
     public static final float MINI_EXPLOSION_RADIUS = 3.0f;
     public static final int SHIELD_HITS_TO_DISARM = 3;
     public static final int DISARM_TICKS = 40;              // ~2 secondes
     public static final int SHIELD_HIT_WINDOW_TICKS = 60;
 
     public enum Variant {
-        NORMAL("squelette", 0.65f, 1.5f, 26.0, 5.0f, 0.27, 14.0, "§7Squelette", 2.4, 24),
-        MINI("squelette_mini", 0.55f, 1.0f, 12.0, 0.0f, 0.34, 14.0, "§7Squelette mineur", 1.9, 10),
-        LIEUTENANT("squelette_lieutenant", 0.85f, 1.5f, 42.0, 5.0f, 0.24, 14.0, "§eLieutenant squelette", 2.4, 26),
-        SPEARMAN("squelette_lancier", 0.70f, 2.0f, 34.0, 6.0f, 0.24, 16.0, "§6Squelette lancier", 4.8, 30),
-        ARCHER("squelette_archer", 0.65f, 1.5f, 24.0, 4.0f, 0.22, 18.0, "§aSquelette archer", 18.0, 44),
-        GENERAL("squelette_general", 1.60f, 2.5f, 130.0, 8.0f, 0.23, 20.0, "§cGénéral squelette", 3.8, 28);
+        NORMAL("squelette", 0.65f, 2.5f, 10.0, 2.0f, 0.27, 14.0, "§7Squelette", 2.4, 24),
+        MINI("squelette_mini", 0.55f, 1.0f, 3.0, 0.0f, 0.34, 14.0, "§7Squelette mineur", 1.9, 10),
+        LIEUTENANT("squelette_lieutenant", 0.85f, 2.0f, 30.0, 4.0f, 0.24, 14.0, "§eLieutenant squelette", 2.4, 26),
+        SPEARMAN("squelette_lancier", 0.70f, 2.0f, 13.0, 2.0f, 0.24, 16.0, "§6Squelette lancier", 4.8, 30),
+        ARCHER("squelette_archer", 0.65f, 2.5f, 10.0, 3.0f, 0.22, 18.0, "§aSquelette archer", 18.0, 44),
+        GENERAL("squelette_general", 1.60f, 2.5f, 150.0, 5.0f, 0.23, 20.0, "§cGénéral squelette", 3.8, 28);
 
         public final String id;
         public final float width;
@@ -631,7 +631,7 @@ public class DungeonSkeletonEntity extends PathAwareEntity implements GeoEntity 
                 for (PlayerEntity p : world.getPlayers()) {
                     if (!validTarget(p)) continue;
                     if (p.squaredDistanceTo(this) <= 4.5 * 4.5) {
-                        p.damage(world, getDamageSources().mobAttack(this), 6.5f);
+                        p.damage(world, getDamageSources().mobAttack(this), variant.attackDamage);
                         Vec3d push = p.getPos().subtract(getPos()).normalize();
                         p.takeKnockback(0.7, push.x, push.z);
                     }
@@ -653,7 +653,7 @@ public class DungeonSkeletonEntity extends PathAwareEntity implements GeoEntity 
                     double d = to.length();
                     if (d > 5.0 || d < 0.01) continue;
                     if (flatLook.dotProduct(to.multiply(1.0 / d)) < -0.35) continue;
-                    p.damage(world, getDamageSources().mobAttack(this), 7.0f);
+                    p.damage(world, getDamageSources().mobAttack(this), variant.attackDamage);
                     Vec3d push = to.multiply(1.0 / d);
                     p.takeKnockback(0.85, push.x, push.z);
                 }
@@ -674,7 +674,10 @@ public class DungeonSkeletonEntity extends PathAwareEntity implements GeoEntity 
         dir = dir.multiply(1.0 / dist);
         arrow.setPosition(from.x, from.y, from.z);
         arrow.setVelocity(dir.x * 1.65, dir.y * 1.65 + dist * 0.045, dir.z * 1.65);
-        arrow.setDamage(variant.attackDamage);
+        // Vanilla multiplie les dégâts de la flèche par sa vitesse : on compense
+        // pour que l'archer inflige exactement ses dégâts (1,5 cœur = 3 PV).
+        double speed = arrow.getVelocity().length();
+        arrow.setDamage(speed > 1.0e-4 ? variant.attackDamage / speed : variant.attackDamage);
         world.spawnEntity(arrow);
         world.playSound(null, getX(), getY() + 1.0, getZ(), SoundEvents.ENTITY_ARROW_SHOOT,
             SoundCategory.HOSTILE, 0.9f, 1.0f);
